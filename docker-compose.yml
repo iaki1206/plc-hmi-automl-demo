@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  # ── MySQL Database ─────────────────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: sentinelguard-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: sentinelguard
+      MYSQL_USER: sguser
+      MYSQL_PASSWORD: sgpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── App (build from source) ────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sentinelguard-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://sguser:sgpassword@db:3306/sentinelguard
+      JWT_SECRET: change-me-to-a-random-secret-string
+      # ── Manus OAuth (leave blank for local dev without login) ──────────────
+      VITE_APP_ID: ""
+      OAUTH_SERVER_URL: ""
+      VITE_OAUTH_PORTAL_URL: ""
+      OWNER_OPEN_ID: ""
+      OWNER_NAME: ""
+      # ── Manus AI APIs (leave blank to disable LLM/storage features) ────────
+      BUILT_IN_FORGE_API_URL: ""
+      BUILT_IN_FORGE_API_KEY: ""
+      VITE_FRONTEND_FORGE_API_KEY: ""
+      VITE_FRONTEND_FORGE_API_URL: ""
+
+volumes:
+  db_data:

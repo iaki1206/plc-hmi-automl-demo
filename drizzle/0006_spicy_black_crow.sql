@@ -1,0 +1,1 @@
+ALTER TABLE `threshold_settings` MODIFY COLUMN `moduleType` enum('TRK25','VoltRuptor','Protocol') NOT NULL;

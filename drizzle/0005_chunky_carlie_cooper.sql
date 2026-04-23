@@ -1,0 +1,1 @@
+ALTER TABLE `baseline_metrics` ADD `protocol` varchar(50);

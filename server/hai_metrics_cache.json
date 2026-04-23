@@ -1,0 +1,5280 @@
+{
+  "datasetInfo": {
+    "totalRows": 43201,
+    "totalWindows": 2879,
+    "attackWindows": 53,
+    "normalWindows": 2826,
+    "windowSize": 30,
+    "stepSize": 15,
+    "trainWindows": 2304,
+    "testWindows": 575,
+    "testAttackWindows": 10,
+    "sensorCount": 79,
+    "featuresExtracted": 395,
+    "attackRatio": 0.0184
+  },
+  "models": {
+    "randomForest": {
+      "name": "Random Forest",
+      "type": "supervised",
+      "trees": 100,
+      "maxDepth": 10,
+      "tp": 9,
+      "fp": 2,
+      "tn": 563,
+      "fn": 1,
+      "precision": 0.8182,
+      "recall": 0.9,
+      "f1": 0.8571,
+      "accuracy": 0.9948,
+      "auc": 0.9453
+    },
+    "isolationForest": {
+      "name": "Isolation Forest",
+      "type": "unsupervised",
+      "trees": 100,
+      "contamination": 0.0184,
+      "tp": 0,
+      "fp": 4,
+      "tn": 561,
+      "fn": 10,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.9757,
+      "auc": 0.7242
+    },
+    "ensemble": {
+      "name": "Ensemble (RF 60% + IF 40%)",
+      "type": "ensemble",
+      "tp": 8,
+      "fp": 223,
+      "tn": 342,
+      "fn": 2,
+      "precision": 0.0346,
+      "recall": 0.8,
+      "f1": 0.0664,
+      "accuracy": 0.6087,
+      "auc": 0.8395
+    }
+  },
+  "featureImportance": [
+    {
+      "feature": "P1_LCV01D_mean_delta",
+      "importance": 0.072
+    },
+    {
+      "feature": "P1_PIT01_range",
+      "importance": 0.0462
+    },
+    {
+      "feature": "P1_LCV01D_max_delta",
+      "importance": 0.0378
+    },
+    {
+      "feature": "P1_FCV03D_max_delta",
+      "importance": 0.0376
+    },
+    {
+      "feature": "P1_FT03Z_range",
+      "importance": 0.035
+    },
+    {
+      "feature": "P1_FT01_std",
+      "importance": 0.0324
+    },
+    {
+      "feature": "P1_LIT01_range",
+      "importance": 0.03
+    },
+    {
+      "feature": "P1_FCV03Z_max_delta",
+      "importance": 0.0243
+    },
+    {
+      "feature": "P1_FT03_max_delta",
+      "importance": 0.0229
+    },
+    {
+      "feature": "P1_FCV03Z_mean_delta",
+      "importance": 0.022
+    }
+  ],
+  "detectionResults": [
+    {
+      "windowIndex": 0,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.4068,
+      "rfScore": 0.27
+    },
+    {
+      "windowIndex": 1,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2647,
+      "rfScore": 0.12
+    },
+    {
+      "windowIndex": 2,
+      "groundTruth": 1,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1248,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 3,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2682,
+      "rfScore": 0.11
+    },
+    {
+      "windowIndex": 4,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3031,
+      "rfScore": 0.15
+    },
+    {
+      "windowIndex": 5,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1667,
+      "rfScore": 0.07
+    },
+    {
+      "windowIndex": 6,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1484,
+      "rfScore": 0.07
+    },
+    {
+      "windowIndex": 7,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3211,
+      "rfScore": 0.11
+    },
+    {
+      "windowIndex": 8,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3003,
+      "rfScore": 0.1
+    },
+    {
+      "windowIndex": 9,
+      "groundTruth": 1,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1849,
+      "rfScore": 0.06
+    },
+    {
+      "windowIndex": 10,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.095,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 11,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1169,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 12,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1337,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 13,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.182,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 14,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0714,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 15,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0657,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 16,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1192,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 17,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0789,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 18,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0113,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 19,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0093,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 20,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0091,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 21,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0248,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 22,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0845,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 23,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1085,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 24,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0554,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 25,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0409,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 26,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1006,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 27,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1216,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 28,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1704,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 29,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1613,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 30,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1493,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 31,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.093,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 32,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0985,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 33,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2565,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 34,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.116,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 35,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0267,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 36,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0217,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 37,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0229,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 38,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0408,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 39,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0334,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 40,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0349,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 41,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.049,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 42,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1371,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 43,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2018,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 44,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1168,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 45,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1275,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 46,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1758,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 47,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1329,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 48,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1242,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 49,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0878,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 50,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0711,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 51,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.037,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 52,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 53,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0124,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 54,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0113,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 55,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0311,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 56,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0134,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 57,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0192,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 58,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0065,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 59,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0887,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 60,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1164,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 61,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0553,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 62,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1396,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 63,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1861,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 64,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.092,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 65,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0401,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 66,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0216,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 67,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0346,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 68,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0971,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 69,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0968,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 70,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1361,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 71,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1238,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 72,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1916,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 73,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2477,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 74,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1257,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 75,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.084,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 76,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1072,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 77,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1332,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 78,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0704,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 79,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1457,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 80,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1732,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 81,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1039,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 82,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.086,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 83,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1548,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 84,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1175,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 85,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1545,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 86,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.151,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 87,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1197,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 88,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1799,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 89,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2007,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 90,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1594,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 91,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0949,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 92,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0867,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 93,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0742,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 94,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0522,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 95,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1016,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 96,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0928,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 97,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0738,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 98,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0996,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 99,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1057,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 100,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1062,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 101,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0984,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 102,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1979,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 103,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2039,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 104,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.101,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 105,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0427,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 106,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.051,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 107,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0569,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 108,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0761,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 109,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2341,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 110,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2562,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 111,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1521,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 112,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1236,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 113,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1809,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 114,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1592,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 115,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1222,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 116,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2038,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 117,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.194,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 118,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1855,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 119,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2202,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 120,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2141,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 121,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1743,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 122,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.209,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 123,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3073,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 124,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1893,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 125,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1134,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 126,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1791,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 127,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1825,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 128,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1596,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 129,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2035,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 130,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2166,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 131,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1436,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 132,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1597,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 133,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1881,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 134,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2094,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 135,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1274,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 136,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1276,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 137,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1592,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 138,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2201,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 139,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3445,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 140,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 1,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3858,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 141,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.215,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 142,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2608,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 143,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3026,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 144,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2662,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 145,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1879,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 146,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1795,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 147,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1593,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 148,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1182,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 149,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2909,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 150,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2785,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 151,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2392,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 152,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2419,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 153,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.254,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 154,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1883,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 155,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1621,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 156,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1676,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 157,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0745,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 158,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0205,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 159,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0243,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 160,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0571,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 161,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.057,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 162,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1221,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 163,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1623,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 164,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.094,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 165,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1025,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 166,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1212,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 167,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1031,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 168,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1221,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 169,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1379,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 170,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2045,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 171,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1552,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 172,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1007,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 173,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1369,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 174,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1279,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 175,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1365,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 176,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1442,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 177,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1726,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 178,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1613,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 179,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2034,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 180,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2106,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 181,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2482,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 182,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2247,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 183,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2902,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 184,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0917,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 185,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0571,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 186,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1363,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 187,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1297,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 188,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1643,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 189,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2372,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 190,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2215,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 191,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1873,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 192,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2173,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 193,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1542,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 194,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0556,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 195,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.03,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 196,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0778,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 197,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0773,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 198,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0372,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 199,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0687,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 200,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0607,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 201,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0383,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 202,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0841,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 203,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1663,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 204,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2062,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 205,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1265,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 206,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0937,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 207,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1282,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 208,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1573,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 209,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1229,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 210,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.138,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 211,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.13,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 212,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0608,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 213,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0577,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 214,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0512,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 215,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0587,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 216,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0758,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 217,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1521,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 218,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.082,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 219,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0999,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 220,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1159,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 221,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0888,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 222,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1783,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 223,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1673,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 224,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1118,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 225,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0778,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 226,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1189,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 227,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1119,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 228,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1402,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 229,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1399,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 230,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0816,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 231,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0403,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 232,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.055,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 233,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0378,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 234,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0473,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 235,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0545,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 236,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0437,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 237,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0525,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 238,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0488,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 239,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0755,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 240,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0712,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 241,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.084,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 242,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1236,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 243,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.212,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 244,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1382,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 245,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0761,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 246,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0487,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 247,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.044,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 248,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0382,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 249,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0429,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 250,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0635,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 251,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.087,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 252,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0903,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 253,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1338,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 254,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1124,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 255,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0594,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 256,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1153,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 257,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1055,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 258,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0787,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 259,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1997,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 260,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1564,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 261,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.085,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 262,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0464,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 263,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0374,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 264,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0446,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 265,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0843,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 266,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0626,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 267,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0357,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 268,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0543,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 269,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0617,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 270,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.029,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 271,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0422,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 272,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0064,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 273,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0491,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 274,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0612,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 275,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0395,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 276,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0438,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 277,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0506,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 278,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0724,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 279,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.125,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 280,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1348,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 281,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.123,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 282,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1221,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 283,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1016,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 284,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1214,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 285,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1252,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 286,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1007,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 287,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0494,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 288,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0476,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 289,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0467,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 290,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0602,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 291,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0709,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 292,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0596,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 293,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0335,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 294,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0152,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 295,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0072,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 296,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1007,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 297,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1138,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 298,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1238,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 299,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0536,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 300,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0925,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 301,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1049,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 302,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1083,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 303,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2408,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 304,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1777,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 305,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1558,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 306,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.178,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 307,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0853,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 308,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0995,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 309,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1155,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 310,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1279,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 311,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1048,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 312,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0998,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 313,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0879,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 314,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0798,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 315,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0301,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 316,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0614,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 317,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0641,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 318,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.142,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 319,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1402,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 320,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1477,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 321,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2076,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 322,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2156,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 323,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1269,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 324,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0878,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 325,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0989,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 326,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1137,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 327,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1128,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 328,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1243,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 329,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2081,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 330,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.204,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 331,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0841,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 332,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1231,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 333,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1554,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 334,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1224,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 335,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0663,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 336,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1057,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 337,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.101,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 338,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1136,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 339,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1634,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 340,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1223,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 341,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0974,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 342,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1178,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 343,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1301,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 344,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1916,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 345,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.198,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 346,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1681,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 347,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1961,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 348,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2666,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 349,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2073,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 350,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2224,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 351,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.211,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 352,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1798,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 353,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2388,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 354,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1939,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 355,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1695,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 356,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0971,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 357,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0883,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 358,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.082,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 359,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2497,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 360,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1964,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 361,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1502,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 362,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1747,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 363,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1708,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 364,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1721,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 365,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1415,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 366,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1867,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 367,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.21,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 368,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2278,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 369,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1818,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 370,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.194,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 371,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2061,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 372,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1358,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 373,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2486,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 374,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1998,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 375,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1418,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 376,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1991,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 377,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2336,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 378,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1921,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 379,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1664,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 380,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2064,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 381,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1928,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 382,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2452,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 383,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2536,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 384,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1093,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 385,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0845,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 386,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1559,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 387,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.137,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 388,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1035,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 389,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1747,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 390,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1585,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 391,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.12,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 392,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.124,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 393,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0915,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 394,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.111,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 395,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1676,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 396,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1573,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 397,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2158,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 398,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2016,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 399,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2086,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 400,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1739,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 401,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1199,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 402,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1398,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 403,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1572,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 404,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1414,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 405,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1451,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 406,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1482,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 407,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1063,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 408,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0867,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 409,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0953,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 410,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1228,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 411,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0975,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 412,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0859,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 413,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.108,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 414,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0937,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 415,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0699,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 416,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1282,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 417,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.101,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 418,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0994,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 419,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1291,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 420,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0681,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 421,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.095,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 422,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1047,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 423,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1417,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 424,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1721,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 425,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1765,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 426,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1565,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 427,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1568,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 428,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1342,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 429,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2209,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 430,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2369,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 431,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.175,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 432,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1741,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 433,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2276,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 434,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1867,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 435,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1889,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 436,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3133,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 437,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2567,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 438,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.161,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 439,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1413,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 440,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.166,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 441,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1747,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 442,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1798,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 443,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1337,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 444,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1213,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 445,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1859,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 446,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1471,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 447,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1303,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 448,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1335,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 449,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0918,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 450,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1337,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 451,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1513,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 452,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1546,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 453,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2202,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 454,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2079,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 455,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1305,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 456,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1657,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 457,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1863,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 458,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2049,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 459,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1891,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 460,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1556,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 461,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1641,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 462,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.114,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 463,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1116,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 464,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0871,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 465,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0621,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 466,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0753,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 467,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.094,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 468,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.081,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 469,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1109,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 470,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0975,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 471,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.084,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 472,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1591,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 473,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2726,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 474,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 1,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3821,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 475,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3356,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 476,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 1,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3678,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 477,
+      "groundTruth": 0,
+      "rfPred": 1,
+      "ifPred": 1,
+      "ensemblePred": 1,
+      "ensembleScore": 0.436,
+      "rfScore": 0.06
+    },
+    {
+      "windowIndex": 478,
+      "groundTruth": 0,
+      "rfPred": 1,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3712,
+      "rfScore": 0.06
+    },
+    {
+      "windowIndex": 479,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2571,
+      "rfScore": 0.04
+    },
+    {
+      "windowIndex": 480,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.244,
+      "rfScore": 0.03
+    },
+    {
+      "windowIndex": 481,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2457,
+      "rfScore": 0.02
+    },
+    {
+      "windowIndex": 482,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2509,
+      "rfScore": 0.03
+    },
+    {
+      "windowIndex": 483,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3404,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 484,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.255,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 485,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1063,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 486,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0842,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 487,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1406,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 488,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1314,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 489,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1497,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 490,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2049,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 491,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1949,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 492,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2232,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 493,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2336,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 494,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1678,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 495,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1898,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 496,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1167,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 497,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0952,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 498,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0953,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 499,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0723,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 500,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1209,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 501,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1399,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 502,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2348,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 503,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2764,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 504,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1593,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 505,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1297,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 506,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1405,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 507,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1143,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 508,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1056,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 509,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1648,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 510,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1471,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 511,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1071,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 512,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1406,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 513,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2183,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 514,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1927,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 515,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.146,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 516,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.239,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 517,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2256,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 518,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1628,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 519,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3014,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 520,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.3303,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 521,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2594,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 522,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1703,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 523,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1792,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 524,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2166,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 525,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1871,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 526,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2477,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 527,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1426,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 528,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0567,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 529,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0319,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 530,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.028,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 531,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0262,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 532,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0238,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 533,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0513,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 534,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0814,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 535,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1224,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 536,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2024,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 537,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2113,
+      "rfScore": 0.01
+    },
+    {
+      "windowIndex": 538,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1538,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 539,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2121,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 540,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2846,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 541,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.211,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 542,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1303,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 543,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1768,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 544,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1871,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 545,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1583,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 546,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1431,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 547,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1595,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 548,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1949,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 549,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1733,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 550,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1121,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 551,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1527,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 552,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1385,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 553,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1591,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 554,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1225,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 555,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.1569,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 556,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1145,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 557,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1257,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 558,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1115,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 559,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1275,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 560,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.189,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 561,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1437,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 562,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1179,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 563,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1213,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 564,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1279,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 565,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1252,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 566,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2366,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 567,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2338,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 568,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2155,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 569,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2521,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 570,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 1,
+      "ensembleScore": 0.2405,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 571,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0892,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 572,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.0763,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 573,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.101,
+      "rfScore": 0.0
+    },
+    {
+      "windowIndex": 574,
+      "groundTruth": 0,
+      "rfPred": 0,
+      "ifPred": 0,
+      "ensemblePred": 0,
+      "ensembleScore": 0.1216,
+      "rfScore": 0.0
+    }
+  ]
+}
