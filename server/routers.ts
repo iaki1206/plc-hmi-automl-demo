@@ -14,10 +14,14 @@ import * as validation from "./automatedValidation";
 import * as swat from "./swatService";
 import * as hai from "./haiService";
 import * as lime from "./limeService";
+import * as openclaw from "./openclawService";
+import * as research from "./researchService";
+import { logger } from "./logger";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -37,76 +41,27 @@ export const appRouter = router({
     
     // Real-time traffic metrics
     trafficMetrics: protectedProcedure.query(async () => {
-      // Simulated real-time traffic data
-      return {
-        currentThroughput: Math.floor(Math.random() * 100) + 20, // Mbps
-        packetsLastHour: Math.floor(Math.random() * 10000) + 5000,
-        packetsLastDay: Math.floor(Math.random() * 200000) + 100000,
-        anomalyRate: (Math.random() * 15).toFixed(2), // %
-        avgLatency: (Math.random() * 5 + 1).toFixed(2), // ms
-      };
+      return await db.getDashboardTrafficMetrics();
     }),
     
     // Anomaly trend for last 24h
     anomalyTrend: protectedProcedure.query(async () => {
-      const hours = 24;
-      const data = [];
-      for (let i = hours; i >= 0; i--) {
-        const hour = new Date();
-        hour.setHours(hour.getHours() - i);
-        data.push({
-          time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-          score: Math.random() * 100,
-          packets: Math.floor(Math.random() * 500) + 100,
-        });
-      }
-      return data;
+      return await db.getDashboardAnomalyTrend();
     }),
     
     // Protocol distribution
     protocolDistribution: protectedProcedure.query(async () => {
-      return [
-        { protocol: 'Modbus TCP', count: Math.floor(Math.random() * 5000) + 2000, percentage: 45 },
-        { protocol: 'DNP3', count: Math.floor(Math.random() * 3000) + 1000, percentage: 25 },
-        { protocol: 'PROFINET', count: Math.floor(Math.random() * 2000) + 500, percentage: 15 },
-        { protocol: 'UDP', count: Math.floor(Math.random() * 1500) + 300, percentage: 10 },
-        { protocol: 'ICMP', count: Math.floor(Math.random() * 800) + 200, percentage: 5 },
-      ];
+      return await db.getDashboardProtocolDistribution();
     }),
     
     // TRK25 live metrics
     trk25LiveMetrics: protectedProcedure.query(async () => {
-      return {
-        topAbnormalFeatures: [
-          { name: 'Payload Entropy', value: (Math.random() * 0.5 + 0.5).toFixed(3), threshold: 0.7, status: 'warning' },
-          { name: 'Inter-Arrival Time', value: (Math.random() * 100 + 50).toFixed(2), threshold: 100, status: 'critical' },
-          { name: 'Packet Rate', value: (Math.random() * 500 + 200).toFixed(0), threshold: 400, status: 'warning' },
-        ],
-        avgAnomalyScore: (Math.random() * 30 + 10).toFixed(2),
-        detectionAccuracy: (Math.random() * 5 + 95).toFixed(2), // %
-      };
+      return await db.getDashboardTrk25LiveMetrics();
     }),
     
     // VoltRuptor recent alerts
     voltRuptorAlerts: protectedProcedure.query(async () => {
-      const attackTypes = [
-        'Voltage Manipulation',
-        'Setpoint Tampering',
-        'Command Injection',
-        'Unauthorized Access',
-        'DoS Attempt',
-      ];
-      const alerts = [];
-      for (let i = 0; i < 5; i++) {
-        alerts.push({
-          timestamp: new Date(Date.now() - Math.random() * 3600000).toISOString(),
-          attackType: attackTypes[Math.floor(Math.random() * attackTypes.length)],
-          confidence: (Math.random() * 30 + 70).toFixed(2),
-          riskLevel: ['High', 'Critical', 'Medium'][Math.floor(Math.random() * 3)],
-          targetIp: `192.168.1.${Math.floor(Math.random() * 100) + 10}`,
-        });
-      }
-      return alerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      return await db.getDashboardVoltRuptorAlerts();
     }),
     
     // Baseline comparison data
@@ -326,7 +281,14 @@ export const appRouter = router({
         'SELECT * FROM hai_attack_events ORDER BY startTime ASC'
       ) as any;
       const haiEvents: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-      if (haiEvents.length === 0) throw new Error('No HAI attack events found. Please import the HAI dataset first.');
+      if (haiEvents.length === 0) {
+        return {
+          synced: 0,
+          total: 0,
+          skipped: 0,
+          message: "No HAI attack events found yet. Import or seed HAI data first.",
+        };
+      }
 
       // Check existing incidents to avoid duplicates (match by title prefix)
       const existing = await db.getAllIncidents();
@@ -594,6 +556,16 @@ export const appRouter = router({
         sessionName: z.string(),
         moduleType: z.enum(["TRK25", "VoltRuptor", "Combined"]),
         algorithm: z.enum(["Random Forest", "Isolation Forest", "One-Class SVM", "XGBoost", "LSTM", "Autoencoder", "Ensemble"]),
+        experimentId: z.string().optional(),
+        runId: z.string().optional(),
+        runName: z.string().optional(),
+        datasetId: z.number().optional(),
+        datasetName: z.string().optional(),
+        datasetHash: z.string().optional(),
+        codeVersion: z.string().optional(),
+        configJson: z.string().optional(),
+        notes: z.string().optional(),
+        tags: z.string().optional(),
         learningRate: z.number().optional(),
         epochs: z.number().optional(),
         batchSize: z.number().optional(),
@@ -602,6 +574,7 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         return await db.createAutomlSession({
           ...input,
+          dataOrigin: "live",
           status: "Initializing",
           trainedBy: ctx.user.id,
           startedAt: new Date(),
@@ -625,6 +598,10 @@ export const appRouter = router({
         trainingLoss: z.number().optional(),
         validationLoss: z.number().optional(),
         trainingDuration: z.number().optional(),
+        metricsJson: z.string().optional(),
+        artifactsJson: z.string().optional(),
+        notes: z.string().optional(),
+        tags: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
@@ -1791,7 +1768,7 @@ export const appRouter = router({
 
           pythonProcess.on('close', (code) => {
             if (code !== 0) {
-              console.error('[Edge Optimizer] Python error:', errorData);
+              logger.error('[Edge Optimizer] Python error:', errorData);
               reject(new Error(`Edge optimization failed: ${errorData}`));
               return;
             }
@@ -1803,7 +1780,7 @@ export const appRouter = router({
                 resolve(result);
               }
             } catch (err) {
-              console.error('[Edge Optimizer] JSON parse error:', outputData);
+              logger.error('[Edge Optimizer] JSON parse error:', outputData);
               reject(new Error('Failed to parse optimization results.'));
             }
           });
@@ -1813,6 +1790,122 @@ export const appRouter = router({
           pythonProcess.stdin.write(JSON.stringify(params));
           pythonProcess.stdin.end();
         });
+      }),
+  }),
+
+  // ==================== OPENCLAW AI SECURITY ====================
+  openclaw: router({
+    analyzeLogs: protectedProcedure
+      .input(z.object({
+        logs: z.array(z.any()),
+      }))
+      .mutation(async ({ input }) => {
+        return await openclaw.analyzeSystemLogs(input.logs);
+      }),
+    
+    correlateThreats: protectedProcedure
+      .input(z.object({
+        intel: z.array(z.any()),
+        systemStatus: z.any(),
+      }))
+      .mutation(async ({ input }) => {
+        return await openclaw.correlateThreatIntel(input.intel, input.systemStatus);
+      }),
+
+    auditLog: protectedProcedure
+      .input(z.object({ limit: z.number().min(1).max(100).default(50) }).optional())
+      .query(async ({ input }) => {
+        return await openclaw.getOpenClawAuditLog(input?.limit ?? 50);
+      }),
+
+    orchestrateResponse: protectedProcedure
+      .input(z.object({
+        logs: z.array(z.any()).default([]),
+        createIncident: z.boolean().default(true),
+        sourceIp: z.string().optional(),
+        targetIp: z.string().optional(),
+        affectedProtocol: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const analysis = await openclaw.analyzeSystemLogs(input.logs);
+
+        const shouldCreateIncident = input.createIncident && (analysis.threatLevel === "High" || analysis.threatLevel === "Critical" || analysis.riskScore >= 70);
+        if (!shouldCreateIncident) {
+          return { analysis, incidentId: null as number | null };
+        }
+
+        const incidentResult = await db.createIncident({
+          title: `OpenClaw AI: ${analysis.threatLevel} risk detected`,
+          description: [
+            analysis.summary,
+            analysis.detectedPatterns?.length ? `Patterns: ${analysis.detectedPatterns.join(", ")}` : "",
+            analysis.recommendations?.length ? `Recommendations: ${analysis.recommendations.join(" | ")}` : "",
+          ].filter(Boolean).join("\n"),
+          type: "Anomaly",
+          severity: analysis.threatLevel,
+          status: "Open",
+          sourceIp: input.sourceIp,
+          targetIp: input.targetIp,
+          detectionMethod: "OpenClaw AI",
+          confidence: Math.max(0, Math.min(1, analysis.riskScore / 100)),
+          affectedProtocol: input.affectedProtocol,
+          detectedAt: new Date(),
+          createdBy: ctx.user.id,
+        });
+
+        const incidentId = (incidentResult as any)[0]?.insertId ?? null;
+        if (incidentId) {
+          await db.createIncidentLog({
+            incidentId,
+            timestamp: new Date(),
+            logType: "info",
+            message: `OpenClaw orchestrated incident creation. Engine: ${analysis.engine ?? "simulated"}. RiskScore: ${analysis.riskScore}.`,
+            userId: ctx.user.id,
+          });
+        }
+
+        return { analysis, incidentId: incidentId as number | null };
+      }),
+      
+    ensureConfig: protectedProcedure
+      .mutation(async () => {
+        await openclaw.ensureOpenClawConfig();
+        return { success: true };
+      }),
+  }),
+
+  // ==================== RESEARCH NOTES (CLIPPAPER) ====================
+  research: router({
+    list: protectedProcedure
+      .query(async () => {
+        return await research.getNotes();
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string(),
+        content: z.string(),
+        sourceType: z.enum(["log", "alert", "analysis", "manual", "attack"]),
+        sourceId: z.string().optional(),
+        metadata: z.any().optional(),
+        tags: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return await research.createNote({
+          ...input,
+          createdBy: ctx.user.id,
+        });
+      }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await research.deleteNote(input.id);
+        return { success: true };
+      }),
+    togglePin: protectedProcedure
+      .input(z.object({ id: z.number(), isPinned: z.boolean() }))
+      .mutation(async ({ input }) => {
+        await research.togglePin(input.id, input.isPinned);
+        return { success: true };
       }),
   }),
 });

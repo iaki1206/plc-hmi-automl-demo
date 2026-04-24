@@ -11,7 +11,7 @@ export const users = mysqlTable("users", {
    * Use this for relations between tables.
    */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  /** SantinelGuard OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -302,12 +302,19 @@ export const automlSessions = mysqlTable("automl_sessions", {
     "Ensemble"
   ]).notNull(),
   status: mysqlEnum("status", ["Initializing", "Collecting", "Training", "Validating", "Completed", "Failed"]).default("Initializing").notNull(),
+  dataOrigin: mysqlEnum("dataOrigin", ["lab", "live"]).default("live").notNull(),
+  experimentId: varchar("experimentId", { length: 96 }),
+  runId: varchar("runId", { length: 96 }),
+  runName: varchar("runName", { length: 255 }),
   // Training Configuration
   learningRate: float("learningRate"),
   epochs: int("epochs"),
   batchSize: int("batchSize"),
   trainTestSplit: float("trainTestSplit"),
   // Dataset Info
+  datasetId: int("datasetId").references(() => datasets.id),
+  datasetName: varchar("datasetName", { length: 255 }),
+  datasetHash: varchar("datasetHash", { length: 128 }),
   totalSamples: int("totalSamples").default(0),
   normalSamples: int("normalSamples").default(0),
   anomalySamples: int("anomalySamples").default(0),
@@ -318,11 +325,17 @@ export const automlSessions = mysqlTable("automl_sessions", {
   f1Score: float("f1Score"),
   rocAuc: float("rocAuc"),
   falsePositiveRate: float("falsePositiveRate"),
+  metricsJson: text("metricsJson"),
   // Training Progress
   currentEpoch: int("currentEpoch").default(0),
   trainingLoss: float("trainingLoss"),
   validationLoss: float("validationLoss"),
   trainingDuration: int("trainingDuration"), // seconds
+  codeVersion: varchar("codeVersion", { length: 64 }),
+  configJson: text("configJson"),
+  artifactsJson: text("artifactsJson"),
+  notes: text("notes"),
+  tags: text("tags"),
   // Metadata
   trainedBy: int("trainedBy").references(() => users.id),
   startedAt: timestamp("startedAt"),
@@ -386,7 +399,7 @@ export type ThresholdSetting = typeof thresholdSettings.$inferSelect;
 export type InsertThresholdSetting = typeof thresholdSettings.$inferInsert;
 
 /**
- * Datasets - Stores uploaded NSL-KDD and CICIDS2017 datasets for academic validation
+ * Datasets - Stores uploaded NSL-KDD and CICIDS2017 datasets for system validation
  */
 export const datasets = mysqlTable("datasets", {
   id: int("id").autoincrement().primaryKey(),
@@ -510,6 +523,26 @@ export const ingestedDatasets = mysqlTable("ingested_datasets", {
 
 export type IngestedDataset = typeof ingestedDatasets.$inferSelect;
 export type InsertIngestedDataset = typeof ingestedDatasets.$inferInsert;
+
+/**
+ * Research Notes (ClipPaper) - Stores research snippets and observations
+ */
+export const researchNotes = mysqlTable("research_notes", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 255 }).notNull(),
+  content: text("content").notNull(),
+  sourceType: mysqlEnum("sourceType", ["log", "alert", "analysis", "manual", "attack"]).notNull(),
+  sourceId: varchar("sourceId", { length: 255 }), // Reference ID to the original source
+  metadata: json("metadata"), // Additional context (e.g., raw log data, protocol info)
+  tags: varchar("tags", { length: 512 }), // Comma-separated tags
+  isPinned: boolean("isPinned").default(false).notNull(),
+  createdBy: int("createdBy").references(() => users.id),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ResearchNote = typeof researchNotes.$inferSelect;
+export type InsertResearchNote = typeof researchNotes.$inferInsert;
 
 /**
  * Data Ingestion Hub — Parsed network records

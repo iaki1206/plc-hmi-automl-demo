@@ -35,6 +35,7 @@ export default function Metrics() {
     undefined,
     { refetchInterval: 10000 }
   );
+  const anomalyTrendData = anomalyTrend?.data ?? [];
 
   // Build accuracy chart data from real sessions
   const accuracyData = useMemo(() => {
@@ -87,8 +88,8 @@ export default function Metrics() {
 
   // Latency chart from anomaly trend (use latency field if available, else derive from traffic)
   const latencyData = useMemo(() => {
-    if (anomalyTrend && anomalyTrend.length > 0) {
-      return anomalyTrend.slice(-12).map((d: any, i: number) => ({
+    if (anomalyTrendData.length > 0) {
+      return anomalyTrendData.slice(-12).map((d: any, i: number) => ({
         time: d.time,
         latency: d.latency ?? parseFloat(trafficMetrics?.avgLatency ?? '4.2') + (Math.sin(i * 0.8) * 0.5),
       }));
@@ -99,7 +100,7 @@ export default function Metrics() {
       time: `${String(i * 5).padStart(2, '0')}:00`,
       latency: +(base + (Math.sin(i * 0.7) * 0.8)).toFixed(2),
     }));
-  }, [anomalyTrend, trafficMetrics]);
+  }, [anomalyTrendData, trafficMetrics]);
 
   // ROC curve data derived from best session's AUC (synthetic but AUC-anchored)
   const rocData = useMemo(() => {

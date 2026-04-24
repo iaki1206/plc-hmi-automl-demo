@@ -1,5 +1,6 @@
-import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, lte, sql, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
+import { logger } from "./logger";
 import { 
   InsertUser, 
   users, 
@@ -29,14 +30,23 @@ import {
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
+let _dbUnavailable = false;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
+  if (_dbUnavailable) {
+    return null;
+  }
+
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      const candidate = drizzle(process.env.DATABASE_URL);
+      // Validate connectivity once so callers can safely fallback when DB is down.
+      await candidate.execute(sql`select 1`);
+      _db = candidate;
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      logger.warn("[Database] Failed to connect:", { error });
+      _dbUnavailable = true;
       _db = null;
     }
   }
@@ -50,7 +60,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
   const db = await getDb();
   if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
+    logger.warn("[Database] Cannot upsert user: database not available");
     return;
   }
 
@@ -97,7 +107,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       set: updateSet,
     });
   } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
+    logger.error("[Database] Failed to upsert user:", error);
     throw error;
   }
 }
@@ -105,7 +115,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
   if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
+    logger.warn("[Database] Cannot get user: database not available");
     return undefined;
   }
 
@@ -328,7 +338,7 @@ export async function getDashboardStats() {
   
   const [totalAssets] = await db.select({ count: sql<number>`count(*)` }).from(assets);
   const [onlineAssets] = await db.select({ count: sql<number>`count(*)` }).from(assets).where(eq(assets.status, "Online"));
-  const [activeIncidents] = await db.select({ count: sql<number>`count(*)` }).from(incidents).where(eq(incidents.status, "Open"));
+  const [activeIncidents] = await db.select({ count: sql<number>`count(*)` }).from(incidents).where(inArray(incidents.status, ["Open", "Investigating"]));
   const [criticalIncidents] = await db.select({ count: sql<number>`count(*)` }).from(incidents).where(eq(incidents.severity, "Critical"));
   
   return {
@@ -337,6 +347,373 @@ export async function getDashboardStats() {
     activeIncidents: Number(activeIncidents?.count || 0),
     criticalIncidents: Number(criticalIncidents?.count || 0),
   };
+}
+
+export async function getDashboardTrafficMetrics() {
+  const drizzleDb = await getDb();
+  if (!drizzleDb) {
+    return {
+      source: "synthetic" as const,
+      currentThroughput: Math.floor(Math.random() * 100) + 20,
+      packetsLastHour: Math.floor(Math.random() * 10000) + 5000,
+      packetsLastDay: Math.floor(Math.random() * 200000) + 100000,
+      anomalyRate: (Math.random() * 15).toFixed(2),
+      avgLatency: (Math.random() * 5 + 1).toFixed(2),
+    };
+  }
+
+  const now = Date.now();
+  const lastMinute = new Date(now - 60_000);
+  const lastHour = new Date(now - 60 * 60_000);
+  const lastDay = new Date(now - 24 * 60 * 60_000);
+
+  const [lastHourTotal] = await drizzleDb
+    .select({ count: sql<number>`count(*)` })
+    .from(trafficLogs)
+    .where(gte(trafficLogs.timestamp, lastHour));
+
+  const totalHour = Number(lastHourTotal?.count || 0);
+  if (totalHour === 0) {
+    return {
+      source: "synthetic" as const,
+      currentThroughput: Math.floor(Math.random() * 100) + 20,
+      packetsLastHour: Math.floor(Math.random() * 10000) + 5000,
+      packetsLastDay: Math.floor(Math.random() * 200000) + 100000,
+      anomalyRate: (Math.random() * 15).toFixed(2),
+      avgLatency: (Math.random() * 5 + 1).toFixed(2),
+    };
+  }
+
+  const [lastDayTotal] = await drizzleDb
+    .select({ count: sql<number>`count(*)` })
+    .from(trafficLogs)
+    .where(gte(trafficLogs.timestamp, lastDay));
+
+  const [lastHourAnomalies] = await drizzleDb
+    .select({ count: sql<number>`count(*)` })
+    .from(trafficLogs)
+    .where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true)));
+
+  const [bytesLastMinute] = await drizzleDb
+    .select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` })
+    .from(trafficLogs)
+    .where(gte(trafficLogs.timestamp, lastMinute));
+
+  const [avgIat] = await drizzleDb
+    .select({ avg: sql<number>`AVG(${trk25Features.interArrivalTime})` })
+    .from(trk25Features)
+    .where(gte(trk25Features.timestamp, lastMinute));
+
+  const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
+  const mbps = (bytesPerSecond * 8) / 1_000_000;
+  const anomalyRate = totalHour > 0 ? (Number(lastHourAnomalies?.count || 0) / totalHour) * 100 : 0;
+  const avgLatencyMs = avgIat?.avg != null ? Number(avgIat.avg) * 1000 : null;
+
+  return {
+    source: "live" as const,
+    currentThroughput: Math.max(0, Math.round(mbps * 100) / 100),
+    packetsLastHour: totalHour,
+    packetsLastDay: Number(lastDayTotal?.count || 0),
+    anomalyRate: anomalyRate.toFixed(2),
+    avgLatency: avgLatencyMs != null && Number.isFinite(avgLatencyMs) ? avgLatencyMs.toFixed(2) : "0.00",
+  };
+}
+
+export async function getDashboardAnomalyTrend() {
+  const drizzleDb = await getDb();
+  if (!drizzleDb) {
+    const hours = 24;
+    const data = [];
+    for (let i = hours; i >= 0; i--) {
+      const hour = new Date();
+      hour.setHours(hour.getHours() - i);
+      data.push({
+        time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        score: Math.random() * 100,
+        packets: Math.floor(Math.random() * 500) + 100,
+      });
+    }
+    return { source: "synthetic" as const, data };
+  }
+
+  const now = Date.now();
+  const start = new Date(now - 24 * 60 * 60_000);
+  const rows = await drizzleDb
+    .select({
+      timestamp: trafficLogs.timestamp,
+      isAnomaly: trafficLogs.isAnomaly,
+      anomalyScore: trafficLogs.anomalyScore,
+    })
+    .from(trafficLogs)
+    .where(gte(trafficLogs.timestamp, start))
+    .orderBy(desc(trafficLogs.timestamp))
+    .limit(6000);
+
+  if (rows.length === 0) {
+    const hours = 24;
+    const data = [];
+    for (let i = hours; i >= 0; i--) {
+      const hour = new Date();
+      hour.setHours(hour.getHours() - i);
+      data.push({
+        time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        score: Math.random() * 100,
+        packets: Math.floor(Math.random() * 500) + 100,
+      });
+    }
+    return { source: "synthetic" as const, data };
+  }
+
+  const buckets = new Map<string, { packets: number; scoreSum: number; scoreCount: number }>();
+  for (const r of rows) {
+    const d = new Date(r.timestamp as any);
+    d.setMinutes(0, 0, 0);
+    const key = d.toISOString();
+    const b = buckets.get(key) ?? { packets: 0, scoreSum: 0, scoreCount: 0 };
+    b.packets += 1;
+    if (r.anomalyScore != null) {
+      b.scoreSum += Number(r.anomalyScore);
+      b.scoreCount += 1;
+    } else if (r.isAnomaly) {
+      b.scoreSum += 0.75;
+      b.scoreCount += 1;
+    }
+    buckets.set(key, b);
+  }
+
+  const data: Array<{ time: string; score: number; packets: number }> = [];
+  for (let i = 24; i >= 0; i--) {
+    const d = new Date(now - i * 60 * 60_000);
+    d.setMinutes(0, 0, 0);
+    const key = d.toISOString();
+    const b = buckets.get(key);
+    const avgScore = b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
+    data.push({
+      time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      score: Math.round(avgScore * 100) / 100,
+      packets: b?.packets ?? 0,
+    });
+  }
+
+  return { source: "live" as const, data };
+}
+
+export async function getDashboardProtocolDistribution() {
+  const drizzleDb = await getDb();
+  if (!drizzleDb) {
+    return {
+      source: "synthetic" as const,
+      data: [
+        { protocol: 'Modbus TCP', count: Math.floor(Math.random() * 5000) + 2000, percentage: 45 },
+        { protocol: 'DNP3', count: Math.floor(Math.random() * 3000) + 1000, percentage: 25 },
+        { protocol: 'PROFINET', count: Math.floor(Math.random() * 2000) + 500, percentage: 15 },
+        { protocol: 'UDP', count: Math.floor(Math.random() * 1500) + 300, percentage: 10 },
+        { protocol: 'ICMP', count: Math.floor(Math.random() * 800) + 200, percentage: 5 },
+      ],
+    };
+  }
+
+  const now = Date.now();
+  const lastHour = new Date(now - 60 * 60_000);
+
+  const rows = await drizzleDb
+    .select({
+      protocol: trafficLogs.protocol,
+      count: sql<number>`count(*)`,
+    })
+    .from(trafficLogs)
+    .where(gte(trafficLogs.timestamp, lastHour))
+    .groupBy(trafficLogs.protocol)
+    .orderBy(desc(sql`count(*)`))
+    .limit(12);
+
+  const total = rows.reduce((sum, r) => sum + Number(r.count || 0), 0);
+  if (total === 0) {
+    return {
+      source: "synthetic" as const,
+      data: [
+        { protocol: 'Modbus TCP', count: Math.floor(Math.random() * 5000) + 2000, percentage: 45 },
+        { protocol: 'DNP3', count: Math.floor(Math.random() * 3000) + 1000, percentage: 25 },
+        { protocol: 'PROFINET', count: Math.floor(Math.random() * 2000) + 500, percentage: 15 },
+        { protocol: 'UDP', count: Math.floor(Math.random() * 1500) + 300, percentage: 10 },
+        { protocol: 'ICMP', count: Math.floor(Math.random() * 800) + 200, percentage: 5 },
+      ],
+    };
+  }
+
+  const data = rows.map(r => ({
+    protocol: r.protocol,
+    count: Number(r.count || 0),
+    percentage: Math.round((Number(r.count || 0) / total) * 100),
+  }));
+
+  return { source: "live" as const, data };
+}
+
+export async function getDashboardTrk25LiveMetrics() {
+  const drizzleDb = await getDb();
+  if (!drizzleDb) {
+    return {
+      source: "synthetic" as const,
+      data: {
+        topAbnormalFeatures: [
+          { name: 'Payload Entropy', value: (Math.random() * 0.5 + 0.5).toFixed(3), threshold: 0.7, status: 'warning' },
+          { name: 'Inter-Arrival Time', value: (Math.random() * 100 + 50).toFixed(2), threshold: 100, status: 'critical' },
+          { name: 'Packet Rate', value: (Math.random() * 500 + 200).toFixed(0), threshold: 400, status: 'warning' },
+        ],
+        avgAnomalyScore: (Math.random() * 30 + 10).toFixed(2),
+        detectionAccuracy: (Math.random() * 5 + 95).toFixed(2),
+      },
+    };
+  }
+
+  const now = Date.now();
+  const lastHour = new Date(now - 60 * 60_000);
+
+  const recent = await drizzleDb
+    .select({
+      isAnomaly: trk25Features.isAnomaly,
+      anomalyScore: trk25Features.anomalyScore,
+      payloadEntropy: trk25Features.payloadEntropy,
+      interArrivalTime: trk25Features.interArrivalTime,
+      packetRate: trk25Features.packetRate,
+    })
+    .from(trk25Features)
+    .where(gte(trk25Features.timestamp, lastHour))
+    .orderBy(desc(trk25Features.timestamp))
+    .limit(1000);
+
+  if (recent.length === 0) {
+    return {
+      source: "synthetic" as const,
+      data: {
+        topAbnormalFeatures: [
+          { name: 'Payload Entropy', value: (Math.random() * 0.5 + 0.5).toFixed(3), threshold: 0.7, status: 'warning' },
+          { name: 'Inter-Arrival Time', value: (Math.random() * 100 + 50).toFixed(2), threshold: 100, status: 'critical' },
+          { name: 'Packet Rate', value: (Math.random() * 500 + 200).toFixed(0), threshold: 400, status: 'warning' },
+        ],
+        avgAnomalyScore: (Math.random() * 30 + 10).toFixed(2),
+        detectionAccuracy: (Math.random() * 5 + 95).toFixed(2),
+      },
+    };
+  }
+
+  const total = recent.length;
+  const anomalies = recent.filter(r => r.isAnomaly).length;
+  const detectionAccuracy = total > 0 ? ((total - anomalies) / total) * 100 : 0;
+
+  const anomalous = recent.filter(r => r.isAnomaly).slice(0, 200);
+  const avg = (values: Array<number | null | undefined>) => {
+    const nums = values.map(v => (v == null ? null : Number(v))).filter((v): v is number => v != null && Number.isFinite(v));
+    if (nums.length === 0) return null;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  };
+
+  const payloadEntropyAvg = avg(anomalous.map(r => r.payloadEntropy));
+  const iatAvg = avg(anomalous.map(r => r.interArrivalTime));
+  const packetRateAvg = avg(anomalous.map(r => r.packetRate));
+  const anomalyScoreAvg = avg(anomalous.map(r => r.anomalyScore));
+
+  const topAbnormalFeatures = [
+    {
+      name: "Payload Entropy",
+      value: (payloadEntropyAvg ?? 0).toFixed(3),
+      threshold: 7.0,
+      status: payloadEntropyAvg != null && payloadEntropyAvg > 7.0 ? "critical" : "warning",
+    },
+    {
+      name: "Inter-Arrival Time",
+      value: (iatAvg ?? 0).toFixed(3),
+      threshold: 0.09,
+      status: iatAvg != null && iatAvg > 0.09 ? "warning" : "normal",
+    },
+    {
+      name: "Packet Rate",
+      value: Math.round(packetRateAvg ?? 0).toString(),
+      threshold: 120,
+      status: packetRateAvg != null && packetRateAvg > 120 ? "warning" : "normal",
+    },
+  ];
+
+  return {
+    source: "live" as const,
+    data: {
+      topAbnormalFeatures,
+      avgAnomalyScore: ((anomalyScoreAvg ?? 0) * 100).toFixed(2),
+      detectionAccuracy: detectionAccuracy.toFixed(2),
+    },
+  };
+}
+
+export async function getDashboardVoltRuptorAlerts() {
+  const drizzleDb = await getDb();
+  if (!drizzleDb) {
+    const attackTypes = [
+      'Voltage Manipulation',
+      'Setpoint Tampering',
+      'Command Injection',
+      'Unauthorized Access',
+      'DoS Attempt',
+    ];
+    const alerts = [];
+    for (let i = 0; i < 5; i++) {
+      alerts.push({
+        timestamp: new Date(Date.now() - Math.random() * 3600000).toISOString(),
+        attackType: attackTypes[Math.floor(Math.random() * attackTypes.length)],
+        confidence: (Math.random() * 30 + 70).toFixed(2),
+        riskLevel: ['High', 'Critical', 'Medium'][Math.floor(Math.random() * 3)],
+        targetIp: `192.168.1.${Math.floor(Math.random() * 100) + 10}`,
+      });
+    }
+    return { source: "synthetic" as const, data: alerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) };
+  }
+
+  const now = Date.now();
+  const lastDay = new Date(now - 24 * 60 * 60_000);
+
+  const rows = await drizzleDb
+    .select({
+      timestamp: voltRuptorEvents.timestamp,
+      attackType: voltRuptorEvents.attackType,
+      confidence: voltRuptorEvents.confidence,
+      riskLevel: voltRuptorEvents.riskLevel,
+      targetIp: voltRuptorEvents.targetIp,
+    })
+    .from(voltRuptorEvents)
+    .where(and(gte(voltRuptorEvents.timestamp, lastDay), sql`${voltRuptorEvents.attackType} != 'None'`))
+    .orderBy(desc(voltRuptorEvents.timestamp))
+    .limit(5);
+
+  if (rows.length === 0) {
+    const attackTypes = [
+      'Voltage Manipulation',
+      'Setpoint Tampering',
+      'Command Injection',
+      'Unauthorized Access',
+      'DoS Attempt',
+    ];
+    const alerts = [];
+    for (let i = 0; i < 5; i++) {
+      alerts.push({
+        timestamp: new Date(Date.now() - Math.random() * 3600000).toISOString(),
+        attackType: attackTypes[Math.floor(Math.random() * attackTypes.length)],
+        confidence: (Math.random() * 30 + 70).toFixed(2),
+        riskLevel: ['High', 'Critical', 'Medium'][Math.floor(Math.random() * 3)],
+        targetIp: `192.168.1.${Math.floor(Math.random() * 100) + 10}`,
+      });
+    }
+    return { source: "synthetic" as const, data: alerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) };
+  }
+
+  const data = rows.map(r => ({
+    timestamp: new Date(r.timestamp as any).toISOString(),
+    attackType: r.attackType,
+    confidence: r.confidence != null ? (Number(r.confidence) * 100).toFixed(2) : "0.00",
+    riskLevel: r.riskLevel,
+    targetIp: r.targetIp,
+  }));
+
+  return { source: "live" as const, data };
 }
 
 // ==================== TRK25 MODULE QUERIES ====================
@@ -666,4 +1043,522 @@ export async function getEnabledThresholds(moduleType: string) {
         eq(thresholdSettings.enabled, true)
       )
     );
+}
+
+// ==================== LAB SCENARIO SEEDING ====================
+
+export async function seedLabScenario(input: { initiatedByUserId: number; force: boolean }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const [assetsCountRow] = await db.select({ count: sql<number>`count(*)` }).from(assets);
+  const [incidentsCountRow] = await db.select({ count: sql<number>`count(*)` }).from(incidents);
+  const [automlCountRow] = await db.select({ count: sql<number>`count(*)` }).from(automlSessions);
+
+  const counts = {
+    assets: Number(assetsCountRow?.count || 0),
+    incidents: Number(incidentsCountRow?.count || 0),
+    automlSessions: Number(automlCountRow?.count || 0),
+  };
+
+  if (!input.force && (counts.assets > 0 || counts.incidents > 0 || counts.automlSessions > 0)) {
+    return { seeded: false as const, reason: "already-populated" as const, counts };
+  }
+
+  if (input.force) {
+    await db.delete(trk25Features);
+    await db.delete(trafficLogs);
+    await db.delete(voltRuptorEvents);
+    await db.delete(incidentLogs);
+    await db.delete(incidents);
+    await db.delete(automlSessions);
+    await db.delete(assets);
+  }
+
+  const now = Date.now();
+  const baseTime = new Date(now - 45 * 60 * 1000);
+  const labSessionId = `LAB-${now.toString(36)}`;
+
+  const assetSeed: InsertAsset[] = [
+    {
+      name: "Main Boiler PLC",
+      type: "PLC",
+      manufacturer: "Siemens",
+      model: "S7-1500",
+      ipAddress: "192.168.1.10",
+      macAddress: "00:1B:44:11:3A:B7",
+      protocol: "PROFINET",
+      location: "Process Cell A",
+      status: "Online",
+      criticality: "Critical",
+      notes: "Lab scenario asset (seeded).",
+      lastSeen: new Date(now - 30_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      name: "Cooling Tower HMI",
+      type: "HMI",
+      manufacturer: "Schneider Electric",
+      model: "Magelis GTO",
+      ipAddress: "192.168.1.20",
+      macAddress: "00:1B:44:11:3A:B8",
+      protocol: "Modbus TCP",
+      location: "Control Room",
+      status: "Online",
+      criticality: "High",
+      notes: "Lab scenario asset (seeded).",
+      lastSeen: new Date(now - 45_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      name: "Core ICS Switch",
+      type: "Switch",
+      manufacturer: "Cisco",
+      model: "IE-3000",
+      ipAddress: "192.168.1.1",
+      macAddress: "00:1B:44:11:3A:B9",
+      protocol: "EtherNet/IP",
+      location: "MDF Cabinet",
+      status: "Online",
+      criticality: "Critical",
+      notes: "Lab scenario asset (seeded).",
+      lastSeen: new Date(now - 20_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      name: "OT Perimeter Gateway",
+      type: "Gateway",
+      manufacturer: "Moxa",
+      model: "EDR-G903",
+      ipAddress: "192.168.1.254",
+      macAddress: "00:1B:44:11:3A:BA",
+      protocol: "Routing/NAT",
+      location: "DMZ",
+      status: "Maintenance",
+      criticality: "High",
+      notes: "Lab scenario asset (seeded).",
+      lastSeen: new Date(now - 5 * 60_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      name: "ICS Firewall",
+      type: "Firewall",
+      manufacturer: "Fortinet",
+      model: "FortiGate 60F",
+      ipAddress: "192.168.1.253",
+      macAddress: "00:1B:44:11:3A:BB",
+      protocol: "Stateful Inspection",
+      location: "DMZ",
+      status: "Online",
+      criticality: "High",
+      notes: "Lab scenario asset (seeded).",
+      lastSeen: new Date(now - 60_000),
+      createdBy: input.initiatedByUserId,
+    },
+  ];
+
+  await db.insert(assets).values(assetSeed);
+  const insertedAssets = await db
+    .select()
+    .from(assets)
+    .where(inArray(assets.ipAddress, assetSeed.map(a => a.ipAddress)));
+
+  const assetsByIp = new Map(insertedAssets.map(a => [a.ipAddress, a]));
+  const plc = assetsByIp.get("192.168.1.10");
+  const hmi = assetsByIp.get("192.168.1.20");
+
+  const incidentSeed: InsertIncident[] = [
+    {
+      title: "Modbus DoS on HMI Segment",
+      description: "Sustained request flooding observed on Modbus TCP (port 502) causing intermittent HMI delays.",
+      type: "DoS Attack",
+      severity: "High",
+      status: "Investigating",
+      sourceIp: "10.10.20.55",
+      targetIp: hmi?.ipAddress ?? "192.168.1.20",
+      targetAssetId: hmi?.id,
+      detectionMethod: "Baseline + Rate Anomaly",
+      confidence: 0.86,
+      affectedProtocol: "Modbus TCP",
+      packetCount: 6420,
+      latencyMs: 220,
+      cpuPeak: 78,
+      detectedAt: new Date(now - 30 * 60_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      title: "Unauthorized Register Write Attempt",
+      description: "Write Register function calls observed outside maintenance window; blocked by policy.",
+      type: "Unauthorized Access",
+      severity: "Critical",
+      status: "Open",
+      sourceIp: "10.10.20.72",
+      targetIp: plc?.ipAddress ?? "192.168.1.10",
+      targetAssetId: plc?.id,
+      detectionMethod: "VoltRuptor",
+      confidence: 0.93,
+      affectedProtocol: "PROFINET",
+      packetCount: 311,
+      latencyMs: 34,
+      cpuPeak: 41,
+      detectedAt: new Date(now - 18 * 60_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      title: "Reconnaissance Scan on OT Perimeter",
+      description: "Vertical scan patterns detected across common OT ports; indicators match known tooling.",
+      type: "Other",
+      severity: "Medium",
+      status: "Open",
+      sourceIp: "10.10.30.12",
+      targetIp: "192.168.1.254",
+      detectionMethod: "Threat Intel + Heuristics",
+      confidence: 0.74,
+      affectedProtocol: "TCP",
+      packetCount: 1240,
+      detectedAt: new Date(now - 12 * 60_000),
+      createdBy: input.initiatedByUserId,
+    },
+    {
+      title: "Setpoint Tampering (Simulated)",
+      description: "Lab scenario: setpoint velocity exceeded baseline thresholds; review control loop integrity.",
+      type: "Configuration Error",
+      severity: "High",
+      status: "Investigating",
+      sourceIp: "10.10.20.9",
+      targetIp: plc?.ipAddress ?? "192.168.1.10",
+      targetAssetId: plc?.id,
+      detectionMethod: "AutoML",
+      confidence: 0.89,
+      affectedProtocol: "PROFINET",
+      packetCount: 980,
+      detectedAt: new Date(now - 6 * 60_000),
+      createdBy: input.initiatedByUserId,
+    },
+  ];
+
+  await db.insert(incidents).values(incidentSeed);
+  const insertedIncidents = await db
+    .select()
+    .from(incidents)
+    .where(inArray(incidents.title, incidentSeed.map(i => i.title)));
+
+  const incidentByTitle = new Map(insertedIncidents.map(i => [i.title, i]));
+  const dosIncident = incidentByTitle.get("Modbus DoS on HMI Segment");
+  const writeIncident = incidentByTitle.get("Unauthorized Register Write Attempt");
+
+  const incidentLogSeed: InsertIncidentLog[] = [
+    {
+      incidentId: dosIncident?.id ?? insertedIncidents[0]!.id,
+      timestamp: new Date(now - 29 * 60_000),
+      logType: "warning",
+      message: "Traffic rate exceeded Modbus baseline; throttling recommended.",
+      userId: input.initiatedByUserId,
+    },
+    {
+      incidentId: dosIncident?.id ?? insertedIncidents[0]!.id,
+      timestamp: new Date(now - 27 * 60_000),
+      logType: "info",
+      message: "Captured traffic sample window for correlation analysis.",
+      userId: input.initiatedByUserId,
+    },
+    {
+      incidentId: writeIncident?.id ?? insertedIncidents[1]!.id,
+      timestamp: new Date(now - 17 * 60_000),
+      logType: "error",
+      message: "Unauthorized write detected and blocked by policy.",
+      userId: input.initiatedByUserId,
+    },
+  ];
+  await db.insert(incidentLogs).values(incidentLogSeed);
+
+  const automlSeed: InsertAutomlSession[] = [
+    {
+      sessionName: "TRK25 Baseline Isolation Forest",
+      moduleType: "TRK25",
+      algorithm: "Isolation Forest",
+      status: "Completed",
+      dataOrigin: "lab",
+      experimentId: `LAB-EXP-${now.toString(36)}`,
+      runId: `LAB-RUN-${now.toString(36)}-A`,
+      runName: "Baseline training (seeded)",
+      datasetName: "Lab scenario (seeded)",
+      datasetHash: `lab:${labSessionId}`,
+      codeVersion: "seed",
+      configJson: JSON.stringify({
+        learningRate: null,
+        epochs: null,
+        batchSize: null,
+        trainTestSplit: null,
+        scenario: "lab-seed",
+      }),
+      totalSamples: 52000,
+      normalSamples: 50120,
+      anomalySamples: 1880,
+      accuracy: 0.941,
+      precision: 0.908,
+      recall: 0.873,
+      f1Score: 0.890,
+      rocAuc: 0.962,
+      falsePositiveRate: 0.021,
+      metricsJson: JSON.stringify({
+        accuracy: 0.941,
+        precision: 0.908,
+        recall: 0.873,
+        f1Score: 0.89,
+        rocAuc: 0.962,
+        falsePositiveRate: 0.021,
+      }),
+      currentEpoch: 0,
+      trainingDuration: 92,
+      trainedBy: input.initiatedByUserId,
+      startedAt: new Date(now - 2 * 60 * 60_000),
+      completedAt: new Date(now - 2 * 60 * 60_000 + 92_000),
+    },
+    {
+      sessionName: "VoltRuptor Autoencoder (Control Loop)",
+      moduleType: "VoltRuptor",
+      algorithm: "Autoencoder",
+      status: "Completed",
+      dataOrigin: "lab",
+      experimentId: `LAB-EXP-${now.toString(36)}`,
+      runId: `LAB-RUN-${now.toString(36)}-B`,
+      runName: "Control-loop autoencoder (seeded)",
+      datasetName: "Lab scenario (seeded)",
+      datasetHash: `lab:${labSessionId}`,
+      codeVersion: "seed",
+      configJson: JSON.stringify({
+        epochs: 30,
+        batchSize: 256,
+        trainTestSplit: 0.8,
+        scenario: "lab-seed",
+      }),
+      epochs: 30,
+      batchSize: 256,
+      trainTestSplit: 0.8,
+      totalSamples: 18000,
+      normalSamples: 17110,
+      anomalySamples: 890,
+      accuracy: 0.928,
+      precision: 0.901,
+      recall: 0.846,
+      f1Score: 0.872,
+      rocAuc: 0.951,
+      falsePositiveRate: 0.028,
+      metricsJson: JSON.stringify({
+        accuracy: 0.928,
+        precision: 0.901,
+        recall: 0.846,
+        f1Score: 0.872,
+        rocAuc: 0.951,
+        falsePositiveRate: 0.028,
+      }),
+      currentEpoch: 30,
+      trainingLoss: 0.041,
+      validationLoss: 0.049,
+      trainingDuration: 148,
+      trainedBy: input.initiatedByUserId,
+      startedAt: new Date(now - 70 * 60_000),
+      completedAt: new Date(now - 70 * 60_000 + 148_000),
+    },
+    {
+      sessionName: "Combined Ensemble (TRK25 + VoltRuptor)",
+      moduleType: "Combined",
+      algorithm: "Ensemble",
+      status: "Completed",
+      dataOrigin: "lab",
+      experimentId: `LAB-EXP-${now.toString(36)}`,
+      runId: `LAB-RUN-${now.toString(36)}-C`,
+      runName: "Ensemble sweep (seeded)",
+      datasetName: "Lab scenario (seeded)",
+      datasetHash: `lab:${labSessionId}`,
+      codeVersion: "seed",
+      configJson: JSON.stringify({
+        scenario: "lab-seed",
+      }),
+      totalSamples: 70000,
+      normalSamples: 67200,
+      anomalySamples: 2800,
+      accuracy: 0.953,
+      precision: 0.926,
+      recall: 0.902,
+      f1Score: 0.914,
+      rocAuc: 0.971,
+      falsePositiveRate: 0.018,
+      metricsJson: JSON.stringify({
+        accuracy: 0.953,
+        precision: 0.926,
+        recall: 0.902,
+        f1Score: 0.914,
+        rocAuc: 0.971,
+        falsePositiveRate: 0.018,
+      }),
+      trainingDuration: 205,
+      trainedBy: input.initiatedByUserId,
+      startedAt: new Date(now - 45 * 60_000),
+      completedAt: new Date(now - 45 * 60_000 + 205_000),
+    },
+    {
+      sessionName: "TRK25 One-Class SVM (Latency)",
+      moduleType: "TRK25",
+      algorithm: "One-Class SVM",
+      status: "Completed",
+      dataOrigin: "lab",
+      experimentId: `LAB-EXP-${now.toString(36)}`,
+      runId: `LAB-RUN-${now.toString(36)}-D`,
+      runName: "Latency profile run (seeded)",
+      datasetName: "Lab scenario (seeded)",
+      datasetHash: `lab:${labSessionId}`,
+      codeVersion: "seed",
+      configJson: JSON.stringify({
+        scenario: "lab-seed",
+      }),
+      totalSamples: 26000,
+      normalSamples: 25120,
+      anomalySamples: 880,
+      accuracy: 0.917,
+      precision: 0.861,
+      recall: 0.829,
+      f1Score: 0.845,
+      rocAuc: 0.938,
+      falsePositiveRate: 0.034,
+      metricsJson: JSON.stringify({
+        accuracy: 0.917,
+        precision: 0.861,
+        recall: 0.829,
+        f1Score: 0.845,
+        rocAuc: 0.938,
+        falsePositiveRate: 0.034,
+      }),
+      trainingDuration: 77,
+      trainedBy: input.initiatedByUserId,
+      startedAt: new Date(now - 25 * 60_000),
+      completedAt: new Date(now - 25 * 60_000 + 77_000),
+    },
+  ];
+  await db.insert(automlSessions).values(automlSeed);
+
+  const trafficSeed: InsertTrafficLog[] = [];
+  const trkSeed: InsertTrk25Feature[] = [];
+  const protocols = ["Modbus TCP", "DNP3", "PROFINET", "S7Comm"] as const;
+
+  for (let i = 0; i < 260; i++) {
+    const ts = new Date(baseTime.getTime() + i * 10_000);
+    const protocol = protocols[i % protocols.length];
+    const isAnomaly = i % 23 === 0 || i % 41 === 0;
+    const packetSize = 120 + (i % 900);
+    const relatedIncidentId = isAnomaly ? (i % 2 === 0 ? dosIncident?.id : writeIncident?.id) : undefined;
+
+    trafficSeed.push({
+      timestamp: ts,
+      sourceIp: isAnomaly ? "10.10.20.55" : "192.168.1.100",
+      destinationIp: protocol === "Modbus TCP" ? (hmi?.ipAddress ?? "192.168.1.20") : (plc?.ipAddress ?? "192.168.1.10"),
+      sourcePort: isAnomaly ? 51500 + (i % 200) : 40000 + (i % 2000),
+      destinationPort: protocol === "Modbus TCP" ? 502 : 102,
+      protocol,
+      functionCode: protocol === "Modbus TCP" ? String((i % 8) + 1) : undefined,
+      registerAddress: protocol === "Modbus TCP" ? 30000 + (i % 120) : undefined,
+      packetSize,
+      isAnomaly,
+      anomalyScore: isAnomaly ? 0.78 + ((i % 20) / 100) : 0.12 + ((i % 12) / 100),
+      relatedIncidentId: relatedIncidentId ?? undefined,
+    });
+
+    if (protocol === "Modbus TCP" || protocol === "PROFINET" || protocol === "S7Comm") {
+      trkSeed.push({
+        sessionId: labSessionId,
+        timestamp: ts,
+        srcIp: trafficSeed[trafficSeed.length - 1]!.sourceIp,
+        dstIp: trafficSeed[trafficSeed.length - 1]!.destinationIp,
+        srcPort: trafficSeed[trafficSeed.length - 1]!.sourcePort ?? null,
+        dstPort: trafficSeed[trafficSeed.length - 1]!.destinationPort ?? null,
+        protocol: protocol === "Modbus TCP" ? "TCP" : "TCP",
+        packetLength: packetSize,
+        ttl: 64,
+        tcpFlags: "SYN,ACK",
+        windowSize: 64240,
+        seqDelta: 1000 + i,
+        ackDelta: 900 + i,
+        interArrivalTime: 0.01 + ((i % 7) / 100),
+        packetRate: 80 + (i % 35),
+        byteRate: 6400 + (i % 1200),
+        connectionDuration: 1.2 + ((i % 10) / 10),
+        payloadEntropy: isAnomaly ? 7.4 : 6.1,
+        functionCode: protocol === "Modbus TCP" ? ((i % 8) + 1) : undefined,
+        registerAddress: protocol === "Modbus TCP" ? 30000 + (i % 120) : undefined,
+        registerValue: protocol === "Modbus TCP" ? 100 + (i % 40) : undefined,
+        requestResponseRatio: 1.0 + ((i % 5) / 10),
+        uniqueDestinations: 4,
+        uniqueSources: 6,
+        multicastRatio: 0.02,
+        broadcastRatio: 0.01,
+        anomalyScore: isAnomaly ? 0.82 : 0.18,
+        isAnomaly,
+        anomalyType: isAnomaly ? "traffic-rate" : undefined,
+        confidence: isAnomaly ? 0.92 : 0.65,
+      });
+    }
+  }
+
+  await db.insert(trafficLogs).values(trafficSeed);
+  if (trkSeed.length > 0) {
+    await db.insert(trk25Features).values(trkSeed);
+  }
+
+  const vrSeed: InsertVoltRuptorEvent[] = [
+    {
+      sessionId: labSessionId,
+      timestamp: new Date(now - 20 * 60_000),
+      targetAssetId: plc?.id,
+      targetIp: plc?.ipAddress ?? "192.168.1.10",
+      targetProtocol: "PROFINET",
+      commandType: "Write Register",
+      functionCode: 16,
+      registerAddress: 40012,
+      previousValue: 42,
+      newValue: 78,
+      valueChangeRate: 2.4,
+      attackType: "Setpoint Tampering",
+      riskLevel: "Critical",
+      confidence: 0.91,
+      blocked: true,
+      alertGenerated: true,
+      incidentId: writeIncident?.id ?? undefined,
+    },
+    {
+      sessionId: labSessionId,
+      timestamp: new Date(now - 10 * 60_000),
+      targetAssetId: hmi?.id,
+      targetIp: hmi?.ipAddress ?? "192.168.1.20",
+      targetProtocol: "Modbus TCP",
+      commandType: "Read Register",
+      functionCode: 3,
+      registerAddress: 30001,
+      previousValue: 0,
+      newValue: 0,
+      valueChangeRate: 0,
+      attackType: "None",
+      riskLevel: "Low",
+      confidence: 0.62,
+      blocked: false,
+      alertGenerated: false,
+      incidentId: undefined,
+    },
+  ];
+  await db.insert(voltRuptorEvents).values(vrSeed);
+
+  const [assetsAfter] = await db.select({ count: sql<number>`count(*)` }).from(assets);
+  const [incidentsAfter] = await db.select({ count: sql<number>`count(*)` }).from(incidents);
+  const [automlAfter] = await db.select({ count: sql<number>`count(*)` }).from(automlSessions);
+  const [trafficAfter] = await db.select({ count: sql<number>`count(*)` }).from(trafficLogs);
+
+  return {
+    seeded: true as const,
+    counts: {
+      assets: Number(assetsAfter?.count || 0),
+      incidents: Number(incidentsAfter?.count || 0),
+      automlSessions: Number(automlAfter?.count || 0),
+      trafficLogs: Number(trafficAfter?.count || 0),
+    },
+  };
 }

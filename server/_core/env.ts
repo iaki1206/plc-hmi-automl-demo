@@ -7,4 +7,17 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  demoSeedAllowed: process.env.DEMO_SEED_ALLOWED === "1",
+  host: process.env.HOST ?? (process.env.NODE_ENV === "production" ? "127.0.0.1" : "localhost"),
+  preferredPort: Number(process.env.PORT ?? 3000),
+  corsAllowlist: (process.env.CORS_ALLOWLIST ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+  trustProxy: (() => {
+    const raw = process.env.TRUST_PROXY;
+    if (raw === "1" || raw === "true" || raw === "TRUE") return true;
+    if (raw === "0" || raw === "false" || raw === "FALSE") return false;
+    return process.env.NODE_ENV === "production";
+  })(),
 };

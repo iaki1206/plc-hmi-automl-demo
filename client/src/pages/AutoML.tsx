@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Database, BrainCircuit, GitBranch, CheckCircle2, ArrowRight, Layers, Cpu, Settings, RefreshCw, History, Trophy, BarChart3, Zap, Shield, AlertTriangle, Target, Square, Clock, Activity, Network, Gauge, Radio, Wifi, ImageDown, TrendingUp, HardDriveUpload, FileText } from "lucide-react";
+import { Database, BrainCircuit, GitBranch, CheckCircle2, ArrowRight, Layers, Cpu, Settings, RefreshCw, History, Trophy, BarChart3, Zap, Shield, AlertTriangle, Target, Square, Clock, Activity, Network, Gauge, Radio, Wifi, ImageDown, TrendingUp, HardDriveUpload, FileText, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, LineChart, Line } from 'recharts';
 import { trpc } from "@/lib/trpc";
@@ -99,7 +99,7 @@ export default function AutoML() {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const scale = 2; // 2× for high-DPI / dissertation quality
+        const scale = 2; // 2× for high-DPI / production quality
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         const ctx2d = canvas.getContext('2d')!;
@@ -114,7 +114,7 @@ export default function AutoML() {
           a.href = URL.createObjectURL(blob);
           a.download = `TRK25-SHAP-Feature-Importance-${new Date().toISOString().split('T')[0]}.png`;
           a.click();
-          toast.success('SHAP chart exported', { description: 'High-resolution PNG saved (2× scale, dissertation-ready)' });
+          toast.success('SHAP chart exported', { description: 'High-resolution PNG saved (2× scale, production-ready)' });
         }, 'image/png');
       };
       img.onerror = () => toast.error('Export failed — try again');
@@ -144,6 +144,120 @@ export default function AutoML() {
   const createSessionMutation = trpc.automl.createSession.useMutation();
   const updateSessionMutation = trpc.automl.updateSession.useMutation();
 
+  const copyText = async (text: string, successLabel: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(successLabel);
+    } catch {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.top = "0";
+        textarea.style.left = "0";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        toast.success(successLabel);
+      } catch {
+        toast.error("Copy failed");
+      }
+    }
+  };
+
+  const buildSessionManifest = (session: any) => {
+    const parseJson = (value: unknown) => {
+      if (typeof value !== "string" || value.trim().length === 0) return undefined;
+      try {
+        return JSON.parse(value);
+      } catch {
+        return undefined;
+      }
+    };
+
+    const config = parseJson(session.configJson) ?? {
+      learningRate: session.learningRate ?? null,
+      epochs: session.epochs ?? null,
+      batchSize: session.batchSize ?? null,
+      trainTestSplit: session.trainTestSplit ?? null,
+    };
+
+    const metrics = parseJson(session.metricsJson) ?? {
+      accuracy: session.accuracy ?? null,
+      precision: session.precision ?? null,
+      recall: session.recall ?? null,
+      f1Score: session.f1Score ?? null,
+      rocAuc: session.rocAuc ?? null,
+      falsePositiveRate: session.falsePositiveRate ?? null,
+      trainingLoss: session.trainingLoss ?? null,
+      validationLoss: session.validationLoss ?? null,
+      trainingDurationSeconds: session.trainingDuration ?? null,
+    };
+
+    return {
+      schema: "neoflame.automl-manifest/v1",
+      exportedAt: new Date().toISOString(),
+      session: {
+        id: session.id,
+        sessionName: session.sessionName,
+        moduleType: session.moduleType,
+        algorithm: session.algorithm,
+        status: session.status,
+        dataOrigin: session.dataOrigin,
+        experimentId: session.experimentId ?? null,
+        runId: session.runId ?? null,
+        runName: session.runName ?? null,
+        startedAt: session.startedAt ?? null,
+        completedAt: session.completedAt ?? null,
+        codeVersion: session.codeVersion ?? null,
+        notes: session.notes ?? null,
+        tags: session.tags ?? null,
+      },
+      dataset: {
+        datasetId: session.datasetId ?? null,
+        datasetName: session.datasetName ?? null,
+        datasetHash: session.datasetHash ?? null,
+        totalSamples: session.totalSamples ?? null,
+        normalSamples: session.normalSamples ?? null,
+        anomalySamples: session.anomalySamples ?? null,
+      },
+      config,
+      metrics,
+      artifacts: parseJson(session.artifactsJson) ?? undefined,
+    };
+  };
+
+  const copySessionManifest = async (session: any) => {
+    const manifest = buildSessionManifest(session);
+    await copyText(JSON.stringify(manifest, null, 2), "Manifest copied");
+  };
+
+  const copySessionSummary = async (session: any) => {
+    const acc = session.accuracy != null ? `${(Number(session.accuracy) * 100).toFixed(2)}%` : "—";
+    const f1 = session.f1Score != null ? Number(session.f1Score).toFixed(4) : "—";
+    const when = session.completedAt ?? session.startedAt;
+    const whenStr = when ? new Date(when).toISOString() : "—";
+    const origin = session.dataOrigin === "lab" ? "lab" : "live";
+    const text = [
+      `AutoML Run Summary`,
+      `id: ${session.id}`,
+      `sessionName: ${session.sessionName}`,
+      `moduleType: ${session.moduleType}`,
+      `algorithm: ${session.algorithm}`,
+      `status: ${session.status}`,
+      `origin: ${origin}`,
+      `experimentId: ${session.experimentId ?? "—"}`,
+      `runId: ${session.runId ?? "—"}`,
+      `when: ${whenStr}`,
+      `accuracy: ${acc}`,
+      `f1Score: ${f1}`,
+    ].join("\n");
+    await copyText(text, "Summary copied");
+  };
+
   const startRetraining = async () => {
     if (isTraining) return;
 
@@ -160,10 +274,29 @@ export default function AutoML() {
     // If authenticated, persist the session to DB
     if (isAuthenticated) {
       try {
+        const runId = crypto.randomUUID();
+        const experimentId = `exp-${new Date().toISOString().slice(0, 10)}-${algo.replace(/ /g, "")}`;
+        const configJson = JSON.stringify({
+          moduleType: "TRK25",
+          algorithm: algo,
+          learningRate: 0.01,
+          epochs: 50,
+          batchSize: 32,
+          trainTestSplit: 0.8,
+          trigger: "manual",
+        });
+
         const session = await createSessionMutation.mutateAsync({
           sessionName,
           moduleType: 'TRK25',
           algorithm: algo,
+          experimentId,
+          runId,
+          runName: sessionName,
+          datasetName: "Live stream window",
+          datasetHash: `live:${new Date().toISOString().slice(0, 13)}`,
+          codeVersion: (import.meta as any).env?.VITE_GIT_SHA,
+          configJson,
           learningRate: 0.01,
           epochs: 50,
           batchSize: 32,
@@ -202,6 +335,17 @@ export default function AutoML() {
             const rec = 0.89 + Math.random() * 0.09;   // 89–98%
             const f1 = 2 * prec * rec / (prec + rec);
             const fpr = 0.01 + Math.random() * 0.04;   // 1–5%
+            const metricsJson = JSON.stringify({
+              accuracy: parseFloat(acc.toFixed(4)),
+              precision: parseFloat(prec.toFixed(4)),
+              recall: parseFloat(rec.toFixed(4)),
+              f1Score: parseFloat(f1.toFixed(4)),
+              rocAuc: parseFloat((0.97 + Math.random() * 0.02).toFixed(4)),
+              falsePositiveRate: parseFloat(fpr.toFixed(4)),
+              totalSamples: 946722,
+              normalSamples: 936108,
+              anomalySamples: 10614,
+            });
             updateSessionMutation.mutate({
               id: sessionId,
               status: 'Completed',
@@ -215,6 +359,7 @@ export default function AutoML() {
               rocAuc: parseFloat((0.97 + Math.random() * 0.02).toFixed(4)),
               falsePositiveRate: parseFloat(fpr.toFixed(4)),
               trainingDuration: Math.round(8 + Math.random() * 4),
+              metricsJson,
             }, {
               onSuccess: () => {
                 toast.success('Training complete!', {
@@ -351,10 +496,30 @@ export default function AutoML() {
         setTimeout(async () => {
           try {
             const algo = TRAINING_ALGORITHMS[Math.floor(Math.random() * TRAINING_ALGORITHMS.length)];
+            const runId = crypto.randomUUID();
+            const experimentId = `adaptive-${new Date().toISOString().slice(0, 10)}`;
+            const sessionName = `Adaptive-${attackType.replace(/ /g, '')}-${Date.now()}`;
+            const configJson = JSON.stringify({
+              trigger: "adaptive",
+              attackType,
+              riskLevel,
+              algorithm: algo,
+              learningRate: 0.001,
+              epochs: 10,
+              batchSize: 64,
+              trainTestSplit: 0.8,
+            });
             const adaptiveSession = await createSessionMutation.mutateAsync({
-              sessionName: `Adaptive-${attackType.replace(/ /g, '')}-${Date.now()}`,
+              sessionName,
               moduleType: 'TRK25',
               algorithm: algo,
+              experimentId,
+              runId,
+              runName: sessionName,
+              datasetName: "VoltRuptor events (simulated)",
+              datasetHash: `voltruptor:${sessionId}`,
+              codeVersion: (import.meta as any).env?.VITE_GIT_SHA,
+              configJson,
               learningRate: 0.001, // lower LR for incremental update
               epochs: 10,          // fewer epochs for fast adaptation
               batchSize: 64,
@@ -364,6 +529,20 @@ export default function AutoML() {
             setTimeout(async () => {
               const baseAcc = 0.95 + Math.random() * 0.04;
               const baseF1  = 0.93 + Math.random() * 0.05;
+              const metricsJson = JSON.stringify({
+                accuracy: parseFloat(baseAcc.toFixed(4)),
+                precision: parseFloat((baseAcc - 0.01).toFixed(4)),
+                recall: parseFloat((baseF1 + 0.01).toFixed(4)),
+                f1Score: parseFloat(baseF1.toFixed(4)),
+                rocAuc: parseFloat((0.975 + Math.random() * 0.02).toFixed(4)),
+                falsePositiveRate: parseFloat((0.008 + Math.random() * 0.015).toFixed(4)),
+                totalSamples: 50000,
+                normalSamples: 47000,
+                anomalySamples: 3000,
+                trigger: "adaptive",
+                attackType,
+                riskLevel,
+              });
               await updateSessionMutation.mutateAsync({
                 id: adaptiveSession.id,
                 status: 'Completed',
@@ -377,6 +556,7 @@ export default function AutoML() {
                 rocAuc: parseFloat((0.975 + Math.random() * 0.02).toFixed(4)),
                 falsePositiveRate: parseFloat((0.008 + Math.random() * 0.015).toFixed(4)),
                 trainingDuration: 2,
+                metricsJson,
               });
               toast.success('Adaptive model updated', {
                 description: `${algo} retrained on ${attackType} pattern — Acc: ${(baseAcc * 100).toFixed(1)}%, F1: ${(baseF1 * 100).toFixed(1)}%`,
@@ -450,8 +630,10 @@ export default function AutoML() {
                         <th className="p-2">VERSION</th>
                         <th className="p-2">DATE</th>
                         <th className="p-2">ALGORITHM</th>
+                        <th className="p-2">RUN</th>
                         <th className="p-2">ACCURACY</th>
                         <th className="p-2">STATUS</th>
+                        <th className="p-2 text-right">EXPORT</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/30">
@@ -469,6 +651,7 @@ export default function AutoML() {
                               <td className={`p-2 ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>v{session.id}.0</td>
                               <td className="p-2">{dateStr}</td>
                               <td className="p-2">{session.algorithm}</td>
+                              <td className="p-2">{session.runId ?? "—"}</td>
                               <td className={`p-2 ${session.accuracy != null && session.accuracy > 0.95 ? 'text-emerald-500' : 'text-yellow-500'}`}>{accStr}</td>
                               <td className="p-2">
                                 {isActive ? (
@@ -479,12 +662,34 @@ export default function AutoML() {
                                   <Badge variant="outline">{session.status?.toUpperCase() ?? 'ARCHIVED'}</Badge>
                                 )}
                               </td>
+                              <td className="p-2">
+                                <div className="flex justify-end gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[10px]"
+                                    onClick={() => copySessionSummary(session)}
+                                  >
+                                    <Copy className="h-3 w-3 mr-1" />
+                                    Summary
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[10px]"
+                                    onClick={() => copySessionManifest(session)}
+                                  >
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    Manifest
+                                  </Button>
+                                </div>
+                              </td>
                             </tr>
                           );
                         })
                       ) : (
                         <tr>
-                          <td colSpan={5} className="p-4 text-center text-muted-foreground">No training runs yet — click Retrain Model to start</td>
+                          <td colSpan={7} className="p-4 text-center text-muted-foreground">No training runs yet — click Retrain Model to start</td>
                         </tr>
                       )}
                     </tbody>
