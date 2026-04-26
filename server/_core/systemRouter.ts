@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
+import { TRPCError } from "@trpc/server";
+import { ENV } from "./env";
+import { seedLabScenario } from "../db";
 
 export const systemRouter = router({
   health: publicProcedure
@@ -25,5 +28,29 @@ export const systemRouter = router({
       return {
         success: delivered,
       } as const;
+    }),
+
+  seedLabScenario: adminProcedure
+    .input(
+      z
+        .object({
+          force: z.boolean().optional(),
+        })
+        .optional()
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (ENV.isProduction && !ENV.demoSeedAllowed) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Lab seeding is disabled in production (set DEMO_SEED_ALLOWED=1 to enable).",
+        });
+      }
+
+      const result = await seedLabScenario({
+        initiatedByUserId: ctx.user.id,
+        force: input?.force ?? false,
+      });
+
+      return result;
     }),
 });

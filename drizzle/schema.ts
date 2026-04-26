@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -11,7 +11,7 @@ export const users = mysqlTable("users", {
    * Use this for relations between tables.
    */
   id: int("id").autoincrement().primaryKey(),
-  /** SantinelGuard OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  /** NeoFlame OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -75,6 +75,7 @@ export const incidents = mysqlTable("incidents", {
   targetIp: varchar("targetIp", { length: 45 }),
   targetAssetId: int("targetAssetId").references(() => assets.id),
   detectionMethod: varchar("detectionMethod", { length: 100 }), // AutoML, Rule-based, Manual
+  pcapHash: varchar("pcapHash", { length: 128 }),
   confidence: float("confidence"), // ML confidence score (0-1)
   affectedProtocol: varchar("affectedProtocol", { length: 50 }),
   packetCount: int("packetCount"),
@@ -346,6 +347,51 @@ export const automlSessions = mysqlTable("automl_sessions", {
 
 export type AutomlSession = typeof automlSessions.$inferSelect;
 export type InsertAutomlSession = typeof automlSessions.$inferInsert;
+
+export const experiments = mysqlTable("experiments", {
+  id: int("id").autoincrement().primaryKey(),
+  experimentId: varchar("experimentId", { length: 96 }).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  version: int("version").default(0).notNull(),
+  createdBy: int("createdBy").references(() => users.id),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Experiment = typeof experiments.$inferSelect;
+export type InsertExperiment = typeof experiments.$inferInsert;
+
+export const experimentRuns = mysqlTable("experiment_runs", {
+  id: int("id").autoincrement().primaryKey(),
+  experimentDbId: int("experimentDbId").notNull().references(() => experiments.id, { onDelete: "cascade" }),
+  sourceType: mysqlEnum("sourceType", ["automl_session", "ingested_dataset", "hai"]).notNull(),
+  automlSessionId: int("automlSessionId").references(() => automlSessions.id),
+  ingestedDatasetId: int("ingestedDatasetId").references(() => ingestedDatasets.id),
+  runId: varchar("runId", { length: 96 }),
+  runName: varchar("runName", { length: 255 }),
+  moduleType: mysqlEnum("moduleType", ["TRK25", "VoltRuptor", "Combined"]),
+  algorithm: varchar("algorithm", { length: 128 }),
+  datasetName: varchar("datasetName", { length: 255 }),
+  datasetHash: varchar("datasetHash", { length: 128 }),
+  totalSamples: int("totalSamples").default(0),
+  normalSamples: int("normalSamples").default(0),
+  anomalySamples: int("anomalySamples").default(0),
+  accuracy: float("accuracy"),
+  precision: float("precision"),
+  recall: float("recall"),
+  f1Score: float("f1Score"),
+  rocAuc: float("rocAuc"),
+  falsePositiveRate: float("falsePositiveRate"),
+  metricsJson: text("metricsJson"),
+  configJson: text("configJson"),
+  artifactsJson: text("artifactsJson"),
+  createdBy: int("createdBy").references(() => users.id),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ExperimentRun = typeof experimentRuns.$inferSelect;
+export type InsertExperimentRun = typeof experimentRuns.$inferInsert;
 /**
  * Baseline Metrics - Historical normal behavior patterns for comparison
  * Stores aggregated metrics over time windows for baseline comparison
@@ -397,6 +443,30 @@ export const thresholdSettings = mysqlTable("threshold_settings", {
 
 export type ThresholdSetting = typeof thresholdSettings.$inferSelect;
 export type InsertThresholdSetting = typeof thresholdSettings.$inferInsert;
+
+export const purgePolicies = mysqlTable("purge_policies", {
+  id: int("id").autoincrement().primaryKey(),
+  datasetType: mysqlEnum("datasetType", [
+    "traffic_logs",
+    "incident_logs",
+    "ingested_records",
+    "automl_sessions",
+    "experiment_runs",
+  ]).notNull(),
+  datasetId: int("datasetId").default(0).notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  retentionDays: int("retentionDays").default(30).notNull(),
+  maxRecordsEnabled: boolean("maxRecordsEnabled").default(false).notNull(),
+  maxRecords: int("maxRecords").default(0).notNull(),
+  updatedBy: int("updatedBy").references(() => users.id),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  datasetTypeDatasetIdUnique: uniqueIndex("purge_policies_datasetType_datasetId_unique").on(t.datasetType, t.datasetId),
+}));
+
+export type PurgePolicy = typeof purgePolicies.$inferSelect;
+export type InsertPurgePolicy = typeof purgePolicies.$inferInsert;
 
 /**
  * Datasets - Stores uploaded NSL-KDD and CICIDS2017 datasets for system validation
@@ -499,6 +569,7 @@ export const ingestedDatasets = mysqlTable("ingested_datasets", {
   filename: varchar("filename", { length: 255 }).notNull(),
   fileType: mysqlEnum("fileType", ["pcap", "csv", "json"]).notNull(),
   fileSizeBytes: int("fileSizeBytes").notNull(),
+  fileHash: varchar("fileHash", { length: 128 }),
   s3Key: varchar("s3Key", { length: 512 }),          // S3 storage key for the raw file
   s3Url: varchar("s3Url", { length: 1024 }),          // Public URL
   status: mysqlEnum("status", ["uploading", "parsing", "ready", "training", "error"]).default("uploading").notNull(),

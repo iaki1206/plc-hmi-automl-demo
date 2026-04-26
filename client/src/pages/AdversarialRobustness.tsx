@@ -82,7 +82,7 @@ export default function AdversarialRobustness() {
         </div>
         <Badge variant="outline" className="gap-2">
           <Brain className="h-3 w-3" />
-          Academic Research Module
+          Security Validation Module
         </Badge>
       </div>
 

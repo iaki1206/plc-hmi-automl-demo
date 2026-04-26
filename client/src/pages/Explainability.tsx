@@ -86,7 +86,7 @@ export default function Explainability() {
             Explainable AI
           </h1>
           <p className="text-muted-foreground mt-1">
-            SHAP-based feature importance on SWaT ICS dataset — explaining anomaly detection for PLC-HMI systems
+            SHAP-based feature importance on SWaT ICS dataset — explaining anomaly detection for NeoFlame systems
           </p>
         </div>
         <div className="flex gap-2">

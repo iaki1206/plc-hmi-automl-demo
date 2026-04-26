@@ -6,10 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Settings as SettingsIcon, Brain, Zap, Save, RotateCcw, Network, Bell, AlertTriangle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Settings as SettingsIcon, Brain, Zap, Save, RotateCcw, Network, Bell, AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // TRK25 Features with default thresholds
 const TRK25_FEATURES = [
@@ -36,9 +38,25 @@ const VOLTRUPTOR_ATTACKS = [
   { name: "Replay Attack", defaultWarning: 65, defaultCritical: 85, min: 0, max: 100, step: 1 },
 ];
 
+const PURGE_DATASET_TYPES = ["traffic_logs", "incident_logs", "ingested_records", "automl_sessions", "experiment_runs"] as const;
+type PurgeDatasetType = typeof PURGE_DATASET_TYPES[number];
+
+const PURGE_DATASET_LABELS: Record<PurgeDatasetType, string> = {
+  traffic_logs: "Traffic Logs",
+  incident_logs: "Incident Logs",
+  ingested_records: "Ingested Records",
+  automl_sessions: "AutoML Sessions",
+  experiment_runs: "Experiment Runs",
+};
+
 export default function Settings() {
   const { user, loading, error, isAuthenticated } = useAuth();
   const { data: thresholds, isLoading } = trpc.thresholds.list.useQuery();
+  const { data: purgePolicies, isLoading: purgeLoading } = trpc.settings.purgePolicies.list.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: ingestedDatasets } = trpc.ingestion.list.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: ingestedPurgeOverrides } = trpc.settings.purgePolicies.listIngestedOverrides.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: openClawConfig } = trpc.settings.integrations.openclaw.get.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: integrationsHealth } = trpc.settings.integrations.health.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 15000 });
   const utils = trpc.useUtils();
   
   const createThreshold = trpc.thresholds.create.useMutation({
@@ -52,6 +70,49 @@ export default function Settings() {
       utils.thresholds.list.invalidate();
     },
   });
+
+  const updatePurgePolicies = trpc.settings.purgePolicies.updateMany.useMutation({
+    onSuccess: () => {
+      utils.settings.purgePolicies.list.invalidate();
+      toast.success("Purge policies updated");
+    },
+    onError: (e) => toast.error(`Failed to update purge policies: ${e.message}`),
+  });
+
+  const upsertIngestedOverride = trpc.settings.purgePolicies.upsertIngestedOverride.useMutation({
+    onSuccess: () => {
+      utils.settings.purgePolicies.listIngestedOverrides.invalidate();
+      toast.success("Override saved");
+    },
+    onError: (e) => toast.error(`Failed to save override: ${e.message}`),
+  });
+
+  const deleteIngestedOverride = trpc.settings.purgePolicies.deleteIngestedOverride.useMutation({
+    onSuccess: () => {
+      utils.settings.purgePolicies.listIngestedOverrides.invalidate();
+      toast.success("Override removed");
+    },
+    onError: (e) => toast.error(`Failed to remove override: ${e.message}`),
+  });
+
+  const updateOpenClawConfig = trpc.settings.integrations.openclaw.update.useMutation({
+    onSuccess: () => {
+      utils.settings.integrations.openclaw.get.invalidate();
+      toast.success("OpenClaw settings updated");
+    },
+    onError: (e) => toast.error(`Failed to update OpenClaw settings: ${e.message}`),
+  });
+
+  const testIntegration = trpc.settings.integrations.testConnection.useMutation({
+    onSuccess: (data) => {
+      utils.settings.integrations.health.invalidate();
+      toast.success("Connection OK", { description: `${data.integration} responded in ${data.latencyMs}ms` });
+    },
+    onError: (e: any) => {
+      utils.settings.integrations.health.invalidate();
+      toast.error("Connection failed", { description: e?.message ? String(e.message) : "Test failed" });
+    },
+  });
   
   // Local state for threshold values
   const [trk25Values, setTrk25Values] = useState<Record<string, { warning: number; critical: number; enabled: boolean }>>({}  as Record<string, { warning: number; critical: number; enabled: boolean }>);
@@ -63,6 +124,18 @@ export default function Settings() {
   const [alertRuleEnabled, setAlertRuleEnabled] = useState(true);
   const [lastAlertFired, setLastAlertFired] = useState<number | null>(null);
   const { data: voltAttacks } = trpc.voltRuptor.getAttacks.useQuery({}, { refetchInterval: 15000 });
+  const isAdmin = user?.role === "admin";
+
+  const [purgeValues, setPurgeValues] = useState<Record<PurgeDatasetType, { enabled: boolean; retentionDays: number; maxRecordsEnabled: boolean; maxRecords: number }>>({} as any);
+  const [overrideEditingDatasetId, setOverrideEditingDatasetId] = useState<number | null>(null);
+  const [overrideRetentionDays, setOverrideRetentionDays] = useState<number>(30);
+  const [overrideEnabled, setOverrideEnabled] = useState<boolean>(true);
+  const [openClawForm, setOpenClawForm] = useState<{ enabled: boolean; baseUrl: string; apiKey: string; timeoutMs: number }>({
+    enabled: false,
+    baseUrl: "",
+    apiKey: "",
+    timeoutMs: 8000,
+  });
 
   // Check critical event threshold every time voltAttacks updates
   useEffect(() => {
@@ -156,6 +229,35 @@ export default function Settings() {
       setProtocolAlertValues(protocolAlerts);
     }
   }, [thresholds]);
+
+  useEffect(() => {
+    if (!purgePolicies) return;
+    const map: Record<PurgeDatasetType, { enabled: boolean; retentionDays: number; maxRecordsEnabled: boolean; maxRecords: number }> = {} as any;
+    for (const p of purgePolicies as any[]) {
+      map[p.datasetType as PurgeDatasetType] = {
+        enabled: Boolean(p.enabled),
+        retentionDays: Number(p.retentionDays ?? 0),
+        maxRecordsEnabled: Boolean(p.maxRecordsEnabled),
+        maxRecords: Number(p.maxRecords ?? 0),
+      };
+    }
+    for (const type of PURGE_DATASET_TYPES) {
+      if (!map[type]) {
+        map[type] = { enabled: true, retentionDays: 30, maxRecordsEnabled: false, maxRecords: 0 };
+      }
+    }
+    setPurgeValues(map);
+  }, [purgePolicies]);
+
+  useEffect(() => {
+    if (!openClawConfig) return;
+    setOpenClawForm({
+      enabled: Boolean((openClawConfig as any).enabled),
+      baseUrl: String((openClawConfig as any).baseUrl ?? ""),
+      apiKey: "",
+      timeoutMs: Number((openClawConfig as any).timeoutMs ?? 8000),
+    });
+  }, [openClawConfig]);
   
   const handleSave = async () => {
     // Save TRK25 thresholds
@@ -264,7 +366,7 @@ export default function Settings() {
       </div>
       
       <Tabs defaultValue="trk25" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="trk25" className="gap-2">
             <Brain className="h-4 w-4" />
             TRK25 Features
@@ -280,6 +382,14 @@ export default function Settings() {
           <TabsTrigger value="alertrules" className="gap-2">
             <Bell className="h-4 w-4" />
             Alert Rules
+          </TabsTrigger>
+          <TabsTrigger value="purge" className="gap-2">
+            <SettingsIcon className="h-4 w-4" />
+            Purge Policy
+          </TabsTrigger>
+          <TabsTrigger value="integrations" className="gap-2">
+            <ExternalLink className="h-4 w-4" />
+            Integrations
           </TabsTrigger>
         </TabsList>
         
@@ -611,6 +721,390 @@ export default function Settings() {
                   The alert fires automatically every 60 seconds when the threshold is exceeded. Polled every 15 seconds.
                   {lastAlertFired && ` Last fired: ${new Date(lastAlertFired).toLocaleTimeString()}.`}
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="purge" className="space-y-4 mt-6">
+          <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+            <CardHeader>
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                  <CardTitle>Data Purge Policies</CardTitle>
+                  <CardDescription>Tune retention and max-record limits without editing the database directly.</CardDescription>
+                </div>
+                <Button
+                  onClick={() => {
+                    const policies = PURGE_DATASET_TYPES.map((datasetType) => ({
+                      datasetType,
+                      enabled: purgeValues[datasetType]?.enabled ?? true,
+                      retentionDays: purgeValues[datasetType]?.retentionDays ?? 30,
+                      maxRecordsEnabled: purgeValues[datasetType]?.maxRecordsEnabled ?? false,
+                      maxRecords: purgeValues[datasetType]?.maxRecords ?? 0,
+                    }));
+                    updatePurgePolicies.mutate({ policies });
+                  }}
+                  className="gap-2"
+                  disabled={!isAdmin || purgeLoading || updatePurgePolicies.isPending}
+                >
+                  <Save className="h-4 w-4" />
+                  Save Purge Policies
+                </Button>
+              </div>
+              {!isAdmin && (
+                <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  Admin role required to edit purge policies.
+                </div>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {PURGE_DATASET_TYPES.map((type) => {
+                const row = purgeValues[type];
+                return (
+                  <div key={type} className="rounded-lg border border-border p-4 bg-background/40">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <div className="font-medium">{PURGE_DATASET_LABELS[type]}</div>
+                        <Badge variant="outline" className="text-xs font-mono">{type}</Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={row?.enabled ?? true}
+                          onCheckedChange={(checked) => setPurgeValues((prev) => ({ ...prev, [type]: { ...(prev[type] ?? row), enabled: checked } }))}
+                          disabled={!isAdmin}
+                        />
+                        <span className="text-sm text-muted-foreground">{row?.enabled ? "Enabled" : "Disabled"}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm text-muted-foreground">Retention (days)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={row?.retentionDays ?? 30}
+                          onChange={(e) => setPurgeValues((prev) => ({ ...prev, [type]: { ...(prev[type] ?? row), retentionDays: Number(e.target.value) } }))}
+                          disabled={!isAdmin}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-sm text-muted-foreground">Max records</Label>
+                          <Switch
+                            checked={row?.maxRecordsEnabled ?? false}
+                            onCheckedChange={(checked) => setPurgeValues((prev) => ({ ...prev, [type]: { ...(prev[type] ?? row), maxRecordsEnabled: checked } }))}
+                            disabled={!isAdmin}
+                          />
+                        </div>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={row?.maxRecords ?? 0}
+                          onChange={(e) => setPurgeValues((prev) => ({ ...prev, [type]: { ...(prev[type] ?? row), maxRecords: Number(e.target.value) } }))}
+                          disabled={!isAdmin || !(row?.maxRecordsEnabled ?? false)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm text-muted-foreground">Effective policy</Label>
+                        <div className="text-sm font-mono text-muted-foreground rounded-md border border-border bg-background/60 px-3 py-2">
+                          {(row?.enabled ?? true)
+                            ? `retain ${row?.retentionDays ?? 30}d` + ((row?.maxRecordsEnabled ?? false) ? `, cap ${row?.maxRecords ?? 0}` : "")
+                            : "disabled"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+            <CardHeader>
+              <CardTitle>Per-Dataset Overrides</CardTitle>
+              <CardDescription>
+                Override the Ingested Records retention for a single dataset. Overrides take precedence over the global “ingested_records” policy.
+              </CardDescription>
+              {!isAdmin && (
+                <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  Admin role required to create or remove overrides.
+                </div>
+              )}
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Dataset</TableHead>
+                      <TableHead className="text-right">Effective Retention</TableHead>
+                      <TableHead className="text-right">Policy Source</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(ingestedDatasets as any[] | undefined)?.length ? (
+                      (ingestedDatasets as any[]).map((ds: any) => {
+                        const override = (ingestedPurgeOverrides as any[] | undefined)?.find((o: any) => Number(o.datasetId) === Number(ds.id));
+                        const global = purgeValues.ingested_records ?? { enabled: true, retentionDays: 30, maxRecordsEnabled: false, maxRecords: 0 };
+                        const effectiveRetentionDays = override ? Number(override.retentionDays ?? 0) : Number(global.retentionDays ?? 0);
+                        const sourceLabel = override ? "override" : "global";
+                        const isEditing = overrideEditingDatasetId === Number(ds.id);
+                        return (
+                          <TableRow key={ds.id} className="align-top">
+                            <TableCell>
+                              <div className="space-y-1">
+                                <div className="font-medium">{ds.filename ?? `Dataset #${ds.id}`}</div>
+                                <div className="text-xs text-muted-foreground font-mono">id:{ds.id} • {ds.fileType ?? "—"}</div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right font-mono">{effectiveRetentionDays}d</TableCell>
+                            <TableCell className="text-right">
+                              <Badge variant="outline" className="text-[10px] font-mono">{sourceLabel}</Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {!isEditing ? (
+                                <div className="flex justify-end gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={!isAdmin}
+                                    onClick={() => {
+                                      setOverrideEditingDatasetId(Number(ds.id));
+                                      setOverrideRetentionDays(Number(override?.retentionDays ?? global.retentionDays ?? 30));
+                                      setOverrideEnabled(Boolean(override?.enabled ?? global.enabled ?? true));
+                                    }}
+                                  >
+                                    Override Policy
+                                  </Button>
+                                  {override && (
+                                    <Button
+                                      size="sm"
+                                      variant="destructive"
+                                      disabled={!isAdmin || deleteIngestedOverride.isPending}
+                                      onClick={() => deleteIngestedOverride.mutate({ datasetId: Number(ds.id) })}
+                                    >
+                                      Remove
+                                    </Button>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="space-y-3">
+                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    <div className="space-y-2">
+                                      <Label className="text-xs text-muted-foreground">Enabled</Label>
+                                      <div className="flex items-center gap-2">
+                                        <Switch checked={overrideEnabled} onCheckedChange={setOverrideEnabled} disabled={!isAdmin} />
+                                        <span className="text-xs text-muted-foreground">{overrideEnabled ? "Enabled" : "Disabled"}</span>
+                                      </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                      <Label className="text-xs text-muted-foreground">Retention (days)</Label>
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        value={overrideRetentionDays}
+                                        onChange={(e) => setOverrideRetentionDays(Number(e.target.value))}
+                                        disabled={!isAdmin}
+                                      />
+                                    </div>
+                                    <div className="space-y-2">
+                                      <Label className="text-xs text-muted-foreground">Applies To</Label>
+                                      <div className="text-xs font-mono text-muted-foreground rounded-md border border-border bg-background/60 px-3 py-2">
+                                        ingested_records • datasetId={ds.id}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex justify-end gap-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setOverrideEditingDatasetId(null)}
+                                    >
+                                      Cancel
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      disabled={!isAdmin || upsertIngestedOverride.isPending}
+                                      onClick={() => {
+                                        const maxRecordsEnabled = Boolean(override?.maxRecordsEnabled ?? global.maxRecordsEnabled ?? false);
+                                        const maxRecords = Number(override?.maxRecords ?? global.maxRecords ?? 0);
+                                        upsertIngestedOverride.mutate({
+                                          datasetId: Number(ds.id),
+                                          enabled: Boolean(overrideEnabled),
+                                          retentionDays: Number(overrideRetentionDays),
+                                          maxRecordsEnabled,
+                                          maxRecords,
+                                        });
+                                        setOverrideEditingDatasetId(null);
+                                      }}
+                                    >
+                                      Save Override
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-8">
+                          No ingested datasets yet. Upload a PCAP/CSV/JSON in Data Ingestion Hub to enable per-dataset overrides.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="integrations" className="space-y-4 mt-6">
+          <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+            <CardHeader>
+              <CardTitle>Integrations Status</CardTitle>
+              <CardDescription>Last ping latency and last-success timestamps for configured external tools.</CardDescription>
+              {!isAdmin && (
+                <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  Admin role required to run connection tests.
+                </div>
+              )}
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {[
+                {
+                  key: "openclaw" as const,
+                  label: "OpenClaw",
+                  status: integrationsHealth?.openclaw,
+                },
+                {
+                  key: "clippaer" as const,
+                  label: "ClipPaer",
+                  status: integrationsHealth?.clippaer,
+                },
+              ].map((row) => {
+                const lastPing = typeof row.status?.lastPingMs === "number" ? `${row.status.lastPingMs}ms` : "—";
+                const lastSuccess = row.status?.lastSuccessAt ? new Date(row.status.lastSuccessAt).toLocaleString() : "—";
+                const enabled = Boolean(row.status?.enabled);
+                return (
+                  <div key={row.key} className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 rounded-lg border border-border bg-background/40 p-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <div className="font-medium">{row.label}</div>
+                        <Badge variant="outline" className="text-[10px] font-mono">
+                          {enabled ? "enabled" : "disabled"}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground font-mono">
+                        lastPing={lastPing} • lastSuccess={lastSuccess}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-2"
+                        disabled={!isAdmin || testIntegration.isPending}
+                        onClick={() => testIntegration.mutate({ integration: row.key })}
+                      >
+                        <Network className="h-4 w-4" />
+                        Test Connection
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+            <CardHeader>
+              <CardTitle>OpenClaw</CardTitle>
+              <CardDescription>Configure the OpenClaw API endpoint used for PCAP-hash threat intel.</CardDescription>
+              {!isAdmin && (
+                <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  Admin role required to edit integration settings.
+                </div>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border border-border bg-background/40 p-4">
+                <div className="space-y-1">
+                  <div className="font-medium">Enable OpenClaw</div>
+                  <div className="text-xs text-muted-foreground">When enabled, incidents can be analyzed via the configured endpoint.</div>
+                </div>
+                <Switch
+                  checked={openClawForm.enabled}
+                  onCheckedChange={(checked) => setOpenClawForm((p) => ({ ...p, enabled: checked }))}
+                  disabled={!isAdmin}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-sm text-muted-foreground">Base URL</Label>
+                  <Input
+                    placeholder="https://openclaw.example.com"
+                    value={openClawForm.baseUrl}
+                    onChange={(e) => setOpenClawForm((p) => ({ ...p, baseUrl: e.target.value }))}
+                    disabled={!isAdmin}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm text-muted-foreground">Timeout (ms)</Label>
+                  <Input
+                    type="number"
+                    min={1000}
+                    max={120000}
+                    value={openClawForm.timeoutMs}
+                    onChange={(e) => setOpenClawForm((p) => ({ ...p, timeoutMs: Number(e.target.value) }))}
+                    disabled={!isAdmin}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm text-muted-foreground">API Key</Label>
+                  <Badge variant="outline" className="text-[10px] font-mono">
+                    {openClawConfig && (openClawConfig as any).apiKeyPresent ? "stored" : "not-set"}
+                  </Badge>
+                </div>
+                <Input
+                  type="password"
+                  placeholder="Paste a new key to update (leave blank to keep existing)"
+                  value={openClawForm.apiKey}
+                  onChange={(e) => setOpenClawForm((p) => ({ ...p, apiKey: e.target.value }))}
+                  disabled={!isAdmin}
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  className="gap-2"
+                  disabled={!isAdmin || updateOpenClawConfig.isPending}
+                  onClick={() => {
+                    updateOpenClawConfig.mutate({
+                      enabled: openClawForm.enabled,
+                      baseUrl: openClawForm.baseUrl,
+                      apiKey: openClawForm.apiKey,
+                      timeoutMs: openClawForm.timeoutMs,
+                    });
+                    setOpenClawForm((p) => ({ ...p, apiKey: "" }));
+                  }}
+                >
+                  <Save className="h-4 w-4" />
+                  Save Integration
+                </Button>
               </div>
             </CardContent>
           </Card>

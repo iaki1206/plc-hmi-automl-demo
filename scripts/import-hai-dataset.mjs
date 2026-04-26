@@ -17,6 +17,7 @@
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
+import { createGunzip } from 'zlib';
 import { createConnection } from 'mysql2/promise';
 import dotenv from 'dotenv';
 
@@ -43,7 +44,7 @@ function parseDbUrl(url) {
   };
 }
 
-const HAI_DIR = '/home/ubuntu/hai-dataset/hai-21.03';
+const HAI_DIR = process.env.HAI_DIR || path.resolve(process.cwd(), 'data', 'hai', 'hai-21.03');
 
 // Files to import: [filename, fileType, sampleEvery]
 // We sample every N rows to keep DB size manageable (1-per-minute = every 1 row since data is 1Hz)
@@ -79,12 +80,26 @@ const COL = {
   attack_P3: 83,
 };
 
+function resolveHaiFilePath(baseDir, fileName) {
+  const csvPath = path.join(baseDir, fileName);
+  if (fs.existsSync(csvPath)) return csvPath;
+
+  const gzPath = `${csvPath}.gz`;
+  if (fs.existsSync(gzPath)) return gzPath;
+
+  return null;
+}
+
 async function parseCsvFile(filePath, sampleEvery) {
   return new Promise((resolve, reject) => {
     const rows = [];
     let lineNum = 0;
+
+    const fileStream = fs.createReadStream(filePath);
+    const input = filePath.endsWith('.gz') ? fileStream.pipe(createGunzip()) : fileStream;
+
     const rl = readline.createInterface({
-      input: fs.createReadStream(filePath),
+      input,
       crlfDelay: Infinity,
     });
 
@@ -206,9 +221,9 @@ async function main() {
   console.log('Cleared.\n');
 
   for (const { file, type, sampleEvery } of FILES) {
-    const filePath = path.join(HAI_DIR, file);
-    if (!fs.existsSync(filePath)) {
-      console.log(`SKIP: ${file} not found at ${filePath}`);
+    const filePath = resolveHaiFilePath(HAI_DIR, file);
+    if (!filePath) {
+      console.log(`SKIP: ${file}(.gz) not found in ${HAI_DIR}`);
       continue;
     }
 

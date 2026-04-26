@@ -45,19 +45,22 @@ export interface OpenClawAuditEntry {
 
 const OPENCLAW_AUDIT_KEY = "openclaw_audit_log";
 
-function isOpenClawEnabled() {
-  const raw = process.env.OPENCLAW_ENABLED;
+async function isOpenClawEnabled() {
+  const configValue = await db.getConfigValue("openclaw_enabled");
+  const raw = (configValue ?? process.env.OPENCLAW_ENABLED)?.trim();
   return raw === "1" || raw === "true" || raw === "TRUE";
 }
 
-function getOpenClawBaseUrl() {
-  const raw = process.env.OPENCLAW_BASE_URL?.trim();
+async function getOpenClawBaseUrl() {
+  const configValue = await db.getConfigValue("openclaw_base_url");
+  const raw = (configValue ?? process.env.OPENCLAW_BASE_URL)?.trim();
   if (!raw) return "";
   return raw.endsWith("/") ? raw.slice(0, -1) : raw;
 }
 
-function getOpenClawTimeoutMs() {
-  const raw = process.env.OPENCLAW_TIMEOUT_MS;
+async function getOpenClawTimeoutMs() {
+  const configValue = await db.getConfigValue("openclaw_timeout_ms");
+  const raw = (configValue ?? process.env.OPENCLAW_TIMEOUT_MS)?.trim();
   const n = raw ? Number(raw) : 8000;
   return Number.isFinite(n) && n > 0 ? n : 8000;
 }
@@ -135,12 +138,74 @@ function normalizeSecurityAnalysis(value: any): SecurityAnalysisResult {
   return { riskScore, threatLevel, summary, recommendations, detectedPatterns, timestamp };
 }
 
+function validateOpenClawPath(pathname: string) {
+  if (typeof pathname !== "string") throw new Error("Invalid OpenClaw path");
+  if (!pathname.startsWith("/")) throw new Error("Invalid OpenClaw path");
+  if (pathname.includes("..")) throw new Error("Invalid OpenClaw path");
+  if (!/^\/[A-Za-z0-9/_-]{1,128}$/.test(pathname)) throw new Error("Invalid OpenClaw path");
+}
+
+function validateOpenClawBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  const isProd = process.env.NODE_ENV === "production";
+
+  if (isProd && url.protocol !== "https:") {
+    throw new Error("OPENCLAW_BASE_URL must be https in production");
+  }
+  if (url.username || url.password) {
+    throw new Error("OPENCLAW_BASE_URL must not include credentials");
+  }
+
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("OPENCLAW_BASE_URL must not point to localhost");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("OPENCLAW_BASE_URL must not point to a private IP");
+  }
+}
+
+function isIpLiteral(hostname: string) {
+  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+}
+
+function isPrivateOrLoopbackIp(ip: string) {
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80:")) return true;
+  return false;
+}
+
+function validatePcapHash(value: string) {
+  if (typeof value !== "string") throw new Error("Invalid pcapHash");
+  const trimmed = value.trim();
+  if (!trimmed) throw new Error("Invalid pcapHash");
+  if (trimmed.length > 128) throw new Error("Invalid pcapHash");
+  if (!/^[A-Za-z0-9._:-]+$/.test(trimmed)) throw new Error("Invalid pcapHash");
+}
+
 async function callOpenClaw<T>(path: string, payload: unknown): Promise<T> {
-  const baseUrl = getOpenClawBaseUrl();
+  const baseUrl = await getOpenClawBaseUrl();
   if (!baseUrl) throw new Error("OPENCLAW_BASE_URL is not set");
-  const url = `${baseUrl}${path.startsWith("/") ? "" : "/"}${path}`;
-  const timeout = getOpenClawTimeoutMs();
-  const apiKey = process.env.OPENCLAW_API_KEY?.trim();
+  validateOpenClawBaseUrl(baseUrl);
+  const pathname = path.startsWith("/") ? path : `/${path}`;
+  validateOpenClawPath(pathname);
+  const url = new URL(pathname, `${baseUrl}/`).toString();
+  const timeout = await getOpenClawTimeoutMs();
+  const apiKey = (await db.getConfigValue("openclaw_api_key"))?.trim() ?? process.env.OPENCLAW_API_KEY?.trim();
 
   const resp = await axios.post(url, payload, {
     timeout,
@@ -159,7 +224,7 @@ export async function analyzeSystemLogs(logs: any[]): Promise<SecurityAnalysisRe
   const startedAt = Date.now();
   let engine: "external" | "simulated" = "simulated";
 
-  const enabled = isOpenClawEnabled();
+  const enabled = await isOpenClawEnabled();
   if (enabled) {
     try {
       const raw = await callOpenClaw<any>("/analyzeLogs", { logs });
@@ -220,7 +285,7 @@ export async function correlateThreatIntel(intel: any[], systemStatus: any): Pro
   const startedAt = Date.now();
   let engine: "external" | "simulated" = "simulated";
 
-  const enabled = isOpenClawEnabled();
+  const enabled = await isOpenClawEnabled();
   if (enabled) {
     try {
       const raw = await callOpenClaw<any>("/correlateThreats", { intel, systemStatus });
@@ -256,6 +321,66 @@ export async function correlateThreatIntel(intel: any[], systemStatus: any): Pro
     durationMs: Date.now() - startedAt,
     input: { intelCount: Array.isArray(intel) ? intel.length : 0 },
     output: {},
+  });
+
+  return simulated;
+}
+
+export async function analyzePcapHash(pcapHash: string): Promise<SecurityAnalysisResult & { pcapHash: string }> {
+  validatePcapHash(pcapHash);
+  logICSEvent("PCAP_ANALYSIS", `Analyzing PCAP hash ${pcapHash} via OpenClaw...`);
+  const startedAt = Date.now();
+  let engine: "external" | "simulated" = "simulated";
+
+  const enabled = await isOpenClawEnabled();
+  if (enabled) {
+    try {
+      const raw = await callOpenClaw<any>("/analyzePcap", { pcapHash });
+      const normalized = normalizeSecurityAnalysis(raw);
+      engine = "external";
+      const result = { ...normalized, engine, pcapHash };
+      await appendAuditEntry({
+        id: nanoid(),
+        type: "orchestrate",
+        engine,
+        timestamp: new Date().toISOString(),
+        durationMs: Date.now() - startedAt,
+        input: {},
+        output: { riskScore: result.riskScore, threatLevel: result.threatLevel, summary: result.summary },
+      });
+      return result;
+    } catch (err) {
+      logger.warn("[OpenClaw Service] External analyzePcap failed; falling back to simulation", { message: String(err) });
+    }
+  }
+
+  const simulated: SecurityAnalysisResult & { pcapHash: string } = {
+    pcapHash,
+    riskScore: 62,
+    threatLevel: "Medium",
+    summary: "PCAP hash correlated with elevated Modbus function-code volatility and anomalous timing signatures.",
+    recommendations: [
+      "Validate PLC ladder logic integrity against a known-good baseline",
+      "Inspect Modbus write operations (0x10) and confirm authorized source hosts",
+      "Increase capture depth for affected subnet to confirm persistence",
+    ],
+    detectedPatterns: [
+      "Burst write activity (0x10)",
+      "IAT variance spike",
+      "Recon-like polling cadence",
+    ],
+    timestamp: new Date(),
+    engine,
+  };
+
+  await appendAuditEntry({
+    id: nanoid(),
+    type: "orchestrate",
+    engine,
+    timestamp: new Date().toISOString(),
+    durationMs: Date.now() - startedAt,
+    input: {},
+    output: { riskScore: simulated.riskScore, threatLevel: simulated.threatLevel, summary: simulated.summary },
   });
 
   return simulated;

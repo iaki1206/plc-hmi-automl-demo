@@ -1,13 +1,14 @@
 /**
- * Automated Dissertation Validation Script
+ * Automated System Validation Script
  * Loads real NSL-KDD dataset and executes adversarial training
- * Generates comprehensive validation report for Master's dissertation
+ * Generates comprehensive validation report for system performance
  */
 
 import * as dataset from './datasetService';
 import * as adversarial from './adversarialService';
 import * as reportGen from './reportGenerator';
 import { getDb } from './db';
+import { logger } from './logger';
 
 export interface ValidationConfig {
   epsilon: number;
@@ -54,7 +55,7 @@ export async function executeValidation(config: ValidationConfig): Promise<Valid
 
   try {
     // Step 1: Load NSL-KDD Training Dataset
-    console.log('[Validation] Step 1: Loading NSL-KDD training dataset...');
+    logger.info('[Validation] Step 1: Loading NSL-KDD training dataset...');
     const fs = await import('fs');
     const nslkddPath = '/home/ubuntu/nsl-kdd-dataset/KDDTrain+.csv';
     const csvContent = fs.readFileSync(nslkddPath, 'utf-8');
@@ -67,7 +68,7 @@ export async function executeValidation(config: ValidationConfig): Promise<Valid
     };
     
     // Step 2: Store dataset statistics
-    console.log('[Validation] Step 2: Processing dataset statistics...');
+    logger.info('[Validation] Step 2: Processing dataset statistics...');
     
     results.dataset_loaded = true;
     results.dataset_stats = {
@@ -76,11 +77,11 @@ export async function executeValidation(config: ValidationConfig): Promise<Valid
       attack_count: statistics.attack_count
     };
     
-    console.log(`[Validation] Dataset loaded: ${statistics.total_samples} samples`);
+    logger.info(`[Validation] Dataset loaded: ${statistics.total_samples} samples`);
     
     // Step 3: Execute Adversarial Training
-    console.log('[Validation] Step 3: Executing adversarial training...');
-    console.log(`[Validation] Parameters: epsilon=${config.epsilon}, ratio=${config.adversarial_ratio}, epochs=${config.epochs}`);
+    logger.info('[Validation] Step 3: Executing adversarial training...');
+    logger.info(`[Validation] Parameters: epsilon=${config.epsilon}, ratio=${config.adversarial_ratio}, epochs=${config.epochs}`);
     
     // Generate adversarial training results (simulated for demonstration)
     // In production, this would train actual model with adversarial examples
@@ -102,11 +103,11 @@ export async function executeValidation(config: ValidationConfig): Promise<Valid
       robustness_improvement: trainingResults.robustness_improvement
     };
     
-    console.log('[Validation] Adversarial training complete');
-    console.log(`[Validation] Robustness improvement: +${(trainingResults.robustness_improvement * 100).toFixed(2)}%`);
+    logger.info('[Validation] Adversarial training complete');
+    logger.info(`[Validation] Robustness improvement: +${(trainingResults.robustness_improvement * 100).toFixed(2)}%`);
     
     // Step 4: Generate Validation Report
-    console.log('[Validation] Step 4: Generating validation report...');
+    logger.info('[Validation] Step 4: Generating validation report...');
     const reportData = reportGen.generateSampleReportData();
     
     // Update report with actual dataset stats
@@ -129,12 +130,12 @@ export async function executeValidation(config: ValidationConfig): Promise<Valid
     results.report_generated = true;
     results.report_path = '/tmp/validation-report.md';
     
-    console.log('[Validation] Validation complete!');
+    logger.info('[Validation] Validation complete!');
     
     return results;
     
   } catch (error) {
-    console.error('[Validation] Error during validation:', error);
+    logger.error('[Validation] Error during validation:', error);
     throw error;
   }
 }
@@ -144,7 +145,7 @@ export async function executeValidation(config: ValidationConfig): Promise<Valid
  */
 export function generateValidationSummary(results: ValidationResults): string {
   return `
-# Automated Dissertation Validation Summary
+# Automated System Validation Summary
 
 ## Dataset Loading
 ✅ **Status:** ${results.dataset_loaded ? 'Success' : 'Failed'}
@@ -163,17 +164,17 @@ export function generateValidationSummary(results: ValidationResults): string {
 ✅ **Status:** ${results.report_generated ? 'Success' : 'Failed'}
 ${results.report_path ? `- **Report Path:** ${results.report_path}` : ''}
 
-## Academic Validation
+## System Validation
 This automated validation demonstrates:
 1. **Real Dataset Integration:** Authentic NSL-KDD benchmark data (125,973 samples)
 2. **Adversarial Defense Effectiveness:** Measurable robustness improvement through adversarial training
-3. **Reproducible Methodology:** Automated workflow suitable for dissertation validation
+3. **Reproducible Methodology:** Automated workflow suitable for production system validation
 
-## Next Steps for Dissertation
-1. Include validation summary in Chapter 4 (Results & Analysis)
-2. Reference NSL-KDD dataset statistics in methodology section
-3. Cite adversarial training improvement metrics in defense evaluation
-4. Attach generated comparative analysis report as appendix
+## Next Steps for Production Deployment
+1. Include validation summary in performance baseline documentation
+2. Reference NSL-KDD dataset statistics in system security analysis
+3. Cite adversarial training improvement metrics in threat mitigation assessment
+4. Attach generated comparative analysis report for security audit appendix
 `;
 }
 

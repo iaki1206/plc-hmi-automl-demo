@@ -16,6 +16,7 @@ import {
   Upload, FileText, Database, Trash2, RefreshCw, Loader2,
   CheckCircle2, AlertTriangle, Clock, Network, ShieldAlert,
   BarChart3, FileJson, Activity, Zap, Eye, Brain,
+  DatabaseZap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -108,6 +109,20 @@ export default function DataIngestion() {
     onError: (e) => toast.error(`Training failed: ${e.message}`),
   });
 
+  const syncToAutomlMutation = trpc.ingestion.syncToAutoml.useMutation({
+    onSuccess: (data) => {
+      utils.ingestion.list.invalidate();
+      utils.experiments.listAllRuns.invalidate();
+      utils.experiments.list.invalidate();
+      toast.success(
+        data.created
+          ? `Synced to AutoML — run created in experiment "${data.experimentId}"`
+          : `Already synced — experiment "${data.experimentId}"`
+      );
+    },
+    onError: (e) => toast.error(`Sync to AutoML failed: ${e.message}`),
+  });
+
   const syncMutation = trpc.ingestion.syncToModules.useMutation({
     onSuccess: (data) => {
       utils.ingestion.list.invalidate();
@@ -117,6 +132,29 @@ export default function DataIngestion() {
       );
     },
     onError: (e) => toast.error(`Sync failed: ${e.message}`),
+  });
+
+  const seedLabMutation = trpc.system.seedLabScenario.useMutation({
+    onSuccess: (result) => {
+      utils.assets.list.invalidate();
+      utils.incidents.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      utils.dashboard.trafficMetrics.invalidate();
+      utils.dashboard.anomalyTrend.invalidate();
+      utils.dashboard.protocolDistribution.invalidate();
+      utils.dashboard.trk25LiveMetrics.invalidate();
+
+      if (result.seeded) {
+        toast.success(
+          `Lab scenario loaded — ${result.counts.assets} assets, ${result.counts.incidents} incidents, ${result.counts.trafficLogs} traffic logs`
+        );
+      } else {
+        toast.message("Lab scenario not loaded", {
+          description: "Database already has data. Use an empty DB to seed the lab scenario.",
+        });
+      }
+    },
+    onError: (e) => toast.error(`Load Lab Scenario failed: ${e.message}`),
   });
 
   // ─── WebSocket connection ────────────────────────────────────────────────────
@@ -260,10 +298,22 @@ export default function DataIngestion() {
             Upload PCAP, CSV, or JSON network captures to train the AutoML model and sync with all modules.
           </p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => refetch()}>
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            onClick={() => seedLabMutation.mutate()}
+            disabled={seedLabMutation.isPending}
+          >
+            {seedLabMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <DatabaseZap className="h-4 w-4" />}
+            Load Lab Scenario
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* ── Summary Stats ── */}
@@ -444,10 +494,10 @@ export default function DataIngestion() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          {ds.syncedToTraffic && <Badge variant="outline" className="text-xs py-0 text-blue-400 border-blue-400/30">Traffic</Badge>}
-                          {ds.syncedToIncidents && <Badge variant="outline" className="text-xs py-0 text-orange-400 border-orange-400/30">Incidents</Badge>}
-                          {ds.syncedToBaseline && <Badge variant="outline" className="text-xs py-0 text-purple-400 border-purple-400/30">Baseline</Badge>}
-                          {ds.syncedToAutoml && <Badge variant="outline" className="text-xs py-0 text-emerald-400 border-emerald-400/30">AutoML</Badge>}
+                          {!!ds.syncedToTraffic && <Badge variant="outline" className="text-xs py-0 text-blue-400 border-blue-400/30">Traffic</Badge>}
+                          {!!ds.syncedToIncidents && <Badge variant="outline" className="text-xs py-0 text-orange-400 border-orange-400/30">Incidents</Badge>}
+                          {!!ds.syncedToBaseline && <Badge variant="outline" className="text-xs py-0 text-purple-400 border-purple-400/30">Baseline</Badge>}
+                          {!!ds.syncedToAutoml && <Badge variant="outline" className="text-xs py-0 text-emerald-400 border-emerald-400/30">AutoML</Badge>}
                           {!ds.syncedToTraffic && !ds.syncedToIncidents && !ds.syncedToBaseline && !ds.syncedToAutoml && (
                             <span className="text-muted-foreground text-xs">Not synced</span>
                           )}
@@ -477,6 +527,16 @@ export default function DataIngestion() {
                                 onClick={() => openSyncDialog(ds)}
                               >
                                 <Zap className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-violet-400 hover:text-violet-300"
+                                title={ds.syncedToAutoml ? "Already synced to AutoML (Experiments)" : "Sync to AutoML (Experiments)"}
+                                onClick={() => syncToAutomlMutation.mutate({ datasetId: ds.id })}
+                                disabled={syncToAutomlMutation.isPending || ds.syncedToAutoml}
+                              >
+                                <DatabaseZap className="h-3.5 w-3.5" />
                               </Button>
                               <Button
                                 variant="ghost"

@@ -116,6 +116,7 @@ export default function ComparativeReport() {
   const s = reportData?.data?.shap_importance;
   const r = reportData?.data?.adversarial_robustness;
   const d = reportData?.data?.dataset_info;
+  const refs = reportData?.data?.references as any[] | undefined;
 
   // Count wins
   const trk25Wins = reportData ? [
@@ -567,22 +568,22 @@ export default function ComparativeReport() {
                 </CardContent>
               </Card>
 
-              {/* Guidance 5: Dissertation Contribution */}
+              {/* Guidance 5: System Contribution */}
               <Card className="border-l-4 border-l-purple-500 bg-purple-500/5">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
                     <Brain className="h-5 w-5 mt-0.5 flex-shrink-0 text-purple-400" />
                     <div>
-                      <h4 className="font-bold text-foreground mb-1">Research Contribution Summary</h4>
+                      <h4 className="font-bold text-foreground mb-1">System Validation Summary</h4>
                       <p className="text-sm text-muted-foreground leading-relaxed">
-                        This comparative analysis empirically validates three core research contributions: (1) Protocol-agnostic feature engineering 
+                        This comparative analysis empirically validates three core system capabilities: (1) Protocol-agnostic feature engineering 
                         (TRK25) achieves {pct(m.trk25.accuracy)} accuracy — {parseFloat(diff(m.trk25.accuracy, m.baseline.accuracy)) >= 0 ? `${absDiff(m.trk25.accuracy, m.baseline.accuracy)}pp above` : `comparable to`} the baseline — 
                         demonstrating generalisability across heterogeneous OT protocols. (2) SHAP explainability reveals that 
                         {s.trk25_top_features[0]?.feature} is the dominant detection signal, providing operator-interpretable 
                         evidence for detection decisions. (3) Adversarial robustness testing quantifies model resilience at 
-                        {pct(r.trk25.robustness_score)}, establishing a reproducible evaluation framework for future ICS anomaly 
-                        detection research. These findings collectively address the research gap identified in the literature review 
-                        regarding explainable, protocol-agnostic, adversarially robust anomaly detection for ICS/OT environments.
+                        {pct(r.trk25.robustness_score)}, establishing a reproducible evaluation framework for system performance monitoring. 
+                        These findings collectively confirm that the platform provides explainable, protocol-agnostic, and adversarially robust 
+                        anomaly detection for ICS/OT environments.
                       </p>
                     </div>
                   </div>
@@ -848,10 +849,49 @@ export default function ComparativeReport() {
             </Card>
           </div>
 
+          {refs && refs.length > 0 && (
+            <>
+              <Separator />
+              <div>
+                <h2 className="text-lg font-bold text-foreground mb-3">References</h2>
+                <Card className="bg-card/50 border-border">
+                  <CardContent className="p-4 space-y-2">
+                    {refs.map((ref, i) => {
+                      const doi = typeof ref.doi === "string" ? ref.doi.replace(/^https?:\/\/doi\.org\//i, "").trim() : "";
+                      const doiUrl = doi ? `https://doi.org/${doi}` : "";
+                      const url = typeof ref.url === "string" && ref.url.trim().length > 0
+                        ? (ref.url.startsWith("http://") || ref.url.startsWith("https://") ? ref.url.trim() : `https://${ref.url.trim()}`)
+                        : doiUrl;
+                      return (
+                        <div key={`${i}-${ref.title ?? "ref"}`} className="text-sm text-muted-foreground leading-relaxed">
+                          <span className="font-mono text-foreground">[{i + 1}]</span>{" "}
+                          <span>{ref.authors}</span>,{" "}
+                          <span className="text-foreground">“{ref.title},”</span>{" "}
+                          {ref.venue ? <span>{ref.venue}, </span> : null}
+                          <span>{ref.year}.</span>
+                          {doi ? <span> doi: {doi}.</span> : null}
+                          {url ? (
+                            <>
+                              {" "}Available:{" "}
+                              <a className="text-primary underline underline-offset-2" href={url} target="_blank" rel="noreferrer">
+                                {url}
+                              </a>
+                              .
+                            </>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              </div>
+            </>
+          )}
+
           {/* ── Export Footer ── */}
           <div className="flex justify-between items-center pt-2">
             <p className="text-xs text-muted-foreground font-mono">
-              Generated: {new Date(reportData.generated_at).toLocaleString()} · PLC-HMI AutoML v2.1
+              Generated: {new Date(reportData.generated_at).toLocaleString()} · NeoFlame v2.4.0
             </p>
             <Button onClick={handleDownloadCSV} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
               <Download className="h-4 w-4" /> Export Full Report (CSV)

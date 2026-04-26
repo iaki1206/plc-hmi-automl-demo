@@ -1,5 +1,5 @@
 /**
- * Test Script for Automated Dissertation Validation
+ * Test Script for Automated System Validation
  * Executes validation workflow and generates report
  */
 
@@ -7,7 +7,7 @@ import * as validation from './server/automatedValidation';
 
 async function main() {
   console.log('='.repeat(80));
-  console.log('AUTOMATED DISSERTATION VALIDATION');
+  console.log('AUTOMATED SYSTEM VALIDATION');
   console.log('='.repeat(80));
   console.log('');
   

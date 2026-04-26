@@ -45,7 +45,7 @@ function ChartContainer({
   >["children"];
 }) {
   const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+  const chartId = sanitizeChartId(`chart-${id || uniqueId.replace(/:/g, "")}`);
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -76,29 +76,61 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null;
   }
 
+  const safeId = sanitizeChartId(id);
+  const cssText = Object.entries(THEMES)
+    .map(([theme, prefix]) => {
+      const lines = colorConfig
+        .map(([key, itemConfig]) => {
+          const color =
+            itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
+            itemConfig.color;
+          const safeKey = sanitizeCssIdent(key);
+          const safeColor = sanitizeCssColor(color);
+          return safeColor ? `  --color-${safeKey}: ${safeColor};` : null;
+        })
+        .filter((line): line is string => Boolean(line))
+        .join("\n");
+
+      if (!lines) return null;
+      return `${prefix} [data-chart="${safeId}"] {\n${lines}\n}`;
+    })
+    .filter((block): block is string => Boolean(block))
+    .join("\n");
+
+  if (!cssText) return null;
+
   return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-      itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join("\n")}
-}
-`
-          )
-          .join("\n"),
-      }}
-    />
+    <style>{cssText}</style>
   );
 };
+
+function sanitizeChartId(value: string) {
+  const normalized = value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  if (!normalized) return "chart";
+  return normalized.length > 64 ? normalized.slice(0, 64) : normalized;
+}
+
+function sanitizeCssIdent(value: string) {
+  const normalized = value.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!normalized) return "x";
+  return normalized.length > 64 ? normalized.slice(0, 64) : normalized;
+}
+
+function sanitizeCssColor(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const v = value.trim();
+  if (!v) return null;
+  if (/^#[0-9a-fA-F]{3,4}$/.test(v)) return v;
+  if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(v)) return v;
+  if (/^var\(--[a-zA-Z0-9_-]{1,64}\)$/.test(v)) return v;
+  if (/^rgba?\(\s*([0-9]{1,3}\s*,\s*){2}[0-9]{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/.test(v)) {
+    return v;
+  }
+  if (/^hsla?\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/.test(v)) {
+    return v;
+  }
+  return null;
+}
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 

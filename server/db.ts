@@ -1,4 +1,4 @@
-import { eq, desc, and, gte, lte, sql, inArray } from "drizzle-orm";
+import { eq, desc, and, gte, lte, sql, inArray, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { logger } from "./logger";
 import { 
@@ -22,10 +22,16 @@ import {
   InsertVoltRuptorEvent,
   automlSessions,
   InsertAutomlSession,
+  experiments,
+  InsertExperiment,
+  experimentRuns,
+  InsertExperimentRun,
   baselineMetrics,
   InsertBaselineMetric,
   thresholdSettings,
-  InsertThresholdSetting
+  InsertThresholdSetting,
+  purgePolicies,
+  InsertPurgePolicy
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -200,6 +206,28 @@ export async function updateIncident(id: number, incident: Partial<InsertInciden
   if (!db) throw new Error("Database not available");
   
   await db.update(incidents).set(incident).where(eq(incidents.id, id));
+}
+
+export async function resolveOldIncidents(cutoff: Date, resolvedAt: Date) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const rows = await db
+    .select({ id: incidents.id })
+    .from(incidents)
+    .where(and(inArray(incidents.status, ["Open", "Investigating"]), lte(incidents.detectedAt, cutoff)));
+
+  const ids = rows.map(r => r.id);
+  if (ids.length === 0) {
+    return { resolved: 0 };
+  }
+
+  await db
+    .update(incidents)
+    .set({ status: "Resolved", resolvedAt })
+    .where(inArray(incidents.id, ids));
+
+  return { resolved: ids.length };
 }
 
 export async function deleteIncident(id: number) {
@@ -948,6 +976,88 @@ export async function getActiveAutomlSession() {
   return result.length > 0 ? result[0] : null;
 }
 
+// ==================== EXPERIMENTS ====================
+
+export async function getAllExperiments() {
+  const db = await getDb();
+  if (!db) return [];
+  try {
+    return await db.select().from(experiments).orderBy(desc(experiments.createdAt));
+  } catch (e: any) {
+    const msg = String(e?.message ?? "");
+    const looksLikeMissingVersion =
+      /unknown column/i.test(msg) && (/experiments\.version/i.test(msg) || /`version`/i.test(msg));
+    if (!looksLikeMissingVersion) throw e;
+
+    const result = await db.execute(
+      sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments ORDER BY createdAt DESC`
+    );
+    const rows: any[] = Array.isArray((result as any)[0])
+      ? (result as any)[0]
+      : Array.isArray(result)
+        ? (result as any)
+        : [];
+    return rows.map((r) => ({ ...r, version: 0 }));
+  }
+}
+
+export async function getExperimentByExperimentId(experimentId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  try {
+    const rows = await db
+      .select()
+      .from(experiments)
+      .where(eq(experiments.experimentId, experimentId))
+      .limit(1);
+    return rows.length ? rows[0] : null;
+  } catch (e: any) {
+    const msg = String(e?.message ?? "");
+    const looksLikeMissingVersion =
+      /unknown column/i.test(msg) && (/experiments\.version/i.test(msg) || /`version`/i.test(msg));
+    if (!looksLikeMissingVersion) throw e;
+
+    const result = await db.execute(
+      sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments WHERE experimentId = ${experimentId} LIMIT 1`
+    );
+    const rows: any[] = Array.isArray((result as any)[0])
+      ? (result as any)[0]
+      : Array.isArray(result)
+        ? (result as any)
+        : [];
+    const row = rows[0];
+    return row ? ({ ...row, version: 0 } as any) : null;
+  }
+}
+
+export async function createExperiment(experiment: InsertExperiment) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(experiments).values(experiment);
+  const insertId = (result as any)[0]?.insertId ?? null;
+  return { id: insertId as number };
+}
+
+export async function addExperimentRun(run: InsertExperimentRun) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(experimentRuns).values(run);
+  const insertId = (result as any)[0]?.insertId ?? null;
+  return { id: insertId as number };
+}
+
+export async function getExperimentRunsByExperimentDbId(experimentDbId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(experimentRuns).where(eq(experimentRuns.experimentDbId, experimentDbId)).orderBy(desc(experimentRuns.createdAt));
+}
+
+export async function getAllExperimentRuns() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(experimentRuns).orderBy(desc(experimentRuns.createdAt));
+}
+
 // ==================== BASELINE METRICS QUERIES ====================
 
 export async function createBaselineMetric(metric: InsertBaselineMetric) {
@@ -1043,6 +1153,148 @@ export async function getEnabledThresholds(moduleType: string) {
         eq(thresholdSettings.enabled, true)
       )
     );
+}
+
+export async function getAllPurgePolicies() {
+  const db = await getDb();
+  if (!db) return [];
+
+  const defaults: InsertPurgePolicy[] = [
+    { datasetType: "traffic_logs", datasetId: 0, enabled: true, retentionDays: 30, maxRecordsEnabled: false, maxRecords: 0 },
+    { datasetType: "incident_logs", datasetId: 0, enabled: true, retentionDays: 90, maxRecordsEnabled: false, maxRecords: 0 },
+    { datasetType: "ingested_records", datasetId: 0, enabled: true, retentionDays: 30, maxRecordsEnabled: true, maxRecords: 1_000_000 },
+    { datasetType: "automl_sessions", datasetId: 0, enabled: true, retentionDays: 365, maxRecordsEnabled: false, maxRecords: 0 },
+    { datasetType: "experiment_runs", datasetId: 0, enabled: true, retentionDays: 365, maxRecordsEnabled: false, maxRecords: 0 },
+  ];
+
+  const existing = await db
+    .select({ datasetType: purgePolicies.datasetType })
+    .from(purgePolicies)
+    .where(eq(purgePolicies.datasetId, 0));
+  const existingSet = new Set(existing.map((r) => r.datasetType));
+  const missing = defaults.filter((d) => !existingSet.has(d.datasetType));
+  if (missing.length) {
+    for (const row of missing) {
+      await db.insert(purgePolicies).values(row);
+    }
+  }
+
+  const rows = await db
+    .select()
+    .from(purgePolicies)
+    .where(eq(purgePolicies.datasetId, 0))
+    .orderBy(purgePolicies.datasetType);
+  return rows.map((r) => ({
+    ...r,
+    enabled: Boolean(r.enabled),
+    maxRecordsEnabled: Boolean(r.maxRecordsEnabled),
+  }));
+}
+
+export async function upsertPurgePolicies(policies: Array<{
+  datasetType: InsertPurgePolicy["datasetType"];
+  enabled: boolean;
+  retentionDays: number;
+  maxRecordsEnabled: boolean;
+  maxRecords: number;
+}>, updatedByUserId?: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  for (const policy of policies) {
+    await db.insert(purgePolicies).values({
+      datasetType: policy.datasetType,
+      datasetId: 0,
+      enabled: policy.enabled,
+      retentionDays: policy.retentionDays,
+      maxRecordsEnabled: policy.maxRecordsEnabled,
+      maxRecords: policy.maxRecords,
+      updatedBy: updatedByUserId,
+      updatedAt: new Date(),
+    }).onDuplicateKeyUpdate({
+      set: {
+        enabled: policy.enabled,
+        retentionDays: policy.retentionDays,
+        maxRecordsEnabled: policy.maxRecordsEnabled,
+        maxRecords: policy.maxRecords,
+        updatedBy: updatedByUserId,
+        updatedAt: new Date(),
+      }
+    });
+  }
+}
+
+export async function getIngestedRecordsPurgeOverride(datasetId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const rows = await db
+    .select()
+    .from(purgePolicies)
+    .where(and(eq(purgePolicies.datasetType, "ingested_records"), eq(purgePolicies.datasetId, datasetId)))
+    .limit(1);
+
+  if (!rows.length) return undefined;
+  const r = rows[0]!;
+  return {
+    ...r,
+    enabled: Boolean(r.enabled),
+    maxRecordsEnabled: Boolean(r.maxRecordsEnabled),
+  };
+}
+
+export async function upsertIngestedRecordsPurgeOverride(input: {
+  datasetId: number;
+  enabled: boolean;
+  retentionDays: number;
+  maxRecordsEnabled: boolean;
+  maxRecords: number;
+}, updatedByUserId?: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(purgePolicies).values({
+    datasetType: "ingested_records",
+    datasetId: input.datasetId,
+    enabled: input.enabled,
+    retentionDays: input.retentionDays,
+    maxRecordsEnabled: input.maxRecordsEnabled,
+    maxRecords: input.maxRecords,
+    updatedBy: updatedByUserId,
+    updatedAt: new Date(),
+  }).onDuplicateKeyUpdate({
+    set: {
+      enabled: input.enabled,
+      retentionDays: input.retentionDays,
+      maxRecordsEnabled: input.maxRecordsEnabled,
+      maxRecords: input.maxRecords,
+      updatedBy: updatedByUserId,
+      updatedAt: new Date(),
+    }
+  });
+}
+
+export async function deleteIngestedRecordsPurgeOverride(datasetId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(purgePolicies).where(and(eq(purgePolicies.datasetType, "ingested_records"), eq(purgePolicies.datasetId, datasetId)));
+}
+
+export async function getAllIngestedRecordsPurgeOverrides() {
+  const db = await getDb();
+  if (!db) return [];
+
+  const rows = await db
+    .select()
+    .from(purgePolicies)
+    .where(and(eq(purgePolicies.datasetType, "ingested_records"), ne(purgePolicies.datasetId, 0)));
+
+  return rows.map((r) => ({
+    ...r,
+    enabled: Boolean(r.enabled),
+    maxRecordsEnabled: Boolean(r.maxRecordsEnabled),
+  }));
 }
 
 // ==================== LAB SCENARIO SEEDING ====================

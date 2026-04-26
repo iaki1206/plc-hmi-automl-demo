@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { baselineMetrics } from "../drizzle/schema";
 import { sql, desc, eq } from "drizzle-orm";
+import { logger } from "./logger";
 
 /**
  * Baseline Learning Service
@@ -128,7 +129,7 @@ export async function storeBaselines(baselines: BaselineCalculation[]): Promise<
  * Should be called by scheduled job daily
  */
 export async function updateAllBaselines(): Promise<void> {
-  console.log("[Baseline Learning] Starting automatic baseline calculation...");
+  logger.info("[Baseline Learning] Starting automatic baseline calculation...");
   
   try {
     const protocols = ["Modbus", "DNP3", "PROFINET", "UDP", "ICMP", "ARP"];
@@ -137,24 +138,25 @@ export async function updateAllBaselines(): Promise<void> {
     // Calculate global baselines (all protocols combined)
     const globalTRK25 = await calculateTRK25Baselines();
     const globalAnomaly = await calculateAnomalyScoreBaseline();
+    
     allBaselines.push(...globalTRK25, globalAnomaly);
-    console.log(`[Baseline Learning] Calculated ${globalTRK25.length + 1} global baselines`);
+    logger.info(`[Baseline Learning] Calculated ${globalTRK25.length + 1} global baselines`);
     
     // Calculate protocol-specific baselines
     for (const protocol of protocols) {
       const protocolTRK25 = await calculateTRK25Baselines(protocol);
       const protocolAnomaly = await calculateAnomalyScoreBaseline(protocol);
       allBaselines.push(...protocolTRK25, protocolAnomaly);
-      console.log(`[Baseline Learning] Calculated ${protocolTRK25.length + 1} baselines for ${protocol}`);
+      logger.info(`[Baseline Learning] Calculated ${protocolTRK25.length + 1} baselines for ${protocol}`);
     }
     
     // Store all baselines
     await storeBaselines(allBaselines);
-    console.log(`[Baseline Learning] Stored ${allBaselines.length} baselines successfully`);
+    logger.info(`[Baseline Learning] Stored ${allBaselines.length} baselines successfully`);
     
-    console.log("[Baseline Learning] Baseline update complete");
+    logger.info("[Baseline Learning] Baseline update complete");
   } catch (error) {
-    console.error("[Baseline Learning] Error updating baselines:", error);
+    logger.error("[Baseline Learning] Error updating baselines:", error);
     throw error;
   }
 }

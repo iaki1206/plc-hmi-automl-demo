@@ -1,12 +1,12 @@
 /**
  * Dataset Service
  * Handles NSL-KDD and CICIDS2017 dataset upload, parsing, and TRK25 feature mapping
- * For Master's dissertation academic validation
+ * for production model validation and performance monitoring
  */
 
 import { getDb } from "./db";
 import { datasets } from "../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 export interface DatasetStatistics {
   totalSamples: number;
@@ -226,7 +226,7 @@ export async function getDatasetStatistics(): Promise<DatasetStatistics> {
     };
   }
   
-  const result = await db.select().from(datasets).orderBy(datasets.uploadedAt).limit(1);
+  const result = await db.select().from(datasets).orderBy(desc(datasets.uploadedAt)).limit(1);
   
   if (result.length === 0) {
     return {
@@ -258,7 +258,7 @@ export async function getLatestDataset(): Promise<{ features: number[][], labels
     return null;
   }
   
-  const result = await db.select().from(datasets).orderBy(datasets.uploadedAt).limit(1);
+  const result = await db.select().from(datasets).orderBy(desc(datasets.uploadedAt)).limit(1);
   
   if (result.length === 0) {
     return null;

@@ -2,7 +2,7 @@
 """
 Adversarial Attacks Service
 Implements FGSM and PGD attacks for robustness testing
-For Master's dissertation adversarial robustness module
+Production-grade adversarial robustness testing module
 """
 
 import sys

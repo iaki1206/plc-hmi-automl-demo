@@ -14,11 +14,11 @@ import sys
 import os
 import numpy as np
 
-from sklearn.ensemble import RandomForestClassifier, IsolationForest, VotingClassifier
+from sklearn.ensemble import RandomForestClassifier, IsolationForest
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
     f1_score, precision_score, recall_score, accuracy_score,
-    roc_auc_score, confusion_matrix
+    roc_auc_score
 )
 
 # ─── Load dataset ────────────────────────────────────────────────────────────
@@ -27,16 +27,23 @@ OUTPUT_PATH = os.environ.get('OUTPUT_JSON', '/tmp/hai_metrics.json')
 
 print(f"Loading HAI dataset from {CSV_PATH}...", file=sys.stderr)
 
-with open(CSV_PATH) as f:
-    reader = csv.DictReader(f)
-    headers = reader.fieldnames
-    rows = list(reader)
+# Handle gzipped files
+if CSV_PATH.endswith('.gz'):
+    import gzip
+    f = gzip.open(CSV_PATH, 'rt', encoding='utf-8')
+else:
+    f = open(CSV_PATH, 'r', encoding='utf-8')
+
+reader = csv.DictReader(f)
+headers = reader.fieldnames
+rows = list(reader)
+f.close()
 
 print(f"Loaded {len(rows)} rows, {len(headers)} columns", file=sys.stderr)
 
 # Sensor columns (exclude time and attack labels)
 ATTACK_COLS = {'attack', 'attack_P1', 'attack_P2', 'attack_P3'}
-sensor_cols = [h for h in headers if h not in ATTACK_COLS and h != 'time']
+sensor_cols = [h for h in headers if h not in ATTACK_COLS and h != 'time']  # noqa: E999
 
 # ─── Feature extraction (windowed, TRK25-inspired) ────────────────────────────
 WINDOW_SIZE = 30  # 30-second windows
@@ -45,21 +52,21 @@ STEP_SIZE = 15    # 50% overlap
 def extract_window_features(window_rows):
     """Extract rich features from a window: stats + rate-of-change for all sensors."""
     features = []
-    
-    for col in sensor_cols:
+
+    for sensor_col in sensor_cols:  # pylint: disable=W0621
         vals = []
         for r in window_rows:
             try:
-                v = float(r[col])
+                v = float(r[sensor_col])
                 if not math.isnan(v) and not math.isinf(v):
                     vals.append(v)
             except (ValueError, KeyError):
                 pass
-        
+
         if len(vals) < 2:
             features.extend([0.0, 0.0, 0.0, 0.0, 0.0])
             continue
-        
+
         mean_v = statistics.mean(vals)
         std_v = statistics.stdev(vals) if len(vals) > 1 else 0.0
         range_v = max(vals) - min(vals)
@@ -67,9 +74,9 @@ def extract_window_features(window_rows):
         deltas = [abs(vals[i+1] - vals[i]) for i in range(len(vals)-1)]
         mean_delta = statistics.mean(deltas) if deltas else 0.0
         max_delta = max(deltas) if deltas else 0.0
-        
+
         features.extend([mean_v, std_v, range_v, mean_delta, max_delta])
-    
+
     return features
 
 def get_window_label(window_rows):
@@ -94,10 +101,10 @@ for i in range(0, len(rows) - WINDOW_SIZE, STEP_SIZE):
 X_all = np.array(X_all, dtype=np.float32)
 y_all = np.array(y_all, dtype=np.int32)
 
-n_total = len(X_all)
-n_attacks = int(y_all.sum())
-n_normal = n_total - n_attacks
-print(f"Windows: {n_total} total, {n_attacks} attack, {n_normal} normal", file=sys.stderr)
+N_TOTAL = len(X_all)
+N_ATTACKS = int(y_all.sum())
+N_NORMAL = N_TOTAL - N_ATTACKS
+print(f"Windows: {N_TOTAL} total, {N_ATTACKS} attack, {N_NORMAL} normal", file=sys.stderr)
 
 # ─── Stratified train/test split ─────────────────────────────────────────────
 attack_idx = np.where(y_all == 1)[0]
@@ -117,7 +124,8 @@ test_idx = np.sort(np.concatenate([test_attack_idx, test_normal_idx]))
 X_train, y_train = X_all[train_idx], y_all[train_idx]
 X_test, y_test = X_all[test_idx], y_all[test_idx]
 
-print(f"Train: {len(X_train)} ({int(y_train.sum())} attacks), Test: {len(X_test)} ({int(y_test.sum())} attacks)", file=sys.stderr)
+print(f"Train: {len(X_train)} ({int(y_train.sum())} attacks), "
+      f"Test: {len(X_test)} ({int(y_test.sum())} attacks)", file=sys.stderr)
 
 # Scale features
 scaler = StandardScaler()
@@ -126,8 +134,8 @@ X_test_sc = scaler.transform(X_test)
 
 # ─── Random Forest ────────────────────────────────────────────────────────────
 print("Training Random Forest...", file=sys.stderr)
-attack_ratio = n_attacks / n_total
-class_weight = {0: 1.0, 1: max(5.0, (n_normal / max(1, n_attacks)))}
+ATTACK_RATIO = N_ATTACKS / N_TOTAL
+class_weight = {0: 1.0, 1: max(5.0, (N_NORMAL / max(1, N_ATTACKS)))}
 
 rf = RandomForestClassifier(
     n_estimators=100,
@@ -144,7 +152,7 @@ rf_preds = (rf_probs >= 0.05).astype(int)
 
 # ─── Isolation Forest ─────────────────────────────────────────────────────────
 print("Training Isolation Forest...", file=sys.stderr)
-contamination = max(0.01, min(0.5, n_attacks / n_total))
+contamination = max(0.01, min(0.5, N_ATTACKS / N_TOTAL))
 iso = IsolationForest(
     n_estimators=100,
     contamination=contamination,
@@ -165,11 +173,22 @@ ensemble_preds = (ensemble_probs >= 0.15).astype(int)
 
 # ─── Metrics ─────────────────────────────────────────────────────────────────
 def compute_metrics(y_true, y_pred, probs=None):
+    """
+    Compute classification metrics for model evaluation.
+
+    Args:
+        y_true: Ground truth labels
+        y_pred: Predicted labels
+        probs: Prediction probabilities (optional, for AUC)
+
+    Returns:
+        Dictionary containing precision, recall, f1, accuracy, and AUC scores
+    """
     tp = int(((y_true == 1) & (y_pred == 1)).sum())
     fp = int(((y_true == 0) & (y_pred == 1)).sum())
     tn = int(((y_true == 0) & (y_pred == 0)).sum())
     fn = int(((y_true == 1) & (y_pred == 0)).sum())
-    
+
     precision = float(precision_score(y_true, y_pred, zero_division=0))
     recall = float(recall_score(y_true, y_pred, zero_division=0))
     f1 = float(f1_score(y_true, y_pred, zero_division=0))
@@ -177,7 +196,7 @@ def compute_metrics(y_true, y_pred, probs=None):
     
     try:
         auc = float(roc_auc_score(y_true, probs)) if probs is not None and len(set(y_true)) > 1 else 0.5
-    except Exception:
+    except (ValueError, TypeError):
         auc = 0.5
     
     return {
@@ -196,7 +215,7 @@ ensemble_metrics = compute_metrics(y_test, ensemble_preds, ensemble_probs)
 
 # ─── Per-window detection results ─────────────────────────────────────────────
 detection_results = []
-for i in range(len(y_test)):
+for i, _ in enumerate(y_test):
     detection_results.append({
         'windowIndex': i,
         'groundTruth': int(y_test[i]),
@@ -209,10 +228,10 @@ for i in range(len(y_test)):
 
 # ─── Feature importance (top 10) ─────────────────────────────────────────────
 feature_names = []
-for col in sensor_cols:
+for sensor_col in sensor_cols:
     feature_names.extend([
-        f"{col}_mean", f"{col}_std", f"{col}_range",
-        f"{col}_mean_delta", f"{col}_max_delta"
+        f"{sensor_col}_mean", f"{sensor_col}_std", f"{sensor_col}_range",
+        f"{sensor_col}_mean_delta", f"{sensor_col}_max_delta"
     ])
 
 importances = rf.feature_importances_.tolist()
@@ -226,9 +245,9 @@ top_features = sorted(
 output = {
     'datasetInfo': {
         'totalRows': len(rows),
-        'totalWindows': n_total,
-        'attackWindows': n_attacks,
-        'normalWindows': n_normal,
+        'totalWindows': N_TOTAL,
+        'attackWindows': N_ATTACKS,
+        'normalWindows': N_NORMAL,
         'windowSize': WINDOW_SIZE,
         'stepSize': STEP_SIZE,
         'trainWindows': len(X_train),
@@ -236,7 +255,7 @@ output = {
         'testAttackWindows': int(y_test.sum()),
         'sensorCount': len(sensor_cols),
         'featuresExtracted': len(sensor_cols) * 5,
-        'attackRatio': round(n_attacks / n_total, 4),
+        'attackRatio': round(N_ATTACKS / N_TOTAL, 4),
     },
     'models': {
         'randomForest': {
@@ -263,12 +282,24 @@ output = {
     'detectionResults': detection_results,
 }
 
-with open(OUTPUT_PATH, 'w') as f:
+with open(OUTPUT_PATH, 'w', encoding='utf-8') as f:
     json.dump(output, f, indent=2)
 
-print(f"\n=== RESULTS ===", file=sys.stderr)
-print(f"Random Forest:    F1={rf_metrics['f1']:.4f}  AUC={rf_metrics['auc']:.4f}  Acc={rf_metrics['accuracy']:.4f}  TP={rf_metrics['tp']}  FP={rf_metrics['fp']}", file=sys.stderr)
-print(f"Isolation Forest: F1={if_metrics['f1']:.4f}  AUC={if_metrics['auc']:.4f}  Acc={if_metrics['accuracy']:.4f}  TP={if_metrics['tp']}  FP={if_metrics['fp']}", file=sys.stderr)
-print(f"Ensemble:         F1={ensemble_metrics['f1']:.4f}  AUC={ensemble_metrics['auc']:.4f}  Acc={ensemble_metrics['accuracy']:.4f}  TP={ensemble_metrics['tp']}  FP={ensemble_metrics['fp']}", file=sys.stderr)
+print("\n=== RESULTS ===", file=sys.stderr)
+rf_line = (f"Random Forest:    F1={rf_metrics['f1']:.4f}  "
+           f"AUC={rf_metrics['auc']:.4f}  "
+           f"Acc={rf_metrics['accuracy']:.4f}  "
+           f"TP={rf_metrics['tp']}  FP={rf_metrics['fp']}")
+print(rf_line, file=sys.stderr)
+if_line = (f"Isolation Forest: F1={if_metrics['f1']:.4f}  "
+           f"AUC={if_metrics['auc']:.4f}  "
+           f"Acc={if_metrics['accuracy']:.4f}  "
+           f"TP={if_metrics['tp']}  FP={if_metrics['fp']}")
+print(if_line, file=sys.stderr)
+ens_line = (f"Ensemble:         F1={ensemble_metrics['f1']:.4f}  "
+            f"AUC={ensemble_metrics['auc']:.4f}  "
+            f"Acc={ensemble_metrics['accuracy']:.4f}  "
+            f"TP={ensemble_metrics['tp']}  FP={ensemble_metrics['fp']}")
+print(ens_line, file=sys.stderr)
 print(f"\nOutput written to {OUTPUT_PATH}", file=sys.stderr)
 print("DONE")

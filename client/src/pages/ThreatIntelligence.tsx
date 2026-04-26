@@ -70,6 +70,14 @@ export default function ThreatIntelligence() {
         </div>
       </div>
 
+      {syncMutation.error && (
+        <Card className="bg-destructive/5 border-destructive/30">
+          <CardContent className="py-3 text-sm text-destructive">
+            {syncMutation.error.message}
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="md:col-span-1 bg-card/50 backdrop-blur-sm border-primary/20 h-fit">
           <CardHeader>

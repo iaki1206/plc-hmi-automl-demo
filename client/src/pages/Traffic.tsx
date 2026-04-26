@@ -6,7 +6,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Activity, Play, Square, Settings2, Network, ArrowRightLeft, ShieldCheck, AlertOctagon, Brain, Layers, Zap, Download, FileSpreadsheet, Sparkles } from "lucide-react";
+import { 
+  Activity, 
+  Play, 
+  Square, 
+  Settings2, 
+  Network, 
+  ArrowRightLeft, 
+  ShieldCheck, 
+  AlertOctagon, 
+  Brain, 
+  Layers, 
+  Zap, 
+  Download, 
+  FileSpreadsheet, 
+  Sparkles,
+  BookOpen,
+  Loader2
+} from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -84,6 +101,29 @@ export default function Traffic() {
   
   const calculateShap = trpc.shap.calculateValues.useMutation();
   const explainLime = trpc.lime.explainLocal.useMutation();
+
+  const clipToResearchMutation = trpc.research.create.useMutation({
+    onSuccess: () => {
+      toast.success("Packet details clipped to research notebook");
+    },
+    onError: (error) => {
+      toast.error(`Failed to clip: ${error.message}`);
+    }
+  });
+
+  const handleClipPacket = (packet: PacketData) => {
+    clipToResearchMutation.mutate({
+      title: `Traffic Analysis: ${packet.protocol} Packet #${packet.id}`,
+      content: `Analyzed traffic flow from ${packet.sourceIp}:${packet.sourcePort} to ${packet.destIp}:${packet.destPort}.\nProtocol: ${packet.protocol}\nAnomaly: ${packet.isAnomaly ? "YES" : "NO"}\nTRK25 Score: ${packet.trk25Score?.toFixed(4) || "N/A"}\nInfo: ${packet.info}`,
+      sourceType: "log",
+      sourceId: String(packet.id),
+      metadata: {
+        hex: packet.hexData,
+        features: packet.trk25Features
+      },
+      tags: `traffic,${packet.protocol.toLowerCase()},${packet.isAnomaly ? 'anomaly' : 'normal'}`,
+    });
+  };
 
   // SHAP Explanation Handler
   const handleExplainPacket = async (packet: PacketData) => {
@@ -1192,25 +1232,38 @@ export default function Traffic() {
                   </div>
                 )}
                 
-                {/* SHAP Explanation Button */}
+                {/* SHAP & Research Buttons */}
                 {selectedPacket.trk25Features && (
-                  <div className="border-t border-border/50 pt-4">
+                  <div className="border-t border-border/50 pt-4 flex gap-2">
                     <Button
                       onClick={() => handleExplainPacket(selectedPacket)}
                       disabled={isCalculatingSHAP}
-                      className="w-full gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                      className="flex-1 gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                     >
                       {isCalculatingSHAP ? (
                         <>
                           <Brain className="h-4 w-4 animate-pulse" />
-                          Calculating SHAP Values...
+                          Analyzing...
                         </>
                       ) : (
                         <>
                           <Sparkles className="h-4 w-4" />
-                          Explain This Packet (SHAP AI)
+                          XAI
                         </>
                       )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleClipPacket(selectedPacket)}
+                      disabled={clipToResearchMutation.isPending}
+                      className="flex-1 gap-2 border-primary/50 text-primary hover:bg-primary/10"
+                    >
+                      {clipToResearchMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <BookOpen className="h-4 w-4" />
+                      )}
+                      Clip to Research
                     </Button>
                   </div>
                 )}

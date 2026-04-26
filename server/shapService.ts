@@ -3,7 +3,7 @@
  * Approximates SHAP (SHapley Additive exPlanations) feature importance
  * using permutation-based feature importance on a logistic regression model.
  * Eliminates Python dependency for reliable cross-environment execution.
- * For Master's dissertation explainable AI module.
+ * for production-grade explainable AI and anomaly interpretation.
  *
  * Reference: Lundberg & Lee (2017) NeurIPS — "A Unified Approach to
  * Interpreting Model Predictions"
@@ -95,8 +95,8 @@ function predictProb(model: LogisticModel, x: number[]): number {
 // ─── Permutation-based SHAP approximation ────────────────────────────────────
 // For each sample to explain, we estimate the marginal contribution of each
 // feature by comparing predictions with and without that feature (replaced by
-// its mean across the training set).  This is a simplified but academically
-// defensible approximation of Shapley values.
+// its mean across the training set).  This is a simplified but effective
+// approximation of Shapley values.
 
 function approximateSHAP(
   model: LogisticModel,

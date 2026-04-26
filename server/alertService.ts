@@ -1,5 +1,6 @@
 import * as db from "./db";
 import { InsertIncident, InsertThresholdSetting } from "../drizzle/schema";
+import { logger } from "./logger";
 
 /**
  * Alert Service
@@ -61,7 +62,7 @@ async function ensureDefaultThresholds() {
   if (thresholdsSeeded) return;
   const existing = await db.getThresholdSettingsByModule("Protocol");
   if (existing.length === 0) {
-    console.log("[AlertService] Seeding default protocol thresholds...");
+    logger.info("[AlertService] Seeding default protocol thresholds...");
     for (const t of DEFAULT_THRESHOLDS) {
       await db.createThresholdSetting(t);
     }
@@ -195,7 +196,7 @@ export async function checkProtocolThresholds(records: any[]) {
   const uniqueIncidents = Array.from(new Map(incidentsToCreate.map(i => [i.title + i.sourceIp + i.targetIp, i])).values());
 
   if (uniqueIncidents.length > 0) {
-    console.log(`[AlertService] Generating ${uniqueIncidents.length} protocol-specific incidents...`);
+    logger.info(`[AlertService] Generating ${uniqueIncidents.length} protocol-specific incidents...`);
     for (const inc of uniqueIncidents) {
       await db.createIncident(inc);
     }

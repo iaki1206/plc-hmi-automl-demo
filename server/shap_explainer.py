@@ -2,7 +2,7 @@
 """
 SHAP Explainer Service
 Calculates SHAP (SHapley Additive exPlanations) values for feature importance
-For Master's dissertation explainable AI module
+Production-grade explainable AI module for anomaly interpretation
 """
 
 import sys

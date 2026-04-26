@@ -1,11 +1,12 @@
 /**
  * Dataset Preprocessing Service
  * Handles NSL-KDD dataset loading, preprocessing, and feature extraction
- * For master's dissertation academic validation
+ * for production model validation
  */
 
 import { getDb } from "./db";
 import * as schema from "../drizzle/schema";
+import { logger } from "./logger";
 
 // NSL-KDD Feature Names (41 features)
 export const NSL_KDD_FEATURES = [
@@ -213,7 +214,7 @@ export async function storeDatasetForEvaluation(
     description: `${datasetName} ${split} dataset metadata for evaluation`
   });
   
-  console.log(`[Dataset] Stored ${records.length} ${split} records for ${datasetName}`);
+  logger.info(`[Dataset] Stored ${records.length} ${split} records for ${datasetName}`);
 }
 
 // Load sample NSL-KDD data (for demonstration)

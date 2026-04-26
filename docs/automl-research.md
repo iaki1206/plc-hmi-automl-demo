@@ -1,6 +1,6 @@
 # AutoML Research for TRK25 & VoltRuptor Modules
 
-## Key Findings from Academic Research
+## Key Findings from Established Research
 
 ### ICS-Defender AutoML Framework (2024)
 - Combines advanced feature engineering with AutoML

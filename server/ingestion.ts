@@ -4,6 +4,11 @@
  * All parsed records are stored in ingested_records and linked to ingested_datasets.
  */
 
+import { eq } from "drizzle-orm";
+import { ingestedDatasets } from "../drizzle/schema";
+import { logger } from "./logger";
+import { broadcastProgress } from "./wsProgress";
+
 
 // ─── TRK25 Feature Extraction ─────────────────────────────────────────────────
 
@@ -224,7 +229,7 @@ export async function parsePCAP(
 
   const records: Record<string, any>[] = [];
   let attackCount = 0;
-  const normalCount = 0;
+  let normalCount = 0;
   const protocols = new Set<string>();
   const ips = new Set<string>();
 
@@ -247,86 +252,196 @@ export async function parsePCAP(
       continue;
     }
 
-    const etherType = pkt.readUInt16BE(12);
-    let srcIp: string | undefined;
-    let dstIp: string | undefined;
-    let srcPort: number | undefined;
-    let dstPort: number | undefined;
-    let protocol = "Ethernet";
-    let frameLength = pkt.length;
-    let modbusFunc: number | undefined;
-    let modbusRegister: number | undefined;
-
-    // IPv4 (0x0800)
-    if (etherType === 0x0800 && pkt.length >= 34) {
-      const ipStart = 14;
-      const ihl = (pkt[ipStart] & 0x0f) * 4;
-      const ipProto = pkt[ipStart + 9];
-      srcIp = `${pkt[ipStart + 12]}.${pkt[ipStart + 13]}.${pkt[ipStart + 14]}.${pkt[ipStart + 15]}`;
-      dstIp = `${pkt[ipStart + 16]}.${pkt[ipStart + 17]}.${pkt[ipStart + 18]}.${pkt[ipStart + 19]}`;
-      if (srcIp) ips.add(srcIp);
-      if (dstIp) ips.add(dstIp);
-
-      const transportStart = ipStart + ihl;
-      if (ipProto === 6 && pkt.length >= transportStart + 4) {
-        // TCP
-        srcPort = pkt.readUInt16BE(transportStart);
-        dstPort = pkt.readUInt16BE(transportStart + 2);
-        protocol = detectProtocol(srcPort, dstPort);
-
-        // Modbus TCP payload starts at transportStart + TCP header length
-        const tcpDataOffset = (pkt[transportStart + 12] >> 4) * 4;
-        const modbusStart = transportStart + tcpDataOffset;
-        if ((srcPort === 502 || dstPort === 502) && pkt.length >= modbusStart + 8) {
-          modbusFunc = pkt[modbusStart + 7] & 0x7f;
-          if (pkt.length >= modbusStart + 10) {
-            modbusRegister = pkt.readUInt16BE(modbusStart + 8);
-          }
-        }
-      } else if (ipProto === 17 && pkt.length >= transportStart + 4) {
-        // UDP
-        srcPort = pkt.readUInt16BE(transportStart);
-        dstPort = pkt.readUInt16BE(transportStart + 2);
-        protocol = detectProtocol(srcPort, dstPort, "UDP");
-      } else if (ipProto === 1) {
-        protocol = "ICMP";
-      }
-    } else if (etherType === 0x86DD) {
-      protocol = "IPv6";
-    } else if (etherType === 0x0806) {
-      protocol = "ARP";
-    }
-
-    protocols.add(protocol);
-
-    // Entropy of packet payload as anomaly proxy
-    const payloadEntropy = computeEntropy(pkt.toString("binary"));
-    const anomalyScore = payloadEntropy / 8 * 0.6;
-
-    records.push({
-      datasetId,
-      timestamp: ts,
-      srcIp: srcIp ?? null,
-      dstIp: dstIp ?? null,
-      srcPort: srcPort ?? null,
-      dstPort: dstPort ?? null,
-      protocol,
-      frameLength,
-      payloadEntropy,
-      packetRate: null,
-      byteRate: null,
-      iatMean: null,
-      iatStd: null,
-      burstRate: null,
-      modbusFunc: modbusFunc ?? null,
-      modbusRegister: modbusRegister ?? null,
-      anomalyScore,
-      isAttack: false, // PCAP has no labels by default
-      attackType: null,
-    });
+    records.push(buildNetworkRecordFromPacket({ datasetId, timestamp: ts, linkType, pkt, protocols, ips }));
+    normalCount++;
   }
 
-  return { records, attackCount, normalCount: records.length, protocols, ips };
+  return { records, attackCount, normalCount, protocols, ips };
+}
+
+function buildNetworkRecordFromPacket(params: {
+  datasetId: number;
+  timestamp: Date;
+  linkType: number;
+  pkt: Buffer;
+  protocols: Set<string>;
+  ips: Set<string>;
+}): Record<string, any> {
+  const { datasetId, timestamp, linkType, pkt, protocols, ips } = params;
+
+  if (linkType !== 1 || pkt.length < 14) {
+    return { datasetId, timestamp, protocol: "Unknown", isAttack: false, anomalyScore: 0 };
+  }
+
+  const etherType = pkt.readUInt16BE(12);
+  let srcIp: string | undefined;
+  let dstIp: string | undefined;
+  let srcPort: number | undefined;
+  let dstPort: number | undefined;
+  let protocol = "Ethernet";
+  const frameLength = pkt.length;
+  let modbusFunc: number | undefined;
+  let modbusRegister: number | undefined;
+
+  if (etherType === 0x0800 && pkt.length >= 34) {
+    const ipStart = 14;
+    const ihl = (pkt[ipStart] & 0x0f) * 4;
+    const ipProto = pkt[ipStart + 9];
+    srcIp = `${pkt[ipStart + 12]}.${pkt[ipStart + 13]}.${pkt[ipStart + 14]}.${pkt[ipStart + 15]}`;
+    dstIp = `${pkt[ipStart + 16]}.${pkt[ipStart + 17]}.${pkt[ipStart + 18]}.${pkt[ipStart + 19]}`;
+    if (srcIp) ips.add(srcIp);
+    if (dstIp) ips.add(dstIp);
+
+    const transportStart = ipStart + ihl;
+    if (ipProto === 6 && pkt.length >= transportStart + 4) {
+      srcPort = pkt.readUInt16BE(transportStart);
+      dstPort = pkt.readUInt16BE(transportStart + 2);
+      protocol = detectProtocol(srcPort, dstPort);
+
+      const tcpDataOffset = (pkt[transportStart + 12] >> 4) * 4;
+      const modbusStart = transportStart + tcpDataOffset;
+      if ((srcPort === 502 || dstPort === 502) && pkt.length >= modbusStart + 8) {
+        modbusFunc = pkt[modbusStart + 7] & 0x7f;
+        if (pkt.length >= modbusStart + 10) {
+          modbusRegister = pkt.readUInt16BE(modbusStart + 8);
+        }
+      }
+    } else if (ipProto === 17 && pkt.length >= transportStart + 4) {
+      srcPort = pkt.readUInt16BE(transportStart);
+      dstPort = pkt.readUInt16BE(transportStart + 2);
+      protocol = detectProtocol(srcPort, dstPort, "UDP");
+    } else if (ipProto === 1) {
+      protocol = "ICMP";
+    }
+  } else if (etherType === 0x86dd) {
+    protocol = "IPv6";
+  } else if (etherType === 0x0806) {
+    protocol = "ARP";
+  }
+
+  protocols.add(protocol);
+
+  const payloadEntropy = computeEntropy(pkt.toString("binary"));
+  const anomalyScore = payloadEntropy / 8 * 0.6;
+
+  return {
+    datasetId,
+    timestamp,
+    srcIp: srcIp ?? null,
+    dstIp: dstIp ?? null,
+    srcPort: srcPort ?? null,
+    dstPort: dstPort ?? null,
+    protocol,
+    frameLength,
+    payloadEntropy,
+    packetRate: null,
+    byteRate: null,
+    iatMean: null,
+    iatStd: null,
+    burstRate: null,
+    modbusFunc: modbusFunc ?? null,
+    modbusRegister: modbusRegister ?? null,
+    anomalyScore,
+    isAttack: false,
+    attackType: null,
+  };
+}
+
+export async function parsePCAPNG(
+  buffer: Buffer,
+  datasetId: number
+): Promise<{ records: Record<string, any>[]; attackCount: number; normalCount: number; protocols: Set<string>; ips: Set<string> }> {
+  const records: Record<string, any>[] = [];
+  const protocols = new Set<string>();
+  const ips = new Set<string>();
+
+  if (buffer.length < 28) throw new Error("PCAPNG file too small — invalid format.");
+
+  let offset = 0;
+  const firstBlockType = buffer.readUInt32LE(0);
+  if (firstBlockType !== 0x0a0d0d0a) throw new Error("Not a valid PCAPNG file (missing section header block).");
+
+  const firstBlockLen = buffer.readUInt32LE(4);
+  if (firstBlockLen < 28 || firstBlockLen > buffer.length) throw new Error("Invalid PCAPNG section header block length.");
+
+  const byteOrderMagic = buffer.readUInt32LE(8);
+  const isLE = byteOrderMagic === 0x1a2b3c4d;
+  const isBE = byteOrderMagic === 0x4d3c2b1a;
+  if (!isLE && !isBE) throw new Error("Invalid PCAPNG byte-order magic.");
+
+  const readU16 = (o: number) => isLE ? buffer.readUInt16LE(o) : buffer.readUInt16BE(o);
+  const readU32 = (o: number) => isLE ? buffer.readUInt32LE(o) : buffer.readUInt32BE(o);
+
+  const interfaceInfo = new Map<number, { linkType: number; tsResolutionSecondsPerTick: number }>();
+
+  offset += firstBlockLen;
+  while (offset + 12 <= buffer.length) {
+    const blockType = readU32(offset);
+    const blockTotalLength = readU32(offset + 4);
+    if (blockTotalLength < 12 || offset + blockTotalLength > buffer.length) break;
+
+    const trailingLength = readU32(offset + blockTotalLength - 4);
+    if (trailingLength !== blockTotalLength) break;
+
+    if (blockType === 0x00000001) {
+      const linkType = readU16(offset + 8);
+      const ifIndex = interfaceInfo.size;
+      let tsResolutionSecondsPerTick = 1e-6;
+
+      let optOffset = offset + 16;
+      const optEnd = offset + blockTotalLength - 4;
+      while (optOffset + 4 <= optEnd) {
+        const code = readU16(optOffset);
+        const len = readU16(optOffset + 2);
+        optOffset += 4;
+        if (code === 0) break;
+        if (optOffset + len > optEnd) break;
+
+        if (code === 9 && len >= 1) {
+          const resolByte = buffer.readUInt8(optOffset);
+          const isBinary = (resolByte & 0x80) !== 0;
+          const exp = resolByte & 0x7f;
+          tsResolutionSecondsPerTick = isBinary ? Math.pow(2, -exp) : Math.pow(10, -exp);
+        }
+
+        optOffset += len;
+        const pad = optOffset % 4;
+        if (pad !== 0) optOffset += 4 - pad;
+      }
+
+      interfaceInfo.set(ifIndex, { linkType, tsResolutionSecondsPerTick });
+    } else if (blockType === 0x00000006) {
+      const interfaceId = readU32(offset + 8);
+      const tsHigh = readU32(offset + 12);
+      const tsLow = readU32(offset + 16);
+      const capLen = readU32(offset + 20);
+
+      const pktDataOffset = offset + 28;
+      const pktDataEnd = pktDataOffset + capLen;
+      if (pktDataEnd > offset + blockTotalLength - 4) {
+        offset += blockTotalLength;
+        continue;
+      }
+
+      const info = interfaceInfo.get(interfaceId) ?? { linkType: 1, tsResolutionSecondsPerTick: 1e-6 };
+      const ticks = (BigInt(tsHigh) << BigInt(32)) | BigInt(tsLow);
+      let tsMs: number;
+      if (ticks <= BigInt(Number.MAX_SAFE_INTEGER)) {
+        tsMs = Number(ticks) * info.tsResolutionSecondsPerTick * 1000;
+      } else {
+        const scaled = ticks / BigInt(1000);
+        tsMs = Number(scaled) * 1000 * info.tsResolutionSecondsPerTick * 1000;
+      }
+      const timestamp = new Date(tsMs);
+
+      const pkt = buffer.slice(pktDataOffset, pktDataEnd);
+      records.push(buildNetworkRecordFromPacket({ datasetId, timestamp, linkType: info.linkType, pkt, protocols, ips }));
+    }
+
+    offset += blockTotalLength;
+  }
+
+  return { records, attackCount: 0, normalCount: records.length, protocols, ips };
 }
 
 // ─── Batch DB Insert ──────────────────────────────────────────────────────────
@@ -335,15 +450,131 @@ const BATCH_SIZE = 500;
 
 export async function insertRecordsBatch(
   records: Record<string, any>[],
-  drizzleDb: any
+  drizzleDb: any,
+  opts?: { onProgress?: (inserted: number, total: number) => void }
 ): Promise<void> {
   const { ingestedRecords } = await import("../drizzle/schema");
+  let inserted = 0;
   for (let i = 0; i < records.length; i += BATCH_SIZE) {
     const batch = records.slice(i, i + BATCH_SIZE);
     await drizzleDb.insert(ingestedRecords).values(batch);
+    inserted += batch.length;
+    opts?.onProgress?.(inserted, records.length);
   }
 
   // Hook into Protocol-Specific Alerting
   const { checkProtocolThresholds } = await import("./alertService");
   await checkProtocolThresholds(records);
+}
+
+export async function parseAndPersistIngestedDataset(params: {
+  drizzleDb: any;
+  datasetId: number;
+  buffer: Buffer;
+  fileType: "pcap" | "csv" | "json";
+  filename: string;
+  onProgress?: (msg: { datasetId: number; progress: number; message: string; status: string; rowsParsed?: number; totalRows?: number }) => void;
+}): Promise<{ recordsInserted: number; attackCount: number; normalCount: number }> {
+  const { drizzleDb, datasetId, buffer, fileType, filename } = params;
+  const emit =
+    params.onProgress ??
+    ((m) => broadcastProgress({ type: "progress", datasetId: m.datasetId, progress: m.progress, message: m.message, status: m.status, rowsParsed: m.rowsParsed, totalRows: m.totalRows }));
+
+  const startedAt = Date.now();
+
+  try {
+    await drizzleDb.update(ingestedDatasets).set({ status: "parsing", errorMessage: null }).where(eq(ingestedDatasets.id, datasetId));
+    emit({ datasetId, progress: 5, message: "Parsing started…", status: "parsing" });
+
+    let result: Awaited<ReturnType<typeof parseCSV>>;
+    if (fileType === "csv") {
+      emit({ datasetId, progress: 20, message: "Reading CSV columns…", status: "parsing" });
+      result = await parseCSV(buffer.toString("utf-8"), datasetId);
+    } else if (fileType === "json") {
+      emit({ datasetId, progress: 20, message: "Parsing JSON structure…", status: "parsing" });
+      result = await parseJSON(buffer.toString("utf-8"), datasetId);
+    } else {
+      emit({ datasetId, progress: 20, message: "Decoding capture frames…", status: "parsing" });
+      const magic = buffer.length >= 4 ? buffer.readUInt32LE(0) : 0;
+      if (magic === 0x0a0d0d0a) {
+        result = await parsePCAPNG(buffer, datasetId);
+      } else {
+        result = await parsePCAP(buffer, datasetId);
+      }
+    }
+
+    const { records, attackCount, normalCount, protocols, ips } = result;
+    emit({
+      datasetId,
+      progress: 60,
+      message: `Extracted ${records.length.toLocaleString()} records. Inserting into database…`,
+      rowsParsed: records.length,
+      totalRows: records.length,
+      status: "parsing",
+    });
+
+    if (records.length > 0) {
+      await insertRecordsBatch(records, drizzleDb, {
+        onProgress: (inserted, total) => {
+          const pct = 60 + Math.round((inserted / Math.max(1, total)) * 30);
+          emit({
+            datasetId,
+            progress: Math.min(90, Math.max(60, pct)),
+            message: `Inserting into database… ${inserted.toLocaleString()}/${total.toLocaleString()}`,
+            rowsParsed: inserted,
+            totalRows: total,
+            status: "parsing",
+          });
+        },
+      });
+    }
+
+    emit({ datasetId, progress: 90, message: "Finalising metadata…", rowsParsed: records.length, totalRows: records.length, status: "parsing" });
+
+    const timestamps = records
+      .map((r) => r.timestamp as Date | null)
+      .filter((t): t is Date => t instanceof Date && !isNaN(t.getTime()))
+      .sort((a, b) => a.getTime() - b.getTime());
+
+    await drizzleDb.update(ingestedDatasets).set({
+      status: "ready",
+      totalRows: records.length,
+      attackRows: attackCount,
+      normalRows: normalCount,
+      protocols: Array.from(protocols).slice(0, 10).join(", "),
+      sourceIps: Array.from(ips).slice(0, 20).join(", "),
+      captureStart: timestamps[0] ?? null,
+      captureEnd: timestamps[timestamps.length - 1] ?? null,
+      parsedAt: new Date(),
+    }).where(eq(ingestedDatasets.id, datasetId));
+
+    logger.info("[Ingestion] Dataset parsed", {
+      datasetId,
+      filename,
+      records: records.length,
+      attackCount,
+      durationMs: Date.now() - startedAt,
+    });
+
+    broadcastProgress({
+      type: "complete",
+      datasetId,
+      progress: 100,
+      message: `Done! ${records.length.toLocaleString()} records parsed (${attackCount} attacks detected).`,
+      rowsParsed: records.length,
+      totalRows: records.length,
+      status: "ready",
+    });
+
+    return { recordsInserted: records.length, attackCount, normalCount };
+  } catch (err: any) {
+    const message = err?.message ? String(err.message) : "Unknown parse error";
+    logger.error("[Ingestion] Dataset parse error", { datasetId, filename, message });
+    await drizzleDb.update(ingestedDatasets).set({
+      status: "error",
+      errorMessage: message,
+    }).where(eq(ingestedDatasets.id, datasetId));
+    broadcastProgress({ type: "error", datasetId, progress: 0, message: `Parse failed: ${message}`, status: "error" });
+    throw err;
+  }
 }

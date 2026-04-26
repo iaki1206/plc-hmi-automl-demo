@@ -1,4 +1,4 @@
-# Dataset Research for Master's Dissertation
+# Dataset Research for ICS Security Platform
 
 ## KDD Cup 1999 Dataset
 
@@ -79,7 +79,7 @@ y = kdd_cup_1999_data.data.targets
 4. **Probe**: ipsweep, nmap, portsweep, satan
 5. **Normal**: legitimate traffic
 
-### Preprocessing Requirements (from academic papers)
+### Preprocessing Requirements (from established research)
 1. **Data Cleaning**: Remove duplicate records (reduces dataset significantly)
 2. **Feature Scaling**: Normalize numerical features to [0,1] range
 3. **Encoding**: Convert categorical features (protocol_type, service, flag) to numerical
@@ -92,9 +92,9 @@ y = kdd_cup_1999_data.data.targets
 - Some features have low variance
 - Not representative of modern network traffic (1999 data)
 
-### Academic Citations
-- Stolfo, S., Fan, W., Lee, W., Prodromidis, A., & Chan, P. (1999). KDD Cup 1999 Data [Dataset]. UCI Machine Learning Repository.
-- Tavallaee, M., Bagheri, E., Lu, W., & Ghorbani, A. A. (2009). A detailed analysis of the KDD CUP 99 data set. IEEE Symposium on Computational Intelligence for Security and Defense Applications.
+### References
+[1] S. Stolfo, W. Fan, W. Lee, A. Prodromidis, and P. Chan, "KDD Cup 1999 Data," UCI Machine Learning Repository, 1999. [Dataset]. Available: https://doi.org/10.24432/C51C7N
+[2] M. Tavallaee, E. Bagheri, W. Lu, and A. A. Ghorbani, "A detailed analysis of the KDD CUP 99 data set," in IEEE Symposium on Computational Intelligence for Security and Defense Applications, 2009.
 
 ## NSL-KDD Dataset
 
@@ -113,7 +113,7 @@ y = kdd_cup_1999_data.data.targets
 ### Features
 - Same 41 features as KDD Cup 99
 - Additional "difficulty_level" field (0-21)
-- Better for academic research and comparison
+- Better for research and benchmarking
 
 ## CICIDS2017/2018 Dataset
 
@@ -137,7 +137,7 @@ y = kdd_cup_1999_data.data.targets
 
 ### Phase 1: Dataset Integration
 1. Download NSL-KDD (smaller, cleaner than KDD99)
-2. Store in `/home/ubuntu/plc-hmi-automl-demo/datasets/`
+2. Store in `/home/ubuntu/neoflame/datasets/`
 3. Create preprocessing pipeline matching TRK25 features
 
 ### Phase 2: Feature Mapping
@@ -176,12 +176,12 @@ Create "Model Evaluation" page showing:
 - **Features**: Same 41 features as KDD Cup 99
 - **Additional Field**: difficulty_level (0-21) indicating detection difficulty
 
-### Advantages for Academic Research
-1. No duplicate records (unlike KDD99 with 78% duplicates)
-2. Balanced attack distribution
-3. Separate training/testing sets prevent overfitting evaluation
-4. Difficulty levels enable stratified analysis
-5. Widely used in academic papers (easier comparison)
+### Advantages for Research and Validation
+ 1. No duplicate records (unlike KDD99 with 78% duplicates)
+ 2. Balanced attack distribution
+ 3. Separate training/testing sets prevent overfitting evaluation
+ 4. Difficulty levels enable stratified analysis
+ 5. Widely used in security research (enables benchmarking)
 
 ### Preprocessing Steps (from literature)
 1. **Categorical Encoding**:
@@ -199,7 +199,7 @@ Create "Model Evaluation" page showing:
    - 5-class: {normal, dos, probe, r2l, u2r}
    - 23-class: all individual attack types
 
-### Feature Importance (from academic papers)
+### Feature Importance (from established research)
 **Top 10 Most Important Features**:
 1. src_bytes
 2. dst_bytes
@@ -315,11 +315,11 @@ X = scaler.fit_transform(df.drop(['Label'], axis=1))
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
 ```
 
-## Implementation Strategy for Dissertation
-
-### Phase 1: Dataset Selection
-**Primary Dataset**: NSL-KDD
-- Reason: Smaller size, cleaner, widely used in academic research
+## Implementation Strategy for System Validation
+ 
+ ### Phase 1: Dataset Selection
+ **Primary Dataset**: NSL-KDD
+ - Reason: Smaller size, cleaner, widely used in security research
 - Easier to integrate and faster training
 - Better for initial model development
 
@@ -387,16 +387,16 @@ Create "Model Evaluation" page with:
    - Sorted by importance score
    - Links to SHAP analysis
 
-### Academic Contribution
-This implementation will demonstrate:
-1. **Reproducibility**: Using standard datasets (NSL-KDD)
-2. **Validation**: Rigorous evaluation with multiple metrics
-3. **Comparison**: Benchmarking against published results
-4. **Generalization**: Testing on modern dataset (CICIDS2017)
-5. **Practical Application**: Real-time OT/ICS monitoring
-
-### References for Dissertation
-1. Tavallaee, M., Bagheri, E., Lu, W., & Ghorbani, A. A. (2009). A detailed analysis of the KDD CUP 99 data set. IEEE Symposium on Computational Intelligence for Security and Defense Applications.
+### Research Contribution
+ This implementation will demonstrate:
+ 1. **Reproducibility**: Using standard datasets (NSL-KDD)
+ 2. **Validation**: Rigorous evaluation with multiple metrics
+ 3. **Comparison**: Benchmarking against published results
+ 4. **Generalization**: Testing on modern dataset (CICIDS2017)
+ 5. **Practical Application**: Real-time OT/ICS monitoring
+ 
+ ### References
+ 1. Tavallaee, M., Bagheri, E., Lu, W., & Ghorbani, A. A. (2009). A detailed analysis of the KDD CUP 99 data set. IEEE Symposium on Computational Intelligence for Security and Defense Applications.
 
 2. Sharafaldin, I., Lashkari, A. H., & Ghorbani, A. A. (2018). Toward generating a new intrusion detection dataset and intrusion traffic characterization. ICISSp, 108-116.
 

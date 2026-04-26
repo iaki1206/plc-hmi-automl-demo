@@ -1,6 +1,6 @@
-# SentinelGuard — Local Setup Guide
+# NeoFlame — Local Setup Guide
 
-This guide explains how to clone the repository from GitHub and run **SentinelGuard** on your own machine using either Docker (recommended) or a manual Node.js setup.
+This guide explains how to clone the repository from GitHub and run **NeoFlame** on your own machine using either Docker (recommended) or a manual Node.js setup.
 
 ---
 
@@ -11,7 +11,7 @@ This guide explains how to clone the repository from GitHub and run **SentinelGu
 | Git | any | https://git-scm.com |
 | Docker Desktop | 24+ | https://www.docker.com/products/docker-desktop |
 | Node.js *(manual only)* | 22+ | https://nodejs.org |
-| pnpm *(manual only)* | 9+ | `npm install -g pnpm` |
+| pnpm *(manual only)* | 10+ | `npm install -g pnpm` |
 | MySQL *(manual only)* | 8.0+ | https://dev.mysql.com/downloads/ |
 
 ---
@@ -23,8 +23,8 @@ Docker spins up both the app and a MySQL database automatically. No manual datab
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
-cd plc-hmi-automl-demo
+git clone https://github.com/iaki1206/neoflame.git
+cd neoflame
 ```
 
 ### 2. Create your environment file
@@ -36,7 +36,7 @@ cp .env.example .env
 Open `.env` and set at minimum:
 
 ```env
-DATABASE_URL=mysql://sguser:sgpassword@db:3306/sentinelguard
+DATABASE_URL=mysql://neoflame:neoflame@db:3306/neoflame
 JWT_SECRET=any-random-string-at-least-32-characters-long
 ```
 
@@ -51,7 +51,7 @@ docker-compose up --build
 The first build takes 2–4 minutes. After that:
 
 - App → **http://localhost:3000**
-- Database → `localhost:3306` (user: `sguser`, password: `sgpassword`)
+- Database → `localhost:3306` (user: `neoflame`, password: `neoflame`)
 
 ### 4. Run database migrations (first time only)
 
@@ -77,17 +77,17 @@ Use this if you prefer not to use Docker or already have MySQL installed.
 ### 1. Clone and install dependencies
 
 ```bash
-git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
-cd plc-hmi-automl-demo
+git clone https://github.com/iaki1206/neoflame.git
+cd neoflame
 pnpm install
 ```
 
 ### 2. Create a MySQL database
 
 ```sql
-CREATE DATABASE sentinelguard;
-CREATE USER 'sguser'@'localhost' IDENTIFIED BY 'sgpassword';
-GRANT ALL PRIVILEGES ON sentinelguard.* TO 'sguser'@'localhost';
+CREATE DATABASE neoflame;
+CREATE USER 'neoflame'@'localhost' IDENTIFIED BY 'neoflame';
+GRANT ALL PRIVILEGES ON neoflame.* TO 'neoflame'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
@@ -100,7 +100,7 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-DATABASE_URL=mysql://sguser:sgpassword@localhost:3306/sentinelguard
+DATABASE_URL=mysql://neoflame:neoflame@localhost:3306/neoflame
 JWT_SECRET=any-random-string-at-least-32-characters-long
 ```
 
@@ -126,25 +126,23 @@ App runs at **http://localhost:3000**
 |---|---|---|
 | `DATABASE_URL` | **Yes** | MySQL connection string |
 | `JWT_SECRET` | **Yes** | Random secret for session cookies (min 32 chars) |
-| `VITE_APP_ID` | No | Manus OAuth App ID (leave blank = no login required) |
-| `OAUTH_SERVER_URL` | No | Manus OAuth backend URL |
-| `VITE_OAUTH_PORTAL_URL` | No | Manus login portal URL |
-| `OWNER_OPEN_ID` | No | Owner's Manus user ID |
-| `OWNER_NAME` | No | Owner's display name |
-| `BUILT_IN_FORGE_API_URL` | No | Manus AI API base URL (LLM, storage) |
-| `BUILT_IN_FORGE_API_KEY` | No | Manus AI API key (server-side) |
-| `VITE_FRONTEND_FORGE_API_KEY` | No | Manus AI API key (frontend) |
-| `VITE_FRONTEND_FORGE_API_URL` | No | Manus AI API URL (frontend) |
+| `VITE_APP_ID` | No | NeoFlame OAuth App ID (leave blank = no login required) |
+| `OAUTH_SERVER_URL` | No | NeoFlame OAuth backend URL |
+| `VITE_OAUTH_PORTAL_URL` | No | NeoFlame login portal URL |
+| `OWNER_OPEN_ID` | No | Owner's NeoFlame user ID |
+| `BUILT_IN_FORGE_API_URL` | No | NeoFlame AI API base URL (LLM, storage) |
+| `BUILT_IN_FORGE_API_KEY` | No | NeoFlame AI API key (server-side) |
+| `VITE_FRONTEND_FORGE_API_KEY` | No | NeoFlame AI API key (frontend) |
+| `VITE_FRONTEND_FORGE_API_URL` | No | NeoFlame AI API URL (frontend) |
 
-> **Important:** The Manus OAuth and AI API variables are only needed if you want to enable user login and LLM features. The core ICS anomaly detection, VoltRuptor simulation, AutoML pipeline, and all charts work without them.
+> **Important:** The NeoFlame OAuth and AI API variables are only needed if you want to enable user login and LLM features. The core ICS anomaly detection, VoltRuptor simulation, AutoML pipeline, and all charts work without them.
 
----
-
-## Features Available Without Manus Credentials
+## Features Available Without NeoFlame Credentials
 
 The following features work fully offline with just a MySQL database:
 
 - AutoML Pipeline (model training, SHAP explainability, model history)
+- Experiments tracker (save AutoML runs, sync ingested datasets, comparison table with deltas + CSV copy)
 - VoltRuptor attack simulation (all 8 attack types)
 - TRK25 feature engineering and coverage heatmap
 - Attack Taxonomy (36 SWaT attacks, P1–P6 subprocesses)
@@ -165,7 +163,7 @@ lsof -ti:3000 | xargs kill -9
 
 **Database connection refused**
 - Docker: make sure `docker-compose up` is running and the `db` service is healthy
-- Manual: verify MySQL is running with `mysql -u sguser -p sentinelguard`
+- Manual: verify MySQL is running with `mysql -u neoflame -p neoflame`
 
 **`pnpm db:push` fails**
 - Check that `DATABASE_URL` in `.env` is correct
@@ -186,4 +184,4 @@ pnpm start          # runs the production server on port 3000
 
 ---
 
-*For questions or issues, open a GitHub Issue at https://github.com/iaki1206/plc-hmi-automl-demo/issues*
+*For questions or issues, open a GitHub Issue at https://github.com/iaki1206/neoflame/issues*

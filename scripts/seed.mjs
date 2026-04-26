@@ -1,5 +1,5 @@
 /**
- * SentinelGuard — Database Seed Script
+ * NeoFlame — Database Seed Script
  * Run with: pnpm db:seed
  *
  * Populates the database with:
@@ -12,6 +12,22 @@ import mysql from "mysql2/promise";
 import { config } from "dotenv";
 
 config(); // load .env
+
+const isProd = process.env.NODE_ENV === "production";
+const demoSeedAllowed = process.env.DEMO_SEED_ALLOWED === "1";
+const allowDbSeed = process.env.ALLOW_DB_SEED === "1";
+const seedConfirm = process.env.SEED_CONFIRM === "YES";
+
+if (isProd && !demoSeedAllowed) {
+  console.error("❌  Refusing to seed: NODE_ENV=production and DEMO_SEED_ALLOWED is not set to 1.");
+  console.error("    This is a safety guard to prevent accidental production seeding.");
+  process.exit(1);
+}
+
+if (!allowDbSeed || !seedConfirm) {
+  console.error("❌  Refusing to seed: set ALLOW_DB_SEED=1 and SEED_CONFIRM=YES to proceed.");
+  process.exit(1);
+}
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {

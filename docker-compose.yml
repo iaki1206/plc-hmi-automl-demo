@@ -1,53 +1,75 @@
-version: "3.9"
-
 services:
-  # ── MySQL Database ─────────────────────────────────────────────────────────
-  db:
-    image: mysql:8.0
-    container_name: sentinelguard-db
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: sentinelguard
-      MYSQL_USER: sguser
-      MYSQL_PASSWORD: sgpassword
-    ports:
-      - "3306:3306"
-    volumes:
-      - db_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # ── App (build from source) ────────────────────────────────────────────────
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: sentinelguard-app
-    restart: unless-stopped
+    build: .
+    container_name: neoflame-app
+    restart: always
+    environment:
+      - DATABASE_URL=mysql://user:password@db:3306/neoflame
+      - PORT=3000
+      - NODE_ENV=production
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "3000:3000"
+    networks:
+      - neoflame-net
+
+  db:
+    image: mysql:8.0
+    container_name: neoflame-db
+    restart: always
     environment:
-      NODE_ENV: production
-      DATABASE_URL: mysql://sguser:sgpassword@db:3306/sentinelguard
-      JWT_SECRET: change-me-to-a-random-secret-string
-      # ── Manus OAuth (leave blank for local dev without login) ──────────────
-      VITE_APP_ID: ""
-      OAUTH_SERVER_URL: ""
-      VITE_OAUTH_PORTAL_URL: ""
-      OWNER_OPEN_ID: ""
-      OWNER_NAME: ""
-      # ── Manus AI APIs (leave blank to disable LLM/storage features) ────────
-      BUILT_IN_FORGE_API_URL: ""
-      BUILT_IN_FORGE_API_KEY: ""
-      VITE_FRONTEND_FORGE_API_KEY: ""
-      VITE_FRONTEND_FORGE_API_URL: ""
+      - MYSQL_DATABASE=neoflame
+      - MYSQL_USER=user
+      - MYSQL_PASSWORD=password
+      - MYSQL_ROOT_PASSWORD=root_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - neoflame-net
+
+  caddy:
+    image: caddy:latest
+    container_name: neoflame-proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    networks:
+      - neoflame-net
+
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: neoflame-tailscale
+    hostname: neoflame-platform
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+    volumes:
+      - tailscale_data:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    restart: always
+    networks:
+      - neoflame-net
+
+networks:
+  neoflame-net:
+    driver: bridge
 
 volumes:
-  db_data:
+  mysql_data:
+  caddy_data:
+  caddy_config:
+  tailscale_data:

@@ -14,7 +14,6 @@ import Metrics from "./pages/Metrics";
 import Reports from "./pages/Reports";
 import Assets from "./pages/Assets";
 import Incidents from "./pages/Incidents";
-import Placeholder from "./pages/Placeholder";
 import Settings from "./pages/Settings";
 import BaselineAnalytics from "./pages/BaselineAnalytics";
 import ModelEvaluation from "./pages/ModelEvaluation";
@@ -27,8 +26,11 @@ import HaiDatasetExplorer from "./pages/HaiDatasetExplorer";
 import DataIngestion from "./pages/DataIngestion";
 import EdgePerformance from "./pages/EdgePerformance";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
+import Research from "./pages/Research";
+
 function Router() {
   // make sure to consider if you need authentication for certain routes
+  const devFeaturesEnabled = import.meta.env.DEV || import.meta.env.VITE_DEV_FEATURES === "1";
   return (
     <Layout>
       <Switch>
@@ -46,12 +48,17 @@ function Router() {
         <Route path="/explainability" component={Explainability} />
         <Route path="/dataset-loader" component={DatasetLoader} />
         <Route path="/adversarial" component={AdversarialRobustness} />
-        <Route path="/comparative-report" component={ComparativeReport} />
         <Route path="/attack-taxonomy" component={AttackTaxonomy} />
         <Route path="/hai-dataset" component={HaiDatasetExplorer} />
         <Route path="/data-ingestion" component={DataIngestion} />
-        <Route path="/edge-optimization" component={EdgePerformance} />
         <Route path="/threat-intel" component={ThreatIntelligence} />
+        {devFeaturesEnabled && (
+          <>
+            <Route path="/comparative-report" component={ComparativeReport} />
+            <Route path="/edge-optimization" component={EdgePerformance} />
+            <Route path="/research" component={Research} />
+          </>
+        )}
         <Route component={NotFound} />
       </Switch>
     </Layout>

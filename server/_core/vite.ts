@@ -1,24 +1,49 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import { type Server } from "http";
-import { nanoid } from "nanoid";
 import path from "path";
-import { createServer as createViteServer } from "vite";
-import viteConfig from "../../vite.config";
+import { logger } from "../logger";
 
-export async function setupVite(app: Express, server: Server) {
+export async function setupVite(app: Express, server: Server, hmrClientPort: number, hmrHost: string) {
+  const [{ createServer: createViteServer }, { default: viteConfigExport }] = await Promise.all([
+    import("vite"),
+    import("../../vite.config"),
+  ]);
+
+  const resolvedViteConfig =
+    typeof viteConfigExport === "function"
+      ? await viteConfigExport({ command: "serve", mode: "development" })
+      : viteConfigExport;
+
+  const disableHmr =
+    process.env.DISABLE_VITE_HMR === "1" ||
+    process.env.NEOFLAME_DEBUG_COLLECTOR === "1";
+
   const serverOptions = {
     middlewareMode: true,
-    hmr: { server },
+    host: hmrHost,
+    port: hmrClientPort,
+    hmr: disableHmr
+      ? false
+      : {
+          server,
+          host: hmrHost,
+          port: hmrClientPort,
+          clientPort: hmrClientPort,
+        },
     allowedHosts: true as const,
   };
 
   const vite = await createViteServer({
-    ...viteConfig,
+    ...resolvedViteConfig,
     configFile: false,
     server: serverOptions,
     appType: "custom",
   });
+
+  if (!disableHmr) {
+    vite.ws.listen();
+  }
 
   app.use(vite.middlewares);
   app.use("*", async (req, res, next) => {
@@ -34,10 +59,6 @@ export async function setupVite(app: Express, server: Server) {
 
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
-      template = template.replace(
-        `src="/src/main.tsx"`,
-        `src="/src/main.tsx?v=${nanoid()}"`
-      );
       const page = await vite.transformIndexHtml(url, template);
       res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
@@ -53,7 +74,7 @@ export function serveStatic(app: Express) {
       ? path.resolve(import.meta.dirname, "../..", "dist", "public")
       : path.resolve(import.meta.dirname, "public");
   if (!fs.existsSync(distPath)) {
-    console.error(
+    logger.error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`
     );
   }

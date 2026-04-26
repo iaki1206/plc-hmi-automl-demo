@@ -31,6 +31,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { 
   AlertTriangle, 
   Plus, 
@@ -43,10 +44,16 @@ import {
   AlertCircle,
   Info,
   DatabaseZap,
-  ShieldCheck
+  ShieldCheck,
+  BookOpen,
+  ExternalLink,
+  Copy,
+  FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 type IncidentFormData = {
   title: string;
@@ -74,6 +81,11 @@ export default function Incidents() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<any>(null);
+  const [openClawSheetOpen, setOpenClawSheetOpen] = useState(false);
+  const [openClawLoading, setOpenClawLoading] = useState(false);
+  const [openClawResult, setOpenClawResult] = useState<any>(null);
+  const [openClawError, setOpenClawError] = useState<string>("");
+  const [openClawIncident, setOpenClawIncident] = useState<any>(null);
   const [formData, setFormData] = useState<IncidentFormData>(initialFormData);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -81,6 +93,7 @@ export default function Incidents() {
 
   const utils = trpc.useUtils();
   const { data: incidents, isLoading } = trpc.incidents.list.useQuery();
+  const { data: openClawConfig } = trpc.settings.integrations.openclaw.get.useQuery();
   const { data: incidentLogs } = trpc.incidents.getLogs.useQuery(
     { incidentId: selectedIncident?.id },
     { enabled: !!selectedIncident }
@@ -114,12 +127,45 @@ export default function Incidents() {
   const syncFromHaiMutation = trpc.incidents.syncFromHai.useMutation({
     onSuccess: (data) => {
       utils.incidents.list.invalidate();
+      utils.dashboard.stats.invalidate();
       toast.success(`Synced ${data.synced} new HAI attack events as incidents (${data.skipped} already existed)`);
     },
     onError: (error) => {
       toast.error(`HAI sync failed: ${error.message}`);
     },
   });
+
+  const resolveOldMutation = trpc.incidents.resolveOld.useMutation({
+    onSuccess: (data) => {
+      utils.incidents.list.invalidate();
+      utils.dashboard.stats.invalidate();
+      toast.success("Old incidents resolved", {
+        description: `Resolved ${data.resolved} incidents older than 24h`,
+      });
+    },
+    onError: (error) => {
+      toast.error(`Bulk resolve failed: ${error.message}`);
+    },
+  });
+
+  const clipToResearchMutation = trpc.research.create.useMutation({
+    onSuccess: () => {
+      toast.success("Clipped to Research Notebook");
+    },
+    onError: (error) => {
+      toast.error(`Failed to clip: ${error.message}`);
+    }
+  });
+
+  const handleClipToResearch = (incident: any) => {
+    clipToResearchMutation.mutate({
+      title: `Analysis: ${incident.title}`,
+      content: `Investigation into incident #${incident.id}.\nType: ${incident.type}\nSeverity: ${incident.severity}\nDescription: ${incident.description}\nSource: ${incident.sourceIp} -> Target: ${incident.targetIp}`,
+      sourceType: "alert",
+      sourceId: String(incident.id),
+      tags: `incident,${incident.type.toLowerCase().replace(/\s+/g, '-')},${incident.severity.toLowerCase()}`,
+    });
+  };
 
   const addLogMutation = trpc.incidents.addLog.useMutation({
     onSuccess: () => {
@@ -131,6 +177,105 @@ export default function Incidents() {
     },
     onError: (error) => {
       toast.error(`Failed to add log: ${error.message}`);
+    },
+  });
+
+  const copyText = async (text: string, successLabel: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(successLabel);
+    } catch {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.top = "0";
+        textarea.style.left = "0";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        toast.success(successLabel);
+      } catch {
+        toast.error("Copy failed");
+      }
+    }
+  };
+
+  const buildIncidentSummary = (incident: any) => {
+    const lines = [
+      `Incident #${incident?.id ?? "—"}: ${incident?.title ?? ""}`.trim(),
+      `Type: ${incident?.type ?? "—"}`,
+      `Severity: ${incident?.severity ?? "—"}`,
+      `Status: ${incident?.status ?? "—"}`,
+      incident?.detectedAt ? `Detected: ${format(new Date(incident.detectedAt), "yyyy-MM-dd HH:mm")}` : null,
+      incident?.sourceIp ? `Source IP: ${incident.sourceIp}` : null,
+      incident?.targetIp ? `Target IP: ${incident.targetIp}` : null,
+      incident?.affectedProtocol ? `Protocol: ${incident.affectedProtocol}` : null,
+      incident?.detectionMethod ? `Detection: ${incident.detectionMethod}` : null,
+      "",
+      "Description:",
+      String(incident?.description ?? "").trim(),
+    ].filter((x): x is string => typeof x === "string" && x.length > 0);
+    return lines.join("\n");
+  };
+
+  const exportIncidentBoxPdf = async (incident: any) => {
+    try {
+      toast.info("Generating PDF...", { description: "Capturing the incident box exactly as displayed." });
+      const el = document.getElementById("incident-pdf-box");
+      if (!el) throw new Error("Incident box not found");
+
+      const toHide = Array.from(el.querySelectorAll('[data-export-hide="1"]')) as HTMLElement[];
+      const prev = toHide.map((node) => ({ node, display: node.style.display }));
+      for (let i = 0; i < toHide.length; i++) toHide[i].style.display = "none";
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+      const canvas = await html2canvas(el, {
+        scale: Math.max(2, Math.min(3, window.devicePixelRatio || 2)),
+        useCORS: true,
+        backgroundColor: null,
+        logging: false,
+      });
+
+      for (let i = 0; i < prev.length; i++) prev[i].node.style.display = prev[i].display;
+
+      const imgData = canvas.toDataURL("image/png", 1.0);
+      const w = canvas.width;
+      const h = canvas.height;
+      const orientation = w >= h ? "landscape" : "portrait";
+
+      const pdf = new jsPDF({
+        orientation,
+        unit: "px",
+        format: [w, h],
+        compress: true,
+      });
+
+      pdf.addImage(imgData, "PNG", 0, 0, w, h, undefined, "FAST");
+      pdf.save(`incident-${String(incident?.id ?? "export")}.pdf`);
+      toast.success("PDF exported");
+    } catch (e: any) {
+      toast.error("PDF export failed", { description: String(e?.message ?? e ?? "") });
+    }
+  };
+
+  const analyzeIncidentMutation = trpc.integrations.analyzeIncident.useMutation({
+    onSuccess: (data) => {
+      setOpenClawResult(data);
+      setOpenClawError("");
+      toast.success("OpenClaw analysis ready");
+    },
+    onError: (e: any) => {
+      const msg = e?.message ? String(e.message) : "OpenClaw request failed";
+      setOpenClawError(msg);
+      setOpenClawResult(null);
+      toast.error("OpenClaw failed", { description: msg });
+    },
+    onSettled: () => {
+      setOpenClawLoading(false);
     },
   });
 
@@ -149,7 +294,34 @@ export default function Incidents() {
 
   const handleViewDetails = (incident: any) => {
     setSelectedIncident(incident);
+    try {
+      if (incident?.id != null) {
+        localStorage.setItem("lastIncidentId", String(incident.id));
+      }
+    } catch {
+      // ignore
+    }
     setIsDetailDialogOpen(true);
+  };
+
+  const handleAnalyzeWithOpenClaw = (incident: any) => {
+    setOpenClawIncident(incident);
+    try {
+      if (incident?.id != null) {
+        localStorage.setItem("lastIncidentId", String(incident.id));
+      }
+    } catch {
+      // ignore
+    }
+
+    setOpenClawError("");
+    setOpenClawResult(null);
+    setOpenClawLoading(true);
+    setOpenClawSheetOpen(true);
+    analyzeIncidentMutation.mutate({
+      incidentId: Number(incident.id),
+      pcapHash: typeof incident?.pcapHash === "string" ? incident.pcapHash : undefined,
+    });
   };
 
   const handleStatusChange = (status: string) => {
@@ -216,12 +388,80 @@ export default function Incidents() {
 
   return (
     <div className="space-y-6 p-6">
+      <Sheet open={openClawSheetOpen} onOpenChange={setOpenClawSheetOpen}>
+        <SheetContent side="right" className="sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle>Threat Intelligence Summary</SheetTitle>
+            <SheetDescription>
+              Analysis summary for incident #{openClawIncident?.id ?? "—"}.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-4 space-y-4 overflow-y-auto">
+            {openClawLoading && (
+              <div className="text-sm text-muted-foreground">Analyzing…</div>
+            )}
+            {!openClawLoading && openClawError && (
+              <div className="text-sm text-destructive">{openClawError}</div>
+            )}
+            {!openClawLoading && !openClawError && openClawResult?.analysis && (
+              <div className="space-y-3">
+                <div className="rounded-lg border border-border bg-muted/10 p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-xs text-muted-foreground font-mono">RISK SCORE</div>
+                    <div className="text-lg font-bold">{openClawResult.analysis.riskScore}</div>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <div className="text-xs text-muted-foreground font-mono">THREAT LEVEL</div>
+                    <div className="text-sm font-semibold">{openClawResult.analysis.threatLevel}</div>
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-background/40 p-3">
+                  <div className="text-xs text-muted-foreground font-mono mb-2">SUMMARY</div>
+                  <div className="text-sm">{openClawResult.analysis.summary}</div>
+                </div>
+                {Array.isArray(openClawResult.analysis.detectedPatterns) && openClawResult.analysis.detectedPatterns.length > 0 && (
+                  <div className="rounded-lg border border-border bg-background/40 p-3">
+                    <div className="text-xs text-muted-foreground font-mono mb-2">DETECTED PATTERNS</div>
+                    <ul className="text-sm space-y-1 list-disc pl-5">
+                      {openClawResult.analysis.detectedPatterns.map((p: string, idx: number) => (
+                        <li key={idx}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {Array.isArray(openClawResult.analysis.recommendations) && openClawResult.analysis.recommendations.length > 0 && (
+                  <div className="rounded-lg border border-border bg-background/40 p-3">
+                    <div className="text-xs text-muted-foreground font-mono mb-2">RECOMMENDATIONS</div>
+                    <ul className="text-sm space-y-1 list-disc pl-5">
+                      {openClawResult.analysis.recommendations.map((r: string, idx: number) => (
+                        <li key={idx}>{r}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Incident Management</h1>
           <p className="text-muted-foreground mt-1">Track and respond to security threats</p>
         </div>
         <div className="flex gap-2">
+          <Button
+            className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+            onClick={() => resolveOldMutation.mutate()}
+            disabled={resolveOldMutation.isPending}
+          >
+            {resolveOldMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Clock className="h-4 w-4" />
+            )}
+            Resolve Old (&gt;24h)
+          </Button>
           <Button
             variant="outline"
             className="gap-2"
@@ -440,13 +680,25 @@ export default function Incidents() {
                       {format(new Date(incident.detectedAt), "MMM d, yyyy HH:mm")}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleViewDetails(incident)}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => handleViewDetails(incident)}>
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-2"
+                          onClick={() => handleAnalyzeWithOpenClaw(incident)}
+                          disabled={
+                            analyzeIncidentMutation.isPending ||
+                            !openClawConfig?.enabled ||
+                            !openClawConfig?.baseUrl
+                          }
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          Analyse with OpenClaw
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -487,55 +739,66 @@ export default function Incidents() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           {selectedIncident && (
             <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
-                  {selectedIncident.title}
-                </DialogTitle>
-                <DialogDescription>
-                  Incident #{selectedIncident.id} • Detected {format(new Date(selectedIncident.detectedAt), "MMM d, yyyy 'at' HH:mm")}
-                </DialogDescription>
-              </DialogHeader>
-
-              <Tabs defaultValue="details" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="details">Details</TabsTrigger>
-                  <TabsTrigger value="timeline">Timeline</TabsTrigger>
-                  <TabsTrigger value="actions">Actions</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="details" className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-muted-foreground">Type</Label>
-                      <p className="font-medium">{selectedIncident.type}</p>
+              <div id="incident-pdf-box" className="rounded-lg border bg-card p-6 shadow-lg">
+                <DialogHeader>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <DialogTitle className="flex items-center gap-2">
+                        <AlertTriangle className="h-5 w-5 text-destructive" />
+                        <span className="truncate">{selectedIncident.title}</span>
+                      </DialogTitle>
+                      <DialogDescription>
+                        Incident #{selectedIncident.id} • Detected {format(new Date(selectedIncident.detectedAt), "MMM d, yyyy 'at' HH:mm")}
+                      </DialogDescription>
                     </div>
-                    <div>
-                      <Label className="text-muted-foreground">Severity</Label>
-                      <Badge className={getSeverityColor(selectedIncident.severity)}>{selectedIncident.severity}</Badge>
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground">Status</Label>
-                      <Badge className={getStatusColor(selectedIncident.status)}>{selectedIncident.status}</Badge>
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground">Detection Method</Label>
-                      <p className="font-medium">{selectedIncident.detectionMethod || "—"}</p>
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground">Source IP</Label>
-                      <p className="font-mono text-sm">{selectedIncident.sourceIp || "—"}</p>
-                    </div>
-                    <div>
-                      <Label className="text-muted-foreground">Target IP</Label>
-                      <p className="font-mono text-sm">{selectedIncident.targetIp || "—"}</p>
+                    <div className="flex gap-2" data-export-hide="1">
+                      <Button variant="outline" className="gap-2" onClick={() => exportIncidentBoxPdf(selectedIncident)}>
+                        <FileText className="h-4 w-4" />
+                        Export PDF
+                      </Button>
                     </div>
                   </div>
-                  <div>
-                    <Label className="text-muted-foreground">Description</Label>
-                    <p className="mt-2 text-sm">{selectedIncident.description}</p>
-                  </div>
-                </TabsContent>
+                </DialogHeader>
+
+                <Tabs defaultValue="details" className="w-full">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="details">Details</TabsTrigger>
+                    <TabsTrigger value="timeline">Timeline</TabsTrigger>
+                    <TabsTrigger value="actions">Actions</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="details" className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-muted-foreground">Type</Label>
+                        <p className="font-medium">{selectedIncident.type}</p>
+                      </div>
+                      <div>
+                        <Label className="text-muted-foreground">Severity</Label>
+                        <Badge className={getSeverityColor(selectedIncident.severity)}>{selectedIncident.severity}</Badge>
+                      </div>
+                      <div>
+                        <Label className="text-muted-foreground">Status</Label>
+                        <Badge className={getStatusColor(selectedIncident.status)}>{selectedIncident.status}</Badge>
+                      </div>
+                      <div>
+                        <Label className="text-muted-foreground">Detection Method</Label>
+                        <p className="font-medium">{selectedIncident.detectionMethod || "—"}</p>
+                      </div>
+                      <div>
+                        <Label className="text-muted-foreground">Source IP</Label>
+                        <p className="font-mono text-sm">{selectedIncident.sourceIp || "—"}</p>
+                      </div>
+                      <div>
+                        <Label className="text-muted-foreground">Target IP</Label>
+                        <p className="font-mono text-sm">{selectedIncident.targetIp || "—"}</p>
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Description</Label>
+                      <p className="mt-2 text-sm">{selectedIncident.description}</p>
+                    </div>
+                  </TabsContent>
 
                 <TabsContent value="timeline" className="space-y-4">
                   <div className="space-y-3">
@@ -558,7 +821,7 @@ export default function Incidents() {
                       </div>
                     )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2" data-export-hide="1">
                     <Input
                       placeholder="Add a timeline entry..."
                       value={logMessage}
@@ -592,8 +855,36 @@ export default function Incidents() {
                       ))}
                     </div>
                   </div>
+
+                  <div className="pt-4 border-t">
+                    <div className="flex flex-col gap-2">
+                      <Button
+                        variant="outline"
+                        className="w-full gap-2 border-primary/50 text-primary hover:bg-primary/10"
+                        onClick={() => handleClipToResearch(selectedIncident)}
+                        disabled={clipToResearchMutation.isPending}
+                      >
+                        {clipToResearchMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <BookOpen className="h-4 w-4" />
+                        )}
+                        Clip to Research Notebook
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="w-full gap-2"
+                        onClick={() => copyText(buildIncidentSummary(selectedIncident), "Incident summary copied")}
+                        disabled={!selectedIncident}
+                      >
+                        <Copy className="h-4 w-4" />
+                        Copy Summary
+                      </Button>
+                    </div>
+                  </div>
                 </TabsContent>
-              </Tabs>
+                </Tabs>
+              </div>
             </>
           )}
         </DialogContent>

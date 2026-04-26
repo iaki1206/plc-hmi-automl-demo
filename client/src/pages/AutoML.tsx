@@ -1,14 +1,22 @@
-import { useState, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Database, BrainCircuit, GitBranch, CheckCircle2, ArrowRight, Layers, Cpu, Settings, RefreshCw, History, Trophy, BarChart3, Zap, Shield, AlertTriangle, Target, Square, Clock, Activity, Network, Gauge, Radio, Wifi, ImageDown, TrendingUp, HardDriveUpload, FileText, Copy } from "lucide-react";
+import { Database, BrainCircuit, GitBranch, CheckCircle2, ArrowRight, Layers, Cpu, Settings, RefreshCw, History, Trophy, BarChart3, Zap, Shield, AlertTriangle, Target, Square, Clock, Activity, Network, Gauge, Radio, Wifi, ImageDown, TrendingUp, HardDriveUpload, FileText, Copy, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, LineChart, Line } from 'recharts';
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 // Algorithm options for random selection during training
 const TRAINING_ALGORITHMS = ["Random Forest", "Isolation Forest", "XGBoost", "LSTM", "Ensemble"] as const;
@@ -78,6 +86,7 @@ function TrainingProvenancePanel({ isAuthenticated }: { isAuthenticated: boolean
 
 export default function AutoML() {
   const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
   const [isTraining, setIsTraining] = useState(false);
   const [activeStep, setActiveStep] = useState(3); // Default to Inference (Step 4, index 3)
   const [trainingProgress, setTrainingProgress] = useState(0);
@@ -137,12 +146,54 @@ export default function AutoML() {
   // Dynamic: AutoML training sessions from DB (auto-refresh every 8s so new sessions appear quickly)
   const { data: automlSessions, refetch: refetchSessions } = trpc.automl.getSessions.useQuery(undefined, { refetchInterval: 8000 });
 
+  const { data: experimentRunsAll } = trpc.experiments.listAllRuns.useQuery(undefined, {
+    enabled: isAuthenticated,
+    refetchInterval: 8000,
+  });
+  const { data: experimentsList } = trpc.experiments.list.useQuery(undefined, { enabled: isAuthenticated });
+
   // Dynamic: live resource metrics
   const { data: trafficMetrics } = trpc.dashboard.trafficMetrics.useQuery(undefined, { refetchInterval: 5000 });
 
   // tRPC mutations for creating and updating training sessions
   const createSessionMutation = trpc.automl.createSession.useMutation();
   const updateSessionMutation = trpc.automl.updateSession.useMutation();
+  const addExperimentRunMutation = trpc.experiments.addRun.useMutation({
+    onSuccess: (result) => {
+      utils.experiments.listAllRuns.invalidate();
+      utils.experiments.list.invalidate();
+      toast.success(result.created ? "Saved to Experiment" : "Already saved to Experiment");
+    },
+    onError: (e) => toast.error(`Save to Experiment failed: ${e.message}`),
+  });
+
+  const saveSessionToExperiment = (session: any) => {
+    const experimentId = session.experimentId ?? "dataset-comparison";
+    addExperimentRunMutation.mutate({
+      experimentId,
+      experimentTitle: experimentId === "dataset-comparison" ? "Dataset Comparison" : undefined,
+      sourceType: "automl_session",
+      automlSessionId: Number(session.id),
+      runId: session.runId ?? undefined,
+      runName: session.runName ?? session.sessionName ?? `AutoML Session ${session.id}`,
+      moduleType: session.moduleType ?? undefined,
+      algorithm: session.algorithm ?? undefined,
+      datasetName: session.datasetName ?? undefined,
+      datasetHash: session.datasetHash ?? undefined,
+      totalSamples: session.totalSamples ?? undefined,
+      normalSamples: session.normalSamples ?? undefined,
+      anomalySamples: session.anomalySamples ?? undefined,
+      accuracy: session.accuracy ?? undefined,
+      precision: session.precision ?? undefined,
+      recall: session.recall ?? undefined,
+      f1Score: session.f1Score ?? undefined,
+      rocAuc: session.rocAuc ?? undefined,
+      falsePositiveRate: session.falsePositiveRate ?? undefined,
+      metricsJson: session.metricsJson ?? undefined,
+      configJson: session.configJson ?? undefined,
+      artifactsJson: session.artifactsJson ?? undefined,
+    });
+  };
 
   const copyText = async (text: string, successLabel: string) => {
     try {
@@ -167,6 +218,379 @@ export default function AutoML() {
       }
     }
   };
+
+  const formatMetricPct = (value: any) => {
+    if (typeof value !== "number" || Number.isNaN(value)) return "—";
+    return `${(value * 100).toFixed(2)}%`;
+  };
+
+  const formatDeltaPctPoints = (value: number | null) => {
+    if (value == null || Number.isNaN(value)) return "—";
+    const sign = value > 0 ? "+" : "";
+    return `${sign}${(value * 100).toFixed(2)} pp`;
+  };
+
+  const ALL_EXPERIMENTS = "__all__";
+  const [comparisonExperimentId, setComparisonExperimentId] = useState<string>("dataset-comparison");
+  const [baselineRunDbId, setBaselineRunDbId] = useState<number | null>(null);
+  const [sortKey, setSortKey] = useState<string>("f1Score");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [selectedExperimentRun, setSelectedExperimentRun] = useState<any | null>(null);
+  const [experimentRunSheetOpen, setExperimentRunSheetOpen] = useState(false);
+
+  const experimentsOptions = useMemo(() => {
+    const fromList = (experimentsList ?? []).map((e: any) => ({
+      experimentId: e.experimentId as string,
+      title: (e.title as string) ?? (e.experimentId as string),
+      version: typeof e.version === "number" ? e.version : null,
+    }));
+    const fromRuns = Array.from(
+      new Map(
+        (experimentRunsAll ?? [])
+          .filter((r: any) => r.experimentId)
+          .map((r: any) => [r.experimentId as string, { experimentId: r.experimentId as string, title: (r.experimentTitle as string) ?? (r.experimentId as string), version: null }])
+      ).values()
+    );
+    const merged = new Map<string, { experimentId: string; title: string; version: number | null }>();
+    for (const e of [...fromRuns, ...fromList]) merged.set(e.experimentId, e);
+    const out = Array.from(merged.values());
+    out.sort((a, b) => a.title.localeCompare(b.title));
+    return [{ experimentId: ALL_EXPERIMENTS, title: "All Experiments", version: null }, ...out];
+  }, [experimentRunsAll, experimentsList]);
+
+  useEffect(() => {
+    if (!experimentsOptions.length) return;
+    if (comparisonExperimentId === ALL_EXPERIMENTS) return;
+    if (experimentsOptions.some((e) => e.experimentId === comparisonExperimentId)) return;
+    setComparisonExperimentId(experimentsOptions[0]!.experimentId);
+    setBaselineRunDbId(null);
+  }, [ALL_EXPERIMENTS, comparisonExperimentId, experimentsOptions]);
+
+  const isAllExperimentsMode = comparisonExperimentId === ALL_EXPERIMENTS;
+  const selectedExperimentVersion = useMemo(() => {
+    if (comparisonExperimentId === ALL_EXPERIMENTS) return null;
+    const hit = experimentsOptions.find((e) => e.experimentId === comparisonExperimentId);
+    return typeof hit?.version === "number" ? hit.version : null;
+  }, [comparisonExperimentId, experimentsOptions]);
+
+  const comparisonRuns = useMemo(() => {
+    const all = (experimentRunsAll ?? []) as any[];
+    if (comparisonExperimentId === ALL_EXPERIMENTS) return all;
+    if (!comparisonExperimentId) return all;
+    return all.filter((r) => r.experimentId === comparisonExperimentId);
+  }, [ALL_EXPERIMENTS, comparisonExperimentId, experimentRunsAll]);
+
+  useEffect(() => {
+    if (baselineRunDbId != null) return;
+    const hai = comparisonRuns.find((r: any) => r.sourceType === "hai");
+    if (hai?.id != null) {
+      setBaselineRunDbId(Number(hai.id));
+      return;
+    }
+    if (comparisonRuns.length > 0 && comparisonRuns[0]?.id != null) {
+      setBaselineRunDbId(Number(comparisonRuns[0].id));
+    }
+  }, [baselineRunDbId, comparisonRuns]);
+
+  const baselineRun = useMemo(() => {
+    if (baselineRunDbId == null) return null;
+    return (comparisonRuns as any[]).find((r) => Number(r.id) === baselineRunDbId) ?? null;
+  }, [baselineRunDbId, comparisonRuns]);
+
+  const sortedComparisonRuns = useMemo(() => {
+    const b = baselineRun as any | null;
+    const rows = ([...comparisonRuns] as any[]).map((r) => {
+      const deltaAccuracy = b?.accuracy != null && r.accuracy != null ? (r.accuracy as number) - (b.accuracy as number) : null;
+      const deltaPrecision = b?.precision != null && r.precision != null ? (r.precision as number) - (b.precision as number) : null;
+      const deltaRecall = b?.recall != null && r.recall != null ? (r.recall as number) - (b.recall as number) : null;
+      const deltaF1 = b?.f1Score != null && r.f1Score != null ? (r.f1Score as number) - (b.f1Score as number) : null;
+      return { ...r, deltaAccuracy, deltaPrecision, deltaRecall, deltaF1 };
+    });
+    const dir = sortDir === "asc" ? 1 : -1;
+    const getVal = (r: any) => {
+      const v = r?.[sortKey];
+      if (typeof v === "number") return v;
+      if (typeof v === "string") return v.toLowerCase();
+      return v ?? null;
+    };
+    rows.sort((a, b) => {
+      const av = getVal(a);
+      const bv = getVal(b);
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
+      return String(av).localeCompare(String(bv)) * dir;
+    });
+    return rows;
+  }, [baselineRun, comparisonRuns, sortDir, sortKey]);
+
+  const toggleSort = (key: string) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortKey(key);
+    setSortDir("desc");
+  };
+
+  const parseJson = (value: unknown) => {
+    if (typeof value !== "string" || value.trim().length === 0) return undefined;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  };
+
+  const escapeHtml = (raw: string) =>
+    raw
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+
+  const openExperimentRunReport = (run: any) => {
+    const metricsJson = parseJson(run?.metricsJson) ?? {};
+    const configJson = parseJson(run?.configJson) ?? {};
+    const tp = typeof metricsJson.tp === "number" ? metricsJson.tp : null;
+    const fp = typeof metricsJson.fp === "number" ? metricsJson.fp : null;
+    const tn = typeof metricsJson.tn === "number" ? metricsJson.tn : null;
+    const fn = typeof metricsJson.fn === "number" ? metricsJson.fn : null;
+
+    const topFeatures = (TRK25_FEATURES as any[])
+      .slice()
+      .sort((a, b) => (b.shapImportance ?? 0) - (a.shapImportance ?? 0))
+      .slice(0, 10)
+      .map((f) => ({ name: String(f.name), value: Number(f.shapImportance ?? 0) }));
+    const maxImp = Math.max(...topFeatures.map((t) => t.value), 0.0001);
+
+    const metricsRows = [
+      ["Accuracy", typeof run?.accuracy === "number" ? `${(run.accuracy * 100).toFixed(2)}%` : "—"],
+      ["Precision", typeof run?.precision === "number" ? `${(run.precision * 100).toFixed(2)}%` : "—"],
+      ["Recall", typeof run?.recall === "number" ? `${(run.recall * 100).toFixed(2)}%` : "—"],
+      ["F1-score", typeof run?.f1Score === "number" ? `${(run.f1Score * 100).toFixed(2)}%` : "—"],
+      ["ROC-AUC", typeof run?.rocAuc === "number" ? String(run.rocAuc.toFixed(4)) : "—"],
+      ["FPR", typeof run?.falsePositiveRate === "number" ? String(run.falsePositiveRate.toFixed(4)) : "—"],
+    ];
+
+    const configEntries = Object.entries(configJson as Record<string, any>)
+      .slice(0, 40)
+      .map(([k, v]) => [k, typeof v === "object" ? JSON.stringify(v) : String(v)]);
+
+    const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Experiment Report — ${escapeHtml(String(run?.runName ?? `Run ${run?.id ?? ""}`))}</title>
+    <style>
+      @page { size: A4; margin: 18mm; }
+      body { font-family: "Times New Roman", Times, serif; color: #111827; background: #ffffff; }
+      .container { max-width: 800px; margin: 0 auto; }
+      .ieee-title { font-size: 18px; font-weight: 700; text-align: center; margin: 0 0 4px; }
+      .ieee-subtitle { font-size: 12px; text-align: center; margin: 0 0 16px; color: #374151; }
+      h2 { font-size: 12px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .08em; }
+      .meta { font-size: 11px; color: #374151; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+      .kv { display: flex; gap: 6px; }
+      .k { font-weight: 700; min-width: 120px; }
+      table { width: 100%; border-collapse: collapse; font-size: 11px; }
+      th, td { border: 1px solid #e5e7eb; padding: 6px 8px; vertical-align: top; }
+      th { background: #f9fafb; text-align: left; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .bar { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+      .bar > span { display: block; height: 10px; background: #2563eb; }
+      .small { font-size: 10px; color: #374151; }
+      .conf { font-size: 11px; }
+      .conf td, .conf th { text-align: center; }
+      .conf th:first-child, .conf td:first-child { text-align: left; }
+      .footer { margin-top: 18px; font-size: 10px; color: #6b7280; }
+      @media print { .no-print { display: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="ieee-title">ML Experiment Run Report</div>
+      <div class="ieee-subtitle">NeoFlame — AutoML Experiments • Generated ${escapeHtml(new Date().toLocaleString())}</div>
+
+      <h2>Run Metadata</h2>
+      <div class="meta">
+        <div class="kv"><div class="k">Experiment</div><div>${escapeHtml(String(run?.experimentTitle ?? run?.experimentId ?? "—"))}</div></div>
+        <div class="kv"><div class="k">Run</div><div>${escapeHtml(String(run?.runName ?? `#${run?.id ?? "—"}`))}</div></div>
+        <div class="kv"><div class="k">Dataset</div><div>${escapeHtml(String(run?.datasetName ?? "—"))}</div></div>
+        <div class="kv"><div class="k">Algorithm</div><div>${escapeHtml(String(run?.algorithm ?? "—"))}</div></div>
+        <div class="kv"><div class="k">Source Type</div><div class="mono">${escapeHtml(String(run?.sourceType ?? "—"))}</div></div>
+        <div class="kv"><div class="k">Created At</div><div>${escapeHtml(run?.createdAt ? new Date(run.createdAt).toLocaleString() : "—")}</div></div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <h2>Metrics</h2>
+          <table>
+            <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+            <tbody>
+              ${metricsRows.map(([k, v]) => `<tr><td>${escapeHtml(String(k))}</td><td class="mono">${escapeHtml(String(v))}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h2>Hyperparameters</h2>
+          <table>
+            <thead><tr><th>Key</th><th>Value</th></tr></thead>
+            <tbody>
+              ${configEntries.length ? configEntries.map(([k, v]) => `<tr><td class="mono">${escapeHtml(String(k))}</td><td class="mono">${escapeHtml(String(v))}</td></tr>`).join("") : `<tr><td colspan="2" class="small">No config snapshot available.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Confusion Matrix</h2>
+      ${
+        tp != null && fp != null && tn != null && fn != null
+          ? `<table class="conf">
+              <thead>
+                <tr><th></th><th>Predicted Anomaly</th><th>Predicted Normal</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>Actual Anomaly</th><td class="mono">TP ${tp}</td><td class="mono">FN ${fn}</td></tr>
+                <tr><th>Actual Normal</th><td class="mono">FP ${fp}</td><td class="mono">TN ${tn}</td></tr>
+              </tbody>
+            </table>
+            <div class="small">Threshold: ${escapeHtml(String(metricsJson.threshold ?? "—"))} • Total: ${escapeHtml(String(metricsJson.total ?? "—"))}</div>`
+          : `<div class="small">No confusion-matrix counts were saved for this run.</div>`
+      }
+
+      <h2>Feature Importance (TRK25, SHAP)</h2>
+      <table>
+        <thead><tr><th>Feature</th><th style="width: 55%">Importance</th><th>Value</th></tr></thead>
+        <tbody>
+          ${topFeatures
+            .map((f) => {
+              const pct = Math.max(0, Math.min(100, (f.value / maxImp) * 100));
+              return `<tr>
+                <td>${escapeHtml(f.name)}</td>
+                <td><div class="bar"><span style="width:${pct.toFixed(2)}%"></span></div></td>
+                <td class="mono">${escapeHtml(f.value.toFixed(3))}</td>
+              </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+
+      <div class="footer">
+        Printed via browser print-to-PDF for dissertation appendix archiving.
+      </div>
+    </div>
+    <script>
+      setTimeout(() => { window.focus(); window.print(); }, 250);
+    </script>
+  </body>
+</html>`;
+
+    const w = window.open("", "_blank", "noopener,noreferrer");
+    if (!w) {
+      toast.error("Popup blocked", { description: "Allow popups to generate the printable report." });
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  };
+
+  const copyComparisonCsv = async () => {
+    const b = baselineRun;
+    const headers = [
+      "experimentId",
+      "experimentTitle",
+      "runDbId",
+      "runName",
+      "sourceType",
+      "datasetName",
+      "algorithm",
+      "accuracy",
+      "precision",
+      "recall",
+      "f1Score",
+      "rocAuc",
+      "falsePositiveRate",
+      "deltaPrecision",
+      "deltaRecall",
+      "deltaF1",
+      "deltaAccuracy",
+    ];
+    const lines = [headers.join(",")];
+    for (const r of sortedComparisonRuns as any[]) {
+      const deltaPrec = b?.precision != null && r.precision != null ? (r.precision as number) - (b.precision as number) : "";
+      const deltaRec = b?.recall != null && r.recall != null ? (r.recall as number) - (b.recall as number) : "";
+      const deltaF1 = b?.f1Score != null && r.f1Score != null ? (r.f1Score as number) - (b.f1Score as number) : "";
+      const deltaAcc = b?.accuracy != null && r.accuracy != null ? (r.accuracy as number) - (b.accuracy as number) : "";
+      const row = [
+        r.experimentId ?? "",
+        JSON.stringify(r.experimentTitle ?? ""),
+        r.id ?? "",
+        JSON.stringify(r.runName ?? ""),
+        r.sourceType ?? "",
+        JSON.stringify(r.datasetName ?? ""),
+        JSON.stringify(r.algorithm ?? ""),
+        r.accuracy ?? "",
+        r.precision ?? "",
+        r.recall ?? "",
+        r.f1Score ?? "",
+        r.rocAuc ?? "",
+        r.falsePositiveRate ?? "",
+        deltaPrec,
+        deltaRec,
+        deltaF1,
+        deltaAcc,
+      ];
+      lines.push(row.join(","));
+    }
+    await copyText(lines.join("\n"), "Comparison copied (CSV)");
+  };
+
+  const downloadAllRunsComparisonCsv = () => {
+    const b = baselineRun;
+    const headers = ["algorithm", "f1", "auc", "acc", "fpr", "deltaF1VsBaseline"];
+    const lines = [headers.join(",")];
+    for (const r of sortedComparisonRuns as any[]) {
+      const deltaF1 = b?.f1Score != null && r.f1Score != null ? (r.f1Score as number) - (b.f1Score as number) : "";
+      const row = [
+        r.algorithm ?? "",
+        r.f1Score ?? "",
+        r.rocAuc ?? "",
+        r.accuracy ?? "",
+        r.falsePositiveRate ?? "",
+        deltaF1,
+      ];
+      lines.push(row.map(escapeCsv).join(","));
+    }
+    const filename = `experiment-runs-${comparisonExperimentId === ALL_EXPERIMENTS ? "all" : comparisonExperimentId}-comparison.csv`;
+    const blob = new Blob([`${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" });
+    downloadBlob(filename, blob);
+    toast.success("Exported runs (CSV)");
+  };
+
+  const latestCompletedSession = useMemo(() => {
+    const completed = (automlSessions ?? []).filter((s: any) => s?.status === "Completed");
+    if (completed.length === 0) return null;
+    const sorted = completed.slice().sort((a: any, b: any) => {
+      const at = a.completedAt ? new Date(a.completedAt).getTime() : 0;
+      const bt = b.completedAt ? new Date(b.completedAt).getTime() : 0;
+      if (bt !== at) return bt - at;
+      return Number(b.id) - Number(a.id);
+    });
+    return sorted[0] ?? null;
+  }, [automlSessions]);
+
+  const latestCompletedNeedsSave = useMemo(() => {
+    if (!latestCompletedSession) return false;
+    const saved = ((experimentRunsAll ?? []) as any[]).some(
+      (r: any) => r?.automlSessionId != null && Number(r.automlSessionId) === Number(latestCompletedSession.id)
+    );
+    return !saved;
+  }, [experimentRunsAll, latestCompletedSession]);
 
   const buildSessionManifest = (session: any) => {
     const parseJson = (value: unknown) => {
@@ -233,6 +657,97 @@ export default function AutoML() {
   const copySessionManifest = async (session: any) => {
     const manifest = buildSessionManifest(session);
     await copyText(JSON.stringify(manifest, null, 2), "Manifest copied");
+  };
+
+  const downloadBlob = (filename: string, blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const escapeCsv = (value: unknown) => {
+    const raw = value == null ? "" : String(value);
+    return `"${raw.replace(/"/g, '""')}"`;
+  };
+
+  const downloadSessionManifestJson = (session: any) => {
+    const manifest = buildSessionManifest(session);
+    const exp = session.experimentId ?? "experiment";
+    const run = session.runId ?? `session-${session.id}`;
+    const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json;charset=utf-8" });
+    downloadBlob(`automl-manifest-${exp}-${run}.json`, blob);
+    toast.success("Manifest exported (JSON)");
+  };
+
+  const downloadSessionManifestCsv = (session: any) => {
+    const manifest = buildSessionManifest(session);
+    const exp = session.experimentId ?? "experiment";
+    const run = session.runId ?? `session-${session.id}`;
+    const config = (manifest as any).config;
+    const metrics = (manifest as any).metrics;
+    const artifacts = (manifest as any).artifacts;
+
+    const headers = [
+      "schema",
+      "exportedAt",
+      "sessionId",
+      "sessionName",
+      "moduleType",
+      "algorithm",
+      "status",
+      "dataOrigin",
+      "experimentId",
+      "runId",
+      "runName",
+      "startedAt",
+      "completedAt",
+      "codeVersion",
+      "datasetId",
+      "datasetName",
+      "datasetHash",
+      "totalSamples",
+      "normalSamples",
+      "anomalySamples",
+      "configJson",
+      "metricsJson",
+      "artifactsJson",
+    ];
+
+    const row = [
+      manifest.schema,
+      manifest.exportedAt,
+      manifest.session.id,
+      manifest.session.sessionName,
+      manifest.session.moduleType,
+      manifest.session.algorithm,
+      manifest.session.status,
+      manifest.session.dataOrigin,
+      manifest.session.experimentId,
+      manifest.session.runId,
+      manifest.session.runName,
+      manifest.session.startedAt,
+      manifest.session.completedAt,
+      manifest.session.codeVersion,
+      manifest.dataset.datasetId,
+      manifest.dataset.datasetName,
+      manifest.dataset.datasetHash,
+      manifest.dataset.totalSamples,
+      manifest.dataset.normalSamples,
+      manifest.dataset.anomalySamples,
+      JSON.stringify(config ?? null),
+      JSON.stringify(metrics ?? null),
+      artifacts != null ? JSON.stringify(artifacts) : "",
+    ];
+
+    const csv = `${headers.join(",")}\n${row.map(escapeCsv).join(",")}\n`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    downloadBlob(`automl-manifest-${exp}-${run}.csv`, blob);
+    toast.success("Manifest exported (CSV)");
   };
 
   const copySessionSummary = async (session: any) => {
@@ -578,6 +1093,91 @@ export default function AutoML() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
+      <Sheet open={experimentRunSheetOpen} onOpenChange={setExperimentRunSheetOpen}>
+        <SheetContent side="right" className="sm:max-w-xl overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Experiment Run</SheetTitle>
+            <SheetDescription>Run metrics, confusion matrix, and export.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-4 space-y-4">
+            {!selectedExperimentRun ? (
+              <div className="text-sm text-muted-foreground">Select a run from the Experiment Comparison table.</div>
+            ) : (
+              <>
+                <div className="rounded-lg border border-border bg-muted/10 p-4 space-y-2">
+                  <div className="text-sm font-semibold">{selectedExperimentRun.runName ?? `Run #${selectedExperimentRun.id}`}</div>
+                  <div className="text-xs text-muted-foreground font-mono">
+                    {selectedExperimentRun.experimentTitle ?? selectedExperimentRun.experimentId ?? "—"} • {selectedExperimentRun.sourceType ?? "—"}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Dataset: {selectedExperimentRun.datasetName ?? "—"} • Algorithm: {selectedExperimentRun.algorithm ?? "—"}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Created: {selectedExperimentRun.createdAt ? new Date(selectedExperimentRun.createdAt).toLocaleString() : "—"}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-lg border border-border bg-background/40 p-3">
+                    <div className="text-[10px] text-muted-foreground font-mono mb-1">F1</div>
+                    <div className="text-lg font-bold">{typeof selectedExperimentRun.f1Score === "number" ? `${(selectedExperimentRun.f1Score * 100).toFixed(2)}%` : "—"}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background/40 p-3">
+                    <div className="text-[10px] text-muted-foreground font-mono mb-1">ACCURACY</div>
+                    <div className="text-lg font-bold">{typeof selectedExperimentRun.accuracy === "number" ? `${(selectedExperimentRun.accuracy * 100).toFixed(2)}%` : "—"}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background/40 p-3">
+                    <div className="text-[10px] text-muted-foreground font-mono mb-1">PRECISION</div>
+                    <div className="text-lg font-bold">{typeof selectedExperimentRun.precision === "number" ? `${(selectedExperimentRun.precision * 100).toFixed(2)}%` : "—"}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background/40 p-3">
+                    <div className="text-[10px] text-muted-foreground font-mono mb-1">RECALL</div>
+                    <div className="text-lg font-bold">{typeof selectedExperimentRun.recall === "number" ? `${(selectedExperimentRun.recall * 100).toFixed(2)}%` : "—"}</div>
+                  </div>
+                </div>
+
+                {(() => {
+                  const metrics = parseJson(selectedExperimentRun.metricsJson) ?? {};
+                  const tp = typeof metrics.tp === "number" ? metrics.tp : null;
+                  const fp = typeof metrics.fp === "number" ? metrics.fp : null;
+                  const tn = typeof metrics.tn === "number" ? metrics.tn : null;
+                  const fn = typeof metrics.fn === "number" ? metrics.fn : null;
+                  if (tp == null || fp == null || tn == null || fn == null) {
+                    return <div className="text-sm text-muted-foreground">No confusion-matrix counts saved for this run.</div>;
+                  }
+                  return (
+                    <div className="rounded-lg border border-border bg-background/40 p-3 space-y-2">
+                      <div className="text-[10px] text-muted-foreground font-mono">CONFUSION MATRIX</div>
+                      <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                        <div className="rounded border border-border p-2">TP {tp}</div>
+                        <div className="rounded border border-border p-2">FN {fn}</div>
+                        <div className="rounded border border-border p-2">FP {fp}</div>
+                        <div className="rounded border border-border p-2">TN {tn}</div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Threshold: {metrics.threshold ?? "—"} • Total: {metrics.total ?? "—"}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="rounded-lg border border-border bg-background/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[10px] text-muted-foreground font-mono">EXPORT</div>
+                    <Button size="sm" onClick={() => openExperimentRunReport(selectedExperimentRun)} className="gap-2">
+                      <FileText className="h-4 w-4" />
+                      Download PDF Report
+                    </Button>
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-2">
+                    Uses browser print-to-PDF with an IEEE-style layout.
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
       <div>
         <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">AutoML Pipeline</h1>
         <p className="text-muted-foreground mt-1">Visualize the automated machine learning workflow for anomaly detection.</p>
@@ -612,6 +1212,28 @@ export default function AutoML() {
                     />
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {isAuthenticated && !isTraining && latestCompletedSession && latestCompletedNeedsSave && (
+            <Card className="bg-emerald-500/10 border-emerald-500/30 animate-in fade-in">
+              <CardContent className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold">Training complete</div>
+                  <div className="text-xs text-muted-foreground">
+                    Latest run: {latestCompletedSession.runName ?? latestCompletedSession.sessionName ?? `AutoML Session ${latestCompletedSession.id}`} • {typeof latestCompletedSession.f1Score === "number" ? `F1 ${(latestCompletedSession.f1Score * 100).toFixed(2)}%` : "F1 —"}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  className="gap-2"
+                  disabled={addExperimentRunMutation.isPending}
+                  onClick={() => saveSessionToExperiment(latestCompletedSession)}
+                >
+                  <Trophy className="h-4 w-4" />
+                  Save to Experiment
+                </Button>
               </CardContent>
             </Card>
           )}
@@ -668,6 +1290,16 @@ export default function AutoML() {
                                     size="sm"
                                     variant="outline"
                                     className="h-7 px-2 text-[10px]"
+                                    disabled={addExperimentRunMutation.isPending || session.status !== "Completed" || !!(experimentRunsAll as any[])?.some((r: any) => Number(r.automlSessionId) === Number(session.id))}
+                                    onClick={() => saveSessionToExperiment(session)}
+                                  >
+                                    <Trophy className="h-3 w-3 mr-1" />
+                                    Save to Experiment
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[10px]"
                                     onClick={() => copySessionSummary(session)}
                                   >
                                     <Copy className="h-3 w-3 mr-1" />
@@ -680,7 +1312,25 @@ export default function AutoML() {
                                     onClick={() => copySessionManifest(session)}
                                   >
                                     <FileText className="h-3 w-3 mr-1" />
-                                    Manifest
+                                    Copy Manifest
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[10px]"
+                                    onClick={() => downloadSessionManifestJson(session)}
+                                  >
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    JSON
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-[10px]"
+                                    onClick={() => downloadSessionManifestCsv(session)}
+                                  >
+                                    <Table2 className="h-3 w-3 mr-1" />
+                                    CSV
                                   </Button>
                                 </div>
                               </td>
@@ -701,6 +1351,149 @@ export default function AutoML() {
 
           {/* Training Data Sources Provenance Panel */}
           <TrainingProvenancePanel isAuthenticated={isAuthenticated} />
+
+          {/* Experiment Comparison */}
+          {isAuthenticated && (
+            <Card className="mb-6 bg-card/50 backdrop-blur-sm border-border/50 animate-in fade-in">
+              <CardHeader className="pb-3">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-sm font-mono text-muted-foreground flex items-center gap-2">
+                      <Trophy className="h-4 w-4 text-violet-400" />
+                      EXPERIMENT COMPARISON
+                      {selectedExperimentVersion != null && (
+                        <Badge variant="outline" className="text-[10px] font-mono">
+                          v1.{selectedExperimentVersion}
+                        </Badge>
+                      )}
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Side-by-side metrics across runs with delta columns vs a baseline run (CSV-copy ready).
+                    </CardDescription>
+                  </div>
+                  <div className="flex gap-2 flex-wrap items-center">
+                    <div className="w-[220px]">
+                      <Select value={comparisonExperimentId} onValueChange={(v) => { setComparisonExperimentId(v); setBaselineRunDbId(null); }}>
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue placeholder="Select experiment" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {experimentsOptions.map((e) => (
+                            <SelectItem key={e.experimentId} value={e.experimentId}>
+                              {e.title}{typeof e.version === "number" ? ` · v1.${e.version}` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-[220px]">
+                      <Select value={baselineRunDbId != null ? String(baselineRunDbId) : ""} onValueChange={(v) => setBaselineRunDbId(Number(v))}>
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue placeholder="Baseline run" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {comparisonRuns.map((r: any) => (
+                            <SelectItem key={r.id} value={String(r.id)}>
+                              {(r.runName as string) ?? `Run ${r.id}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRuns.length}>
+                      <Copy className="h-3 w-3 mr-1" />
+                      Copy CSV
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRuns.length}>
+                      <Table2 className="h-3 w-3 mr-1" />
+                      Export All Runs as CSV
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                {sortedComparisonRuns.length === 0 ? (
+                  <div className="p-4 text-sm text-muted-foreground">
+                    No experiment runs yet. Use “Save to Experiment” on a completed AutoML run or “Sync to AutoML” in Data Ingestion Hub.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-border bg-muted/20 text-muted-foreground">
+                          <th className="text-left py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("runName")}>Run</th>
+                          {isAllExperimentsMode && (
+                            <th className="text-left py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("experimentTitle")}>Experiment</th>
+                          )}
+                          <th className="text-left py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("datasetName")}>Dataset</th>
+                          <th className="text-left py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("algorithm")}>Algorithm</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("accuracy")}>Acc</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("precision")}>Prec</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("recall")}>Rec</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("f1Score")}>F1</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("rocAuc")}>AUC</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("falsePositiveRate")}>FPR</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("deltaPrecision")}>ΔPrec</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("deltaRecall")}>ΔRec</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("deltaF1")}>ΔF1</th>
+                          <th className="text-right py-2 px-3 cursor-pointer select-none" onClick={() => toggleSort("deltaAccuracy")}>ΔAcc</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/30">
+                        {sortedComparisonRuns.map((r: any) => {
+                          const deltaPrec = r.deltaPrecision as number | null;
+                          const deltaRec = r.deltaRecall as number | null;
+                          const deltaF1 = r.deltaF1 as number | null;
+                          const deltaAcc = r.deltaAccuracy as number | null;
+                          const deltaPrecClass = deltaPrec == null ? "text-muted-foreground" : deltaPrec >= 0 ? "text-emerald-400" : "text-destructive";
+                          const deltaRecClass = deltaRec == null ? "text-muted-foreground" : deltaRec >= 0 ? "text-emerald-400" : "text-destructive";
+                          const deltaF1Class = deltaF1 == null ? "text-muted-foreground" : deltaF1 >= 0 ? "text-emerald-400" : "text-destructive";
+                          const deltaAccClass = deltaAcc == null ? "text-muted-foreground" : deltaAcc >= 0 ? "text-emerald-400" : "text-destructive";
+                          return (
+                            <tr
+                              key={r.id}
+                              className="hover:bg-muted/10 cursor-pointer"
+                              onClick={() => {
+                                setSelectedExperimentRun(r);
+                                setExperimentRunSheetOpen(true);
+                              }}
+                            >
+                              <td className="py-2 px-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono text-muted-foreground">#{r.id}</span>
+                                  <span className="truncate max-w-[220px]" title={r.runName ?? ""}>{r.runName ?? "—"}</span>
+                                  {r.sourceType === "hai" && (
+                                    <Badge variant="outline" className="text-[10px] py-0 border-violet-400/30 text-violet-300">BASELINE</Badge>
+                                  )}
+                                </div>
+                              </td>
+                              {isAllExperimentsMode && (
+                                <td className="py-2 px-3 truncate max-w-[200px]" title={r.experimentTitle ?? r.experimentId ?? ""}>
+                                  {r.experimentTitle ?? r.experimentId ?? "—"}
+                                </td>
+                              )}
+                              <td className="py-2 px-3 truncate max-w-[220px]" title={r.datasetName ?? ""}>{r.datasetName ?? "—"}</td>
+                              <td className="py-2 px-3 truncate max-w-[220px]" title={r.algorithm ?? ""}>{r.algorithm ?? "—"}</td>
+                              <td className="py-2 px-3 text-right font-mono">{formatMetricPct(r.accuracy)}</td>
+                              <td className="py-2 px-3 text-right font-mono">{formatMetricPct(r.precision)}</td>
+                              <td className="py-2 px-3 text-right font-mono">{formatMetricPct(r.recall)}</td>
+                              <td className="py-2 px-3 text-right font-mono">{formatMetricPct(r.f1Score)}</td>
+                              <td className="py-2 px-3 text-right font-mono">{typeof r.rocAuc === "number" ? r.rocAuc.toFixed(4) : "—"}</td>
+                              <td className="py-2 px-3 text-right font-mono">{typeof r.falsePositiveRate === "number" ? r.falsePositiveRate.toFixed(4) : "—"}</td>
+                              <td className={`py-2 px-3 text-right font-mono ${deltaPrecClass}`}>{formatDeltaPctPoints(deltaPrec)}</td>
+                              <td className={`py-2 px-3 text-right font-mono ${deltaRecClass}`}>{formatDeltaPctPoints(deltaRec)}</td>
+                              <td className={`py-2 px-3 text-right font-mono ${deltaF1Class}`}>{formatDeltaPctPoints(deltaF1)}</td>
+                              <td className={`py-2 px-3 text-right font-mono ${deltaAccClass}`}>{formatDeltaPctPoints(deltaAcc)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Pipeline Visualization */}
           <div className="relative">
@@ -724,7 +1517,7 @@ export default function AutoML() {
                   <CardTitle className="font-display text-lg">Data Ingestion</CardTitle>
                 </CardHeader>
                 <CardContent className="text-center text-sm text-muted-foreground">
-                  <p>Raw PCAP capture from PLC-HMI communication channels.</p>
+                  <p>Raw PCAP capture from NeoFlame communication channels.</p>
                   <div className="mt-4 flex justify-center">
                     <Badge variant="secondary" className="font-mono text-[10px]">Modbus TCP</Badge>
                   </div>

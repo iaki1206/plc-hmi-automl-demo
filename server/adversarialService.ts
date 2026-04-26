@@ -2,7 +2,7 @@
  * Adversarial Attacks Service
  * Pure TypeScript implementation of FGSM and PGD adversarial attacks
  * Eliminates Python dependency for reliable cross-environment execution
- * For Master's dissertation adversarial robustness module
+ * Production-grade adversarial robustness testing module
  */
 
 export interface AdversarialRequest {
@@ -74,6 +74,27 @@ function mean(arr: number[]): number {
 function std(arr: number[]): number {
   const m = mean(arr);
   return Math.sqrt(mean(arr.map(x => (x - m) ** 2)));
+}
+
+function mulberry32(seed: number) {
+  let t = seed >>> 0;
+  return () => {
+    t += 0x6D2B79F5;
+    let x = Math.imul(t ^ (t >>> 15), 1 | t);
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleInPlace<T>(arr: T[], rand: () => number) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function takeN<T>(arr: T[], n: number) {
+  return arr.slice(0, Math.max(0, Math.min(n, arr.length)));
 }
 
 // ─── Simple logistic regression (binary) ─────────────────────────────────────
@@ -288,7 +309,56 @@ export function generateSampleAdversarialData(numTrain: number = 500, numTest: n
   return { X_train, y_train, X_test, y_test };
 }
 
+export function buildAdversarialDataFromDataset(
+  features: number[][],
+  labels: number[],
+  numTrain: number = 500,
+  numTest: number = 100,
+  seed: number = 42
+): { X_train: number[][]; y_train: number[]; X_test: number[][]; y_test: number[] } {
+  if (!Array.isArray(features) || !Array.isArray(labels)) {
+    throw new Error("Invalid dataset format");
+  }
+  if (features.length === 0 || labels.length === 0 || features.length !== labels.length) {
+    throw new Error("Dataset is empty or mismatched");
+  }
+
+  const indices0: number[] = [];
+  const indices1: number[] = [];
+  for (let i = 0; i < labels.length; i++) {
+    const y = labels[i];
+    if (y === 1) indices1.push(i);
+    else indices0.push(i);
+  }
+
+  const rand = mulberry32(seed);
+  shuffleInPlace(indices0, rand);
+  shuffleInPlace(indices1, rand);
+
+  const totalWanted = Math.max(2, Math.min(features.length, numTrain + numTest));
+  const ratio1 = indices1.length / labels.length;
+  const wanted1 = Math.min(indices1.length, Math.max(0, Math.round(totalWanted * ratio1)));
+  const wanted0 = Math.min(indices0.length, totalWanted - wanted1);
+
+  const selected = [...takeN(indices1, wanted1), ...takeN(indices0, wanted0)];
+  shuffleInPlace(selected, rand);
+
+  const trainWanted = Math.max(1, Math.min(numTrain, selected.length - 1));
+  const testWanted = Math.max(1, Math.min(numTest, selected.length - trainWanted));
+
+  const trainIdx = selected.slice(0, trainWanted);
+  const testIdx = selected.slice(trainWanted, trainWanted + testWanted);
+
+  const X_train = trainIdx.map((i) => features[i] ?? []);
+  const y_train = trainIdx.map((i) => Number(labels[i] ?? 0));
+  const X_test = testIdx.map((i) => features[i] ?? []);
+  const y_test = testIdx.map((i) => Number(labels[i] ?? 0));
+
+  return { X_train, y_train, X_test, y_test };
+}
+
 export default {
   generateAdversarialExamples,
-  generateSampleAdversarialData
+  generateSampleAdversarialData,
+  buildAdversarialDataFromDataset
 };

@@ -1,18 +1,17 @@
-import { jsxLocPlugin } from "@builder.io/vite-plugin-jsx-loc";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
-import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
 // =============================================================================
-// Manus Debug Collector - Vite Plugin
+// NeoFlame Debug Collector - Vite Plugin
 // Writes browser logs directly to files, trimmed when exceeding size limit
 // =============================================================================
 
-const PROJECT_ROOT = import.meta.dirname;
-const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
+const PROJECT_ROOT = path.dirname(fileURLToPath(import.meta.url));
+const LOG_DIR = path.join(PROJECT_ROOT, ".neoflame-logs");
 const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024; // 1MB per log file
 const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6); // Trim to 60% to avoid constant re-trimming
 
@@ -70,25 +69,23 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
 
 /**
  * Vite plugin to collect browser debug logs
- * - POST /__manus__/logs: Browser sends logs, written directly to files
+ * - POST /__neo_flame__/logs: Browser sends logs, written directly to files
  * - Files: browserConsole.log, networkRequests.log, sessionReplay.log
  * - Auto-trimmed when exceeding 1MB (keeps newest entries)
  */
-function vitePluginManusDebugCollector(): Plugin {
+function vitePluginNeoFlameDebugCollector(): Plugin {
   return {
-    name: "manus-debug-collector",
+    name: "neoflame-debug-collector",
+    apply: "serve",
 
     transformIndexHtml(html) {
-      if (process.env.NODE_ENV === "production") {
-        return html;
-      }
       return {
         html,
         tags: [
           {
             tag: "script",
             attrs: {
-              src: "/__manus__/debug-collector.js",
+              src: "/__neo_flame__/debug-collector.js",
               defer: true,
             },
             injectTo: "head",
@@ -98,8 +95,8 @@ function vitePluginManusDebugCollector(): Plugin {
     },
 
     configureServer(server: ViteDevServer) {
-      // POST /__manus__/logs: Browser sends logs (written directly to files)
-      server.middlewares.use("/__manus__/logs", (req, res, next) => {
+      // POST /__neo_flame__/logs: Browser sends logs (written directly to files)
+      server.middlewares.use("/__neo_flame__/logs", (req, res, next) => {
         if (req.method !== "POST") {
           return next();
         }
@@ -150,45 +147,56 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+export default defineConfig(async ({ command }) => {
+  const enableDebugCollector =
+    command === "serve" && process.env.NEOFLAME_DEBUG_COLLECTOR === "1";
 
-export default defineConfig({
-  plugins,
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
-      "@assets": path.resolve(import.meta.dirname, "attached_assets"),
+  const plugins: any[] = [react(), tailwindcss()];
+
+  if (enableDebugCollector) {
+    plugins.push(vitePluginNeoFlameDebugCollector());
+  }
+
+  if (command === "serve") {
+    try {
+      const { jsxLocPlugin } = await import("@builder.io/vite-plugin-jsx-loc");
+      plugins.splice(2, 0, jsxLocPlugin());
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    plugins,
+    resolve: {
+      alias: {
+        "@": path.resolve(PROJECT_ROOT, "client", "src"),
+        "@shared": path.resolve(PROJECT_ROOT, "shared"),
+        "@assets": path.resolve(PROJECT_ROOT, "attached_assets"),
+      },
     },
-  },
-  envDir: path.resolve(import.meta.dirname),
-  root: path.resolve(import.meta.dirname, "client"),
-  publicDir: path.resolve(import.meta.dirname, "client", "public"),
-  build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
-    emptyOutDir: true,
-  },
-  server: {
-    host: true,
-    allowedHosts: [
-      ".manuspre.computer",
-      ".manus.computer",
-      ".manus-asia.computer",
-      ".manuscomputer.ai",
-      ".manusvm.computer",
-      "localhost",
-      "127.0.0.1",
-    ],
-    hmr: {
-      // When running behind a reverse proxy (Manus sandbox),
-      // the HMR WebSocket must use the same host/port as the HTTP request
-      // so the browser can reach it through the proxy tunnel.
-      clientPort: 443,
-      protocol: "wss",
+    envDir: path.resolve(PROJECT_ROOT),
+    root: path.resolve(PROJECT_ROOT, "client"),
+    publicDir: path.resolve(PROJECT_ROOT, "client", "public"),
+    build: {
+      outDir: path.resolve(PROJECT_ROOT, "dist/public"),
+      emptyOutDir: true,
     },
-    fs: {
-      strict: true,
-      deny: ["**/.*"],
+    server: {
+      host: true,
+      allowedHosts: [
+        ".neoflamepre.computer",
+        ".neoflame.computer",
+        ".neoflame-asia.computer",
+        ".neoflamecomputer.ai",
+        ".neoflamevm.computer",
+        "localhost",
+        "127.0.0.1",
+      ],
+      fs: {
+        strict: true,
+        deny: ["**/.*"],
+      },
     },
-  },
+  };
 });

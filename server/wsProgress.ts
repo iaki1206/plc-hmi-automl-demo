@@ -5,6 +5,7 @@
  */
 import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "http";
+import { logger } from "./logger";
 
 interface ProgressMessage {
   type: "progress" | "status" | "complete" | "error";
@@ -22,20 +23,52 @@ const subscribers = new Map<number, Set<WebSocket>>();
 let wss: WebSocketServer | null = null;
 
 export function initWebSocketServer(httpServer: Server) {
-  wss = new WebSocketServer({ server: httpServer, path: "/ws/progress" });
+  if (wss) return;
+  wss = new WebSocketServer({ noServer: true });
+
+  httpServer.on("upgrade", (req, socket, head) => {
+    try {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      if (url.pathname !== "/ws/progress") {
+        return;
+      }
+      wss!.handleUpgrade(req, socket, head, (ws) => {
+        wss!.emit("connection", ws, req);
+      });
+    } catch {
+      return;
+    }
+  });
 
   wss.on("connection", (ws) => {
     let subscribedDatasetId = -1;
 
     ws.on("message", (raw) => {
       try {
-        const msg = JSON.parse(raw.toString());
-        if (msg.type === "subscribe" && typeof msg.datasetId === "number") {
-          subscribedDatasetId = msg.datasetId;
-          if (!subscribers.has(subscribedDatasetId)) {
-            subscribers.set(subscribedDatasetId, new Set());
+        const messageSize = getRawDataSize(raw);
+        if (messageSize > 4096) {
+          ws.close(1009, "Message too big");
+          return;
+        }
+
+        const msg = JSON.parse(toUtf8String(raw));
+        if (msg?.type === "subscribe" && Number.isSafeInteger(msg.datasetId) && msg.datasetId >= 0) {
+          const nextDatasetId = msg.datasetId as number;
+          if (subscribedDatasetId >= 0 && subscribedDatasetId !== nextDatasetId) {
+            subscribers.get(subscribedDatasetId)?.delete(ws);
+            if (subscribers.get(subscribedDatasetId)?.size === 0) {
+              subscribers.delete(subscribedDatasetId);
+            }
           }
-          subscribers.get(subscribedDatasetId)!.add(ws);
+
+          subscribedDatasetId = nextDatasetId;
+          if (!subscribers.has(subscribedDatasetId)) subscribers.set(subscribedDatasetId, new Set());
+          const set = subscribers.get(subscribedDatasetId)!;
+          if (set.size >= 200) {
+            ws.close(1008, "Too many subscribers");
+            return;
+          }
+          set.add(ws);
           // Acknowledge subscription
           ws.send(JSON.stringify({ type: "subscribed", datasetId: subscribedDatasetId }));
         }
@@ -58,7 +91,30 @@ export function initWebSocketServer(httpServer: Server) {
     });
   });
 
-  console.log("[WS] Progress WebSocket server initialised at /ws/progress");
+  logger.info("[WS] Progress WebSocket server initialised at /ws/progress");
+}
+
+function getRawDataSize(raw: unknown): number {
+  if (typeof raw === "string") return Buffer.byteLength(raw, "utf8");
+  if (Buffer.isBuffer(raw)) return raw.length;
+  if (raw instanceof ArrayBuffer) return raw.byteLength;
+  if (Array.isArray(raw)) {
+    return raw.reduce((sum: number, chunk: unknown) => sum + getRawDataSize(chunk), 0);
+  }
+  return 0;
+}
+
+function toUtf8String(raw: unknown): string {
+  if (typeof raw === "string") return raw;
+  if (Buffer.isBuffer(raw)) return raw.toString("utf8");
+  if (raw instanceof ArrayBuffer) return Buffer.from(raw).toString("utf8");
+  if (Array.isArray(raw)) {
+    const chunks = raw.map((c) =>
+      Buffer.isBuffer(c) ? c : c instanceof ArrayBuffer ? Buffer.from(c) : Buffer.from(String(c))
+    );
+    return Buffer.concat(chunks).toString("utf8");
+  }
+  return String(raw ?? "");
 }
 
 /**

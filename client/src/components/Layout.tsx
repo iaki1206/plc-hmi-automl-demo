@@ -20,10 +20,11 @@ import {
   HardDriveUpload,
   ChevronDown,
   ChevronRight,
-  Cpu,
-  Globe
+  ExternalLink,
+  Layers,
+  FlaskConical
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -40,15 +41,26 @@ function formatUptime(ms: number): string {
   return `${String(hours).padStart(2,'0')}h ${String(minutes).padStart(2,'0')}m ${String(seconds).padStart(2,'0')}s`;
 }
 
+type NavItem = {
+  href: string;
+  icon: any;
+  label: string;
+  badge?: string;
+};
+
+type NavGroup = {
+  title: string;
+  icon: any;
+  items: NavItem[];
+};
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [uptime, setUptime] = useState(() => Date.now() - APP_START_TIME);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    "Dashboards": true,
-    "Security Ops": true
-  });
+  const devFeaturesEnabled = import.meta.env.DEV || import.meta.env.VITE_DEV_FEATURES === "1";
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   const toggleGroup = (title: string) => {
     setExpandedGroups(prev => ({
@@ -65,96 +77,124 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return () => clearInterval(timer);
   }, []);
 
-  const navGroups = [
-    {
-      title: "Dashboards",
-      icon: LayoutDashboard,
-      items: [
-        { href: "/", icon: LayoutDashboard, label: "Command Center" },
-        { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
-        { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
-      ]
-    },
-    {
-      title: "Security Ops",
-      icon: ShieldAlert,
-      items: [
-        { href: "/incidents", icon: AlertTriangle, label: "Incidents" },
-        { href: "/traffic", icon: Activity, label: "Live Traffic" },
-        { href: "/threat-intel", icon: Globe, label: "Threat Intelligence" },
-        { href: "/reports", icon: FileText, label: "Forensic Reports" },
-      ]
-    },
-    {
-      title: "Asset Management",
-      icon: Package,
-      items: [
-        { href: "/assets", icon: Package, label: "Asset Inventory" },
-      ]
-    },
-    {
-      title: "AI & Pipelines",
-      icon: Brain,
-      items: [
-        { href: "/automl", icon: Server, label: "AutoML Pipeline" },
-        { href: "/explainability", icon: Brain, label: "Explainable AI" },
-        { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
-        { href: "/edge-optimization", icon: Cpu, label: "Edge Optimization" },
-      ]
-    },
-    {
-      title: "Simulations",
-      icon: Crosshair,
-      items: [
-        { href: "/attacks", icon: ShieldAlert, label: "Attack Simulation" },
-        { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
-      ]
-    },
-    {
-      title: "Datasets",
-      icon: Database,
-      items: [
-        { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
-        { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion Hub" },
-        { href: "/hai-dataset", icon: Database, label: "HAI Dataset" },
-      ]
-    },
-    {
-      title: "System",
-      icon: SettingsIcon,
-      items: [
-        { href: "/comparative-report", icon: FileText, label: "Comparative Report" },
-        { href: "/settings", icon: SettingsIcon, label: "Settings" },
-      ]
-    }
-  ];
+  const navGroups: NavGroup[] = useMemo(() => {
+    return [
+      {
+        title: "COMMAND CENTER",
+        icon: LayoutDashboard,
+        items: [
+          { href: "/", icon: LayoutDashboard, label: "Dashboard" },
+          { href: "/traffic", icon: Activity, label: "Live Traffic" },
+        ],
+      },
+      {
+        title: "ASSETS",
+        icon: Package,
+        items: [
+          { href: "/assets", icon: Package, label: "Asset Inventory" },
+        ],
+      },
+      {
+        title: "DATA HUB",
+        icon: Database,
+        items: [
+          { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
+          { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
+          { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
+          { href: "/automl", icon: FlaskConical, label: "ML Experiments" },
+        ],
+      },
+      {
+        title: "MODEL LAB",
+        icon: Brain,
+        items: [
+          { href: "/automl", icon: Server, label: "AutoML Pipeline" },
+          { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
+          { href: "/explainability", icon: Brain, label: "Explainable AI" },
+          { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
+          { href: "/evaluation", icon: Layers, label: "Model Evaluation" },
+        ],
+      },
+      {
+        title: "THREATS & INCIDENTS",
+        icon: ShieldAlert,
+        items: [
+          { href: "/incidents", icon: AlertTriangle, label: "Incidents" },
+          { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
+          { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
+          { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
+        ],
+      },
+      {
+        title: "FORENSICS",
+        icon: FileText,
+        items: [
+          { href: "/reports", icon: FileText, label: "Forensic Reports" },
+          ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
+        ],
+      },
+      {
+        title: "INTEGRATIONS",
+        icon: ExternalLink,
+        items: [
+          { href: "/settings", icon: ExternalLink, label: "OpenClaw", badge: "EXT" },
+          { href: "/settings", icon: ExternalLink, label: "ClipPaer", badge: "EXT" },
+        ],
+      },
+    ];
+  }, [devFeaturesEnabled]);
+
+  useEffect(() => {
+    if (Object.keys(expandedGroups).length) return;
+    const next: Record<string, boolean> = {};
+    for (const g of navGroups) next[g.title] = true;
+    setExpandedGroups(next);
+  }, [expandedGroups, navGroups]);
+
+  useEffect(() => {
+    const activeGroupTitle = navGroups.find(group => group.items.some(item => location === item.href))?.title;
+    if (!activeGroupTitle) return;
+
+    setExpandedGroups(prev => (prev[activeGroupTitle] ? prev : { ...prev, [activeGroupTitle]: true }));
+  }, [location, navGroups]);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex overflow-hidden font-sans">
       {/* Sidebar */}
       <aside 
+        data-app-sidebar
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-auto",
+          "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-auto flex flex-col",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="h-16 flex items-center px-6 border-b border-border">
-          <div className="flex items-center gap-2 text-primary">
-            <ShieldAlert className="h-6 w-6" />
-            <span className="font-display font-bold text-xl tracking-wider">SENTINEL<span className="text-foreground">GUARD</span></span>
+        <div className="px-4 py-4 border-b border-border">
+          <div className="flex items-start gap-3">
+            <div className="h-9 w-9 rounded-lg border border-border bg-background/60 flex items-center justify-center">
+              <ShieldAlert className="h-5 w-5 text-foreground" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-display font-bold tracking-wider text-foreground">NEOFLAME</div>
+              <div className="text-[10px] text-muted-foreground font-mono truncate">ICS Security Research</div>
+            </div>
           </div>
           <Button 
             variant="ghost" 
             size="icon" 
-            className="ml-auto lg:hidden" 
+            className="ml-auto lg:hidden -mt-9" 
             onClick={() => setSidebarOpen(false)}
           >
             <X className="h-5 w-5" />
           </Button>
         </div>
 
-        <div className="p-4 space-y-1 overflow-y-auto pb-24 h-[calc(100vh-4rem)]">
-          <div className="px-2 py-2 text-xs font-mono text-muted-foreground uppercase tracking-widest">System Modules</div>
+        <div className="px-4 py-3 border-b border-border">
+          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-300">ALL SYSTEMS OPERATIONAL</div>
+          </div>
+        </div>
+
+        <div className="p-4 space-y-1 overflow-y-auto flex-1">
           {navGroups.map((group) => {
             const isExpanded = expandedGroups[group.title];
             const hasActiveChild = group.items.some(item => location === item.href);
@@ -164,7 +204,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <button
                   onClick={() => toggleGroup(group.title)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 group",
+                    "w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-mono uppercase tracking-widest transition-all duration-200 group",
                     hasActiveChild && !isExpanded
                       ? "text-primary"
                       : "text-foreground hover:bg-muted"
@@ -185,20 +225,39 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <div className="ml-4 mt-1 pl-2 border-l border-border space-y-1">
                     {group.items.map((item) => {
                       const isActive = location === item.href;
+                      const key = `${item.href}-${item.label}`;
+                      const content = (
+                        <div 
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer group",
+                            isActive 
+                              ? "bg-primary/10 text-primary" 
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                          )}
+                        >
+                          <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
+                          {item.label}
+                          {item.badge && (
+                            <span
+                              className={cn(
+                                "ml-auto text-[10px] font-mono px-2 py-0.5 rounded border",
+                                item.badge === "EXT"
+                                  ? "border-amber-500/30 text-amber-300 bg-amber-500/10"
+                                  : "border-primary/20 text-primary/80 bg-primary/5"
+                              )}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                          {isActive && (
+                            <div className={cn("w-1.5 h-1.5 rounded-full bg-primary animate-pulse", item.badge ? "" : "ml-auto")} />
+                          )}
+                        </div>
+                      );
+
                       return (
-                        <Link key={item.href} href={item.href}>
-                          <div 
-                            className={cn(
-                              "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer group",
-                              isActive 
-                                ? "bg-primary/10 text-primary" 
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                            )}
-                          >
-                            <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
-                            {item.label}
-                            {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
-                          </div>
+                        <Link key={key} href={item.href}>
+                          {content}
                         </Link>
                       );
                     })}
@@ -209,24 +268,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           })}
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border bg-card/50 backdrop-blur-sm">
-          <div className="flex items-center gap-3 px-2">
-            <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold font-mono text-xs border border-primary/30">
-              AD
+        <div className="p-4 border-t border-border bg-card/50 backdrop-blur-sm">
+          <Link href="/settings">
+            <div
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer group",
+                location === "/settings"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              )}
+            >
+              <SettingsIcon className={cn("h-4 w-4", location === "/settings" ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
+              Settings
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">Admin User</p>
-              <p className="text-xs text-muted-foreground truncate font-mono">SEC-LEVEL-5</p>
-            </div>
-            <SettingsIcon className="h-4 w-4 text-muted-foreground hover:text-foreground cursor-pointer" />
-          </div>
+          </Link>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
-        <header className="h-16 border-b border-border bg-background/80 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-40">
+        <header data-app-header className="h-16 border-b border-border bg-background/80 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-40">
           <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 

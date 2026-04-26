@@ -52,13 +52,13 @@
   1. **Function over Form**: Prioritize readability and data integrity above decorative elements.
   2. **High Contrast**: Use a stark black-and-white base with deliberate color usage only for status indication.
   3. **Structured Precision**: Rigid alignment and consistent spacing to reflect the deterministic nature of PLCs.
-  4. **Educational Clarity**: Since this is a dissertation demo, focus on explaining *how* it works, not just showing data.
+  4. **Educational Clarity**: Focus on explaining *how* it works to provide deep technical insights.
 
   **Color Philosophy**:
   - **Background**: White (#ffffff) or very light gray (#f8fafc) for a clean, laboratory feel.
   - **Text**: Dark gray (#1e293b) for high contrast.
   - **Accents**: Muted engineering colors—Safety Orange, Industrial Blue, Signal Green—used sparingly.
-  - **Intent**: Convey reliability, precision, and academic rigor.
+  - **Intent**: Convey reliability, precision, and technical depth.
 
   **Layout Paradigm**:
   - **Documentation-Style**: Layouts that read like a technical report—header, explanation, interactive demo, results.
@@ -126,7 +126,7 @@
 </response>
 
 **Selected Approach**: **Industrial Cyber-Futurism**
-This approach best fits the "product-grade" requirement of the user's request while maintaining the "academic rigor" needed for a dissertation. It balances the "cool factor" of a cybersecurity tool with the functional clarity required for analyzing complex OT/ICS data. The dark mode is standard for SOC/NOC environments, and the "Bento Grid" layout allows for the dense information display required by the project scope (topology, attacks, AutoML metrics).
+This approach best fits the "product-grade" requirement of the user's request while maintaining the technical depth needed for a comprehensive security platform. It balances the "cool factor" of a cybersecurity tool with the functional clarity required for analyzing complex OT/ICS data. The dark mode is standard for SOC/NOC environments, and the "Bento Grid" layout allows for the dense information display required by the project scope (topology, attacks, AutoML metrics).
 
 **Design Philosophy**: "Precision Control & Visibility"
 We will build an interface that feels like a window into a sophisticated, autonomous defense system. Every pixel should serve the purpose of clarifying the state of the protected infrastructure.

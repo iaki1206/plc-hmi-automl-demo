@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import * as db from "./db";
 import { InsertThreatIntelligence, systemConfig, threatIntelligence } from "../drizzle/schema";
+import { logger } from "./logger";
 
 /**
  * OSINT Threat Intelligence Service
@@ -8,6 +9,16 @@ import { InsertThreatIntelligence, systemConfig, threatIntelligence } from "../d
  */
 
 const CONFIG_KEY_AUTO_FETCH = "OSINT_AUTO_FETCH_ENABLED";
+const CONFIG_KEY_HUB_BASE_URL = "OSINT_HUB_BASE_URL";
+const CONFIG_KEY_HUB_API_KEY = "OSINT_HUB_API_KEY";
+const CONFIG_KEY_LAST_SYNC_AT = "OSINT_LAST_SYNC_AT";
+const CONFIG_KEY_LAST_SYNC_STATUS = "OSINT_LAST_SYNC_STATUS";
+const CONFIG_KEY_LAST_SYNC_ERROR = "OSINT_LAST_SYNC_ERROR";
+
+type OsintHubConfig = {
+  baseUrl: string;
+  apiKey?: string;
+};
 
 export async function isAutoFetchEnabled(): Promise<boolean> {
   const drizzleDb = await db.getDb();
@@ -43,6 +54,33 @@ export async function setAutoFetchEnabled(enabled: boolean): Promise<void> {
     await drizzleDb.update(systemConfig)
       .set({ configValue: enabled ? "true" : "false", updatedAt: new Date() })
       .where(eq(systemConfig.configKey, CONFIG_KEY_AUTO_FETCH));
+  }
+}
+
+async function getOsintHubConfig(): Promise<OsintHubConfig | null> {
+  const envBaseUrl = (process.env.OSINT_HUB_BASE_URL ?? "").trim();
+  const envApiKey = (process.env.OSINT_HUB_API_KEY ?? "").trim();
+
+  const configuredBaseUrl =
+    ((await db.getConfigValue(CONFIG_KEY_HUB_BASE_URL)) ?? "").trim() || envBaseUrl;
+  if (!configuredBaseUrl) return null;
+
+  const configuredApiKey =
+    ((await db.getConfigValue(CONFIG_KEY_HUB_API_KEY)) ?? "").trim() || envApiKey || undefined;
+
+  const normalized = configuredBaseUrl.replace(/\/+$/, "");
+  validateOsintHubBaseUrl(normalized);
+  return { baseUrl: normalized, apiKey: configuredApiKey };
+}
+
+async function setOsintSyncState(input: { status: "ok" | "error"; error?: string | null }) {
+  const nowIso = new Date().toISOString();
+  await db.setConfigValue(CONFIG_KEY_LAST_SYNC_AT, nowIso);
+  await db.setConfigValue(CONFIG_KEY_LAST_SYNC_STATUS, input.status);
+  if (input.status === "ok") {
+    await db.setConfigValue(CONFIG_KEY_LAST_SYNC_ERROR, "");
+  } else {
+    await db.setConfigValue(CONFIG_KEY_LAST_SYNC_ERROR, (input.error ?? "").slice(0, 2000));
   }
 }
 
@@ -89,33 +127,101 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   }
 ];
 
-export async function fetchAndSyncThreatIntel(): Promise<{ added: number, total: number }> {
-  console.log("[OSINT Service] Fetching threat intelligence from external sources...");
-  const drizzleDb = await db.getDb();
-  if (!drizzleDb) return { added: 0, total: 0 };
+export async function fetchThreatIntelFromHub(config: OsintHubConfig): Promise<InsertThreatIntelligence[]> {
+  const endpoints = [
+    "/api/osint/threat-intel",
+    "/api/osint/feed",
+    "/api/threat-intel",
+    "/osint/threat-intel",
+    "/threat-intel",
+  ];
 
-  // In a production scenario, we would use fetch() or rss-parser to pull from CISA here.
-  // For the dissertation demo, we simulate fetching these specific advisories.
-  
-  let addedCount = 0;
+  const errors: string[] = [];
 
-  for (const advisory of MOCK_ADVISORIES) {
-    // Check if we already have it
-    const existing = await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.title, advisory.title));
-    
-    if (existing.length === 0) {
-      await drizzleDb.insert(threatIntelligence).values({
-        ...advisory,
-        createdAt: new Date(),
+  for (const path of endpoints) {
+    const url = new URL(path, `${config.baseUrl}/`).toString();
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
+        },
       });
-      addedCount++;
+
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        errors.push(`${path}: ${response.status} ${response.statusText}${detail ? ` (${detail.slice(0, 200)})` : ""}`);
+        continue;
+      }
+
+      const rawText = await response.text();
+      const payload = safeJsonParse(rawText);
+      const items = extractThreatIntelItems(payload);
+      if (!items.length) return [];
+
+      const normalized = items
+        .map((item) => normalizeThreatIntelItem(item))
+        .filter((x): x is InsertThreatIntelligence => Boolean(x));
+
+      return normalized;
+    } catch (err: any) {
+      errors.push(`${path}: ${String(err?.message ?? err)}`);
     }
   }
 
-  console.log(`[OSINT Service] Successfully synced ${addedCount} new advisories.`);
+  throw new Error(
+    `OSINT hub request failed. Tried: ${endpoints.join(", ")}. ${errors.length ? `Errors: ${errors.join(" | ")}` : ""}`
+  );
+}
+
+export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total: number; source: "hub" | "mock" }> {
+  logger.info("[OSINT Service] Fetching threat intelligence from external sources...");
+  const drizzleDb = await db.getDb();
+  if (!drizzleDb) return { added: 0, total: 0, source: "mock" };
+  
+  const hubConfig = await getOsintHubConfig();
+  const advisories =
+    hubConfig
+      ? await fetchThreatIntelFromHub(hubConfig)
+      : process.env.NODE_ENV === "production"
+        ? await (async () => {
+            throw new Error("OSINT hub is not configured. Set OSINT_HUB_BASE_URL (and optionally OSINT_HUB_API_KEY).");
+          })()
+        : MOCK_ADVISORIES;
+
+  const source: "hub" | "mock" = hubConfig ? "hub" : "mock";
+  let addedCount = 0;
+
+  try {
+    for (const advisory of advisories) {
+      const existing = advisory.url
+        ? await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.url, advisory.url))
+        : advisory.cveId
+          ? await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.cveId, advisory.cveId))
+          : await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.title, advisory.title));
+
+      if (existing.length === 0) {
+        await drizzleDb.insert(threatIntelligence).values({
+          ...advisory,
+          createdAt: new Date(),
+        });
+        addedCount++;
+      }
+    }
+
+    await setOsintSyncState({ status: "ok" });
+    logger.info(`[OSINT Service] Successfully synced ${addedCount} new advisories.`);
+  } catch (err: any) {
+    const message = String(err?.message ?? err);
+    try {
+      await setOsintSyncState({ status: "error", error: message });
+    } catch {}
+    throw err;
+  }
   
   const allIntel = await drizzleDb.select().from(threatIntelligence);
-  return { added: addedCount, total: allIntel.length };
+  return { added: addedCount, total: allIntel.length, source };
 }
 
 export async function getAllThreatIntel() {
@@ -134,4 +240,125 @@ export async function markThreatIntelAsRead(id: number) {
   await drizzleDb.update(threatIntelligence)
     .set({ isRead: true })
     .where(eq(threatIntelligence.id, id));
+}
+
+function safeJsonParse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function extractThreatIntelItems(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== "object") return [];
+  const record = payload as Record<string, unknown>;
+  const candidates = [record.items, record.advisories, record.data, record.results];
+  for (const c of candidates) {
+    if (Array.isArray(c)) return c;
+  }
+  return [];
+}
+
+function normalizeThreatIntelItem(item: unknown): InsertThreatIntelligence | null {
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+
+  const title = pickString(record.title, record.name, record.summary);
+  if (!title) return null;
+
+  const description = pickString(record.description, record.details, record.summary) || title;
+  const source = pickString(record.source, record.feed, record.provider) || "OSINT Hub";
+  const cveId = pickString(record.cveId, record.cve, record.cve_id) || undefined;
+  const url = pickString(record.url, record.link) || undefined;
+  const severity = normalizeSeverity(pickString(record.severity, record.priority, record.level));
+  const publishedAt = parseDate(record.publishedAt ?? record.published_at ?? record.published ?? record.date ?? record.timestamp) ?? new Date();
+
+  return {
+    source,
+    title: String(title).slice(0, 500),
+    description: String(description),
+    cveId: cveId ? String(cveId).slice(0, 50) : null,
+    severity,
+    publishedAt,
+    url: url ? String(url).slice(0, 500) : null,
+    isRead: false,
+  };
+}
+
+function pickString(...values: unknown[]): string | null {
+  for (const v of values) {
+    if (typeof v === "string") {
+      const trimmed = v.trim();
+      if (trimmed) return trimmed;
+    }
+  }
+  return null;
+}
+
+function normalizeSeverity(value: string | null): "Low" | "Medium" | "High" | "Critical" | "Unknown" {
+  if (!value) return "Unknown";
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "low") return "Low";
+  if (normalized === "medium" || normalized === "med") return "Medium";
+  if (normalized === "high") return "High";
+  if (normalized === "critical" || normalized === "crit") return "Critical";
+  return "Unknown";
+}
+
+function parseDate(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const ms = value < 1_000_000_000_000 ? value * 1000 : value;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  if (typeof value === "string") {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+function validateOsintHubBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
+    throw new Error("OSINT_HUB_BASE_URL must be https in production");
+  }
+  if (url.username || url.password) {
+    throw new Error("OSINT_HUB_BASE_URL must not include credentials");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("OSINT_HUB_BASE_URL must not point to localhost");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("OSINT_HUB_BASE_URL must not point to a private IP");
+  }
+}
+
+function isIpLiteral(hostname: string) {
+  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+}
+
+function isPrivateOrLoopbackIp(ip: string) {
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80:")) return true;
+  return false;
 }

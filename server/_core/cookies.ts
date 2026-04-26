@@ -21,6 +21,17 @@ function isSecureRequest(req: Request) {
   return protoList.some(proto => proto.trim().toLowerCase() === "https");
 }
 
+function parseSameSite(raw: string | undefined): CookieOptions["sameSite"] | undefined {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (!v) return undefined;
+  if (v === "lax") return "lax";
+  if (v === "strict") return "strict";
+  if (v === "none") return "none";
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return undefined;
+}
+
 export function getSessionCookieOptions(
   req: Request
 ): Pick<CookieOptions, "domain" | "httpOnly" | "path" | "sameSite" | "secure"> {
@@ -39,10 +50,15 @@ export function getSessionCookieOptions(
   //       ? hostname
   //       : undefined;
 
+  const isProd = process.env.NODE_ENV === "production";
+  const secure = isSecureRequest(req);
+  const sameSite =
+    parseSameSite(process.env.COOKIE_SAMESITE) ?? (isProd ? ("lax" as const) : ("lax" as const));
+
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
-    secure: isSecureRequest(req),
+    sameSite: secure ? sameSite : "lax",
+    secure,
   };
 }

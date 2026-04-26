@@ -1,5 +1,5 @@
 /**
- * Google Maps API Integration for Manus WebDev Templates
+ * Google Maps API Integration for NeoFlame WebDev Templates
  * 
  * Main function: makeRequest<T>(endpoint, params) - Makes authenticated requests to Google Maps APIs
  * All credentials are automatically injected. Array parameters use | as separator.
@@ -28,6 +28,7 @@ function getMapsConfig(): MapsConfig {
     );
   }
 
+  validateForgeApiBaseUrl(baseUrl);
   return {
     baseUrl: baseUrl.replace(/\/+$/, ""),
     apiKey,
@@ -57,6 +58,7 @@ export async function makeRequest<T = unknown>(
   options: RequestOptions = {}
 ): Promise<T> {
   const { baseUrl, apiKey } = getMapsConfig();
+  validateMapsEndpoint(endpoint);
 
   // Construct full URL: baseUrl + /v1/maps/proxy + endpoint
   const url = new URL(`${baseUrl}/v1/maps/proxy${endpoint}`);
@@ -87,6 +89,54 @@ export async function makeRequest<T = unknown>(
   }
 
   return (await response.json()) as T;
+}
+
+function validateMapsEndpoint(endpoint: string) {
+  if (typeof endpoint !== "string") throw new Error("Invalid maps endpoint");
+  if (!endpoint.startsWith("/")) throw new Error("Invalid maps endpoint");
+  if (endpoint.includes("..")) throw new Error("Invalid maps endpoint");
+  if (!/^\/(maps\/api\/|v1\/)([A-Za-z0-9/_-]+)(\.(json))?$/.test(endpoint)) {
+    throw new Error("Invalid maps endpoint");
+  }
+}
+
+function validateForgeApiBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  const isProd = ENV.isProduction;
+  if (isProd && url.protocol !== "https:") {
+    throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to a private IP");
+  }
+}
+
+function isIpLiteral(hostname: string) {
+  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+}
+
+function isPrivateOrLoopbackIp(ip: string) {
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80:")) return true;
+  return false;
 }
 
 // ============================================================================

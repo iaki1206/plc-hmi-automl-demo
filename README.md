@@ -1,11 +1,11 @@
-# PLC-HMI AutoML Anomaly Detection Platform
+# NeoFlame
 
-[![CI](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/ci.yml)
+[![CI](https://github.com/iaki1206/neoflame/actions/workflows/ci.yml/badge.svg)](https://github.com/iaki1206/neoflame/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-22-brightgreen?logo=node.js)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)](docker-compose.yml)
-[![pnpm](https://img.shields.io/badge/pnpm-9-orange?logo=pnpm)](https://pnpm.io)
+[![pnpm](https://img.shields.io/badge/pnpm-10-orange?logo=pnpm)](https://pnpm.io)
 
 **Enterprise-Grade OT/ICS Security Monitoring & Threat Detection System**
 
@@ -64,6 +64,11 @@ This platform addresses the critical security challenges facing industrial envir
 - **Model Comparison**: Performance benchmarking (Isolation Forest vs. Ensemble Classifier)
 - **Version Control**: Historical tracking of model iterations
 
+### 6.1 Experiments Tracker (Runs + Comparison)
+- **Save Run → Experiment**: After an AutoML session completes, save its metrics/config into the Experiments tracker
+- **Cyber4OT Sync**: Push parsed Data Ingestion Hub records into an experiment run so Cyber4OT appears alongside HAI 21.03
+- **Dissertation-Ready Tables**: Side-by-side sortable metrics table with delta columns (e.g., ΔF1 vs baseline) and CSV copy
+
 ### 7. Performance Metrics
 - **Detection Accuracy**: Precision, recall, and F1-score tracking
 - **Latency Analysis**: Response time monitoring for real-time requirements
@@ -97,8 +102,8 @@ This platform addresses the critical security challenges facing industrial envir
 - JWT-based authentication
 
 **Infrastructure:**
-- Manus OAuth for user management
-- S3-compatible storage for file uploads
+- NeoFlame OAuth for user management
+- Built-in storage proxy for file uploads/download URLs
 - Built-in LLM integration for AI features
 - WebSocket support for real-time updates
 
@@ -110,7 +115,9 @@ This platform addresses the critical security challenges facing industrial envir
 - `incidents` - Security event tracking
 - `incident_logs` - Forensic timeline entries
 - `traffic_logs` - Network packet captures
-- `model_training_runs` - AutoML history
+- `automl_sessions` - AutoML run history + metrics/config snapshots
+- `ingested_datasets` / `ingested_records` - Data Ingestion Hub uploads + parsed records
+- `experiments` / `experiment_runs` - Experiments tracker (runs + metrics for comparison)
 - `system_config` - Application settings
 
 ---
@@ -122,12 +129,12 @@ This platform addresses the critical security challenges facing industrial envir
 ### Quick Start with Docker
 
 ```bash
-git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
-cd plc-hmi-automl-demo
+git clone https://github.com/iaki1206/neoflame.git
+cd neoflame
 cp .env.example .env          # edit JWT_SECRET
 docker-compose up --build
 # In a second terminal:
-docker-compose exec app sh -c "pnpm db:push && pnpm db:seed"
+docker-compose exec app sh -c "pnpm db:push && ALLOW_DB_SEED=1 SEED_CONFIRM=YES pnpm db:seed"
 ```
 
 App available at **http://localhost:3000**
@@ -159,9 +166,27 @@ App available at **http://localhost:3000**
 
 4. **Seed Initial Data** *(optional but recommended)*
    ```bash
-   pnpm db:seed
+   ALLOW_DB_SEED=1 SEED_CONFIRM=YES pnpm db:seed
    ```
    Populates 5 training sessions and 15 VoltRuptor events so all charts show data immediately.
+
+### Experiments Workflow (Save + Sync + Compare)
+
+1. **Save a completed AutoML run into an Experiment**
+   - Open **AutoML Runs**
+   - In the training runs table, click **Save** on a run with status **Completed**
+
+2. **Sync an ingested PCAP/PCAPNG dataset into the Experiments tracker**
+   - Open **Data Ingestion Hub**
+   - Upload and wait for a dataset to reach **Ready**
+   - Click **Sync to AutoML (Experiments)**
+
+3. **Compare runs side-by-side (dissertation table)**
+   - Open **AutoML Runs**
+   - Use **EXPERIMENT COMPARISON**:
+     - select the experiment
+     - choose a baseline run (e.g. HAI 21.03 baseline)
+     - copy the CSV for direct use in tables (includes Δ columns)
 
 5. **Start Development Server**
    ```bash
@@ -175,12 +200,40 @@ App available at **http://localhost:3000**
    pnpm start
    ```
 
+## Security
+
+### Threat Model
+
+- Lab mode assumes the VPS is reachable only from a trusted network (e.g., a Tailscale tailnet) and used by known operators.
+- Production mode assumes the service is reachable from the public Internet and must enforce strong authentication and strict origin controls.
+
+### Recommended Deployment Patterns
+
+- Tailscale-only (research / ICS lab): run the Node server bound to `127.0.0.1`, expose access only via Tailscale (and optionally a reverse proxy bound to the Tailscale interface).
+- Public + reverse proxy (production): terminate HTTPS at a reverse proxy and enforce authentication (OAuth), CORS allowlist, and rate limiting.
+
+### OpenClaw Security Checks
+
+- Keep OpenClaw disabled by default (`OPENCLAW_ENABLED=false`) and enable only when the endpoint + token are configured.
+- Prefer running OpenClaw “audit” checks from within the tailnet so the audit surface isn’t public.
+
+---
+
+## 🔐 Security
+
+- **Threat model**: This repo is suitable for lab/demo use by default. If you expose it publicly, treat it as an internet-facing app (hardened reverse proxy, strict CORS allowlist, rate limits, backups, and least-privilege DB credentials).
+- **Recommended deployments**
+  - **Tailscale-only (recommended for ICS lab)**: run the Node server bound to `127.0.0.1` and expose it only via a reverse proxy that listens on the Tailscale interface, or use `tailscale serve`.
+  - **Public + reverse proxy**: terminate HTTPS at Nginx/Caddy, keep the Node server on `127.0.0.1`, set `TRUST_PROXY=true`, and configure `CORS_ALLOWLIST` to your exact origin(s).
+- **Secrets**: keep `JWT_SECRET`, DB credentials, and integration tokens (OpenClaw, Forge) in environment variables or a secrets manager. Never commit `.env`.
+- **OpenClaw checks**: run periodic OpenClaw “security audit” workflows (see deployment checklist below) to detect misconfigurations (open ports, weak headers, missing allowlists, stale tokens).
+
 ---
 
 ## 🔐 Security Features
 
 ### Authentication & Authorization
-- **Manus OAuth Integration**: Enterprise-grade SSO
+- **NeoFlame OAuth Integration**: Enterprise-grade SSO
 - **Role-Based Access Control (RBAC)**: Admin vs. User permissions
 - **Session Management**: Secure JWT-based authentication
 - **Owner Auto-Promotion**: First user automatically becomes admin
@@ -195,6 +248,13 @@ App available at **http://localhost:3000**
 - **Incident Logging**: Complete forensic timeline for all security events
 - **User Activity Tracking**: Authentication and action logging
 - **Change History**: Asset modification tracking
+
+### Security (Threat Model & Deployment)
+- **Lab vs production**: Default posture is suitable for an ICS research/lab environment. For internet exposure, assume untrusted clients and hostile traffic.
+- **Recommended patterns**:
+  - **Tailscale-only**: Run the Node server bound to `127.0.0.1` (or the Tailscale IP), terminate TLS in Nginx, and restrict Nginx listeners to the Tailscale interface.
+  - **Public + restricted admin**: If you must expose a public endpoint, keep mutation/admin routes behind Tailscale (or IP allowlist) and rate-limit any public endpoints.
+- **OpenClaw security checks**: Enable/disable via `OPENCLAW_ENABLED` (and/or `system_config`). Run periodic checks from an external runner that queries `/health`, `/metrics`, and OpenClaw analysis endpoints, then stores audit outputs in your SIEM or a separate log sink.
 
 ---
 
@@ -463,4 +523,3 @@ Designed for industrial cybersecurity research and education.
 
 ---
 - Email: scristian.iaco6@gmail.com
-

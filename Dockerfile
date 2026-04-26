@@ -1,42 +1,38 @@
-# ── Stage 1: Build ──────────────────────────────────────────────────────────
-FROM node:22-alpine AS builder
+# Build stage
+FROM node:20-slim AS builder
 
 WORKDIR /app
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    python3 \
+    make \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
 
-# Copy dependency manifests first (better layer caching)
-COPY package.json pnpm-lock.yaml ./
-COPY patches/ ./patches/
+COPY package*.json ./
+RUN npm install
 
-RUN pnpm install --frozen-lockfile
-
-# Copy source
 COPY . .
+RUN npm run build
 
-# Build frontend + backend
-RUN pnpm run build
-
-# ── Stage 2: Production image ────────────────────────────────────────────────
-FROM node:22-alpine AS runner
+# Production stage
+FROM node:20-slim
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
-# Only production deps
-COPY package.json pnpm-lock.yaml ./
-COPY patches/ ./patches/
-RUN pnpm install --frozen-lockfile --prod
-
-# Copy built artefacts
+COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/drizzle ./drizzle
-COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
-COPY --from=builder /app/shared ./shared
+COPY --from=builder /app/drizzle.config.ts ./
+COPY --from=builder /app/node_modules ./node_modules
+
+# Create directory for datasets
+RUN mkdir -p /app/datasets
 
 EXPOSE 3000
 
-# Run DB migrations then start server
-CMD ["sh", "-c", "node dist/index.js"]
+ENV NODE_ENV=production
+ENV PORT=3000
+
+CMD ["node", "dist/index.js"]

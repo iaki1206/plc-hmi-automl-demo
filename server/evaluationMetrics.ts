@@ -1,7 +1,7 @@
 /**
  * Evaluation Metrics Service
  * Calculates accuracy, precision, recall, F1-score, confusion matrix, and ROC curves
- * For Master's dissertation academic validation
+ * for production model validation and performance monitoring
  */
 
 export interface EvaluationMetrics {
@@ -385,7 +385,7 @@ export function generateMultiClassSampleData(numSamples: number = 1000) {
 }
 
 /**
- * Generate specific dataset sample data for academic validation dashboard
+ * Generate specific dataset sample data for the validation dashboard
  */
 export function generateDatasetSampleData(
   datasetName: 'kddcup99' | 'nsl-kdd' | 'cicids2017' | 'swat' | 'hai',

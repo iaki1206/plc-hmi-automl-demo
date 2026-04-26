@@ -89,12 +89,19 @@ export async function transcribeAudio(
         details: "BUILT_IN_FORGE_API_KEY is not set"
       };
     }
+    validateForgeApiBaseUrl(ENV.forgeApiUrl);
 
     // Step 2: Download audio from URL
     let audioBuffer: Buffer;
     let mimeType: string;
     try {
-      const response = await fetch(options.audioUrl);
+      const audioUrl = validateExternalAudioUrl(options.audioUrl, {
+        requireHttpsInProduction: true,
+        blockLocalhost: true,
+        blockPrivateIps: true,
+      });
+
+      const response = await fetch(audioUrl);
       if (!response.ok) {
         return {
           error: "Failed to download audio file",
@@ -192,6 +199,80 @@ export async function transcribeAudio(
       details: error instanceof Error ? error.message : "An unexpected error occurred"
     };
   }
+}
+
+function validateExternalAudioUrl(
+  value: string,
+  opts: {
+    requireHttpsInProduction: boolean;
+    blockLocalhost: boolean;
+    blockPrivateIps: boolean;
+  }
+): string {
+  if (typeof value !== "string") throw new Error("Invalid audioUrl");
+  const raw = value.trim();
+  if (!raw) throw new Error("Invalid audioUrl");
+  if (raw.length > 2048) throw new Error("Invalid audioUrl");
+
+  const url = new URL(raw);
+  const isProd = ENV.isProduction;
+  const protocol = url.protocol.toLowerCase();
+  if (protocol !== "http:" && protocol !== "https:") throw new Error("Invalid audioUrl");
+  if (opts.requireHttpsInProduction && isProd && protocol !== "https:") {
+    throw new Error("Invalid audioUrl");
+  }
+  if (url.username || url.password) throw new Error("Invalid audioUrl");
+
+  const host = url.hostname.toLowerCase();
+  if (opts.blockLocalhost) {
+    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+      throw new Error("Invalid audioUrl");
+    }
+  }
+
+  if (opts.blockPrivateIps && isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("Invalid audioUrl");
+  }
+
+  return url.toString();
+}
+
+function validateForgeApiBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  if (ENV.isProduction && url.protocol !== "https:") {
+    throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to a private IP");
+  }
+}
+
+function isIpLiteral(hostname: string) {
+  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+}
+
+function isPrivateOrLoopbackIp(ip: string) {
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80:")) return true;
+  return false;
 }
 
 /**

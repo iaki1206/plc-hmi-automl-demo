@@ -187,7 +187,7 @@ export default function AttackTaxonomy() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Info className="h-4 w-4 text-primary" />
-            MITRE ATT&CK for ICS — Dissertation Threat Model Context
+            MITRE ATT&CK for ICS — System Threat Model Context
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -200,7 +200,7 @@ export default function AttackTaxonomy() {
               <p className="text-muted-foreground text-xs">
                 Attacks that prevent safety systems from responding to abnormal process states.
                 Includes T0832 (Manipulation of Control) and T0814 (Denial of Control).
-                Directly relevant to PLC-HMI safety interlock bypass scenarios.
+                Directly relevant to NeoFlame safety interlock bypass scenarios.
               </p>
             </div>
             <div className="space-y-2">

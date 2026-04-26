@@ -209,10 +209,51 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
+const resolveApiUrl = () => {
+  if (ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0) {
+    validateForgeApiBaseUrl(ENV.forgeApiUrl);
+    return `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`;
+  }
+  return "https://forge.neoflame.im/v1/chat/completions";
+};
+
+function validateForgeApiBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  if (ENV.isProduction && url.protocol !== "https:") {
+    throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to a private IP");
+  }
+}
+
+function isIpLiteral(hostname: string) {
+  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+}
+
+function isPrivateOrLoopbackIp(ip: string) {
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80:")) return true;
+  return false;
+}
 
 const assertApiKey = () => {
   if (!ENV.forgeApiKey) {

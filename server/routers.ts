@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { adminProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import * as correlation from "./correlationAnalysis";
@@ -17,6 +17,8 @@ import * as lime from "./limeService";
 import * as openclaw from "./openclawService";
 import * as research from "./researchService";
 import { logger } from "./logger";
+import { sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -229,6 +231,13 @@ export const appRouter = router({
         await db.updateIncident(id, data);
         return { success: true };
       }),
+
+    resolveOld: adminProcedure.mutation(async () => {
+      const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const resolvedAt = new Date();
+      const result = await db.resolveOldIncidents(cutoff, resolvedAt);
+      return { resolved: result.resolved, cutoff, resolvedAt };
+    }),
     
     getLogs: protectedProcedure
       .input(z.object({ incidentId: z.number() }))
@@ -613,6 +622,136 @@ export const appRouter = router({
       }),
   }),
 
+  // ==================== EXPERIMENTS ====================
+  experiments: router({
+    list: protectedProcedure.query(async () => {
+      return await db.getAllExperiments();
+    }),
+
+    listRuns: protectedProcedure
+      .input(z.object({ experimentId: z.string() }))
+      .query(async ({ input }) => {
+        const experiment = await db.getExperimentByExperimentId(input.experimentId);
+        if (!experiment) return [];
+        return await db.getExperimentRunsByExperimentDbId(experiment.id);
+      }),
+
+    listAllRuns: protectedProcedure.query(async () => {
+      const drizzleDb = await db.getDb();
+      if (!drizzleDb) return [];
+      const result = await drizzleDb.execute(
+        `SELECT r.*, e.experimentId as experimentId, e.title as experimentTitle
+         FROM experiment_runs r
+         JOIN experiments e ON e.id = r.experimentDbId
+         ORDER BY r.createdAt DESC
+         LIMIT 500`
+      ) as any;
+      const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+      return rows;
+    }),
+
+    addRun: protectedProcedure
+      .input(z.object({
+        experimentId: z.string(),
+        experimentTitle: z.string().optional(),
+        experimentDescription: z.string().optional(),
+        sourceType: z.enum(["automl_session", "ingested_dataset", "hai"]),
+        automlSessionId: z.number().optional(),
+        ingestedDatasetId: z.number().optional(),
+        runId: z.string().optional(),
+        runName: z.string().optional(),
+        moduleType: z.enum(["TRK25", "VoltRuptor", "Combined"]).optional(),
+        algorithm: z.string().optional(),
+        datasetName: z.string().optional(),
+        datasetHash: z.string().optional(),
+        totalSamples: z.number().optional(),
+        normalSamples: z.number().optional(),
+        anomalySamples: z.number().optional(),
+        accuracy: z.number().optional(),
+        precision: z.number().optional(),
+        recall: z.number().optional(),
+        f1Score: z.number().optional(),
+        rocAuc: z.number().optional(),
+        falsePositiveRate: z.number().optional(),
+        metricsJson: z.string().optional(),
+        configJson: z.string().optional(),
+        artifactsJson: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new Error("Database unavailable");
+
+        let experiment = await db.getExperimentByExperimentId(input.experimentId);
+        if (!experiment) {
+          const created = await db.createExperiment({
+            experimentId: input.experimentId,
+            title: input.experimentTitle ?? input.experimentId,
+            description: input.experimentDescription ?? null,
+            createdBy: ctx.user.id,
+          });
+          experiment = await db.getExperimentByExperimentId(input.experimentId);
+          if (!experiment) {
+            return { experimentDbId: created.id, runDbId: null as number | null, created: false };
+          }
+        }
+
+        if (input.sourceType === "automl_session" && input.automlSessionId) {
+          const existing = await drizzleDb.execute(
+            sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND automlSessionId = ${input.automlSessionId} LIMIT 1`
+          ) as any;
+          const existingRows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+          if (existingRows.length) {
+            return { experimentDbId: experiment.id, runDbId: existingRows[0].id as number, created: false };
+          }
+        }
+
+        if (input.sourceType === "ingested_dataset" && input.ingestedDatasetId) {
+          const existing = await drizzleDb.execute(
+            sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND ingestedDatasetId = ${input.ingestedDatasetId} LIMIT 1`
+          ) as any;
+          const existingRows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+          if (existingRows.length) {
+            return { experimentDbId: experiment.id, runDbId: existingRows[0].id as number, created: false };
+          }
+        }
+
+        const createdRun = await db.addExperimentRun({
+          experimentDbId: experiment.id,
+          sourceType: input.sourceType,
+          automlSessionId: input.automlSessionId ?? null,
+          ingestedDatasetId: input.ingestedDatasetId ?? null,
+          runId: input.runId ?? null,
+          runName: input.runName ?? null,
+          moduleType: input.moduleType ?? null,
+          algorithm: input.algorithm ?? null,
+          datasetName: input.datasetName ?? null,
+          datasetHash: input.datasetHash ?? null,
+          totalSamples: input.totalSamples ?? 0,
+          normalSamples: input.normalSamples ?? 0,
+          anomalySamples: input.anomalySamples ?? 0,
+          accuracy: input.accuracy ?? null,
+          precision: input.precision ?? null,
+          recall: input.recall ?? null,
+          f1Score: input.f1Score ?? null,
+          rocAuc: input.rocAuc ?? null,
+          falsePositiveRate: input.falsePositiveRate ?? null,
+          metricsJson: input.metricsJson ?? null,
+          configJson: input.configJson ?? null,
+          artifactsJson: input.artifactsJson ?? null,
+          createdBy: ctx.user.id,
+        });
+
+        try {
+          await drizzleDb.execute(
+            sql`UPDATE experiments SET version = version + 1 WHERE id = ${experiment.id}`
+          );
+        } catch {
+        }
+
+        return { experimentDbId: experiment.id, runDbId: createdRun.id, created: true };
+      }),
+  }),
+
   // ==================== THRESHOLD SETTINGS ====================
   thresholds: router({    list: protectedProcedure.query(async () => {
       return await db.getAllThresholdSettings();
@@ -668,6 +807,238 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         await db.deleteThresholdSetting(input.id);
         return { success: true };
+      }),
+  }),
+
+  settings: router({
+    purgePolicies: router({
+      list: protectedProcedure.query(async () => {
+        return await db.getAllPurgePolicies();
+      }),
+
+      updateMany: adminProcedure
+        .input(z.object({
+          policies: z.array(z.object({
+            datasetType: z.enum(["traffic_logs", "incident_logs", "ingested_records", "automl_sessions", "experiment_runs"]),
+            enabled: z.boolean(),
+            retentionDays: z.number().int().min(0).max(3650),
+            maxRecordsEnabled: z.boolean(),
+            maxRecords: z.number().int().min(0).max(50_000_000),
+          })),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          await db.upsertPurgePolicies(input.policies, ctx.user.id);
+          return { success: true };
+        }),
+
+      listIngestedOverrides: protectedProcedure.query(async () => {
+        return await db.getAllIngestedRecordsPurgeOverrides();
+      }),
+
+      upsertIngestedOverride: adminProcedure
+        .input(z.object({
+          datasetId: z.number().int().positive(),
+          enabled: z.boolean(),
+          retentionDays: z.number().int().min(0).max(3650),
+          maxRecordsEnabled: z.boolean(),
+          maxRecords: z.number().int().min(0).max(50_000_000),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          await db.upsertIngestedRecordsPurgeOverride(input, ctx.user.id);
+          return { success: true };
+        }),
+
+      deleteIngestedOverride: adminProcedure
+        .input(z.object({ datasetId: z.number().int().positive() }))
+        .mutation(async ({ input }) => {
+          await db.deleteIngestedRecordsPurgeOverride(input.datasetId);
+          return { success: true };
+        }),
+    }),
+
+    integrations: router({
+      openclaw: router({
+        get: protectedProcedure.query(async () => {
+          const enabledRaw = await db.getConfigValue("openclaw_enabled");
+          const baseUrl = await db.getConfigValue("openclaw_base_url");
+          const timeoutRaw = await db.getConfigValue("openclaw_timeout_ms");
+          const apiKey = await db.getConfigValue("openclaw_api_key");
+
+          const enabled = enabledRaw === "1" || enabledRaw === "true" || enabledRaw === "TRUE";
+          const timeoutMs = timeoutRaw ? Number(timeoutRaw) : undefined;
+
+          return {
+            enabled,
+            baseUrl: baseUrl ?? "",
+            timeoutMs: Number.isFinite(timeoutMs) && timeoutMs && timeoutMs > 0 ? timeoutMs : 8000,
+            apiKeyPresent: Boolean(apiKey && apiKey.trim().length > 0),
+          };
+        }),
+
+        update: adminProcedure
+          .input(z.object({
+            enabled: z.boolean(),
+            baseUrl: z.string().trim().optional(),
+            apiKey: z.string().trim().optional(),
+            timeoutMs: z.number().int().min(1000).max(120_000).optional(),
+          }))
+          .mutation(async ({ input, ctx }) => {
+            await db.setConfigValue("openclaw_enabled", input.enabled ? "true" : "false", ctx.user.id);
+            if (typeof input.baseUrl === "string") {
+              await db.setConfigValue("openclaw_base_url", input.baseUrl, ctx.user.id);
+            }
+            if (typeof input.timeoutMs === "number") {
+              await db.setConfigValue("openclaw_timeout_ms", String(input.timeoutMs), ctx.user.id);
+            }
+            if (typeof input.apiKey === "string" && input.apiKey.length > 0) {
+              await db.setConfigValue("openclaw_api_key", input.apiKey, ctx.user.id);
+            }
+            return { success: true };
+          }),
+      }),
+
+      health: protectedProcedure.query(async () => {
+        const openclawEnabledRaw = await db.getConfigValue("openclaw_enabled");
+        const openclawBaseUrl = await db.getConfigValue("openclaw_base_url");
+        const openclawLastPingMsRaw = await db.getConfigValue("openclaw_last_ping_ms");
+        const openclawLastSuccessAtRaw = await db.getConfigValue("openclaw_last_success_at");
+
+        const clippaerEnabledRaw = await db.getConfigValue("clippaer_enabled");
+        const clippaerBaseUrl = await db.getConfigValue("clippaer_base_url");
+        const clippaerLastPingMsRaw = await db.getConfigValue("clippaer_last_ping_ms");
+        const clippaerLastSuccessAtRaw = await db.getConfigValue("clippaer_last_success_at");
+
+        const parseBool = (v: string | null | undefined) => v === "1" || v === "true" || v === "TRUE";
+        const parseIntSafe = (v: string | null | undefined) => {
+          const n = v ? Number(v) : NaN;
+          return Number.isFinite(n) ? Math.trunc(n) : null;
+        };
+        const parseIso = (v: string | null | undefined) => {
+          if (!v) return null;
+          const d = new Date(v);
+          return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+        };
+
+        return {
+          openclaw: {
+            enabled: parseBool(openclawEnabledRaw),
+            baseUrl: openclawBaseUrl ?? "",
+            lastPingMs: parseIntSafe(openclawLastPingMsRaw),
+            lastSuccessAt: parseIso(openclawLastSuccessAtRaw),
+          },
+          clippaer: {
+            enabled: parseBool(clippaerEnabledRaw),
+            baseUrl: clippaerBaseUrl ?? "",
+            lastPingMs: parseIntSafe(clippaerLastPingMsRaw),
+            lastSuccessAt: parseIso(clippaerLastSuccessAtRaw),
+          },
+        };
+      }),
+
+      testConnection: adminProcedure
+        .input(z.object({ integration: z.enum(["openclaw", "clippaer"]) }))
+        .mutation(async ({ input, ctx }) => {
+          const startedAt = Date.now();
+          if (input.integration === "openclaw") {
+            const analysis = await openclaw.analyzePcapHash("healthcheck");
+            const latencyMs = Date.now() - startedAt;
+            await db.setConfigValue("openclaw_last_ping_ms", String(latencyMs), ctx.user.id);
+            await db.setConfigValue("openclaw_last_success_at", new Date().toISOString(), ctx.user.id);
+            return { ok: true, integration: "openclaw" as const, latencyMs, analysis };
+          }
+
+          const baseUrlRaw = ((await db.getConfigValue("clippaer_base_url")) ?? process.env.CLIPPAER_BASE_URL ?? "").trim();
+          if (!baseUrlRaw) {
+            const latencyMs = Date.now() - startedAt;
+            await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
+            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
+            throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is not configured" });
+          }
+
+          const baseUrl = baseUrlRaw.replace(/\/+$/, "");
+          let parsed: URL;
+          try {
+            parsed = new URL(baseUrl);
+          } catch {
+            const latencyMs = Date.now() - startedAt;
+            await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
+            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
+            throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is invalid" });
+          }
+
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            const latencyMs = Date.now() - startedAt;
+            await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
+            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
+            throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL must be http(s)" });
+          }
+
+          const fetchWithTimeout = async (url: string, timeoutMs: number) => {
+            const controller = new AbortController();
+            const t = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              return await fetch(url, { method: "GET", signal: controller.signal });
+            } finally {
+              clearTimeout(t);
+            }
+          };
+
+          const candidates = [`${baseUrl}/health`, `${baseUrl}/api/health`, baseUrl];
+          let ok = false;
+          let lastStatus: number | null = null;
+          for (const url of candidates) {
+            try {
+              const resp = await fetchWithTimeout(url, 6000);
+              lastStatus = resp.status;
+              if (resp.ok) {
+                ok = true;
+                break;
+              }
+            } catch {
+            }
+          }
+
+          const latencyMs = Date.now() - startedAt;
+          await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
+          if (!ok) {
+            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: `ClipPaer connection failed${lastStatus != null ? ` (HTTP ${lastStatus})` : ""}`,
+            });
+          }
+
+          await db.setConfigValue("clippaer_last_success_at", new Date().toISOString(), ctx.user.id);
+          return { ok: true, integration: "clippaer" as const, latencyMs };
+        }),
+    }),
+  }),
+
+  integrations: router({
+    analyzeIncident: protectedProcedure
+      .input(z.object({
+        incidentId: z.number().int().positive(),
+        pcapHash: z.string().trim().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const incident = await db.getIncidentById(input.incidentId);
+        const incidentHash = typeof (incident as any)?.pcapHash === "string" ? String((incident as any).pcapHash).trim() : "";
+        const pcapHash = (input.pcapHash ?? "").trim() || incidentHash;
+        if (!pcapHash) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "No PCAP hash available for this incident" });
+        }
+
+        const startedAt = Date.now();
+        try {
+          const analysis = await openclaw.analyzePcapHash(pcapHash);
+          const latencyMs = Date.now() - startedAt;
+          await db.setConfigValue("openclaw_last_ping_ms", String(latencyMs), ctx.user.id);
+          await db.setConfigValue("openclaw_last_success_at", new Date().toISOString(), ctx.user.id);
+          return { incidentId: input.incidentId, pcapHash, analysis, latencyMs };
+        } catch (e: any) {
+          await db.setConfigValue("openclaw_last_success_at", "", ctx.user.id);
+          throw e;
+        }
       }),
   }),
 
@@ -1100,15 +1471,21 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         // Generate or use provided dataset
-        const { X_train, y_train, X_test, y_test } = input.use_sample_data
+        const resolvedData = input.use_sample_data
           ? adversarial.generateSampleAdversarialData(500, 100)
-          : adversarial.generateSampleAdversarialData(500, 100); // TODO: Use real dataset
+          : await (async () => {
+              const latest = await dataset.getLatestDataset();
+              if (!latest) {
+                throw new Error("No dataset uploaded. Upload a dataset or set use_sample_data=true.");
+              }
+              return adversarial.buildAdversarialDataFromDataset(latest.features, latest.labels, 500, 100);
+            })();
         
         const request = {
-          X_train,
-          y_train,
-          X_test,
-          y_test,
+          X_train: resolvedData.X_train,
+          y_train: resolvedData.y_train,
+          X_test: resolvedData.X_test,
+          y_test: resolvedData.y_test,
           attack_type: input.attack_type,
           epsilon: input.epsilon,
           alpha: input.alpha,
@@ -1229,11 +1606,11 @@ export const appRouter = router({
         if (!drizzleDb) return [];
         // drizzle mysql2 execute() returns [rows, fields] tuple
         const result = await drizzleDb.execute(
-          `SELECT timestamp, p1Pressure, p1Temperature, p1FlowRate, p2Rpm, p2Vibration,
-                  p3Level, p3Flow, p4HilLoad, p4StLoad, isAttack, attackP1, attackP2, attackP3
-           FROM hai_sensor_readings
-           ORDER BY timestamp ASC
-           LIMIT ${input.limit} OFFSET ${input.offset}`
+          sql`SELECT timestamp, p1Pressure, p1Temperature, p1FlowRate, p2Rpm, p2Vibration,
+                    p3Level, p3Flow, p4HilLoad, p4StLoad, isAttack, attackP1, attackP2, attackP3
+             FROM hai_sensor_readings
+             ORDER BY timestamp ASC
+             LIMIT ${input.limit} OFFSET ${input.offset}`
         ) as any;
         return Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
       }),
@@ -1465,13 +1842,30 @@ export const appRouter = router({
   ingestion: router({
     // List all uploaded datasets
     list: protectedProcedure.query(async () => {
+      const normalizeTinyIntBoolean = (value: unknown) => {
+        if (typeof value === "boolean") return value;
+        if (typeof value === "number") return value === 1;
+        if (typeof value === "string") {
+          const normalized = value.trim().toLowerCase();
+          return normalized === "1" || normalized === "true";
+        }
+        if (Buffer.isBuffer(value)) return value.length > 0 && value[0] === 1;
+        return false;
+      };
+
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return [];
       const result = await drizzleDb.execute(
         'SELECT * FROM ingested_datasets ORDER BY uploadedAt DESC'
       ) as any;
       const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-      return rows;
+      return rows.map((row) => ({
+        ...row,
+        syncedToTraffic: normalizeTinyIntBoolean(row.syncedToTraffic),
+        syncedToIncidents: normalizeTinyIntBoolean(row.syncedToIncidents),
+        syncedToBaseline: normalizeTinyIntBoolean(row.syncedToBaseline),
+        syncedToAutoml: normalizeTinyIntBoolean(row.syncedToAutoml),
+      }));
     }),
 
     // Delete a dataset and its records
@@ -1488,13 +1882,13 @@ export const appRouter = router({
 
     // Get sample records from a dataset
     getRecords: protectedProcedure
-      .input(z.object({ datasetId: z.number(), limit: z.number().optional() }))
+      .input(z.object({ datasetId: z.number(), limit: z.number().int().min(1).max(1000).optional() }))
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return [];
         const limit = input.limit ?? 100;
         const result = await drizzleDb.execute(
-          `SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT ${limit}`
+          sql`SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT ${limit}`
         ) as any;
         const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
         return rows;
@@ -1516,7 +1910,7 @@ export const appRouter = router({
 
         // Fetch dataset metadata
         const dsResult = await drizzleDb.execute(
-          `SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
+          sql`SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
         ) as any;
         const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
         if (!dsRows.length) throw new Error('Dataset not found');
@@ -1525,7 +1919,7 @@ export const appRouter = router({
 
         // Fetch records
         const recResult = await drizzleDb.execute(
-          `SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 5000`
+          sql`SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 5000`
         ) as any;
         const records: any[] = Array.isArray(recResult[0]) ? recResult[0] : (Array.isArray(recResult) ? recResult : []);
 
@@ -1571,6 +1965,7 @@ export const appRouter = router({
               sourceIp: r.srcIp ?? undefined,
               targetIp: r.dstIp ?? undefined,
               detectionMethod: 'Data Ingestion Hub',
+              pcapHash: dataset.fileHash ?? null,
               confidence: Math.round((r.anomalyScore ?? 0.5) * 100),
               affectedProtocol: r.protocol ?? 'Unknown',
               detectedAt: r.timestamp ? new Date(r.timestamp) : new Date(),
@@ -1590,6 +1985,172 @@ export const appRouter = router({
         return { trafficSynced, incidentsSynced, baselineSynced, totalRecords: records.length };
       }),
 
+    // Sync a dataset into the Experiments tracker (creates an experiment run)
+    syncToAutoml: protectedProcedure
+      .input(z.object({
+        datasetId: z.number(),
+        experimentId: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new Error("Database unavailable");
+        const { ingestedDatasets } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+
+        const dsResult = await drizzleDb.execute(
+          sql`SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
+        ) as any;
+        const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
+        if (!dsRows.length) throw new Error("Dataset not found");
+        const dataset = dsRows[0];
+        if (dataset.status !== "ready") throw new Error("Dataset is not ready yet. Please wait for parsing to complete.");
+
+        const recResult = await drizzleDb.execute(
+          sql`SELECT anomalyScore, isAttack FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 10000`
+        ) as any;
+        const records: any[] = Array.isArray(recResult[0]) ? recResult[0] : (Array.isArray(recResult) ? recResult : []);
+
+        const threshold = 0.5;
+        let tp = 0;
+        let fp = 0;
+        let tn = 0;
+        let fn = 0;
+        for (const r of records) {
+          const score = typeof r.anomalyScore === "number" ? r.anomalyScore : 0;
+          const predictedAttack = score >= threshold;
+          const isAttack = !!r.isAttack;
+          if (predictedAttack && isAttack) tp++;
+          else if (predictedAttack && !isAttack) fp++;
+          else if (!predictedAttack && isAttack) fn++;
+          else tn++;
+        }
+        const total = records.length || 0;
+        const accuracy = total > 0 ? (tp + tn) / total : 0;
+        const precision = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+        const recall = (tp + fn) > 0 ? tp / (tp + fn) : 0;
+        const f1Score = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+        const falsePositiveRate = (fp + tn) > 0 ? fp / (fp + tn) : 0;
+
+        const experimentId = input.experimentId ?? "dataset-comparison";
+        let experiment = await db.getExperimentByExperimentId(experimentId);
+        if (!experiment) {
+          await db.createExperiment({
+            experimentId,
+            title: "Dataset Comparison",
+            description: "Runs created from Data Ingestion Hub parsed records (HAI 21.03 baseline + ingested Cyber4OT captures).",
+            createdBy: ctx.user.id,
+          });
+          experiment = await db.getExperimentByExperimentId(experimentId);
+        }
+        if (!experiment) throw new Error("Failed to create experiment");
+
+        const existingHai = await drizzleDb.execute(
+          sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND sourceType = 'hai' LIMIT 1`
+        ) as any;
+        const existingHaiRows: any[] = Array.isArray(existingHai[0]) ? existingHai[0] : (Array.isArray(existingHai) ? existingHai : []);
+        if (!existingHaiRows.length) {
+          const haiAggResult = await drizzleDb.execute(`
+            SELECT
+              SUM(totalRows) as totalRows,
+              SUM(normalRows) as normalRows,
+              SUM(attackRows) as attackRows
+            FROM hai_datasets
+          `) as any;
+          const haiAggRows: any[] = Array.isArray(haiAggResult[0]) ? haiAggResult[0] : (Array.isArray(haiAggResult) ? haiAggResult : []);
+          const haiAgg = haiAggRows[0] ?? {};
+          await db.addExperimentRun({
+            experimentDbId: experiment.id,
+            sourceType: "hai",
+            runName: "HAI 21.03 — Baseline",
+            moduleType: "TRK25",
+            algorithm: "Ensemble (RF + XGBoost + IsolationForest)",
+            datasetName: "HAI 21.03",
+            datasetHash: "hai:21.03",
+            totalSamples: Number(haiAgg.totalRows ?? 0),
+            normalSamples: Number(haiAgg.normalRows ?? 0),
+            anomalySamples: Number(haiAgg.attackRows ?? 0),
+            accuracy: 0.9948,
+            precision: 0.8182,
+            recall: 0.9,
+            f1Score: 0.8571,
+            rocAuc: 0.9453,
+            falsePositiveRate: null,
+            metricsJson: JSON.stringify({
+              source: "haiDataset.overview.metrics",
+              accuracy: 0.9948,
+              precision: 0.8182,
+              recall: 0.9,
+              f1Score: 0.8571,
+              rocAuc: 0.9453,
+            }),
+            configJson: JSON.stringify({ dataset: "HAI 21.03", baseline: true }),
+            createdBy: ctx.user.id,
+          });
+        }
+
+        const existing = await drizzleDb.execute(
+          sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND ingestedDatasetId = ${input.datasetId} LIMIT 1`
+        ) as any;
+        const existingRows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+        if (existingRows.length) {
+          await drizzleDb.update(ingestedDatasets).set({ syncedToAutoml: true }).where(eq(ingestedDatasets.id, input.datasetId));
+          return {
+            experimentId,
+            experimentDbId: experiment.id,
+            runDbId: existingRows[0].id as number,
+            created: false,
+            metrics: { accuracy, precision, recall, f1Score, falsePositiveRate },
+          };
+        }
+
+        const runName = `Cyber4OT — ${dataset.filename}`;
+        const metricsJson = JSON.stringify({
+          threshold,
+          tp,
+          fp,
+          tn,
+          fn,
+          total,
+        });
+        const configJson = JSON.stringify({
+          source: "ingested_records",
+          datasetId: input.datasetId,
+          threshold,
+        });
+
+        const createdRun = await db.addExperimentRun({
+          experimentDbId: experiment.id,
+          sourceType: "ingested_dataset",
+          ingestedDatasetId: input.datasetId,
+          runName,
+          moduleType: "TRK25",
+          algorithm: `AnomalyScoreThreshold@${threshold.toFixed(2)}`,
+          datasetName: dataset.filename,
+          datasetHash: `ingested:${dataset.id}`,
+          totalSamples: dataset.totalRows ?? total,
+          normalSamples: dataset.normalRows ?? Math.max(0, total - (dataset.attackRows ?? 0)),
+          anomalySamples: dataset.attackRows ?? (tp + fn),
+          accuracy,
+          precision,
+          recall,
+          f1Score,
+          falsePositiveRate,
+          metricsJson,
+          configJson,
+          createdBy: ctx.user.id,
+        });
+
+        await drizzleDb.update(ingestedDatasets).set({ syncedToAutoml: true }).where(eq(ingestedDatasets.id, input.datasetId));
+
+        return {
+          experimentId,
+          experimentDbId: experiment.id,
+          runDbId: createdRun.id,
+          created: true,
+          metrics: { accuracy, precision, recall, f1Score, falsePositiveRate },
+        };
+      }),
+
     // Trigger AutoML training on a specific ingested dataset
     trainOnDataset: protectedProcedure
       .input(z.object({ datasetId: z.number() }))
@@ -1601,7 +2162,7 @@ export const appRouter = router({
 
         // Fetch dataset
         const dsResult = await drizzleDb.execute(
-          `SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
+          sql`SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
         ) as any;
         const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
         if (!dsRows.length) throw new Error('Dataset not found');
@@ -1674,12 +2235,13 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return [];
-        const where = input?.modelTrainingId
-          ? `WHERE modelTrainingId = ${input.modelTrainingId}`
-          : '';
-        const result = await drizzleDb.execute(
-          `SELECT * FROM training_provenance ${where} ORDER BY trainedAt DESC LIMIT 200`
-        ) as any;
+        const result = input?.modelTrainingId
+          ? await drizzleDb.execute(
+              sql`SELECT * FROM training_provenance WHERE modelTrainingId = ${input.modelTrainingId} ORDER BY trainedAt DESC LIMIT 200`
+            )
+          : await drizzleDb.execute(
+              sql`SELECT * FROM training_provenance ORDER BY trainedAt DESC LIMIT 200`
+            );
         const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
         return rows;
       }),
@@ -1688,31 +2250,41 @@ export const appRouter = router({
     latestSummary: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return null;
-      // Get most recent training run
-      const runResult = await drizzleDb.execute(
-        `SELECT * FROM model_training ORDER BY startedAt DESC LIMIT 1`
-      ) as any;
-      const runs: any[] = Array.isArray(runResult[0]) ? runResult[0] : (Array.isArray(runResult) ? runResult : []);
-      if (!runs.length) return null;
-      const run = runs[0];
+      try {
+        const runResult = await drizzleDb.execute(
+          sql`SELECT * FROM model_training ORDER BY startedAt DESC LIMIT 1`
+        );
+        const runs: any[] = Array.isArray((runResult as any)[0])
+          ? (runResult as any)[0]
+          : Array.isArray(runResult)
+            ? (runResult as any)
+            : [];
+        if (!runs.length) return null;
+        const run = runs[0];
 
-      // Get provenance for this run
-      const provResult = await drizzleDb.execute(
-        `SELECT * FROM training_provenance WHERE modelTrainingId = ${run.id} ORDER BY sourceType ASC`
-      ) as any;
-      const provRows: any[] = Array.isArray(provResult[0]) ? provResult[0] : (Array.isArray(provResult) ? provResult : []);
+        const provResult = await drizzleDb.execute(
+          sql`SELECT * FROM training_provenance WHERE modelTrainingId = ${run.id} ORDER BY sourceType ASC`
+        );
+        const provRows: any[] = Array.isArray((provResult as any)[0])
+          ? (provResult as any)[0]
+          : Array.isArray(provResult)
+            ? (provResult as any)
+            : [];
 
-      const totalRows = provRows.reduce((s: number, r: any) => s + (r.rowCount ?? 0), 0);
-      const totalAttacks = provRows.reduce((s: number, r: any) => s + (r.attackRows ?? 0), 0);
+        const totalRows = provRows.reduce((s: number, r: any) => s + (r.rowCount ?? 0), 0);
+        const totalAttacks = provRows.reduce((s: number, r: any) => s + (r.attackRows ?? 0), 0);
 
-      return {
-        run,
-        sources: provRows,
-        totalRows,
-        totalAttacks,
-        haiSources: provRows.filter((r: any) => r.sourceType === 'hai'),
-        ingestedSources: provRows.filter((r: any) => r.sourceType === 'ingested'),
-      };
+        return {
+          run,
+          sources: provRows,
+          totalRows,
+          totalAttacks,
+          haiSources: provRows.filter((r: any) => r.sourceType === "hai"),
+          ingestedSources: provRows.filter((r: any) => r.sourceType === "ingested"),
+        };
+      } catch {
+        return null;
+      }
     }),
   }),
   

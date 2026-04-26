@@ -3,7 +3,7 @@
  * Pure TypeScript implementation of LIME for tabular data.
  * Explains individual predictions by learning a local linear surrogate model
  * around the data point of interest.
- * For Master's dissertation explainable AI module.
+ * for production-grade explainable AI and anomaly interpretation.
  */
 
 export interface LIMERequest {

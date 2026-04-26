@@ -87,7 +87,7 @@ export const HAI_FEATURES: HAIFeature[] = [
 /**
  * TRK25 ↔ HAI Feature Mapping
  * Demonstrates TRK25 generalisation from water treatment (SWaT) to power generation (HAI).
- * This cross-dataset mapping is the core evidence for the dissertation's protocol-agnostic claim.
+ * This cross-dataset mapping validates the protocol-agnostic capabilities of the TRK25 feature set.
  */
 export const TRK25_HAI_MAPPING: Record<string, { haiFeatures: string[]; rationale: string }> = {
   flow_rate_mean: {

@@ -453,7 +453,7 @@ export default function HaiDatasetExplorer() {
             Run Detection on HAI Data
           </CardTitle>
           <CardDescription>
-            Execute the SentinelGuard ensemble model (RF + IF) on the full HAI 21.03 test set and compare predictions against ground-truth attack labels
+            Execute the NeoFlame ensemble model (RF + IF) on the full HAI 21.03 test set and compare predictions against ground-truth attack labels
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -1,4 +1,4 @@
-// Preconfigured storage helpers for Manus WebDev templates
+// Preconfigured storage helpers for NeoFlame WebDev templates
 // Uses the Biz-provided storage proxy (Authorization: Bearer <token>)
 
 import { ENV } from './_core/env';
@@ -15,6 +15,7 @@ function getStorageConfig(): StorageConfig {
     );
   }
 
+  validateForgeApiBaseUrl(baseUrl);
   return { baseUrl: baseUrl.replace(/\/+$/, ""), apiKey };
 }
 
@@ -38,7 +39,9 @@ async function buildDownloadUrl(
     method: "GET",
     headers: buildAuthHeaders(apiKey),
   });
-  return (await response.json()).url;
+  const url = String((await response.json()).url ?? "");
+  validateExternalUrl(url);
+  return url;
 }
 
 function ensureTrailingSlash(value: string): string {
@@ -46,7 +49,9 @@ function ensureTrailingSlash(value: string): string {
 }
 
 function normalizeKey(relKey: string): string {
-  return relKey.replace(/^\/+/, "");
+  const key = relKey.replace(/^\/+/, "");
+  validateStorageKey(key);
+  return key;
 }
 
 function toFormData(
@@ -88,7 +93,8 @@ export async function storagePut(
       `Storage upload failed (${response.status} ${response.statusText}): ${message}`
     );
   }
-  const url = (await response.json()).url;
+  const url = String((await response.json()).url ?? "");
+  validateExternalUrl(url);
   return { key, url };
 }
 
@@ -99,4 +105,68 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
     key,
     url: await buildDownloadUrl(baseUrl, key, apiKey),
   };
+}
+
+function validateForgeApiBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
+    throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("BUILT_IN_FORGE_API_URL must not point to a private IP");
+  }
+}
+
+function validateStorageKey(key: string) {
+  if (!key) throw new Error("Invalid storage key");
+  if (key.length > 512) throw new Error("Invalid storage key");
+  if (key.startsWith("/") || key.includes("..")) throw new Error("Invalid storage key");
+  if (!/^[A-Za-z0-9][A-Za-z0-9/_\-.]*$/.test(key)) throw new Error("Invalid storage key");
+}
+
+function validateExternalUrl(value: string) {
+  const raw = value.trim();
+  if (!raw) throw new Error("Invalid external URL");
+  if (raw.length > 2048) throw new Error("Invalid external URL");
+  const url = new URL(raw);
+  const protocol = url.protocol.toLowerCase();
+  if (protocol !== "http:" && protocol !== "https:") throw new Error("Invalid external URL");
+  if (process.env.NODE_ENV === "production" && protocol !== "https:") {
+    throw new Error("Invalid external URL");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("Invalid external URL");
+  }
+  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
+    throw new Error("Invalid external URL");
+  }
+}
+
+function isIpLiteral(hostname: string) {
+  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
+}
+
+function isPrivateOrLoopbackIp(ip: string) {
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const normalized = ip.toLowerCase();
+  if (normalized === "::1") return true;
+  if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
+  if (normalized.startsWith("fe80:")) return true;
+  return false;
 }
