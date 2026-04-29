@@ -19,6 +19,7 @@ interface ProgressMessage {
 
 // Map of datasetId → Set of connected WebSocket clients
 const subscribers = new Map<number, Set<WebSocket>>();
+const dashboardSubscribers = new Set<WebSocket>();
 
 let wss: WebSocketServer | null = null;
 
@@ -29,7 +30,7 @@ export function initWebSocketServer(httpServer: Server) {
   httpServer.on("upgrade", (req, socket, head) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
-      if (url.pathname !== "/ws/progress") {
+      if (url.pathname !== "/ws/progress" && url.pathname !== "/api/ws") {
         return;
       }
       wss!.handleUpgrade(req, socket, head, (ws) => {
@@ -40,7 +41,32 @@ export function initWebSocketServer(httpServer: Server) {
     }
   });
 
-  wss.on("connection", (ws) => {
+  wss.on("connection", (ws, req) => {
+    let path = "";
+    try {
+      const url = new URL(req?.url ?? "/", "http://localhost");
+      path = url.pathname;
+    } catch {
+      path = "";
+    }
+
+    if (path === "/api/ws") {
+      dashboardSubscribers.add(ws);
+      try {
+        ws.send(JSON.stringify({ type: "connected", channel: "dashboard" }));
+      } catch {
+      }
+
+      ws.on("close", () => {
+        dashboardSubscribers.delete(ws);
+      });
+
+      ws.on("error", () => {
+      });
+
+      return;
+    }
+
     let subscribedDatasetId = -1;
 
     ws.on("message", (raw) => {
@@ -91,7 +117,7 @@ export function initWebSocketServer(httpServer: Server) {
     });
   });
 
-  logger.info("[WS] Progress WebSocket server initialised at /ws/progress");
+  logger.info("[WS] WebSocket server initialised at /ws/progress and /api/ws");
 }
 
 function getRawDataSize(raw: unknown): number {
@@ -125,6 +151,16 @@ export function broadcastProgress(msg: ProgressMessage) {
   if (!clients || clients.size === 0) return;
   const payload = JSON.stringify(msg);
   for (const client of Array.from(clients)) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(payload);
+    }
+  }
+}
+
+export function broadcastActiveThreats(activeThreats: number) {
+  if (dashboardSubscribers.size === 0) return;
+  const payload = JSON.stringify({ type: "activeThreats", activeThreats: Math.max(0, Number(activeThreats) || 0) });
+  for (const client of Array.from(dashboardSubscribers)) {
     if (client.readyState === WebSocket.OPEN) {
       client.send(payload);
     }

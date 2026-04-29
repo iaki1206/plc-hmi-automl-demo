@@ -4,32 +4,60 @@ services:
     container_name: neoflame-app
     restart: always
     environment:
-      - DATABASE_URL=mysql://user:password@db:3306/neoflame
-      - PORT=3000
+      - DATABASE_URL=mysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}
+      - PORT=${PORT:-3000}
       - NODE_ENV=production
+      - JWT_SECRET=${JWT_SECRET:-change-me}
     depends_on:
       db:
         condition: service_healthy
     networks:
       - neoflame-net
+    command: ["sh", "-lc", "npm run db:push && node dist/index.js"]
 
   db:
-    image: mysql:8.0
+    image: mysql:8
     container_name: neoflame-db
     restart: always
     environment:
-      - MYSQL_DATABASE=neoflame
-      - MYSQL_USER=user
-      - MYSQL_PASSWORD=password
-      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
+      - MYSQL_USER=${MYSQL_USER:-neoflame}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-neoflame}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
       timeout: 20s
       retries: 10
     networks:
       - neoflame-net
+
+  db-backup:
+    image: mysql:8
+    container_name: neoflame-db-backup
+    restart: always
+    environment:
+      - MYSQL_HOST=db
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
+      - BACKUP_INTERVAL_MINUTES=${BACKUP_INTERVAL_MINUTES:-1440}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-14}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - mysql_backups:/backups
+    networks:
+      - neoflame-net
+    command:
+      [
+        "sh",
+        "-lc",
+        "set -euo pipefail; mkdir -p /backups; while true; do ts=$$(date -u +%Y%m%dT%H%M%SZ); file=/backups/neoflame-$$ts.sql.gz; echo \"[backup] writing $$file\"; if mysqldump -h \"$$MYSQL_HOST\" -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --databases \"$$MYSQL_DATABASE\" --single-transaction --quick --routines --events --triggers --set-gtid-purged=OFF | gzip -c > \"$$file\"; then find /backups -type f -name \"*.sql.gz\" -mtime \"+$$BACKUP_RETENTION_DAYS\" -delete || true; sleep \"$$(( $$BACKUP_INTERVAL_MINUTES * 60 ))\"; else echo \"[backup] failed; retrying in 30s\"; rm -f \"$$file\" || true; sleep 30; fi; done"
+      ]
 
   caddy:
     image: caddy:latest
@@ -70,6 +98,7 @@ networks:
 
 volumes:
   mysql_data:
+  mysql_backups:
   caddy_data:
   caddy_config:
   tailscale_data:

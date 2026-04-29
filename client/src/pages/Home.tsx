@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Activity, ShieldCheck, AlertTriangle, Cpu, Network, Lock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
 import { format } from "date-fns";
@@ -14,7 +14,7 @@ import { OpenClawSecurityAssistant } from "@/components/OpenClawSecurityAssistan
 export default function Home() {
   const { user, loading, error, isAuthenticated, logout } = useAuth();
   const { data: stats, isLoading: statsLoading } = trpc.dashboard.stats.useQuery();
-  const { data: incidents } = trpc.incidents.list.useQuery(undefined, { refetchInterval: 5000 });
+  const { data: incidents } = trpc.incidents.list.useQuery();
   const { data: assets } = trpc.assets.list.useQuery();
   
   // Fetch new dashboard metrics
@@ -52,8 +52,83 @@ export default function Home() {
     },
   });
 
+  const [activeThreatsLive, setActiveThreatsLive] = useState<number | null>(null);
+  useEffect(() => {
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const wsUrl = `${protocol}://${window.location.host}/api/ws`;
+    let ws: WebSocket | null = null;
+    let stopped = false;
+    let attempt = 0;
+    let reconnectTimer: number | null = null;
+
+    const scheduleReconnect = () => {
+      if (stopped) return;
+      if (reconnectTimer != null) return;
+      const base = 500;
+      const max = 15000;
+      const delay = Math.min(max, base * 2 ** Math.min(attempt, 6));
+      const jitter = Math.floor(Math.random() * 250);
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, delay + jitter);
+      attempt += 1;
+    };
+
+    const connect = () => {
+      if (stopped) return;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        scheduleReconnect();
+        return;
+      }
+
+      ws.onopen = () => {
+        attempt = 0;
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data));
+          if (msg?.type === "activeThreats" && typeof msg.activeThreats === "number") {
+            setActiveThreatsLive(msg.activeThreats);
+          }
+        } catch {
+        }
+      };
+
+      ws.onerror = () => {
+        try {
+          ws?.close();
+        } catch {
+        }
+      };
+
+      ws.onclose = () => {
+        ws = null;
+        scheduleReconnect();
+      };
+    };
+
+    connect();
+
+    return () => {
+      stopped = true;
+      if (reconnectTimer != null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      try {
+        ws?.close();
+      } catch {
+      }
+      ws = null;
+    };
+  }, []);
+
   // Calculate derived metrics from DB stats
-  const activeThreats = stats?.activeIncidents || 0;
+  const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
   const criticalIncidents = stats?.criticalIncidents || 0;
   const onlineAssets = stats?.onlineAssets || 0;
   const totalAssets = stats?.totalAssets || 0;

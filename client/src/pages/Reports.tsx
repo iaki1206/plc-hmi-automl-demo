@@ -7,12 +7,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   FileText, ShieldAlert, Clock, Activity, AlertTriangle, Fingerprint,
   Download, Network, Database, Eye, Lock, Cpu, BarChart3, Table2,
-  CheckCircle2, XCircle, Info, AlertCircle, DatabaseZap, Loader2, Printer, ShieldCheck
+  CheckCircle2, XCircle, Info, AlertCircle, DatabaseZap, Loader2, ShieldCheck, BookOpen
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -128,6 +126,8 @@ export default function Reports() {
 
   const utils = trpc.useUtils();
   const { data: incidents, isLoading: incidentsLoading } = trpc.incidents.list.useQuery();
+  const generatePdf = trpc.reports.generatePDF.useMutation();
+  const saveToClipPaer = trpc.reports.saveToClipPaer.useMutation();
   const syncFromHaiMutation = trpc.incidents.syncFromHai.useMutation({
     onSuccess: (data) => {
       utils.incidents.list.invalidate();
@@ -154,123 +154,49 @@ export default function Reports() {
     setSelectedIncidentId(incidents[0].id);
   }
 
-  const handlePrintPDF = async () => {
-    if (!selectedIncident) return;
+  const downloadPdfFromResult = (result: { base64: string; mimeType: string; fileName: string }) => {
+    const binary = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
+    const blob = new Blob([binary], { type: result.mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = result.fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadPDFForIncident = async (incidentId: number) => {
     try {
-      toast.info("Generating PDF...", { description: "Capturing the report exactly as displayed (colors + layout)." });
-      const reportElement = document.getElementById("forensic-report-card");
-      if (!reportElement) throw new Error("Report content not found");
-
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-      const incidentNo = `INC${selectedIncident.id.toString().padStart(4, "0")}`;
-      const pdf = new jsPDF("p", "mm", "a4");
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 8;
-      const contentW = pageW - margin * 2;
-      const contentH = pageH - margin * 2;
-
-      const scale = Math.max(2, Math.min(3, window.devicePixelRatio || 2));
-      const backgroundColor = "#0b1220";
-
-      const toHide = Array.from(reportElement.querySelectorAll('[data-export-hide="1"]')) as HTMLElement[];
-      const prev = toHide.map((node) => ({ node, display: node.style.display }));
-      for (let i = 0; i < toHide.length; i++) toHide[i].style.display = "none";
-
-      try {
-        const exportPalette: Record<string, string> = {
-          "--background": "hsl(222 47% 11%)",
-          "--foreground": "hsl(210 40% 98%)",
-          "--card": "hsl(217 33% 17%)",
-          "--card-foreground": "hsl(210 40% 98%)",
-          "--popover": "hsl(217 33% 17%)",
-          "--popover-foreground": "hsl(210 40% 98%)",
-          "--primary": "hsl(217 91% 60%)",
-          "--primary-foreground": "hsl(222 47% 11%)",
-          "--secondary": "hsl(215 25% 27%)",
-          "--secondary-foreground": "hsl(210 40% 98%)",
-          "--muted": "hsl(217 33% 17%)",
-          "--muted-foreground": "hsl(215 20.2% 65.1%)",
-          "--accent": "hsl(189 94% 43%)",
-          "--accent-foreground": "hsl(222 47% 11%)",
-          "--destructive": "hsl(0 84% 60%)",
-          "--destructive-foreground": "hsl(210 40% 98%)",
-          "--border": "hsl(215 25% 27%)",
-          "--input": "hsl(215 25% 27%)",
-          "--ring": "hsl(217 91% 60%)",
-          "--chart-1": "hsl(217 91% 60%)",
-          "--chart-2": "hsl(189 94% 43%)",
-          "--chart-3": "hsl(0 84% 60%)",
-          "--chart-4": "hsl(142 71% 45%)",
-          "--chart-5": "hsl(38 92% 50%)",
-          "--sidebar": "hsl(222 47% 11%)",
-          "--sidebar-foreground": "hsl(210 40% 98%)",
-          "--sidebar-primary": "hsl(217 91% 60%)",
-          "--sidebar-primary-foreground": "hsl(222 47% 11%)",
-          "--sidebar-accent": "hsl(215 25% 27%)",
-          "--sidebar-accent-foreground": "hsl(210 40% 98%)",
-          "--sidebar-border": "hsl(215 25% 27%)",
-          "--sidebar-ring": "hsl(217 91% 60%)",
-        };
-        const exportThemeVars: Record<string, string> = Object.fromEntries(
-          Object.entries(exportPalette).map(([k, v]) => [k.replace(/^--/, "--color-"), v])
-        );
-
-        const fullCanvas = await html2canvas(reportElement, {
-          scale,
-          useCORS: true,
-          backgroundColor,
-          logging: false,
-          scrollX: -window.scrollX,
-          scrollY: -window.scrollY,
-          windowWidth: document.documentElement.clientWidth,
-          windowHeight: document.documentElement.clientHeight,
-          foreignObjectRendering: true,
-          onclone: (doc) => {
-            const root = doc.documentElement;
-            for (const [key, val] of Object.entries(exportPalette)) root.style.setProperty(key, val);
-            for (const [key, val] of Object.entries(exportThemeVars)) root.style.setProperty(key, val);
-          },
-        });
-
-        const sliceHeightPx = Math.max(400, Math.floor((contentH / contentW) * fullCanvas.width));
-        let offsetY = 0;
-        let pageIndex = 0;
-
-        while (offsetY < fullCanvas.height) {
-          const h = Math.min(sliceHeightPx, fullCanvas.height - offsetY);
-          const slice = document.createElement("canvas");
-          slice.width = fullCanvas.width;
-          slice.height = h;
-          const ctx = slice.getContext("2d");
-          if (!ctx) throw new Error("Canvas context not available");
-          ctx.drawImage(fullCanvas, 0, offsetY, fullCanvas.width, h, 0, 0, fullCanvas.width, h);
-
-          const imgData = slice.toDataURL("image/png", 1.0);
-          const imgH = (slice.height * contentW) / slice.width;
-
-          if (pageIndex > 0) pdf.addPage();
-          pdf.addImage(imgData, "PNG", margin, margin, contentW, imgH, undefined, "FAST");
-
-          offsetY += h;
-          pageIndex += 1;
-        }
-      } finally {
-        for (let i = 0; i < prev.length; i++) prev[i].node.style.display = prev[i].display;
-      }
-
-      pdf.save(`forensic-report-${incidentNo}.pdf`);
-      toast.success("PDF Exported", { description: "Forensic report has been downloaded." });
+      toast.info("Generating PDF…", { description: "Server-side forensic report generation in progress." });
+      const result = await generatePdf.mutateAsync({ incidentId });
+      downloadPdfFromResult(result);
+      toast.success("PDF Downloaded", { description: "Forensic report has been downloaded." });
     } catch (error) {
-      console.error("PDF generation error:", error);
       const message =
         error instanceof Error
           ? error.message
           : typeof error === "string"
             ? error
             : "There was an error generating the PDF.";
-      toast.error("PDF Export Failed", { description: message });
+      toast.error("PDF Download Failed", { description: message });
+    }
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!selectedIncident) return;
+    await handleDownloadPDFForIncident(selectedIncident.id);
+  };
+
+  const handleSaveToClipPaer = async () => {
+    if (!selectedIncident) return;
+    try {
+      toast.info("Saving to ClipPaer…");
+      const result = await saveToClipPaer.mutateAsync({ incidentId: selectedIncident.id });
+      toast.success("Saved to ClipPaer", { description: result.noteId ? `noteId=${result.noteId}` : undefined });
+    } catch (e: any) {
+      toast.error("ClipPaer Save Failed", { description: e?.message ? String(e.message) : "Request failed" });
     }
   };
 
@@ -385,13 +311,29 @@ export default function Reports() {
               incidents.map(incident => (
                 <div
                   key={incident.id}
-                  className={`p-3 rounded-md border cursor-pointer transition-colors ${
+                  className={`p-3 rounded-md border cursor-pointer transition-colors relative ${
                     selectedIncidentId === incident.id
                       ? "bg-primary/10 border-primary/30"
                       : "bg-card/30 border-border hover:bg-card/50 opacity-60"
                   }`}
                   onClick={() => setSelectedIncidentId(incident.id)}
                 >
+                  <div className="absolute top-2 right-2">
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      className="h-7 w-7"
+                      disabled={generatePdf.isPending}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        void handleDownloadPDFForIncident(incident.id);
+                      }}
+                      title="Download PDF"
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
                   <div className="flex justify-between items-start mb-1">
                     <Badge variant="outline" className={getSeverityColor(incident.severity)}>
                       {incident.severity.toUpperCase()}
@@ -435,9 +377,13 @@ export default function Reports() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button onClick={handlePrintPDF} variant="outline" size="sm" className="gap-2">
-                      <Printer className="h-4 w-4" />
-                      Export PDF
+                    <Button onClick={handleDownloadPDF} variant="outline" size="sm" className="gap-2" disabled={generatePdf.isPending}>
+                      <Download className="h-4 w-4" />
+                      Download PDF
+                    </Button>
+                    <Button onClick={handleSaveToClipPaer} variant="outline" size="sm" className="gap-2" disabled={saveToClipPaer.isPending}>
+                      <BookOpen className="h-4 w-4" />
+                      Save to ClipPaer
                     </Button>
                     <Button onClick={handleExportCSV} variant="outline" size="sm" className="gap-2">
                       <Table2 className="h-4 w-4" />
@@ -566,10 +512,10 @@ export default function Reports() {
                       {shapFeatures.map(f => (
                         <div key={f.feature} className="flex items-center gap-2">
                           <span className="text-xs font-mono text-muted-foreground w-36 truncate">{f.feature}</span>
-                          <div className="flex-1 bg-muted/30 rounded-full h-1.5">
+                          <div className="flex-1 bg-muted/30 rounded-full h-1.5 overflow-hidden">
                             <div
                               className="bg-purple-500 h-1.5 rounded-full"
-                              style={{ width: `${(parseFloat(f.importance) * 4).toFixed(0)}%` }}
+                              style={{ width: `${Math.min(Math.max(parseFloat(f.importance) * 4 || 0, 0), 100).toFixed(0)}%` }}
                             />
                           </div>
                           <span className="text-xs font-mono text-purple-400 w-14 text-right">{f.importance}</span>
@@ -754,9 +700,9 @@ export default function Reports() {
 
                 {/* ── Export Footer ── */}
                 <div className="flex justify-end gap-3 pt-2">
-                  <Button onClick={handlePrintPDF} variant="outline" className="gap-2">
-                    <Printer className="h-4 w-4" />
-                    Export as PDF
+                  <Button onClick={handleDownloadPDF} variant="outline" className="gap-2" disabled={generatePdf.isPending}>
+                    <Download className="h-4 w-4" />
+                    Download PDF
                   </Button>
                   <Button onClick={handleExportCSV} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
                     <Download className="h-4 w-4" />

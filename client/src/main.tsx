@@ -38,6 +38,7 @@ const isExpectedApiError = (error: unknown): boolean => {
 const isTransientNetworkError = (error: unknown): boolean => {
   const anyErr = error as any;
   const message = String(anyErr?.message ?? anyErr ?? "");
+  if (message.includes("ERR_NETWORK_CHANGED")) return true;
   if (message.includes("ERR_CONNECTION_REFUSED")) return true;
   if (message.includes("ERR_CONNECTION_RESET")) return true;
   if (message.includes("ERR_ABORTED")) return true;
@@ -50,6 +51,7 @@ const isTransientNetworkError = (error: unknown): boolean => {
   if (message.includes("ECONNRESET")) return true;
 
   const causeMsg = String(anyErr?.cause?.message ?? anyErr?.cause ?? "");
+  if (causeMsg.includes("ERR_NETWORK_CHANGED")) return true;
   if (causeMsg.includes("ERR_CONNECTION_REFUSED")) return true;
   if (causeMsg.includes("ERR_CONNECTION_RESET")) return true;
   if (causeMsg.includes("ERR_ABORTED")) return true;
@@ -123,11 +125,23 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      fetch(input, init) {
-        return globalThis.fetch(input, {
-          ...(init ?? {}),
-          credentials: "include",
-        });
+      async fetch(input, init) {
+        const doFetch = () =>
+          globalThis.fetch(input, {
+            ...(init ?? {}),
+            credentials: "include",
+          });
+
+        try {
+          return await doFetch();
+        } catch (e: any) {
+          const msg = String(e?.message ?? e ?? "");
+          if (msg.includes("ERR_NETWORK_CHANGED")) {
+            await new Promise((r) => setTimeout(r, 350));
+            return await doFetch();
+          }
+          throw e;
+        }
       },
     }),
   ],

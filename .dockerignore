@@ -1,0 +1,12 @@
+.git
+.github
+.trae
+.vscode
+node_modules
+dist
+.manus
+.manus-logs
+data
+*.log
+*.tmp
+*.cache

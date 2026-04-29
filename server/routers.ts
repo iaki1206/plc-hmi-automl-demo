@@ -16,9 +16,21 @@ import * as hai from "./haiService";
 import * as lime from "./limeService";
 import * as openclaw from "./openclawService";
 import * as research from "./researchService";
+import pdfReportService from "./pdfReportService";
+import haiDetectionRunner from "./haiDetectionRunner";
 import { logger } from "./logger";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { broadcastActiveThreats } from "./wsProgress";
+
+async function emitActiveThreatsUpdate() {
+  try {
+    const stats = await db.getDashboardStats();
+    const active = typeof (stats as any)?.activeIncidents === "number" ? (stats as any).activeIncidents : Number((stats as any)?.activeIncidents ?? 0);
+    broadcastActiveThreats(active);
+  } catch {
+  }
+}
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -213,10 +225,25 @@ export const appRouter = router({
         detectedAt: z.date(),
       }))
       .mutation(async ({ input, ctx }) => {
-        return await db.createIncident({
+        const result = await db.createIncident({
           ...input,
           createdBy: ctx.user.id,
         });
+        const incidentId = Number((result as any)?.[0]?.insertId ?? 0) || null;
+        if (incidentId) {
+          try {
+            await db.createIncidentLog({
+              incidentId,
+              timestamp: new Date(),
+              logType: "info",
+              message: `Incident created. Severity=${input.severity}. Type=${input.type}. Detection=${input.detectionMethod ?? "Unknown"}.`,
+              userId: ctx.user.id,
+            });
+          } catch {
+          }
+        }
+        await emitActiveThreatsUpdate();
+        return result;
       }),
     
     update: protectedProcedure
@@ -226,9 +253,23 @@ export const appRouter = router({
         assignedTo: z.number().optional(),
         resolvedAt: z.date().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
+        const before = await db.getIncidentById(id);
         await db.updateIncident(id, data);
+        if (before && data.status && before.status !== data.status) {
+          try {
+            await db.createIncidentLog({
+              incidentId: id,
+              timestamp: new Date(),
+              logType: data.status === "Resolved" ? "success" : "info",
+              message: `Status changed: ${before.status} → ${data.status}`,
+              userId: ctx.user.id,
+            });
+          } catch {
+          }
+        }
+        await emitActiveThreatsUpdate();
         return { success: true };
       }),
 
@@ -236,6 +277,7 @@ export const appRouter = router({
       const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
       const resolvedAt = new Date();
       const result = await db.resolveOldIncidents(cutoff, resolvedAt);
+      await emitActiveThreatsUpdate();
       return { resolved: result.resolved, cutoff, resolvedAt };
     }),
     
@@ -277,6 +319,7 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteIncident(input.id);
+        await emitActiveThreatsUpdate();
         return { success: true };
       }),
 
@@ -320,7 +363,7 @@ export const appRouter = router({
         };
         const severity = severityMap[ev.severity ?? ''] ?? 'Medium';
 
-        await db.createIncident({
+        const insertResult = await db.createIncident({
           title,
           description: `Real HAI 21.03 ground-truth attack event. Process: ${ev.affectedProcess ?? 'N/A'}. Duration: ${ev.durationSeconds ?? 0}s. Attack type: ${ev.attackType ?? 'Unknown'}.`,
           type: incidentType as any,
@@ -333,10 +376,168 @@ export const appRouter = router({
           detectedAt: ev.startTime ? new Date(ev.startTime) : new Date(),
           createdBy: ctx.user.id,
         });
+        const incidentId = Number((insertResult as any)?.[0]?.insertId ?? 0) || null;
+        if (incidentId) {
+          try {
+            await db.createIncidentLog({
+              incidentId,
+              timestamp: new Date(),
+              logType: "info",
+              message: `Imported from HAI ground truth. Attack=${ev.attackType ?? "Unknown"}. Process=${ev.affectedProcess ?? "N/A"}.`,
+              userId: ctx.user.id,
+            });
+          } catch {
+          }
+        }
         created++;
+      }
+      if (created > 0) {
+        await emitActiveThreatsUpdate();
       }
       return { synced: created, total: haiEvents.length, skipped: haiEvents.length - created };
     }),
+  }),
+
+  // ==================== FORENSIC REPORTS ====================
+  reports: router({
+    generatePDF: protectedProcedure
+      .input(
+        z.object({
+          incidentId: z.number().optional(),
+          experimentId: z.number().optional(),
+          confusionMatrixPngDataUrl: z.string().optional().nullable(),
+        }).refine((v) => (v.incidentId != null) !== (v.experimentId != null), {
+          message: "Provide exactly one of incidentId or experimentId",
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        if (input.incidentId != null) {
+          const { fileName, bytes } = await pdfReportService.generateForensicReportPDF({
+            incidentId: input.incidentId,
+            confusionMatrixPngDataUrl: input.confusionMatrixPngDataUrl ?? null,
+          });
+          try {
+            await db.createIncidentLog({
+              incidentId: input.incidentId,
+              timestamp: new Date(),
+              logType: "info",
+              message: `Forensic report generated (PDF): ${fileName}`,
+              userId: ctx.user.id,
+            });
+          } catch {
+          }
+          const base64 = Buffer.from(bytes).toString("base64");
+          return { fileName, mimeType: "application/pdf" as const, base64 };
+        }
+
+        const { fileName, bytes } = await pdfReportService.generateExperimentReportPDF({
+          experimentId: input.experimentId as number,
+        });
+        const base64 = Buffer.from(bytes).toString("base64");
+        return { fileName, mimeType: "application/pdf" as const, base64 };
+      }),
+
+    saveToClipPaer: protectedProcedure
+      .input(z.object({ incidentId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        const baseUrlRaw = ((await db.getConfigValue("clippaer_base_url")) ?? process.env.CLIPPAER_BASE_URL ?? "").trim();
+        const apiKeyRaw = ((await db.getConfigValue("clippaer_api_key")) ?? process.env.CLIPPAER_API_KEY ?? "").trim();
+        if (!baseUrlRaw) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is not configured" });
+        }
+        if (!apiKeyRaw) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer API key is not configured" });
+        }
+
+        const baseUrl = baseUrlRaw.replace(/\/+$/, "");
+        let parsed: URL;
+        try {
+          parsed = new URL(baseUrl);
+        } catch {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is invalid" });
+        }
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL must be http(s)" });
+        }
+
+        const incident = await db.getIncidentById(input.incidentId);
+        if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found" });
+        const logs = await db.getIncidentLogs(input.incidentId);
+
+        const detectedAt = incident.detectedAt ? new Date(incident.detectedAt).toLocaleString() : "";
+        const title = `Forensic Report — Incident #${String(incident.id).padStart(4, "0")}`;
+        const lines: string[] = [];
+        lines.push(`# ${title}`);
+        lines.push("");
+        lines.push(`- Detected: ${detectedAt}`);
+        lines.push(`- Type: ${String(incident.type ?? "")}`);
+        lines.push(`- Severity: ${String(incident.severity ?? "")}`);
+        lines.push(`- Status: ${String(incident.status ?? "")}`);
+        lines.push(`- Source IP: ${String(incident.sourceIp ?? "Unknown")}`);
+        lines.push(`- Target IP: ${String(incident.targetIp ?? "Unknown")}`);
+        lines.push(`- Protocol: ${String(incident.affectedProtocol ?? "Unknown")}`);
+        lines.push("");
+        if (incident.description) {
+          lines.push("## Summary");
+          lines.push(String(incident.description));
+          lines.push("");
+        }
+
+        lines.push("## Timeline");
+        if (!logs?.length) {
+          lines.push("_No incident logs recorded._");
+        } else {
+          const sorted = logs
+            .slice()
+            .sort((a: any, b: any) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+            .slice(0, 80);
+          for (const l of sorted) {
+            const ts = l.timestamp ? new Date(l.timestamp).toLocaleString() : "";
+            lines.push(`- ${ts} — ${String(l.logType ?? "").toUpperCase()}: ${String(l.message ?? "")}`);
+          }
+        }
+        lines.push("");
+
+        const markdown = lines.join("\n");
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12_000);
+        const candidates = [`${baseUrl}/api/notes`, `${baseUrl}/notes`, `${baseUrl}/api/v1/notes`];
+        let lastErr: any = null;
+        try {
+          for (const url of candidates) {
+            try {
+              const resp = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  authorization: `Bearer ${apiKeyRaw}`,
+                },
+                body: JSON.stringify({
+                  title,
+                  content: markdown,
+                  source: "neoflame",
+                  tags: ["forensics", "incident", String(incident.severity ?? "").toLowerCase()].filter(Boolean),
+                }),
+                signal: controller.signal,
+              });
+              if (!resp.ok) {
+                lastErr = new Error(`HTTP ${resp.status}`);
+                continue;
+              }
+              const body = await resp.json().catch(() => ({}));
+              await db.setConfigValue("clippaer_last_success_at", new Date().toISOString(), ctx.user.id);
+              return { ok: true as const, noteId: body?.id ?? body?.noteId ?? null, url };
+            } catch (e: any) {
+              lastErr = e;
+            }
+          }
+        } finally {
+          clearTimeout(timeout);
+        }
+        await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
+        throw new TRPCError({ code: "BAD_REQUEST", message: `ClipPaer save failed${lastErr?.message ? `: ${String(lastErr.message)}` : ""}` });
+      }),
   }),
 
   // ==================== TRAFFIC ====================
@@ -1420,6 +1621,50 @@ export const appRouter = router({
         const totalInserted = trainRows.length + testRows.length;
         const attackInserted = [...trainSamples, ...testSamples].filter(s => s.label === 1).length;
 
+        const mkTs = (baseMs: number, offsetSeconds: number) => new Date(baseMs + offsetSeconds * 1000);
+        const attackEvents = [
+          {
+            attackIndex: 1,
+            startTime: mkTs(testBaseMs, 200),
+            endTime: mkTs(testBaseMs, 420),
+            durationSeconds: 220,
+            affectedProcess: "P1",
+            attackP1: 1,
+            attackP2: 0,
+            attackP3: 0,
+            severity: "High",
+          },
+          {
+            attackIndex: 2,
+            startTime: mkTs(testBaseMs, 900),
+            endTime: mkTs(testBaseMs, 1080),
+            durationSeconds: 180,
+            affectedProcess: "P2",
+            attackP1: 0,
+            attackP2: 1,
+            attackP3: 0,
+            severity: "Medium",
+          },
+          {
+            attackIndex: 3,
+            startTime: mkTs(testBaseMs, 1500),
+            endTime: mkTs(testBaseMs, 1740),
+            durationSeconds: 240,
+            affectedProcess: "P3",
+            attackP1: 0,
+            attackP2: 0,
+            attackP3: 1,
+            severity: "Critical",
+          },
+        ];
+
+        for (const ev of attackEvents) {
+          await drizzleDb.execute(
+            `INSERT INTO hai_attack_events (datasetId, attackIndex, startTime, endTime, durationSeconds, affectedProcess, attackP1, attackP2, attackP3, severity)
+             VALUES (${testId}, ${ev.attackIndex}, '${ev.startTime.toISOString().slice(0, 19).replace('T', ' ')}', '${ev.endTime.toISOString().slice(0, 19).replace('T', ' ')}', ${ev.durationSeconds}, '${ev.affectedProcess}', ${ev.attackP1}, ${ev.attackP2}, ${ev.attackP3}, '${ev.severity}')`
+          );
+        }
+
         return {
           success: true,
           trainId,
@@ -1427,8 +1672,14 @@ export const appRouter = router({
           totalInserted,
           attackInserted,
           normalInserted: totalInserted - attackInserted,
-          message: `Seeded ${totalInserted.toLocaleString()} HAI sensor readings (${attackInserted} attack, ${totalInserted - attackInserted} normal) into database. Detection is now ready.`,
+          message: `Seeded ${totalInserted.toLocaleString()} HAI sensor readings (${attackInserted} attack, ${totalInserted - attackInserted} normal) into database, plus ${attackEvents.length} attack events. Detection is now ready.`,
         };
+      }),
+
+    runDetection: protectedProcedure
+      .input(z.object({ experimentRunId: z.number() }))
+      .mutation(async ({ input }) => {
+        return await haiDetectionRunner.runHAIDetection({ experimentRunId: input.experimentRunId });
       }),
   }),
 

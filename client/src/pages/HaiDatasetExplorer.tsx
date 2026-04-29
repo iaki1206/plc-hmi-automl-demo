@@ -8,7 +8,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Database, AlertTriangle, ShieldAlert, Activity, Thermometer, Gauge, Waves, Zap, Play, CheckCircle2, XCircle, Target, BarChart3, RefreshCw, Loader2 } from "lucide-react";
+import { Database, AlertTriangle, ShieldAlert, Activity, Thermometer, Gauge, Waves, Zap, Play, CheckCircle2, XCircle, Target, BarChart3, RefreshCw, Loader2, Download } from "lucide-react";
 import { useState } from "react";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -55,24 +55,119 @@ export default function HaiDatasetExplorer() {
   const { data: realMetrics } = trpc.haiDataset.realMetrics.useQuery();
   const [detectionResult, setDetectionResult] = useState<any>(null);
   const [seedResult, setSeedResult] = useState<any>(null);
+  const [lastExperimentRunId, setLastExperimentRunId] = useState<number | null>(null);
   const ctx = trpc.useContext();
 
-  const runDetection = trpc.haiDataset.runDetection.useMutation({
+  const addExperimentRun = trpc.experiments.addRun.useMutation();
+
+  const runDetection = trpc.hai.runDetection.useMutation({
     onSuccess: (data) => setDetectionResult(data),
   });
 
-  const seedDatabase = trpc.hai.seedDatabase.useMutation({
-    onSuccess: async (data) => {
-      setSeedResult(data);
-      // Auto-invalidate queries so the UI refreshes
-      ctx.haiDataset.overview.invalidate();
-      ctx.haiDataset.sensorReadings.invalidate();
-      ctx.haiDataset.attackEvents.invalidate();
-      ctx.haiDataset.attackStats.invalidate();
-      // Auto-run detection after seeding
-      runDetection.mutate();
-    },
-  });
+  const seedDatabase = trpc.hai.seedDatabase.useMutation();
+
+  const seedSimulatorAndRefresh = async () => {
+    const data = await seedDatabase.mutateAsync({ count: 5000, attackRatio: 0.1 });
+    setSeedResult(data);
+    void ctx.haiDataset.overview.invalidate();
+    void ctx.haiDataset.sensorReadings.invalidate();
+    void ctx.haiDataset.attackEvents.invalidate();
+    void ctx.haiDataset.attackStats.invalidate();
+    return data;
+  };
+
+  const startDetection = async (opts?: { autoSeeded?: boolean }) => {
+    const autoSeeded = opts?.autoSeeded ?? false;
+    try {
+      if (!overview?.totalRows) {
+        await seedSimulatorAndRefresh();
+      }
+
+      const run = await addExperimentRun.mutateAsync({
+        experimentId: "hai-detection",
+        experimentTitle: "HAI Detection",
+        experimentDescription: "HAI 21.03 evaluation run (row-level, window-aggregated).",
+        sourceType: "hai",
+        runName: `HAI Detection · ${new Date().toLocaleString()}`,
+        algorithm: "Ensemble (RF + IF)",
+        datasetName: "HAI 21.03 (test)",
+        datasetHash: "hai:21.03:test",
+      });
+      if (!run.runDbId) throw new Error("Failed to create experiment run");
+      setLastExperimentRunId(run.runDbId);
+      const result = await runDetection.mutateAsync({ experimentRunId: run.runDbId });
+      setDetectionResult(result);
+      void ctx.experiments.listAllRuns.invalidate();
+      void ctx.experiments.list.invalidate();
+    } catch (e: any) {
+      const msg = typeof e?.message === "string" ? e.message : String(e ?? "");
+      if (!autoSeeded && msg.includes("No test sensor readings found in database")) {
+        await seedSimulatorAndRefresh();
+        await startDetection({ autoSeeded: true });
+      }
+    }
+  };
+
+  const downloadDetectionResultsCsv = () => {
+    if (!detectionResult) return;
+    const metrics = detectionResult.metrics ?? {};
+    const info = detectionResult.datasetInfo ?? {};
+    const rows: string[] = [];
+
+    rows.push("NeoFlame HAI Detection Results");
+    rows.push(`generatedAt,${new Date().toISOString()}`);
+    rows.push(`experimentRunId,${detectionResult.experimentRunId ?? lastExperimentRunId ?? ""}`);
+    rows.push(`totalReadings,${info.totalReadings ?? ""}`);
+    rows.push(`windowSize,${info.windowSize ?? ""}`);
+    rows.push(`stepSize,${info.stepSize ?? ""}`);
+    rows.push(`threshold,${info.threshold ?? ""}`);
+    rows.push("");
+
+    rows.push("Confusion Matrix");
+    rows.push("tp,fp,tn,fn,accuracy,precision,recall,f1");
+    rows.push(
+      [
+        metrics.tp ?? 0,
+        metrics.fp ?? 0,
+        metrics.tn ?? 0,
+        metrics.fn ?? 0,
+        metrics.accuracy ?? 0,
+        metrics.precision ?? 0,
+        metrics.recall ?? 0,
+        metrics.f1 ?? 0,
+      ].join(",")
+    );
+    rows.push("");
+
+    const preview: any[] = Array.isArray(detectionResult.preview) ? detectionResult.preview : [];
+    rows.push("Per-window scores (preview)");
+    rows.push("windowIdx,timestamp,rfScore,ifScore,ensembleScore,ensemblePred,groundTruth");
+    for (const p of preview) {
+      const ts = p.timestamp ? new Date(p.timestamp).toISOString() : "";
+      rows.push(
+        [
+          p.windowIdx ?? "",
+          ts,
+          p.rfScore ?? "",
+          p.ifScore ?? "",
+          p.ensembleScore ?? "",
+          p.ensemblePred ?? "",
+          p.groundTruth ?? "",
+        ].join(",")
+      );
+    }
+
+    const csv = rows.join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hai-detection-results-run-${detectionResult.experimentRunId ?? lastExperimentRunId ?? "unknown"}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   const isLoading = loadingOverview || loadingAttacks || loadingSensors || loadingStats;
 
@@ -459,8 +554,8 @@ export default function HaiDatasetExplorer() {
         <CardContent className="space-y-4">
           <div className="flex gap-3 flex-wrap">
             <Button
-              onClick={() => seedDatabase.mutate({ count: 5000, attackRatio: 0.10 })}
-              disabled={seedDatabase.isPending || runDetection.isPending}
+              onClick={() => void seedSimulatorAndRefresh()}
+              disabled={seedDatabase.isPending || runDetection.isPending || addExperimentRun.isPending}
               variant="outline"
               className="gap-2 border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10"
             >
@@ -472,11 +567,11 @@ export default function HaiDatasetExplorer() {
             </Button>
 
             <Button
-              onClick={() => runDetection.mutate()}
-              disabled={runDetection.isPending || seedDatabase.isPending}
+              onClick={() => void startDetection()}
+              disabled={runDetection.isPending || seedDatabase.isPending || addExperimentRun.isPending}
               className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_15px_rgba(59,130,246,0.3)]"
             >
-              {runDetection.isPending ? (
+              {runDetection.isPending || addExperimentRun.isPending ? (
                 <><Activity className="h-4 w-4 animate-spin" /> Running Detection…</>
               ) : (
                 <><Play className="h-4 w-4" /> Run Detection on HAI Data</>
@@ -493,10 +588,10 @@ export default function HaiDatasetExplorer() {
             </div>
           )}
 
-          {runDetection.error && (
+          {(runDetection.error || addExperimentRun.error) && (
             <Alert className="border-red-500/30 bg-red-500/5">
               <XCircle className="h-4 w-4 text-red-400" />
-              <AlertDescription className="text-red-400">{runDetection.error.message}</AlertDescription>
+              <AlertDescription className="text-red-400">{(runDetection.error ?? addExperimentRun.error)!.message}</AlertDescription>
             </Alert>
           )}
 
@@ -505,12 +600,12 @@ export default function HaiDatasetExplorer() {
               {/* Summary Grid */}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
-                  { label: "Total Windows Analysed", value: detectionResult.summary.totalWindows, color: "text-foreground" },
-                  { label: "Ground-Truth Attacks", value: detectionResult.summary.attackWindows, color: "text-red-400" },
-                  { label: "Attacks Detected", value: detectionResult.summary.detectedAttacks, color: "text-emerald-400" },
-                  { label: "False Positives", value: detectionResult.summary.falsePositives, color: "text-orange-400" },
-                  { label: "Missed Attacks", value: detectionResult.summary.missedAttacks, color: "text-yellow-400" },
-                  { label: "Detection Rate", value: `${detectionResult.summary.detectionRate}%`, color: detectionResult.summary.detectionRate >= 80 ? "text-emerald-400" : "text-orange-400" },
+                  { label: "Experiment Run ID", value: detectionResult.experimentRunId ?? lastExperimentRunId ?? "—", color: "text-foreground" },
+                  { label: "Total Readings", value: detectionResult.datasetInfo?.totalReadings?.toLocaleString?.() ?? "—", color: "text-foreground" },
+                  { label: "TP", value: detectionResult.metrics?.tp ?? 0, color: "text-emerald-400" },
+                  { label: "FP", value: detectionResult.metrics?.fp ?? 0, color: "text-orange-400" },
+                  { label: "TN", value: detectionResult.metrics?.tn ?? 0, color: "text-blue-400" },
+                  { label: "FN", value: detectionResult.metrics?.fn ?? 0, color: "text-yellow-400" },
                 ].map(({ label, value, color }) => (
                   <div key={label} className="bg-card/40 rounded p-3 border border-border/30">
                     <p className="text-xs text-muted-foreground">{label}</p>
@@ -519,23 +614,26 @@ export default function HaiDatasetExplorer() {
                 ))}
               </div>
 
-              {/* Predictions vs Ground-Truth Chart */}
-              {detectionResult.detectionResults?.length > 0 && (
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Ensemble Score vs Ground-Truth (first 200 windows)</p>
-                  <ResponsiveContainer width="100%" height={200}>
-                    <AreaChart data={detectionResult.detectionResults} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" />
-                      <XAxis dataKey="windowIdx" tick={{ fontSize: 9, fill: "#888" }} interval={19} />
-                      <YAxis tick={{ fontSize: 9, fill: "#888" }} domain={[0, 1]} />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Legend wrapperStyle={{ fontSize: 10 }} />
-                      <Area type="monotone" dataKey="ensembleScore" name="Ensemble Score" stroke="#3b82f6" fill="#3b82f620" dot={false} strokeWidth={1.5} />
-                      <Area type="monotone" dataKey="groundTruth" name="Ground Truth" stroke="#ef4444" fill="#ef444420" dot={false} strokeWidth={1.5} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: "Accuracy", value: `${(((detectionResult.metrics?.accuracy ?? 0) as number) * 100).toFixed(2)}%`, color: "text-foreground" },
+                  { label: "Precision", value: `${(((detectionResult.metrics?.precision ?? 0) as number) * 100).toFixed(2)}%`, color: "text-foreground" },
+                  { label: "Recall", value: `${(((detectionResult.metrics?.recall ?? 0) as number) * 100).toFixed(2)}%`, color: "text-foreground" },
+                  { label: "F1", value: `${(((detectionResult.metrics?.f1 ?? 0) as number) * 100).toFixed(2)}%`, color: "text-primary" },
+                ].map(({ label, value, color }) => (
+                  <div key={label} className="bg-card/40 rounded p-3 border border-border/30">
+                    <p className="text-xs text-muted-foreground">{label}</p>
+                    <p className={`text-xl font-bold font-display ${color}`}>{value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-2 flex-wrap">
+                <Button variant="outline" className="gap-2" onClick={downloadDetectionResultsCsv}>
+                  <Download className="h-4 w-4" />
+                  Download Results as CSV
+                </Button>
+              </div>
 
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />

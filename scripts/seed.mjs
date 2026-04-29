@@ -307,5 +307,151 @@ for (const asset of assets) {
 }
 console.log(`   ✅  Inserted ${assets.length} Assets`);
 
+console.log("🌱  Seeding Incidents + Incident Timeline + Traffic Logs...");
+
+const [[boilerPlc]] = await connection.execute(
+  `SELECT id FROM assets WHERE ipAddress = ? ORDER BY id DESC LIMIT 1`,
+  ["192.168.1.10"]
+);
+
+const [[hmi]] = await connection.execute(
+  `SELECT id FROM assets WHERE ipAddress = ? ORDER BY id DESC LIMIT 1`,
+  ["192.168.1.20"]
+);
+
+const incidentRows = [
+  {
+    title: "Unauthorized Modbus Write Attempt",
+    description:
+      "Detected write-multiple-registers behavior against Main Boiler PLC outside authorized maintenance window.",
+    type: "Unauthorized Access",
+    severity: "High",
+    status: "Investigating",
+    sourceIp: "10.0.0.55",
+    targetIp: "192.168.1.10",
+    targetAssetId: boilerPlc?.id ?? null,
+    detectionMethod: "AutoML",
+    affectedProtocol: "Modbus TCP",
+    packetCount: 412,
+    confidence: 0.93,
+    detectedAt: hoursAgo(2),
+  },
+  {
+    title: "HMI Latency Spike & Replay Signature",
+    description:
+      "Abnormal response timing and repeated command patterns consistent with replay activity targeting the Cooling Tower HMI.",
+    type: "MITM Attack",
+    severity: "Medium",
+    status: "Open",
+    sourceIp: "10.0.0.77",
+    targetIp: "192.168.1.20",
+    targetAssetId: hmi?.id ?? null,
+    detectionMethod: "Rule-based",
+    affectedProtocol: "EtherNet/IP",
+    packetCount: 188,
+    confidence: 0.78,
+    detectedAt: hoursAgo(6),
+  },
+];
+
+const insertedIncidentIds = [];
+for (const inc of incidentRows) {
+  const [result] = await connection.execute(
+    `INSERT INTO incidents
+      (title, description, type, severity, status, sourceIp, targetIp, targetAssetId, detectionMethod, confidence, affectedProtocol, packetCount, detectedAt, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      inc.title,
+      inc.description,
+      inc.type,
+      inc.severity,
+      inc.status,
+      inc.sourceIp,
+      inc.targetIp,
+      inc.targetAssetId,
+      inc.detectionMethod,
+      inc.confidence,
+      inc.affectedProtocol,
+      inc.packetCount,
+      inc.detectedAt,
+      now,
+      now,
+    ]
+  );
+  insertedIncidentIds.push(result.insertId);
+}
+
+for (const incidentId of insertedIncidentIds) {
+  const base = hoursAgo(2);
+  const logs = [
+    { ts: new Date(base.getTime() - 15 * 60 * 1000), type: "info", msg: "Incident created by detector pipeline" },
+    { ts: new Date(base.getTime() - 10 * 60 * 1000), type: "warning", msg: "Elevated anomaly score detected in traffic stream" },
+    { ts: new Date(base.getTime() - 5 * 60 * 1000), type: "info", msg: "Evidence artifacts attached (pcap hash, traffic slices)" },
+    { ts: new Date(base.getTime()), type: "success", msg: "Initial triage complete; awaiting analyst review" },
+  ];
+
+  for (const l of logs) {
+    await connection.execute(
+      `INSERT INTO incident_logs (incidentId, timestamp, logType, message, createdAt)
+       VALUES (?, ?, ?, ?, ?)`,
+      [incidentId, l.ts, l.type, l.msg, now]
+    );
+  }
+
+  const traffic = [
+    {
+      ts: new Date(base.getTime() - 14 * 60 * 1000),
+      src: "10.0.0.55",
+      dst: "192.168.1.10",
+      sport: 51324,
+      dport: 502,
+      proto: "Modbus TCP",
+      fn: "16",
+      reg: 40001,
+      size: 246,
+      anomaly: 1,
+      score: 0.91,
+    },
+    {
+      ts: new Date(base.getTime() - 9 * 60 * 1000),
+      src: "10.0.0.55",
+      dst: "192.168.1.10",
+      sport: 51324,
+      dport: 502,
+      proto: "Modbus TCP",
+      fn: "6",
+      reg: 40010,
+      size: 180,
+      anomaly: 1,
+      score: 0.83,
+    },
+  ];
+
+  for (const t of traffic) {
+    await connection.execute(
+      `INSERT INTO traffic_logs
+        (timestamp, sourceIp, destinationIp, sourcePort, destinationPort, protocol, functionCode, registerAddress, packetSize, isAnomaly, anomalyScore, relatedIncidentId, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        t.ts,
+        t.src,
+        t.dst,
+        t.sport,
+        t.dport,
+        t.proto,
+        t.fn,
+        t.reg,
+        t.size,
+        t.anomaly,
+        t.score,
+        incidentId,
+        now,
+      ]
+    );
+  }
+}
+
+console.log(`   ✅  Inserted ${insertedIncidentIds.length} Incidents (+ timeline + traffic logs)`);
+
 await connection.end();
 console.log("\n🎉  Seed complete! Run the app and all charts will show data immediately.");

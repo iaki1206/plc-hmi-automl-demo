@@ -27,6 +27,7 @@ import {
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
 
 // App start time — fixed when the module first loads
 const APP_START_TIME = Date.now();
@@ -61,6 +62,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [uptime, setUptime] = useState(() => Date.now() - APP_START_TIME);
   const devFeaturesEnabled = import.meta.env.DEV || import.meta.env.VITE_DEV_FEATURES === "1";
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const { data: stats } = trpc.dashboard.stats.useQuery();
+  const utils = trpc.useUtils();
+  const [activeThreatsLive, setActiveThreatsLive] = useState<number | null>(null);
+  const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
 
   const toggleGroup = (title: string) => {
     setExpandedGroups(prev => ({
@@ -76,6 +81,83 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const wsUrl = `${protocol}://${window.location.host}/api/ws`;
+
+    let ws: WebSocket | null = null;
+    let stopped = false;
+    let attempt = 0;
+    let reconnectTimer: number | null = null;
+
+    const scheduleReconnect = () => {
+      if (stopped) return;
+      if (reconnectTimer != null) return;
+      const base = 500;
+      const max = 15000;
+      const delay = Math.min(max, base * 2 ** Math.min(attempt, 6));
+      const jitter = Math.floor(Math.random() * 250);
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, delay + jitter);
+      attempt += 1;
+    };
+
+    const connect = () => {
+      if (stopped) return;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        scheduleReconnect();
+        return;
+      }
+
+      ws.onopen = () => {
+        attempt = 0;
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data));
+          if (msg?.type === "activeThreats" && typeof msg.activeThreats === "number") {
+            setActiveThreatsLive(msg.activeThreats);
+            void utils.dashboard.stats.invalidate();
+            void utils.incidents.list.invalidate();
+          }
+        } catch {
+        }
+      };
+
+      ws.onerror = () => {
+        try {
+          ws?.close();
+        } catch {
+        }
+      };
+
+      ws.onclose = () => {
+        ws = null;
+        scheduleReconnect();
+      };
+    };
+
+    connect();
+
+    return () => {
+      stopped = true;
+      if (reconnectTimer != null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      try {
+        ws?.close();
+      } catch {
+      }
+      ws = null;
+    };
+  }, [utils]);
 
   const navGroups: NavGroup[] = useMemo(() => {
     return [
@@ -119,7 +201,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         title: "THREATS & INCIDENTS",
         icon: ShieldAlert,
         items: [
-          { href: "/incidents", icon: AlertTriangle, label: "Incidents" },
+          { href: "/incidents", icon: AlertTriangle, label: "Incidents", badge: activeThreats > 0 ? String(activeThreats) : undefined },
           { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
           { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
           { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
@@ -142,7 +224,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
     ];
-  }, [devFeaturesEnabled]);
+  }, [activeThreats, devFeaturesEnabled]);
 
   useEffect(() => {
     if (Object.keys(expandedGroups).length) return;

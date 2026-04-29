@@ -52,4 +52,33 @@ describe("wsProgress (security)", () => {
     ws.close();
     httpServer.close();
   });
+
+  it("supports dashboard channel at /api/ws and broadcasts activeThreats", async () => {
+    vi.resetModules();
+    const { initWebSocketServer, broadcastActiveThreats } = await import("./wsProgress");
+    const httpServer = createServer((_req, res) => res.end("ok"));
+    initWebSocketServer(httpServer);
+
+    await new Promise<void>((resolve) => httpServer.listen(0, resolve));
+    const port = (httpServer.address() as any).port as number;
+
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/api/ws`);
+    const firstMsg = new Promise<string>((resolve, reject) => {
+      ws.once("message", (data) => resolve(data.toString()));
+      ws.once("error", reject);
+    });
+
+    expect(JSON.parse(await firstMsg)).toEqual({ type: "connected", channel: "dashboard" });
+
+    const nextMsg = new Promise<any>((resolve, reject) => {
+      ws.once("message", (data) => resolve(JSON.parse(data.toString())));
+      ws.once("error", reject);
+    });
+
+    broadcastActiveThreats(7);
+    await expect(nextMsg).resolves.toEqual({ type: "activeThreats", activeThreats: 7 });
+
+    ws.close();
+    httpServer.close();
+  });
 });

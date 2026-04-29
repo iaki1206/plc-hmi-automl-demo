@@ -151,6 +151,7 @@ export default function AutoML() {
     refetchInterval: 8000,
   });
   const { data: experimentsList } = trpc.experiments.list.useQuery(undefined, { enabled: isAuthenticated });
+  const generatePdf = trpc.reports.generatePDF.useMutation();
 
   // Dynamic: live resource metrics
   const { data: trafficMetrics } = trpc.dashboard.trafficMetrics.useQuery(undefined, { refetchInterval: 5000 });
@@ -219,6 +220,19 @@ export default function AutoML() {
     }
   };
 
+  const downloadPdfFromResult = (result: { base64: string; mimeType: string; fileName: string }) => {
+    const binary = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
+    const blob = new Blob([binary], { type: result.mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = result.fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const formatMetricPct = (value: any) => {
     if (typeof value !== "number" || Number.isNaN(value)) return "—";
     return `${(value * 100).toFixed(2)}%`;
@@ -273,12 +287,30 @@ export default function AutoML() {
     return typeof hit?.version === "number" ? hit.version : null;
   }, [comparisonExperimentId, experimentsOptions]);
 
+  const selectedExperimentDbId = useMemo(() => {
+    if (comparisonExperimentId === ALL_EXPERIMENTS) return null;
+    const hit = (experimentsList ?? []).find((e: any) => e.experimentId === comparisonExperimentId);
+    return hit?.id != null ? Number(hit.id) : null;
+  }, [ALL_EXPERIMENTS, comparisonExperimentId, experimentsList]);
+
   const comparisonRuns = useMemo(() => {
     const all = (experimentRunsAll ?? []) as any[];
     if (comparisonExperimentId === ALL_EXPERIMENTS) return all;
     if (!comparisonExperimentId) return all;
     return all.filter((r) => r.experimentId === comparisonExperimentId);
   }, [ALL_EXPERIMENTS, comparisonExperimentId, experimentRunsAll]);
+
+  const downloadExperimentPdf = async () => {
+    if (selectedExperimentDbId == null) return;
+    try {
+      toast.info("Generating experiment PDF…");
+      const result = await generatePdf.mutateAsync({ experimentId: selectedExperimentDbId });
+      downloadPdfFromResult(result);
+      toast.success("Experiment PDF Downloaded");
+    } catch (e: any) {
+      toast.error("Experiment PDF failed", { description: e?.message ? String(e.message) : "Request failed" });
+    }
+  };
 
   useEffect(() => {
     if (baselineRunDbId != null) return;
@@ -1403,6 +1435,16 @@ export default function AutoML() {
                     <Button size="sm" variant="outline" className="h-8 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRuns.length}>
                       <Copy className="h-3 w-3 mr-1" />
                       Copy CSV
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs"
+                      onClick={() => void downloadExperimentPdf()}
+                      disabled={generatePdf.isPending || !sortedComparisonRuns.length || isAllExperimentsMode || selectedExperimentDbId == null}
+                    >
+                      <FileText className="h-3 w-3 mr-1" />
+                      Download Experiment PDF
                     </Button>
                     <Button size="sm" variant="outline" className="h-8 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRuns.length}>
                       <Table2 className="h-3 w-3 mr-1" />

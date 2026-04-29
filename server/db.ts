@@ -36,11 +36,11 @@ import {
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
-let _dbUnavailable = false;
+let _dbUnavailableUntilMs: number | null = null;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
-  if (_dbUnavailable) {
+  if (_dbUnavailableUntilMs != null && Date.now() < _dbUnavailableUntilMs) {
     return null;
   }
 
@@ -52,7 +52,7 @@ export async function getDb() {
       _db = candidate;
     } catch (error) {
       logger.warn("[Database] Failed to connect:", { error });
-      _dbUnavailable = true;
+      _dbUnavailableUntilMs = Date.now() + 5000;
       _db = null;
     }
   }

@@ -1341,36 +1341,38 @@ export default function Traffic() {
                     </h4>
                     <div className="space-y-2">
                       {(() => {
-                        // Calculate cumulative values for waterfall
-                        let currentPos = 0.3; // Approx base value
-                        return shapExplanation.topFeatures?.map((feature: any, idx: number) => {
-                          const isPositive = feature.contribution > 0;
-                          const start = currentPos;
-                          currentPos += feature.contribution;
-                          const width = Math.abs(feature.contribution) * 100;
-                          
-                          // Convert to percentages for styling
-                          // We center at 50% for 0 contribution
-                          const basePct = 50;
-                          const leftPct = isPositive ? basePct : basePct - (Math.abs(feature.contribution) * 200);
-                          const widthPct = Math.abs(feature.contribution) * 200;
+                        const features = shapExplanation.topFeatures ?? [];
+                        const maxAbs = Math.max(
+                          ...features.map((f: any) => Math.abs(Number(f?.contribution) || 0)),
+                          0.0001
+                        );
+                        const maxWidthPct = 46;
+
+                        return features.map((feature: any, idx: number) => {
+                          const contribution = Number(feature?.contribution) || 0;
+                          const isPositive = contribution > 0;
+                          const widthPct = Math.max(
+                            2,
+                            Math.min((Math.abs(contribution) / maxAbs) * maxWidthPct, maxWidthPct)
+                          );
+                          const leftPct = isPositive ? 50 : 50 - widthPct;
 
                           return (
                             <div key={idx} className="flex items-center gap-3">
                               <div className="w-32 text-sm text-muted-foreground truncate" title={feature.name}>
                                 {feature.name}
                               </div>
-                              <div className="flex-1 relative h-6 bg-muted/20 rounded">
+                              <div className="flex-1 relative h-6 bg-muted/20 rounded overflow-hidden">
                                 {/* Center Line */}
                                 <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border z-0"></div>
                                 {/* Waterfall Bar */}
                                 <div
                                   className={cn(
-                                    "absolute top-1 bottom-1 rounded transition-all z-10",
+                                    "absolute inset-y-1 rounded transition-all z-10 box-border",
                                     isPositive ? "bg-red-500/80 border border-red-500" : "bg-emerald-500/80 border border-emerald-500"
                                   )}
                                   style={{ 
-                                    left: isPositive ? '50%' : `${50 - widthPct}%`,
+                                    left: `${leftPct}%`,
                                     width: `${widthPct}%`,
                                     minWidth: '2px'
                                   }}
