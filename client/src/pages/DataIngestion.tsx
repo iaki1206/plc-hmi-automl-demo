@@ -88,7 +88,7 @@ export default function DataIngestion() {
 
   const utils = trpc.useUtils();
   const { data: datasets, isLoading, refetch } = trpc.ingestion.list.useQuery(undefined, {
-    refetchInterval: 3000, // reduced to 3s; WebSocket handles real-time updates
+    refetchInterval: () => (document.visibilityState === "visible" && navigator.onLine ? 3000 : false),
   });
 
   const { data: previewRecords } = trpc.ingestion.getRecords.useQuery(

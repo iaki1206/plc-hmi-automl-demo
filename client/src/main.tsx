@@ -136,7 +136,8 @@ const trpcClient = trpc.createClient({
           return await doFetch();
         } catch (e: any) {
           const msg = String(e?.message ?? e ?? "");
-          if (msg.includes("ERR_NETWORK_CHANGED")) {
+          const abortedBySignal = Boolean((init as any)?.signal?.aborted);
+          if (!abortedBySignal && (msg.includes("ERR_NETWORK_CHANGED") || msg.includes("ERR_ABORTED"))) {
             await new Promise((r) => setTimeout(r, 350));
             return await doFetch();
           }
