@@ -175,17 +175,28 @@ export async function parseJSON(
 ): Promise<{ records: Record<string, any>[]; attackCount: number; normalCount: number; protocols: Set<string>; ips: Set<string> }> {
   let raw: any;
   try {
-    // Try standard JSON array first, then NDJSON
-    if (content.trim().startsWith("[")) {
-      raw = JSON.parse(content);
-    } else {
-      raw = content.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
-    }
+    // First try standard JSON (Array or Object)
+    raw = JSON.parse(content);
   } catch {
-    throw new Error("Invalid JSON format. Expected a JSON array or newline-delimited JSON (NDJSON).");
+    // Fallback to NDJSON (Newline Delimited JSON)
+    try {
+      raw = content.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
+    } catch {
+      throw new Error("Invalid JSON format. Expected a JSON array, object, or NDJSON.");
+    }
   }
 
-  if (!Array.isArray(raw)) raw = [raw];
+  // If the parsed JSON is a dictionary/object, it might wrap an array of records (e.g. { "data": [...] })
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const arrayValues = Object.values(raw).filter(v => Array.isArray(v));
+    if (arrayValues.length > 0) {
+      raw = arrayValues[0];
+    } else {
+      raw = [raw];
+    }
+  } else if (!Array.isArray(raw)) {
+    raw = [raw];
+  }
 
   const records: Record<string, any>[] = [];
   let attackCount = 0;
