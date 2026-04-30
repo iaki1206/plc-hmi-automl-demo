@@ -1,0 +1,109 @@
+services:
+  app:
+    build: .
+    container_name: neoflame-app
+    restart: always
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=3000
+      - TRUST_PROXY=true
+      - DATABASE_URL=mysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}
+      - JWT_SECRET=${JWT_SECRET:-change-me}
+      - COOKIE_SAMESITE=${COOKIE_SAMESITE:-lax}
+      - OAUTH_SERVER_URL=${OAUTH_SERVER_URL:-}
+      - ALLOW_INSECURE_NOAUTH=${ALLOW_INSECURE_NOAUTH:-0}
+      - CLIPPAER_BASE_URL=${CLIPPAER_BASE_URL:-}
+      - CLIPPAER_API_KEY=${CLIPPAER_API_KEY:-}
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-production}
+      - SENTRY_RELEASE=${SENTRY_RELEASE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - neoflame-net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  db:
+    image: mysql:8
+    container_name: neoflame-db
+    restart: always
+    environment:
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
+      - MYSQL_USER=${MYSQL_USER:-neoflame}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-neoflame}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} -e \"SELECT 1\" >/dev/null"]
+      timeout: 20s
+      retries: 15
+    networks:
+      - neoflame-net
+
+  db-backup:
+    image: mysql:8
+    container_name: neoflame-db-backup
+    restart: always
+    environment:
+      - MYSQL_HOST=db
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
+      - BACKUP_INTERVAL_MINUTES=${BACKUP_INTERVAL_MINUTES:-1440}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-14}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    networks:
+      - neoflame-net
+    command:
+      [
+        "sh",
+        "-lc",
+        "set -euo pipefail; mkdir -p /backups; while true; do ts=$$(date -u +%Y%m%dT%H%M%SZ); file=/backups/neoflame-$$ts.sql.gz; echo \"[backup] writing $$file\"; if mysqldump -h \"$$MYSQL_HOST\" -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --databases \"$$MYSQL_DATABASE\" --single-transaction --quick --routines --events --triggers --set-gtid-purged=OFF | gzip -c > \"$$file\"; then find /backups -type f -name \"*.sql.gz\" -mtime \"+$$BACKUP_RETENTION_DAYS\" -delete || true; sleep \"$$(( $$BACKUP_INTERVAL_MINUTES * 60 ))\"; else echo \"[backup] failed; retrying in 30s\"; rm -f \"$$file\" || true; sleep 30; fi; done",
+      ]
+
+  caddy:
+    image: caddy:latest
+    container_name: neoflame-proxy
+    restart: always
+    environment:
+      - DOMAIN=${DOMAIN:-netflame.tech}
+      - EMAIL=${EMAIL:-admin@netflame.tech}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - neoflame-net
+
+networks:
+  neoflame-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
