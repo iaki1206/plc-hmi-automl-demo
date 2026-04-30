@@ -25,7 +25,7 @@ jobs:
         username: ${{ secrets.SSH_USER }}
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
-          cd ~/SentinelGuard
+          cd ~/plc-hmi-automl-demo
           
           # Force sync to the latest main branch
           git fetch origin main
