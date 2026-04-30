@@ -38,8 +38,8 @@ Rulează `tailscale ip -4` și notează-ți adresa IP afișată (ex: `100.x.y.z`
 ### C. Descărcarea inițială a proiectului
 ```bash
 cd ~
-git clone https://github.com/<NUMELE_TAU_DE_UTILIZATOR>/NeoFlame.git
-cd NeoFlame
+git clone https://github.com/iaki1206/SentinelGuard.git
+cd SentinelGuard
 ```
 *Atenție: Înlocuiește URL-ul de mai sus cu linkul tău real către repository-ul de GitHub!*
 
@@ -59,7 +59,7 @@ Acum vom configura GitHub-ul să se conecteze la Tailscale și să lanseze coman
 5. Apasă **Generate** și copiază cheia lungă (începe cu `tskey-auth-...`).
 
 ### B. Adăugarea Secretelor în GitHub
-1. Intră pe GitHub în repository-ul NeoFlame.
+1. Intră pe GitHub în repository-ul SentinelGuard.
 2. Mergi la **Settings -> Secrets and variables -> Actions**.
 3. Adaugă pe rând următoarele `Repository secrets` apăsând butonul "New repository secret":
 
@@ -79,6 +79,6 @@ Dacă ai setat secretele corect, vei vedea o nouă acțiune în tab-ul "Actions"
 ## 5. Restaurarea Bazei de Date (Restore)
 Dacă vreodată aplicația eșuează sau datele sunt compromise, poți restaura foarte simplu:
 1. Conectează-te pe server prin SSH (via Tailscale).
-2. Navighează în folderul proiectului: `cd ~/NeoFlame`
+2. Navighează în folderul proiectului: `cd ~/SentinelGuard`
 3. Rulează scriptul de restore: `./scripts/restore_db.sh`
    *(Scriptul va găsi automat cel mai recent backup generat în folderul `backups/` și va rescrie baza de date).*
