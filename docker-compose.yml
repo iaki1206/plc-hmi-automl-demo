@@ -3,6 +3,8 @@ services:
     build: .
     container_name: neoflame-app
     restart: always
+    env_file:
+      - .env
     environment:
       - DATABASE_URL=mysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}
       - PORT=${PORT:-3000}

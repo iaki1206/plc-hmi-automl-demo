@@ -10,11 +10,12 @@ RUN apt-get update && apt-get install -y \
     g++ \
     && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
-RUN npm install
+COPY package.json pnpm-lock.yaml ./
+COPY patches ./patches
+RUN corepack enable pnpm && pnpm install --frozen-lockfile
 
 COPY . .
-RUN npm run build
+RUN corepack enable pnpm && pnpm run build
 
 # Production stage
 FROM node:20-slim
