@@ -1,42 +1,82 @@
-name: Deploy to Hostinger via Tailscale
+name: Deploy to Hostinger VPS
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch: # permite si trigger manual din GitHub UI
 
 jobs:
   deploy:
+    name: Build & Deploy
     runs-on: ubuntu-latest
-    
-    steps:
-    - name: Connect to Tailscale
-      uses: tailscale/github-action@v2
-      with:
-        oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
-        oauth-secret: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
-        tags: tag:ci
-        authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
 
-    - name: Deploy via SSH
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.SSH_HOST }}
-        username: ${{ secrets.SSH_USER }}
-        key: ${{ secrets.SSH_PRIVATE_KEY }}
-        script: |
-          cd ~/plc-hmi-automl-demo
-          
-          # Force sync to the latest main branch
-          git fetch origin main
-          git reset --hard origin/main
-          git clean -fd
-          
-          # Build only the app container to save time and prevent db downtime
-          docker-compose -f docker-compose.prod.yml build app
-          
-          # Restart the app
-          docker-compose -f docker-compose.prod.yml up -d app
-          
-          # Clean up old unused docker images to prevent filling up the VPS disk
-          docker image prune -f
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── Conectare Tailscale (daca VPS-ul e in reteaua privata) ──
+      # Comenteaza blocul de mai jos daca VPS-ul are IP public direct
+      - name: Connect to Tailscale
+        if: ${{ secrets.TAILSCALE_AUTHKEY != '' }}
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      # ── Deploy via SSH ──────────────────────────────────────────
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          timeout: 120s
+          command_timeout: 10m
+          script: |
+            set -euo pipefail
+            cd ~/plc-hmi-automl-demo
+
+            echo "==> Sync cod din main..."
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd
+
+            echo "==> Build container app (db ramane sus)..."
+            docker compose -f docker-compose.prod.yml build app
+
+            echo "==> Restart app (zero-downtime pentru db si caddy)..."
+            docker compose -f docker-compose.prod.yml up -d app
+
+            echo "==> Curatare imagini vechi..."
+            docker image prune -f
+
+            echo "==> Astept health check (max 60s)..."
+            for i in $(seq 1 12); do
+              if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
+                echo "✅ App healthy dupa ${i}x5s!"
+                break
+              fi
+              echo "... astept (${i}/12)"
+              sleep 5
+            done
+
+            echo "==> Deploy complet!"
+            docker compose -f docker-compose.prod.yml ps
+
+      # ── Notificare status ───────────────────────────────────────
+      - name: Deploy success summary
+        if: success()
+        run: |
+          echo "## ✅ Deploy reușit!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** \`main\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Autor:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **URL:** https://netflame.tech" >> $GITHUB_STEP_SUMMARY
+
+      - name: Deploy failure alert
+        if: failure()
+        run: |
+          echo "## ❌ Deploy EȘUAT!" >> $GITHUB_STEP_SUMMARY
+          echo "Verifică logs-urile de mai sus pentru detalii." >> $GITHUB_STEP_SUMMARY

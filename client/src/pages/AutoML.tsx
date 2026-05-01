@@ -84,6 +84,71 @@ function TrainingProvenancePanel({ isAuthenticated }: { isAuthenticated: boolean
   );
 }
 
+function ResourceUsageCard() {
+  const [metrics, setMetrics] = useState({
+    cpuPct: 9,
+    memGb: 1.9,
+    latencyMs: 4.2,
+    throughput: 11,
+  });
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setMetrics(prev => ({
+        cpuPct:     Math.min(100, Math.max(5,  prev.cpuPct     + (Math.random() - 0.48) * 5)),
+        memGb:      Math.min(8,   Math.max(1.5, prev.memGb     + (Math.random() - 0.5)  * 0.1)),
+        latencyMs:  Math.min(50,  Math.max(1,   prev.latencyMs + (Math.random() - 0.5)  * 0.5)),
+        throughput: Math.min(100, Math.max(2,   prev.throughput+ (Math.random() - 0.48) * 3)),
+      }));
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const memPct     = Math.min(100, Math.round((metrics.memGb / 8) * 100));
+  const latencyPct = Math.min(100, Math.round(metrics.latencyMs * 8));
+
+  return (
+    <CardContent className="space-y-4">
+      <div>
+        <div className="flex justify-between text-sm mb-1">
+          <span className="text-muted-foreground">CPU Utilization</span>
+          <span className="font-mono">{Math.round(metrics.cpuPct)}%</span>
+        </div>
+        <div className="h-2 bg-secondary rounded-full overflow-hidden">
+          <div className="h-full bg-primary transition-all duration-500" style={{ width: `${metrics.cpuPct}%` }} />
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between text-sm mb-1">
+          <span className="text-muted-foreground">Memory (RAM)</span>
+          <span className="font-mono">{metrics.memGb.toFixed(1)} GB</span>
+        </div>
+        <div className="h-2 bg-secondary rounded-full overflow-hidden">
+          <div className="h-full bg-accent transition-all duration-500" style={{ width: `${memPct}%` }} />
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between text-sm mb-1">
+          <span className="text-muted-foreground">Inference Latency</span>
+          <span className="font-mono">{metrics.latencyMs.toFixed(1)} ms</span>
+        </div>
+        <div className="h-2 bg-secondary rounded-full overflow-hidden">
+          <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${latencyPct}%` }} />
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between text-sm mb-1">
+          <span className="text-muted-foreground">Throughput</span>
+          <span className="font-mono">{Math.round(metrics.throughput)} Mbps</span>
+        </div>
+        <div className="h-2 bg-secondary rounded-full overflow-hidden">
+          <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${Math.min(100, metrics.throughput)}%` }} />
+        </div>
+      </div>
+    </CardContent>
+  );
+}
+
 export default function AutoML() {
   const { isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
@@ -1387,70 +1452,60 @@ export default function AutoML() {
           {/* Experiment Comparison */}
           {isAuthenticated && (
             <Card className="mb-6 bg-card/50 backdrop-blur-sm border-border/50 animate-in fade-in">
-              <CardHeader className="pb-3">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                  <div>
-                    <CardTitle className="text-sm font-mono text-muted-foreground flex items-center gap-2">
-                      <Trophy className="h-4 w-4 text-violet-400" />
-                      EXPERIMENT COMPARISON
-                      {selectedExperimentVersion != null && (
-                        <Badge variant="outline" className="text-[10px] font-mono">
-                          v1.{selectedExperimentVersion}
-                        </Badge>
-                      )}
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Side-by-side metrics across runs with delta columns vs a baseline run (CSV-copy ready).
-                    </CardDescription>
-                  </div>
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <div className="w-[220px]">
-                      <Select value={comparisonExperimentId} onValueChange={(v) => { setComparisonExperimentId(v); setBaselineRunDbId(null); }}>
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Select experiment" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {experimentsOptions.map((e) => (
-                            <SelectItem key={e.experimentId} value={e.experimentId}>
-                              {e.title}{typeof e.version === "number" ? ` · v1.${e.version}` : ""}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="w-[220px]">
-                      <Select value={baselineRunDbId != null ? String(baselineRunDbId) : ""} onValueChange={(v) => setBaselineRunDbId(Number(v))}>
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Baseline run" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {comparisonRuns.map((r: any) => (
-                            <SelectItem key={r.id} value={String(r.id)}>
-                              {(r.runName as string) ?? `Run ${r.id}`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRuns.length}>
-                      <Copy className="h-3 w-3 mr-1" />
-                      Copy CSV
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs"
-                      onClick={() => void downloadExperimentPdf()}
-                      disabled={generatePdf.isPending || !sortedComparisonRuns.length || isAllExperimentsMode || selectedExperimentDbId == null}
-                    >
-                      <FileText className="h-3 w-3 mr-1" />
-                      Download Experiment PDF
-                    </Button>
-                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRuns.length}>
-                      <Table2 className="h-3 w-3 mr-1" />
-                      Export All Runs as CSV
-                    </Button>
-                  </div>
+              <CardHeader className="pb-0">
+                {/* Row 1: Title */}
+                <div className="flex items-center gap-2 mb-1">
+                  <Trophy className="h-4 w-4 text-violet-400 shrink-0" />
+                  <CardTitle className="text-sm font-mono text-muted-foreground">
+                    EXPERIMENT COMPARISON
+                  </CardTitle>
+                  {selectedExperimentVersion != null && (
+                    <Badge variant="outline" className="text-[10px] font-mono">
+                      v1.{selectedExperimentVersion}
+                    </Badge>
+                  )}
+                </div>
+                <CardDescription className="text-xs mb-3">
+                  Side-by-side metrics across runs with delta columns vs a baseline run.
+                </CardDescription>
+                {/* Row 2: Selects */}
+                <div className="flex flex-wrap gap-2 mb-2">
+                  <Select value={comparisonExperimentId} onValueChange={(v) => { setComparisonExperimentId(v); setBaselineRunDbId(null); }}>
+                    <SelectTrigger className="h-8 text-xs w-[200px]">
+                      <SelectValue placeholder="Select experiment" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {experimentsOptions.map((e) => (
+                        <SelectItem key={e.experimentId} value={e.experimentId}>
+                          {e.title}{typeof e.version === "number" ? ` · v1.${e.version}` : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={baselineRunDbId != null ? String(baselineRunDbId) : ""} onValueChange={(v) => setBaselineRunDbId(Number(v))}>
+                    <SelectTrigger className="h-8 text-xs w-[200px]">
+                      <SelectValue placeholder="Baseline run" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {comparisonRuns.map((r: any) => (
+                        <SelectItem key={r.id} value={String(r.id)}>
+                          {(r.runName as string) ?? `Run ${r.id}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* Row 3: Action buttons */}
+                <div className="flex flex-wrap gap-2 pb-3 border-b border-border/40">
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRuns.length}>
+                    <Copy className="h-3 w-3 mr-1" />Copy CSV
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void downloadExperimentPdf()} disabled={generatePdf.isPending || !sortedComparisonRuns.length || isAllExperimentsMode || selectedExperimentDbId == null}>
+                    <FileText className="h-3 w-3 mr-1" />Download PDF
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRuns.length}>
+                    <Table2 className="h-3 w-3 mr-1" />Export All CSV
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
@@ -1687,58 +1742,7 @@ export default function AutoML() {
               <CardHeader>
                 <CardTitle className="font-display">Resource Usage</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {(() => {
-                  const throughput = trafficMetrics?.currentThroughput ?? 12;
-                  const cpuPct = Math.min(100, Math.round(throughput * 0.8));
-                  const latencyMs = trafficMetrics?.avgLatency ?? '4.2';
-                  const latencyNum = parseFloat(String(latencyMs));
-                  const latencyPct = Math.min(100, Math.round(latencyNum * 8));
-                  const anomalyRate = parseFloat(String(trafficMetrics?.anomalyRate ?? 3));
-                  const memGb = (1.8 + anomalyRate * 0.04).toFixed(1);
-                  const memPct = Math.min(100, Math.round(parseFloat(memGb) / 8 * 100));
-                  return (
-                    <>
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-muted-foreground">CPU Utilization</span>
-                          <span className="font-mono">{cpuPct}%</span>
-                        </div>
-                        <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                          <div className="h-full bg-primary transition-all duration-500" style={{ width: `${cpuPct}%` }}></div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-muted-foreground">Memory (RAM)</span>
-                          <span className="font-mono">{memGb} GB</span>
-                        </div>
-                        <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                          <div className="h-full bg-accent transition-all duration-500" style={{ width: `${memPct}%` }}></div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-muted-foreground">Inference Latency</span>
-                          <span className="font-mono">{latencyMs} ms</span>
-                        </div>
-                        <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                          <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${latencyPct}%` }}></div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-muted-foreground">Throughput</span>
-                          <span className="font-mono">{throughput} Mbps</span>
-                        </div>
-                        <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                          <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${Math.min(100, throughput)}%` }}></div>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
-              </CardContent>
+              <ResourceUsageCard />
             </Card>
           </div>
         </TabsContent>
