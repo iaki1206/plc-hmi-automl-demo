@@ -1,525 +1,426 @@
-# NeoFlame
+# NeoFlame ICS Security Platform
 
-[![CI](https://github.com/iaki1206/neoflame/actions/workflows/ci.yml/badge.svg)](https://github.com/iaki1206/neoflame/actions/workflows/ci.yml)
-[![Node.js](https://img.shields.io/badge/Node.js-22-brightgreen?logo=node.js)](https://nodejs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript)](https://www.typescriptlang.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)](docker-compose.yml)
-[![pnpm](https://img.shields.io/badge/pnpm-10-orange?logo=pnpm)](https://pnpm.io)
+> **Industrial Control System security monitoring, AI-powered threat detection, and OT network analysis.**
 
-**Enterprise-Grade OT/ICS Security Monitoring & Threat Detection System**
-
-A comprehensive cybersecurity platform designed specifically for Operational Technology (OT) and Industrial Control Systems (ICS), featuring AI-powered anomaly detection, real-time threat monitoring, and automated incident response.
+[![CI](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/ci.yml)
+[![Security Scan](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/security.yml/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/security.yml)
 
 ---
 
-## 🎯 Overview
+## Table of Contents
 
-This platform addresses the critical security challenges facing industrial environments by combining:
-
-- **AutoML-Powered Detection**: Automated machine learning pipeline for adaptive threat identification
-- **Real-Time Monitoring**: Live traffic analysis for Modbus TCP, PROFINET, and other industrial protocols
-- **Asset Management**: Complete inventory tracking for PLCs, HMIs, SCADA systems, and network devices
-- **Incident Response**: Full-featured ticketing system with forensic timeline tracking
-- **Attack Simulation**: Controlled testing environment for validating system resilience
-
----
-
-## 🚀 Key Features
-
-### 1. Command Center Dashboard
-- **System Health Monitoring**: Real-time status of all connected assets
-- **Threat Intelligence**: Active incident tracking with severity classification
-- **Network Metrics**: Bandwidth utilization and protocol distribution
-- **Quick Access**: Direct navigation to all platform modules
-
-### 2. Asset Inventory Management
-- **Device Registration**: Track PLCs, HMIs, SCADA servers, switches, and sensors
-- **Status Monitoring**: Online/Offline/Maintenance state tracking
-- **Configuration Management**: Firmware versions, IP addressing, and protocol support
-- **Lifecycle Tracking**: Installation dates and maintenance schedules
-
-### 3. Incident Management System
-- **Automated Detection**: AI-driven anomaly identification
-- **Ticketing Workflow**: Status progression (Open → Investigating → Mitigated → Resolved)
-- **Forensic Timeline**: Detailed log of all incident-related actions
-- **Severity Classification**: Critical, High, Medium, Low priority levels
-- **Threat Categorization**: DoS, MITM, Unauthorized Access, Malicious Code, etc.
-
-### 4. Live Traffic Analysis
-- **Protocol Inspection**: Deep packet analysis for industrial protocols
-- **Baseline Profiling**: Normal behavior modeling for anomaly detection
-- **Packet Capture**: PCAP-style logging for forensic investigation
-- **Real-Time Alerts**: Immediate notification of suspicious patterns
-
-### 5. Attack Simulation
-- **Scenario Testing**: Pre-configured attack vectors (DoS, MITM, Logic Bomb, Unauthorized Write)
-- **Network Topology Visualization**: Visual representation of attack propagation
-- **Telemetry Monitoring**: CPU load, signal strength, latency, and packet rate tracking
-- **Impact Assessment**: Quantifiable metrics for security posture evaluation
-
-### 6. AutoML Pipeline
-- **Automated Training**: Self-optimizing model selection (TPOT/H2O)
-- **Feature Engineering**: Automated extraction of relevant indicators
-- **Model Comparison**: Performance benchmarking (Isolation Forest vs. Ensemble Classifier)
-- **Version Control**: Historical tracking of model iterations
-
-### 6.1 Experiments Tracker (Runs + Comparison)
-- **Save Run → Experiment**: After an AutoML session completes, save its metrics/config into the Experiments tracker
-- **Cyber4OT Sync**: Push parsed Data Ingestion Hub records into an experiment run so Cyber4OT appears alongside HAI 21.03
-- **Dissertation-Ready Tables**: Side-by-side sortable metrics table with delta columns (e.g., ΔF1 vs baseline) and CSV copy
-
-### 7. Performance Metrics
-- **Detection Accuracy**: Precision, recall, and F1-score tracking
-- **Latency Analysis**: Response time monitoring for real-time requirements
-- **False Positive Rate**: Quality assurance for alert fatigue reduction
-- **Comparative Analysis**: Algorithm performance visualization
-
-### 8. Forensic Reporting
-- **Incident Documentation**: Automated report generation for each security event
-- **Evidence Preservation**: Snapshot capture of telemetry at time of detection
-- **AI Explanation**: Human-readable justification for detection decisions
-- **Mitigation Tracking**: Record of automated and manual response actions
+1. [Overview](#overview)
+2. [Features](#features)
+3. [Quick Start](#quick-start)
+4. [Configuration](#configuration)
+5. [AI Orchestration Setup](#ai-orchestration-setup)
+6. [NeoAgent — Distributed Probes](#neoagent--distributed-probes)
+7. [Data Ingestion](#data-ingestion)
+8. [Security Scanning](#security-scanning)
+9. [API Reference](#api-reference)
+10. [Architecture](#architecture)
 
 ---
 
-## 🏗️ Architecture
+## Overview
 
-### Technology Stack
+NeoFlame is a **production-ready ICS/OT security monitoring platform** designed for industrial environments running Modbus, DNP3, PROFINET, OPC-UA, and EtherNet/IP protocols.
 
-**Frontend:**
-- React 19 with TypeScript
-- Tailwind CSS 4 for styling
-- shadcn/ui component library
-- Recharts for data visualization
-- tRPC for type-safe API communication
-
-**Backend:**
-- Express 4 server
-- tRPC 11 for API layer
-- Drizzle ORM for database operations
-- MySQL/TiDB for data persistence
-- JWT-based authentication
-
-**Infrastructure:**
-- NeoFlame OAuth for user management
-- Built-in storage proxy for file uploads/download URLs
-- Built-in LLM integration for AI features
-- WebSocket support for real-time updates
-
-### Database Schema
-
-**Core Tables:**
-- `users` - Authentication and role management
-- `assets` - Device inventory
-- `incidents` - Security event tracking
-- `incident_logs` - Forensic timeline entries
-- `traffic_logs` - Network packet captures
-- `automl_sessions` - AutoML run history + metrics/config snapshots
-- `ingested_datasets` / `ingested_records` - Data Ingestion Hub uploads + parsed records
-- `experiments` / `experiment_runs` - Experiments tracker (runs + metrics for comparison)
-- `system_config` - Application settings
+It combines:
+- **Real-time OT traffic monitoring** with protocol-aware anomaly detection
+- **AutoML pipeline** for training custom anomaly detection models on your network data
+- **Neo AI Engine** — integrates with local Ollama + OpenClaw for autonomous security analysis
+- **Distributed edge agents (NeoAgent)** for monitoring isolated OT segments
+- **Automated incident management** with Telegram push notifications
 
 ---
 
-## 📦 Installation
+## Features
 
-> **For a complete step-by-step local setup guide (Docker + manual), see [LOCAL_SETUP.md](LOCAL_SETUP.md).**
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Live OT Traffic Monitor | ✅ Active | Modbus, DNP3, PROFINET, OPC-UA, EtherNet/IP |
+| AutoML Pipeline | ✅ Active | HAI-21.03 dataset + custom uploads |
+| Neo AI Engine | ✅ Active | OpenClaw fallback via local Ollama |
+| NeoAgent Edge Probes | ✅ Active | Python agent, deployable on Pi/mini PC |
+| NMAP Stealth Scanning | ✅ Active | Auto-scheduled every 6 hours |
+| Telegram Notifications | ✅ Active | Critical incidents pushed to Neo bot |
+| Data Ingestion | ✅ Active | PCAP, CSV, JSON, IPYNB |
+| Incident Management | ✅ Active | Auto-create from threshold violations |
+| OSINT / Threat Intel | ⚠️ Needs config | Requires `OSINT_HUB_BASE_URL` |
+| OpenClaw External | ⚠️ Needs config | Requires `OPENCLAW_BASE_URL` |
 
-### Quick Start with Docker
+---
+
+## Quick Start
+
+### Prerequisites
+- Docker + Docker Compose
+- Git
+
+### 1. Clone & Configure
 
 ```bash
-git clone https://github.com/iaki1206/neoflame.git
-cd neoflame
-cp .env.example .env          # edit JWT_SECRET
-docker-compose up --build
-# In a second terminal:
-docker-compose exec app sh -c "pnpm db:push && ALLOW_DB_SEED=1 SEED_CONFIRM=YES pnpm db:seed"
+git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
+cd plc-hmi-automl-demo
+cp .env.example .env   # edit with your values
 ```
 
-App available at **http://localhost:3000**
+### 2. Start with Docker Compose
 
-### Manual Setup
-
-#### Prerequisites
-- Node.js 22+
-- pnpm package manager (`npm install -g pnpm`)
-- MySQL 8.0+ database
-
-#### Setup Steps
-
-1. **Install Dependencies**
-   ```bash
-   pnpm install
-   ```
-
-2. **Configure Environment**
-   ```bash
-   cp .env.example .env
-   # Edit .env — set DATABASE_URL and JWT_SECRET at minimum
-   ```
-
-3. **Initialize Database**
-   ```bash
-   pnpm db:push
-   ```
-
-4. **Seed Initial Data** *(optional but recommended)*
-   ```bash
-   ALLOW_DB_SEED=1 SEED_CONFIRM=YES pnpm db:seed
-   ```
-   Populates 5 training sessions and 15 VoltRuptor events so all charts show data immediately.
-
-### Experiments Workflow (Save + Sync + Compare)
-
-1. **Save a completed AutoML run into an Experiment**
-   - Open **AutoML Runs**
-   - In the training runs table, click **Save** on a run with status **Completed**
-
-2. **Sync an ingested PCAP/PCAPNG dataset into the Experiments tracker**
-   - Open **Data Ingestion Hub**
-   - Upload and wait for a dataset to reach **Ready**
-   - Click **Sync to AutoML (Experiments)**
-
-3. **Compare runs side-by-side (dissertation table)**
-   - Open **AutoML Runs**
-   - Use **EXPERIMENT COMPARISON**:
-     - select the experiment
-     - choose a baseline run (e.g. HAI 21.03 baseline)
-     - copy the CSV for direct use in tables (includes Δ columns)
-
-5. **Start Development Server**
-   ```bash
-   pnpm dev
-   ```
-   Application will be available at `http://localhost:3000`
-
-6. **Build for Production**
-   ```bash
-   pnpm build
-   pnpm start
-   ```
-
-## Security
-
-### Threat Model
-
-- Lab mode assumes the VPS is reachable only from a trusted network (e.g., a Tailscale tailnet) and used by known operators.
-- Production mode assumes the service is reachable from the public Internet and must enforce strong authentication and strict origin controls.
-
-### Recommended Deployment Patterns
-
-- Tailscale-only (research / ICS lab): run the Node server bound to `127.0.0.1`, expose access only via Tailscale (and optionally a reverse proxy bound to the Tailscale interface).
-- Public + reverse proxy (production): terminate HTTPS at a reverse proxy and enforce authentication (OAuth), CORS allowlist, and rate limiting.
-
-### OpenClaw Security Checks
-
-- Keep OpenClaw disabled by default (`OPENCLAW_ENABLED=false`) and enable only when the endpoint + token are configured.
-- Prefer running OpenClaw “audit” checks from within the tailnet so the audit surface isn’t public.
-
----
-
-## 🔐 Security
-
-- **Threat model**: This repo is suitable for lab/demo use by default. If you expose it publicly, treat it as an internet-facing app (hardened reverse proxy, strict CORS allowlist, rate limits, backups, and least-privilege DB credentials).
-- **Recommended deployments**
-  - **Tailscale-only (recommended for ICS lab)**: run the Node server bound to `127.0.0.1` and expose it only via a reverse proxy that listens on the Tailscale interface, or use `tailscale serve`.
-  - **Public + reverse proxy**: terminate HTTPS at Nginx/Caddy, keep the Node server on `127.0.0.1`, set `TRUST_PROXY=true`, and configure `CORS_ALLOWLIST` to your exact origin(s).
-- **Secrets**: keep `JWT_SECRET`, DB credentials, and integration tokens (OpenClaw, Forge) in environment variables or a secrets manager. Never commit `.env`.
-- **OpenClaw checks**: run periodic OpenClaw “security audit” workflows (see deployment checklist below) to detect misconfigurations (open ports, weak headers, missing allowlists, stale tokens).
-
----
-
-## 🔐 Security Features
-
-### Authentication & Authorization
-- **NeoFlame OAuth Integration**: Enterprise-grade SSO
-- **Role-Based Access Control (RBAC)**: Admin vs. User permissions
-- **Session Management**: Secure JWT-based authentication
-- **Owner Auto-Promotion**: First user automatically becomes admin
-
-### Data Protection
-- **Encrypted Connections**: HTTPS/TLS for all communications
-- **Secure Cookie Handling**: HttpOnly, SameSite, Secure flags
-- **SQL Injection Prevention**: Parameterized queries via Drizzle ORM
-- **XSS Protection**: React's built-in sanitization
-
-### Audit Trail
-- **Incident Logging**: Complete forensic timeline for all security events
-- **User Activity Tracking**: Authentication and action logging
-- **Change History**: Asset modification tracking
-
-### Security (Threat Model & Deployment)
-- **Lab vs production**: Default posture is suitable for an ICS research/lab environment. For internet exposure, assume untrusted clients and hostile traffic.
-- **Recommended patterns**:
-  - **Tailscale-only**: Run the Node server bound to `127.0.0.1` (or the Tailscale IP), terminate TLS in Nginx, and restrict Nginx listeners to the Tailscale interface.
-  - **Public + restricted admin**: If you must expose a public endpoint, keep mutation/admin routes behind Tailscale (or IP allowlist) and rate-limit any public endpoints.
-- **OpenClaw security checks**: Enable/disable via `OPENCLAW_ENABLED` (and/or `system_config`). Run periodic checks from an external runner that queries `/health`, `/metrics`, and OpenClaw analysis endpoints, then stores audit outputs in your SIEM or a separate log sink.
-
----
-
-## 📊 Usage Guide
-
-### For Security Analysts
-
-1. **Monitor Dashboard**: Check Command Center for system health and active threats
-2. **Review Incidents**: Navigate to Incidents page to triage new alerts
-3. **Investigate Threats**: Use Timeline tab to trace attack progression
-4. **Update Status**: Mark incidents as Investigating/Mitigated/Resolved
-5. **Generate Reports**: Export forensic documentation for compliance
-
-### For System Administrators
-
-1. **Manage Assets**: Register new devices in Asset Inventory
-2. **Configure Baselines**: Set normal operating parameters for anomaly detection
-3. **Test Resilience**: Run attack simulations to validate defenses
-4. **Tune Models**: Review AutoML Pipeline for detection accuracy
-5. **Analyze Performance**: Check Metrics page for false positive rates
-
-### For Researchers
-
-1. **Simulate Attacks**: Use Attack Simulator to generate controlled threats
-2. **Collect Data**: Export traffic logs for external analysis
-3. **Compare Algorithms**: Review Model Leaderboard in AutoML Pipeline
-4. **Validate Hypotheses**: Test detection methods against known attack vectors
-
----
-
-## 🧪 Testing
-
-### Run Unit Tests
 ```bash
-pnpm test
+docker compose -f docker-compose.local.yml up -d
 ```
 
-### Example Test Coverage
-- Authentication flow (login/logout)
-- Database CRUD operations
-- tRPC procedure validation
-- Incident status transitions
+App will be available at **http://localhost**
 
-### Manual Testing Checklist
-- [ ] Create new asset and verify database persistence
-- [ ] Trigger incident and check alert generation
-- [ ] Simulate attack and observe telemetry changes
-- [ ] Generate forensic report and verify content
-- [ ] Test role-based access (admin vs. user)
+### 3. First-time setup
+
+The system automatically:
+- Seeds 9 OT topology nodes (PLCs, RTUs, SCADA servers)
+- Starts OT traffic simulation (Modbus, DNP3 packets every 5s)
+- Runs an initial AI security scan
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
-### System Settings
+### Environment Variables
 
-Access via UI: Settings → System Configuration
+Create a `.env` file (or set in docker-compose):
 
-**Available Options:**
-- Alert thresholds (CPU, latency, packet rate)
-- Model retraining frequency
-- Retention period for traffic logs
-- Email notification settings
-- SIEM integration endpoints
+```env
+# ── Database ────────────────────────────────────────────────────────
+DATABASE_URL=mysql://user:password@db:3306/neoflame
 
-### Database Maintenance
+# ── Neo AI Engine ───────────────────────────────────────────────────
+NEO_API_KEY=neo-neoflame-secret-key-2026
+# Key used by NeoAgent probes when sending data to /api/neo/*
 
-**Backup:**
-```bash
-mysqldump -u user -p plc_hmi_db > backup.sql
+# ── Telegram Push Notifications ─────────────────────────────────────
+NEO_TELEGRAM_BOT_TOKEN=<your-bot-token>
+# Get from: https://t.me/BotFather
+NEO_TELEGRAM_CHAT_ID=<your-chat-id>
+# Your Telegram user/group ID where Neo sends alerts
+
+# ── OpenClaw External AI Hub ─────────────────────────────────────────
+OPENCLAW_BASE_URL=https://your-openclaw-instance.com
+OPENCLAW_API_KEY=<your-openclaw-key>
+OPENCLAW_ENABLED=true
+
+# ── OSINT Hub ────────────────────────────────────────────────────────
+OSINT_HUB_BASE_URL=https://your-osint-hub.com
+OSINT_HUB_API_KEY=<your-osint-key>
+
+# ── Snyk (for CI security scanning) ──────────────────────────────────
+# Add to GitHub Secrets: SNYK_TOKEN
+# Get from: https://app.snyk.io/account
+
+# ── Storage (S3-compatible, optional) ────────────────────────────────
+BUILT_IN_FORGE_API_URL=<s3-compatible-url>
+BUILT_IN_FORGE_API_KEY=<api-key>
 ```
 
-**Restore:**
-```bash
-mysql -u user -p plc_hmi_db < backup.sql
-```
+### Minimal `.env` (local development)
 
-**Schema Updates:**
-```bash
-pnpm db:push
+```env
+DATABASE_URL=mysql://neoflame:neoflame@db:3306/neoflame
+NEO_API_KEY=neo-neoflame-secret-key-2026
+NODE_ENV=development
 ```
 
 ---
 
-## 📈 Performance Optimization
+## AI Orchestration Setup
 
-### Frontend
-- **Code Splitting**: Lazy-loaded routes for faster initial load
-- **Memoization**: React.memo and useMemo for expensive computations
-- **Debouncing**: Search inputs to reduce API calls
-- **Optimistic Updates**: Instant UI feedback for mutations
+NeoFlame uses a **layered AI architecture**:
 
-### Backend
-- **Database Indexing**: Optimized queries on frequently accessed columns
-- **Connection Pooling**: Efficient MySQL connection management
-- **Caching**: In-memory storage for frequently accessed data
-- **Batch Operations**: Bulk inserts for traffic logs
+```
+┌─────────────────────────────────────────────────┐
+│                 NeoFlame Platform                │
+│                                                  │
+│  ┌──────────────┐    ┌───────────────────────┐  │
+│  │  Neo Engine  │◄───│  OpenClaw Assistant   │  │
+│  │  (built-in)  │    │  (UI component)       │  │
+│  └──────┬───────┘    └───────────────────────┘  │
+│         │                                        │
+│         ▼                                        │
+│  ┌──────────────┐    ┌───────────────────────┐  │
+│  │  /api/neo/*  │    │  External OpenClaw Hub│  │
+│  │  status      │    │  (optional, HTTPS)    │  │
+│  │  alerts      │    └───────────────────────┘  │
+│  │  ot-ingest   │                                │
+│  └──────────────┘                                │
+└─────────────────────────────────────────────────┘
+         │
+         ▼ (if configured)
+┌─────────────────────┐
+│   Ollama + Neo Bot  │
+│   (Telegram)        │
+│   - phi4 / qwen3    │
+│   - OpenClaw skills │
+└─────────────────────┘
+```
 
-### Real-Time Features
-- **WebSocket Compression**: Reduced bandwidth for live updates
-- **Throttling**: Rate-limited telemetry updates (100ms intervals)
-- **Selective Subscriptions**: Only subscribe to active modules
+### Option A: Neo Engine only (default, no config needed)
+
+Works out of the box. Neo AI card fetches from `/api/neo/status` and `/api/neo/alerts`.
+Risk score calculated from real incident data.
+
+### Option B: Ollama + NeoSentinel integration
+
+1. Install Ollama on your server:
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull phi4
+```
+
+2. Configure NeoSentinel bot (separate repo):
+```env
+OLLAMA_BASE_URL=http://localhost:11434
+NEOFLAME_URL=http://your-neoflame-server
+NEO_KEY=neo-neoflame-secret-key-2026
+TELEGRAM_BOT_TOKEN=<bot-token>
+```
+
+3. Set Telegram env in NeoFlame:
+```env
+NEO_TELEGRAM_BOT_TOKEN=<same-bot-token>
+NEO_TELEGRAM_CHAT_ID=<your-chat-id>
+```
+
+Result: **Critical incidents are automatically pushed to Neo via Telegram every 5 minutes.**
+
+### Option C: External OpenClaw Hub (enterprise)
+
+```env
+OPENCLAW_BASE_URL=https://openclaw.yourdomain.com
+OPENCLAW_API_KEY=<key>
+OPENCLAW_ENABLED=true
+NODE_ENV=production
+```
+
+> ⚠️ OpenClaw requires HTTPS in production mode. Private IPs are blocked.
 
 ---
 
-## 🤝 Contributing
+## NeoAgent — Distributed Probes
 
-### Development Workflow
+Deploy **NeoAgent** in each OT network segment to collect real traffic data.
 
-1. **Create Feature Branch**
-   ```bash
-   git checkout -b feature/new-detection-method
-   ```
+### Quick Deploy (Docker)
 
-2. **Make Changes**
-   - Update schema in `drizzle/schema.ts`
-   - Add queries in `server/db.ts`
-   - Create tRPC procedures in `server/routers.ts`
-   - Build UI in `client/src/pages/`
+```bash
+docker run -d \
+  --name neoagent-vlan10 \
+  --network host \
+  -e NEO_SERVER=http://neoflame.your-domain.com \
+  -e NEO_KEY=neo-neoflame-secret-key-2026 \
+  -e PROBE_ID=agent-vlan10-plc \
+  -e INTERVAL=30 \
+  --restart unless-stopped \
+  neoagent:latest
+```
 
-3. **Test Changes**
-   ```bash
-   pnpm test
-   pnpm check  # TypeScript validation
-   ```
+### Quick Deploy (bare Python)
 
-4. **Format Code**
-   ```bash
-   pnpm format
-   ```
+```bash
+pip3 install requests pymodbus
+export NEO_SERVER=http://neoflame.your-domain.com
+export NEO_KEY=neo-neoflame-secret-key-2026
+export PROBE_ID=agent-scada-01
+python3 neoagent/neoagent.py
+```
 
-5. **Commit and Push**
-   ```bash
-   git commit -m "feat: add new detection method"
-   git push origin feature/new-detection-method
-   ```
+### With Modbus Register Polling
 
-### Code Style
-- **TypeScript**: Strict mode enabled
-- **Formatting**: Prettier with 2-space indentation
-- **Naming**: camelCase for variables, PascalCase for components
-- **Comments**: JSDoc for public functions
+```bash
+export MODBUS_TARGETS='[
+  {"host": "192.168.10.5", "unit": 1, "registers": [0,1,2,3,4]},
+  {"host": "192.168.10.6", "unit": 1, "registers": [0,1,2]}
+]'
+python3 neoagent/neoagent.py
+```
+
+### What NeoAgent collects (every 30s)
+
+- **ARP table** — discovers all devices in the local segment
+- **Open OT ports** — 502/Modbus, 20000/DNP3, 44818/EtherNet/IP, 4840/OPC-UA, etc.
+- **Traffic stats** — bytes/packets from network interface
+- **Modbus registers** — passive read from configured PLCs
+- **Local anomaly flags** — new device detected, traffic spikes
+
+### Recommended deployment per segment
+
+| Network Segment | Agent | Hardware |
+|----------------|-------|----------|
+| VLAN 10 — PLCs/RTUs | Agent-01 | Raspberry Pi 4 (~50€) |
+| VLAN 20 — SCADA/HMI | Agent-02 | Mini PC (N100, ~120€) |
+| VLAN 30 — DMZ | Agent-03 | Docker on existing server |
+| VLAN 40 — Engineering | Agent-04 | Docker on EWS |
 
 ---
 
-## 📚 API Documentation
+## Data Ingestion
 
-### tRPC Endpoints
+Supported file formats for training data and traffic analysis:
 
-**Dashboard**
-- `dashboard.stats` - Get system-wide statistics
+| Format | Extension | Parser | Use Case |
+|--------|-----------|--------|----------|
+| PCAP | `.pcap`, `.pcapng` | Native TS parser | Real network captures |
+| CSV | `.csv` | Column-mapped | SIEM exports, datasets |
+| JSON | `.json` | Multi-fallback parser | API exports, NDJSON |
+| Jupyter Notebook | `.ipynb` | Cell extractor | ML research notebooks |
 
-**Assets**
-- `assets.list` - Retrieve all assets
-- `assets.getById` - Get single asset details
-- `assets.create` - Register new device
-- `assets.update` - Modify asset properties
-- `assets.delete` - Remove asset from inventory
+### Upload via UI
 
-**Incidents**
-- `incidents.list` - Retrieve all incidents
-- `incidents.getById` - Get incident details
-- `incidents.create` - Report new security event
-- `incidents.update` - Change incident status
-- `incidents.addLog` - Append timeline entry
-- `incidents.getLogs` - Retrieve forensic timeline
+Navigate to **Data Ingestion Hub** → drag & drop or click to browse.
 
-**Traffic**
-- `traffic.logs` - Get packet capture history
-- `traffic.stats` - Network utilization metrics
+### Upload via API
 
-**Models**
-- `models.list` - AutoML training history
-- `models.retrain` - Trigger new training run
+```bash
+curl -X POST http://localhost/api/ingest/upload \
+  -H "Cookie: session=<your-session>" \
+  -F "file=@capture.pcap"
+```
 
-### Example Usage
+### Sync to modules after upload
 
-```typescript
-// Frontend component
-import { trpc } from "@/lib/trpc";
+After upload, click ⚡ to sync records to:
+- **Live Traffic** — adds up to 1,000 records to traffic log
+- **Incidents** — creates incidents for attack-labeled records
+- **AutoML** — uses records in next training run
 
-function IncidentList() {
-  const { data, isLoading } = trpc.incidents.list.useQuery();
-  const createMutation = trpc.incidents.create.useMutation({
-    onSuccess: () => {
-      // Invalidate cache to refresh list
-      trpc.useUtils().incidents.list.invalidate();
-    }
-  });
+---
 
-  const handleCreate = () => {
-    createMutation.mutate({
-      title: "Suspicious Modbus Write",
-      type: "Unauthorized Access",
-      severity: "High",
-      description: "Unexpected write to register 40001"
-    });
-  };
+## Security Scanning
 
-  return (
-    <div>
-      {data?.map(incident => (
-        <div key={incident.id}>{incident.title}</div>
-      ))}
-      <button onClick={handleCreate}>Report Incident</button>
-    </div>
-  );
+### GitHub Actions (automated)
+
+Three workflows run automatically:
+
+| Workflow | Trigger | Tools |
+|----------|---------|-------|
+| `ci.yml` | Push / PR | TypeScript, Tests, Build |
+| `security.yml` | Push / PR / Weekly | Snyk, CodeQL, Trivy, Gitleaks |
+| `deploy.yml` | Push to main | Docker build + VPS deploy |
+
+### Setup Snyk token (required for Snyk scan)
+
+1. Create account at https://app.snyk.io
+2. Go to Account Settings → API Token
+3. Add to GitHub repo: **Settings → Secrets → SNYK_TOKEN**
+
+### Run security audit locally
+
+```bash
+# pnpm built-in audit (no token needed)
+pnpm audit --audit-level=high
+
+# Snyk CLI (requires SNYK_TOKEN)
+npm install -g snyk
+snyk auth
+snyk test --severity-threshold=high
+
+# Trivy (Docker image scan)
+docker build -t neoflame:local .
+trivy image neoflame:local --severity HIGH,CRITICAL
+```
+
+### Dependency override policy
+
+Known vulnerabilities already addressed via `pnpm.overrides` in `package.json`:
+
+| Package | Reason | Override |
+|---------|--------|----------|
+| `axios` | ReDoS CVE | `1.13.5` |
+| `tar` | Path traversal | `7.5.11` |
+| `path-to-regexp` | ReDoS | `0.1.13` |
+| `minimatch` | ReDoS | `9.0.7` |
+| `lodash` | Prototype pollution | `4.18.0` |
+| `nanoid` | Low entropy (via tailwindcss) | `3.3.7` |
+
+---
+
+## API Reference
+
+### Neo Bot API (`/api/neo/*`)
+
+All endpoints require `X-Neo-Key` header (matches `NEO_API_KEY` env var).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/neo/status` | System health, incident counts — **public** |
+| GET | `/api/neo/alerts` | Active Critical/High incidents |
+| POST | `/api/neo/ot-ingest` | Receive data from NeoAgent probes |
+| POST | `/api/neo/command` | Send command (start scan, etc.) |
+| GET | `/api/neo/topology` | OT network topology nodes |
+
+### NeoAgent ingest payload
+
+```json
+POST /api/neo/ot-ingest
+X-Neo-Key: neo-neoflame-secret-key-2026
+
+{
+  "probeId": "agent-vlan10",
+  "device": "agent-vlan10",
+  "protocol": "NeoAgent",
+  "arpTable": [
+    { "ip": "192.168.10.5", "mac": "00:11:22:33:44:55" }
+  ],
+  "listeningPorts": [502, 44818],
+  "localAnomalyFlag": false,
+  "collectedAt": "2026-05-03T08:00:00Z",
+  "metadata": {
+    "iface_stats": { "rx_bytes": 12345, "tx_bytes": 6789 },
+    "modbus_reads": [
+      { "device": "192.168.10.5", "registers": { "0": 1200, "1": 0 } }
+    ]
+  }
 }
 ```
 
 ---
 
-## 🐛 Troubleshooting
+## Architecture
 
-### Common Issues
-
-**Database Connection Failed**
 ```
-Error: Cannot connect to DATABASE_URL
-```
-**Solution**: Verify `DATABASE_URL` environment variable is set correctly. Check network connectivity to database server.
-
-**TypeScript Errors After Schema Change**
-```
-Error: Property 'newField' does not exist on type 'Asset'
-```
-**Solution**: Run `pnpm db:push` to regenerate types from schema.
-
-**tRPC Procedure Not Found**
-```
-Error: No procedure found for path 'assets.newProcedure'
-```
-**Solution**: Ensure procedure is exported in `server/routers.ts` and types are regenerated.
-
-**Authentication Loop**
-```
-Redirects to login repeatedly
-```
-**Solution**: Clear browser cookies and verify `JWT_SECRET` is consistent across restarts.
-
-### Debug Mode
-
-Enable verbose logging:
-```bash
-DEBUG=* pnpm dev
+┌─────────────────────────────────────────────────────────────────┐
+│                        NeoFlame Stack                           │
+│                                                                  │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐  │
+│  │  React   │  │  tRPC    │  │ Express  │  │   MySQL 8    │  │
+│  │  Vite    │◄─┤  Router  ├─►│  Server  ├──┤   Database   │  │
+│  │  Recharts│  │  Zod     │  │  Multer  │  │   Drizzle ORM│  │
+│  └──────────┘  └──────────┘  └────┬─────┘  └──────────────┘  │
+│                                    │                            │
+│             ┌──────────────────────┼──────────────────────┐   │
+│             │                      │                       │   │
+│     ┌───────▼──────┐   ┌──────────▼──────┐  ┌──────────┐ │   │
+│     │  Scheduled   │   │  ingestionRoutes│  │  wsProgress│ │   │
+│     │    Jobs      │   │  PCAP/CSV/JSON  │  │  WebSocket │ │   │
+│     │  - Traffic   │   │  IPYNB parser   │  └──────────┘ │   │
+│     │  - NMAP 6h   │   └─────────────────┘               │   │
+│     │  - Neo push  │                                      │   │
+│     │  - Baseline  │                                      │   │
+│     └──────────────┘                                      │   │
+│                                                           │   │
+└─────────────────────────────────────────────────────────────┘
+                              │
+              ┌───────────────┴───────────────┐
+              │                               │
+    ┌─────────▼──────────┐       ┌────────────▼────────────┐
+    │   NeoAgent Probes  │       │   Neo Telegram Bot      │
+    │   (Python, OT nets)│       │   (Ollama + OpenClaw)   │
+    │   - ARP polling    │       │   - Receives alerts     │
+    │   - Modbus read    │       │   - AI analysis         │
+    │   - Port scanning  │       │   - Commands NeoFlame   │
+    └────────────────────┘       └─────────────────────────┘
 ```
 
 ---
 
-## 📄 License
+## License
 
-MIT License - See LICENSE file for details
-
----
-
-## 🙏 Acknowledgments
-
-Built with:
-- [React](https://react.dev/)
-- [tRPC](https://trpc.io/)
-- [Drizzle ORM](https://orm.drizzle.team/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [shadcn/ui](https://ui.shadcn.com/)
-
-Designed for industrial cybersecurity research and education.
-
----
-- Email: scristian.iaco6@gmail.com
+MIT — see [LICENSE](LICENSE)

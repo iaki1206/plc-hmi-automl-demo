@@ -1451,61 +1451,76 @@ export default function AutoML() {
 
           {/* Experiment Comparison */}
           {isAuthenticated && (
-            <Card className="mb-6 bg-card/50 backdrop-blur-sm border-border/50 animate-in fade-in">
+            <Card className="mb-6 bg-card/50 backdrop-blur-sm border-border/50 animate-in fade-in overflow-hidden">
               <CardHeader className="pb-0">
-                {/* Row 1: Title */}
-                <div className="flex items-center gap-2 mb-1">
-                  <Trophy className="h-4 w-4 text-violet-400 shrink-0" />
-                  <CardTitle className="text-sm font-mono text-muted-foreground">
-                    EXPERIMENT COMPARISON
-                  </CardTitle>
-                  {selectedExperimentVersion != null && (
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      v1.{selectedExperimentVersion}
-                    </Badge>
-                  )}
-                </div>
-                <CardDescription className="text-xs mb-3">
-                  Side-by-side metrics across runs with delta columns vs a baseline run.
-                </CardDescription>
-                {/* Row 2: Selects */}
-                <div className="flex flex-wrap gap-2 mb-2">
-                  <Select value={comparisonExperimentId} onValueChange={(v) => { setComparisonExperimentId(v); setBaselineRunDbId(null); }}>
-                    <SelectTrigger className="h-8 text-xs w-[200px]">
-                      <SelectValue placeholder="Select experiment" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {experimentsOptions.map((e) => (
-                        <SelectItem key={e.experimentId} value={e.experimentId}>
-                          {e.title}{typeof e.version === "number" ? ` · v1.${e.version}` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select value={baselineRunDbId != null ? String(baselineRunDbId) : ""} onValueChange={(v) => setBaselineRunDbId(Number(v))}>
-                    <SelectTrigger className="h-8 text-xs w-[200px]">
-                      <SelectValue placeholder="Baseline run" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {comparisonRuns.map((r: any) => (
-                        <SelectItem key={r.id} value={String(r.id)}>
-                          {(r.runName as string) ?? `Run ${r.id}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {/* Row 3: Action buttons */}
-                <div className="flex flex-wrap gap-2 pb-3 border-b border-border/40">
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRuns.length}>
-                    <Copy className="h-3 w-3 mr-1" />Copy CSV
-                  </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void downloadExperimentPdf()} disabled={generatePdf.isPending || !sortedComparisonRuns.length || isAllExperimentsMode || selectedExperimentDbId == null}>
-                    <FileText className="h-3 w-3 mr-1" />Download PDF
-                  </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRuns.length}>
-                    <Table2 className="h-3 w-3 mr-1" />Export All CSV
-                  </Button>
+                <div className="flex flex-col gap-3 min-w-0">
+                  {/* Row 1: Title + description on left, selects on right */}
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+                    {/* Left: title + description (wraps to 2 lines naturally) */}
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Trophy className="h-4 w-4 text-violet-400 shrink-0" />
+                        <CardTitle className="text-sm font-mono text-muted-foreground">
+                          EXPERIMENT COMPARISON
+                        </CardTitle>
+                        {selectedExperimentVersion != null && (
+                          <Badge variant="outline" className="text-[10px] font-mono shrink-0">
+                            v1.{selectedExperimentVersion}
+                          </Badge>
+                        )}
+                      </div>
+                      <CardDescription className="text-xs leading-relaxed">
+                        Side-by-side metrics across runs with delta columns
+                        <br />
+                        vs a baseline run (CSV-copy ready).
+                      </CardDescription>
+                    </div>
+                    {/* Right: two selects stacked vertically with labels */}
+                    <div className="flex flex-col gap-2 shrink-0">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wide">Experiment</span>
+                        <Select value={comparisonExperimentId} onValueChange={(v) => { setComparisonExperimentId(v); setBaselineRunDbId(null); }}>
+                          <SelectTrigger className="h-8 text-xs w-[220px]">
+                            <SelectValue placeholder="Select experiment" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {experimentsOptions.map((e) => (
+                              <SelectItem key={e.experimentId} value={e.experimentId}>
+                                {e.title}{typeof e.version === "number" ? ` · v1.${e.version}` : ""}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wide">Baseline run</span>
+                        <Select value={baselineRunDbId != null ? String(baselineRunDbId) : ""} onValueChange={(v) => setBaselineRunDbId(Number(v))}>
+                          <SelectTrigger className="h-8 text-xs w-[220px]">
+                            <SelectValue placeholder="Select baseline run" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {comparisonRuns.map((r: any) => (
+                              <SelectItem key={r.id} value={String(r.id)}>
+                                {(r.runName as string) ?? `Run ${r.id}`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Row 2: Action buttons */}
+                  <div className="flex flex-wrap gap-2 pb-3 border-b border-border/40">
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRuns.length}>
+                      <Copy className="h-3 w-3 mr-1" />Copy CSV
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void downloadExperimentPdf()} disabled={generatePdf.isPending || !sortedComparisonRuns.length || isAllExperimentsMode || selectedExperimentDbId == null}>
+                      <FileText className="h-3 w-3 mr-1" />Download PDF
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRuns.length}>
+                      <Table2 className="h-3 w-3 mr-1" />Export All CSV
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
