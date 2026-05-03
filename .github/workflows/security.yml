@@ -11,9 +11,13 @@ on:
 
 jobs:
   # ── Snyk — Dependency + Code vulnerability scan ──────────────────────────────
+  # NOTE: This job is skipped if SNYK_TOKEN is not set in GitHub Secrets.
+  # To enable: repo Settings → Secrets → Actions → New secret: SNYK_TOKEN
   snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
+    # secrets context IS valid at job level
+    if: ${{ secrets.SNYK_TOKEN != '' }}
     permissions:
       security-events: write
       contents: read
@@ -34,11 +38,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Snyk to check for vulnerabilities
-        # Skipped automatically if SNYK_TOKEN is not set in repo Secrets
-        # Add SNYK_TOKEN at: repo Settings → Secrets → Actions → New secret
-        if: ${{ secrets.SNYK_TOKEN != '' }}
         uses: snyk/actions/node@master
-        continue-on-error: true   # Don't fail build, just report
+        continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
@@ -46,7 +47,7 @@ jobs:
 
       - name: Upload Snyk SARIF to GitHub Security tab
         uses: github/codeql-action/upload-sarif@v3
-        if: ${{ always() && secrets.SNYK_TOKEN != '' }}
+        if: always()
         with:
           sarif_file: snyk.sarif
         continue-on-error: true
@@ -188,7 +189,6 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # GITLEAKS_LICENSE is optional — only needed for advanced commercial rules
-          # Free/FOSS mode works without it. Add to repo Secrets if you have a license.
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE != '' && secrets.GITLEAKS_LICENSE || '' }}
+          # GITLEAKS_LICENSE: optional — add to repo Secrets only if you have a commercial license
+          # Free/FOSS mode works without a license key
         continue-on-error: true
