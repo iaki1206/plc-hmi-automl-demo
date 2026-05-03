@@ -11,13 +11,12 @@ on:
 
 jobs:
   # ── Snyk — Dependency + Code vulnerability scan ──────────────────────────────
-  # NOTE: This job is skipped if SNYK_TOKEN is not set in GitHub Secrets.
-  # To enable: repo Settings → Secrets → Actions → New secret: SNYK_TOKEN
+  # Requires SNYK_TOKEN in repo Secrets (Settings → Secrets → Actions).
+  # Job runs always; Snyk step exits gracefully if token is missing.
   snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
-    # secrets context IS valid at job level
-    if: ${{ secrets.SNYK_TOKEN != '' }}
+    continue-on-error: true   # Never block CI — report only
     permissions:
       security-events: write
       contents: read
@@ -37,7 +36,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check Snyk token availability
+        id: snyk_check
+        run: |
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "SNYK_TOKEN not set — skipping Snyk scan"
+            echo "available=false" >> $GITHUB_OUTPUT
+          else
+            echo "available=true" >> $GITHUB_OUTPUT
+          fi
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
       - name: Run Snyk to check for vulnerabilities
+        if: steps.snyk_check.outputs.available == 'true'
         uses: snyk/actions/node@master
         continue-on-error: true
         env:
@@ -46,8 +58,8 @@ jobs:
           args: --severity-threshold=high --sarif-file-output=snyk.sarif
 
       - name: Upload Snyk SARIF to GitHub Security tab
+        if: steps.snyk_check.outputs.available == 'true'
         uses: github/codeql-action/upload-sarif@v3
-        if: always()
         with:
           sarif_file: snyk.sarif
         continue-on-error: true
