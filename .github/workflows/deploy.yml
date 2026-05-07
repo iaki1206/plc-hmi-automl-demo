@@ -1,10 +1,13 @@
 name: Deploy to Hostinger VPS
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 on:
   push:
     branches:
       - main
-  workflow_dispatch: # permite si trigger manual din GitHub UI
+  workflow_dispatch: # allows manual trigger from GitHub UI
 
 jobs:
   deploy:
@@ -29,46 +32,46 @@ jobs:
             set -euo pipefail
             cd ~/plc-hmi-automl-demo
 
-            echo "==> Sync cod din main..."
+            echo "==> Syncing code from main..."
             git fetch origin main
             git reset --hard origin/main
             git clean -fd
 
-            echo "==> Build container app (db ramane sus)..."
+            echo "==> Building app container (db remains running)..."
             docker compose -f docker-compose.prod.yml build app
 
-            echo "==> Restart app (zero-downtime pentru db si caddy)..."
+            echo "==> Restarting app (zero-downtime for db and caddy)..."
             docker compose -f docker-compose.prod.yml up -d app
 
-            echo "==> Curatare imagini vechi..."
+            echo "==> Cleaning old images..."
             docker image prune -f
 
-            echo "==> Astept health check (max 60s)..."
+            echo "==> Waiting for health check (max 60s)..."
             for i in $(seq 1 12); do
               if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
-                echo "✅ App healthy dupa ${i}x5s!"
+                echo "✅ App healthy after ${i}x5s!"
                 break
               fi
-              echo "... astept (${i}/12)"
+              echo "... waiting (${i}/12)"
               sleep 5
             done
 
-            echo "==> Deploy complet!"
+            echo "==> Deployment complete!"
             docker compose -f docker-compose.prod.yml ps
 
-      # ── Notificare status ───────────────────────────────────────
+      # ── Status Notification ───────────────────────────────────────
       - name: Deploy success summary
         if: success()
         run: |
-          echo "## ✅ Deploy reușit!" >> $GITHUB_STEP_SUMMARY
+          echo "## ✅ Deployment Successful!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Branch:** \`main\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Autor:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Author:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
           echo "- **URL:** https://netflame.tech" >> $GITHUB_STEP_SUMMARY
 
       - name: Deploy failure alert
         if: failure()
         run: |
-          echo "## ❌ Deploy EȘUAT!" >> $GITHUB_STEP_SUMMARY
-          echo "Verifică logs-urile de mai sus pentru detalii." >> $GITHUB_STEP_SUMMARY
+          echo "## ❌ Deployment FAILED!" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs above for details." >> $GITHUB_STEP_SUMMARY

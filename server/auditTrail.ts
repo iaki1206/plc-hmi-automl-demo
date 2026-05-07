@@ -52,6 +52,7 @@ export type AuditEventType =
   | "incident.delete"
   | "incident.dismiss"
   | "incident.export"
+  | "incident.escalate"
   // Assets
   | "asset.create"
   | "asset.update"
@@ -279,50 +280,40 @@ export async function queryAuditTrail(filter: AuditFilter): Promise<{
   const offset = filter.offset ?? 0;
 
   // Build WHERE clause dynamically
-  const conditions: string[] = ["1=1"];
-  const bindings: any[]      = [];
+  let whereSql = sql`1=1`;
 
   if (filter.userId !== undefined) {
-    conditions.push(`user_id = ?`);
-    bindings.push(filter.userId);
+    whereSql = sql`${whereSql} AND user_id = ${filter.userId}`;
   }
   if (filter.eventType) {
-    conditions.push(`event_type = ?`);
-    bindings.push(filter.eventType);
+    whereSql = sql`${whereSql} AND event_type = ${filter.eventType}`;
   }
   if (filter.severity) {
-    conditions.push(`severity = ?`);
-    bindings.push(filter.severity);
+    whereSql = sql`${whereSql} AND severity = ${filter.severity}`;
   }
   if (filter.resource) {
-    conditions.push(`resource = ?`);
-    bindings.push(filter.resource);
+    whereSql = sql`${whereSql} AND resource = ${filter.resource}`;
   }
   if (filter.outcome) {
-    conditions.push(`outcome = ?`);
-    bindings.push(filter.outcome);
+    whereSql = sql`${whereSql} AND outcome = ${filter.outcome}`;
   }
   if (filter.fromDate) {
-    conditions.push(`timestamp >= ?`);
-    bindings.push(filter.fromDate);
+    whereSql = sql`${whereSql} AND timestamp >= ${filter.fromDate}`;
   }
   if (filter.toDate) {
-    conditions.push(`timestamp <= ?`);
-    bindings.push(filter.toDate);
+    whereSql = sql`${whereSql} AND timestamp <= ${filter.toDate}`;
   }
 
-  const where = conditions.join(" AND ");
-
   const [rows, countRows] = await Promise.all([
-    db.execute(sql.raw(`
-      SELECT * FROM ${AUDIT_TABLE}
-      WHERE ${where}
+    db.execute(sql`
+      SELECT * FROM ${sql.raw(AUDIT_TABLE)}
+      WHERE ${whereSql}
       ORDER BY timestamp DESC
       LIMIT ${limit} OFFSET ${offset}
-    `, bindings)) as Promise<any>,
-    db.execute(sql.raw(`
-      SELECT COUNT(*) as total FROM ${AUDIT_TABLE} WHERE ${where}
-    `, bindings)) as Promise<any>,
+    `) as Promise<any>,
+    db.execute(sql`
+      SELECT COUNT(*) as total FROM ${sql.raw(AUDIT_TABLE)} WHERE ${whereSql}
+    `) as Promise<any>,
   ]);
 
   const dataRows: any[] = Array.isArray(rows[0]) ? rows[0] : (Array.isArray(rows) ? rows : []);

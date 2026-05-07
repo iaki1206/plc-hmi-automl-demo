@@ -97,7 +97,7 @@ export default function HumanFeedbackPanel({
           disabled={submitting}
           style={{
             flex: 1, padding: compact ? "6px 8px" : "8px 12px",
-            borderRadius: 8, fontSize: 12, fontWeight: 700, border: "none", cursor: "pointer",
+            borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
             background: label === "false_positive" ? "rgba(16,185,129,0.25)" : "rgba(16,185,129,0.08)",
             color: "#10b981", border: `1px solid ${label === "false_positive" ? "#10b981" : "rgba(16,185,129,0.2)"}`,
             transition: "all 0.2s",
@@ -110,7 +110,7 @@ export default function HumanFeedbackPanel({
           disabled={submitting}
           style={{
             flex: 1, padding: compact ? "6px 8px" : "8px 12px",
-            borderRadius: 8, fontSize: 12, fontWeight: 700, border: "none", cursor: "pointer",
+            borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
             background: label === "true_positive" ? "rgba(239,68,68,0.25)" : "rgba(239,68,68,0.08)",
             color: "#ef4444", border: `1px solid ${label === "true_positive" ? "#ef4444" : "rgba(239,68,68,0.2)"}`,
             transition: "all 0.2s",
@@ -122,7 +122,7 @@ export default function HumanFeedbackPanel({
           <button
             onClick={() => setLabel("uncertain")}
             style={{
-              padding: "8px 10px", borderRadius: 8, fontSize: 11, border: "none", cursor: "pointer",
+              padding: "8px 10px", borderRadius: 8, fontSize: 11, cursor: "pointer",
               background: label === "uncertain" ? "rgba(245,158,11,0.2)" : "rgba(255,255,255,0.04)",
               color: label === "uncertain" ? "#f59e0b" : "rgba(255,255,255,0.35)",
               border: "1px solid rgba(255,255,255,0.08)",

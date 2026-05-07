@@ -87,7 +87,7 @@ function ShapForcePlot({ features, score }: { features: ShapFeature[]; score: nu
               </div>
               {/* Bar area */}
               <div style={{ flex: 1, position: "relative", height: 20, display: "flex", alignItems: "center" }}>
-                <div style={{ position: "absolute", left: "50%", right: isPositive ? "auto" : `${50 - barW}%`, left: isPositive ? "50%" : "auto", width: `${barW}%`, height: 14, background: color + "55", border: `1px solid ${color}44`, borderRadius: 3 }}
+                <div 
                   style={isPositive
                     ? { position: "absolute", left: "50%", width: `${barW}%`, height: 14, background: color + "55", border: `1px solid ${color}44`, borderRadius: 3 }
                     : { position: "absolute", right: "50%", width: `${barW}%`, height: 14, background: color + "55", border: `1px solid ${color}44`, borderRadius: 3 }

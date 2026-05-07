@@ -60,7 +60,9 @@ function Router() {
         <Route path="/ot-topology" component={OtTopology} />
         <Route path="/edge-optimization" component={EdgePerformance} />
         <Route path="/compliance" component={ComplianceDashboard} />
-        <Route path="/runbooks" component={RunbookViewer} />
+        <Route path="/runbooks">
+          {() => <RunbookViewer />}
+        </Route>
         <Route path="/whitepaper" component={Whitepaper} />
         {devFeaturesEnabled && (
           <>

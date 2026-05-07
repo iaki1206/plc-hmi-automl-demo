@@ -229,7 +229,7 @@ export default function ComplianceDashboard() {
   const [activeTab, setActiveTab] = useState<"all" | "gaps">("all");
   const [filter, setFilter] = useState<Status | "all">("all");
 
-  const runMutation = trpc.compliance?.runAssessment?.useMutation?.({
+  const runMutation = (trpc as any).compliance?.runAssessment?.useMutation?.({
     onSuccess: (data: ComplianceReport) => {
       setReports((prev) => ({ ...prev, [data.standard]: data }));
       setRunningStd(null);
