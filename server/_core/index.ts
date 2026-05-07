@@ -19,6 +19,7 @@ import * as openclaw from "../openclawService";
 import { registerIngestionRoutes } from "../ingestionRoutes";
 import { initWebSocketServer } from "../wsProgress";
 import { ENV } from "./env";
+import { neoRouter } from "../neoRoutes";
 
 function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise(resolve => {
@@ -209,6 +210,7 @@ async function startServer() {
   app.use("/api/ingest", apiLimiter);
   app.use("/api/oauth", apiLimiter);
   app.use("/api/openClaw", apiLimiter);
+  app.use("/api/neo", apiLimiter);
   app.use("/health", publicLimiter);
   app.use("/metrics", publicLimiter);
 
@@ -224,6 +226,9 @@ async function startServer() {
   }
   // Data Ingestion Hub — file upload endpoint
   registerIngestionRoutes(app);
+  // Neo Bot Integration API
+  app.use("/api/neo", neoRouter);
+  logger.info("[Neo] Bot integration API mounted at /api/neo");
   app.post("/api/openClaw/analyze", async (req, res) => {
     const requireAuth = async () => {
       if (!ENV.oAuthServerUrl) {

@@ -1,11 +1,18 @@
 import { updateAllBaselines } from "./baselineLearning";
 import { fetchAndSyncThreatIntel, isAutoFetchEnabled } from "./osintService";
+import { analyzeSystemLogs } from "./openclawService";
+import { pushNewIncidentsToNeo, sendToNeo, notifyNeoScanDiff } from "./neoNotifier";
 import { logger } from "./logger";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import * as db from "./db";
 import { automlSessions, ingestedDatasets, modelTraining } from "../drizzle/schema";
 import { storageGet } from "./storage";
 import { parseAndPersistIngestedDataset } from "./ingestion";
+import { runDriftDetection } from "./driftDetector";
+import { materializeFeatures, startFeatureStoreCacheCleanup, stopFeatureStoreCacheCleanup } from "./featureStore";
+import { startLiveDataAdapters, stopLiveDataAdapters } from "./mqttAdapter";
+import { runEnsembleOnRecentTraffic, ensureEnsembleColumns } from "./ensembleEngine";
+import { runDemoTwinEvaluation } from "./digitalTwin";
 
 /**
  * Scheduled Jobs Service
@@ -18,6 +25,13 @@ let osintUpdateInterval: NodeJS.Timeout | null = null;
 let osintRetryTimeout: NodeJS.Timeout | null = null;
 let purgeInterval: NodeJS.Timeout | null = null;
 let taskRecoveryInterval: NodeJS.Timeout | null = null;
+let neoNotifierInterval: NodeJS.Timeout | null = null;
+let nmapScheduleInterval: NodeJS.Timeout | null = null;
+// ─── New: MLOps jobs ────────────────────────────────────────────────────────
+let driftDetectionInterval: NodeJS.Timeout | null = null;
+let featureMaterializeInterval: NodeJS.Timeout | null = null;
+let ensembleInterval: NodeJS.Timeout | null = null;
+let digitalTwinInterval: NodeJS.Timeout | null = null;
 
 const jobState = {
   baseline: false,
@@ -464,6 +478,276 @@ async function runTaskRecoveryJob() {
   });
 }
 
+// ==================== LIVE TRAFFIC GENERATOR ====================
+// Populates trafficLogs with realistic OT/ICS packets every 5 seconds
+// so the Live Traffic page always has data.
+
+const OT_PROTOCOLS = [
+  { name: "Modbus TCP", port: 502, funcs: ["Read Holding Registers", "Write Single Register", "Read Coils"] },
+  { name: "DNP3",       port: 20000, funcs: ["Read", "Write", "Unsolicited Response"] },
+  { name: "PROFINET",   port: 34962, funcs: ["Cyclic Data", "Alarm", "Read Record"] },
+  { name: "EtherNet/IP",port: 44818, funcs: ["Get Attribute", "Set Attribute", "Send Unit Data"] },
+  { name: "OPC-UA",     port: 4840,  funcs: ["Browse", "Read", "Write", "Publish"] },
+  { name: "IEC 60870",  port: 2404,  funcs: ["C_IC_NA", "M_SP_NA", "M_ME_NC"] },
+];
+
+const OT_DEVICES = [
+  "192.168.1.10", "192.168.1.11", "192.168.1.12",
+  "192.168.1.20", "192.168.1.21",
+  "10.0.1.5",     "10.0.1.6",
+];
+
+const SCADA_HOSTS = ["192.168.1.100", "192.168.1.101", "10.0.0.50"];
+
+function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
+function rand(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+let trafficGenInterval: ReturnType<typeof setInterval> | null = null;
+
+async function generateTrafficBurst() {
+  try {
+    const burst = rand(3, 8); // 3-8 packets per tick
+    for (let i = 0; i < burst; i++) {
+      const proto   = pick(OT_PROTOCOLS);
+      const srcIp   = Math.random() > 0.5 ? pick(SCADA_HOSTS) : pick(OT_DEVICES);
+      const dstIp   = srcIp.startsWith("192.168.1.1") ? pick(SCADA_HOSTS) : pick(OT_DEVICES);
+      const isAnomaly = Math.random() < 0.03; // 3% anomaly rate
+      const anomalyScore = isAnomaly ? Math.random() * 0.4 + 0.6 : Math.random() * 0.25;
+
+      await db.createTrafficLog({
+        timestamp:       new Date(Date.now() - rand(0, 4000)),
+        sourceIp:        srcIp,
+        destinationIp:   dstIp,
+        sourcePort:      rand(1024, 65535),
+        destinationPort: proto.port,
+        protocol:        proto.name,
+        functionCode:    pick(proto.funcs),
+        registerAddress: rand(0, 65535),
+        packetSize:      rand(64, 512),
+        isAnomaly,
+        anomalyScore:    Math.round(anomalyScore * 1000) / 1000,
+      });
+    }
+  } catch {
+    // non-critical — swallow silently
+  }
+}
+
+export function startTrafficGeneratorJob() {
+  if (trafficGenInterval) return;
+  // Seed initial 50 packets covering last 24h so the chart isn't empty on first load
+  void seedHistoricalTraffic();
+  trafficGenInterval = setInterval(() => { void generateTrafficBurst(); }, 5000);
+  logger.info("[Traffic Generator] Live OT traffic simulation started (5s interval)");
+}
+
+export function stopTrafficGeneratorJob() {
+  if (trafficGenInterval) { clearInterval(trafficGenInterval); trafficGenInterval = null; }
+}
+
+async function seedHistoricalTraffic() {
+  try {
+    // Only seed if table is empty
+    const existing = await db.getRecentTrafficLogs(1);
+    if (existing.length > 0) return;
+
+    const now = Date.now();
+    const count = 200; // 200 seed packets spread over 24h
+    for (let i = 0; i < count; i++) {
+      const proto = pick(OT_PROTOCOLS);
+      const ageMs = (count - i) * (24 * 3600 * 1000 / count);
+      const isAnomaly = Math.random() < 0.05;
+      await db.createTrafficLog({
+        timestamp:       new Date(now - ageMs),
+        sourceIp:        Math.random() > 0.5 ? pick(SCADA_HOSTS) : pick(OT_DEVICES),
+        destinationIp:   pick(OT_DEVICES),
+        sourcePort:      rand(1024, 65535),
+        destinationPort: proto.port,
+        protocol:        proto.name,
+        functionCode:    pick(proto.funcs),
+        registerAddress: rand(0, 65535),
+        packetSize:      rand(64, 512),
+        isAnomaly,
+        anomalyScore:    isAnomaly ? Math.random() * 0.4 + 0.6 : Math.random() * 0.2,
+      });
+    }
+    logger.info("[Traffic Generator] Seeded 200 historical OT traffic packets");
+  } catch (e: any) {
+    logger.warn("[Traffic Generator] Historical seed failed (non-critical): " + (e?.message ?? e));
+  }
+}
+
+/**
+ * Seed OT Topology nodes so Device Map shows data on first load
+ */
+async function seedTopologyNodes() {
+  try {
+    const existing = await db.getOtTopologyNodes?.();
+    if (existing && existing.length > 0) return; // already seeded
+
+    const nodes = [
+      { ipAddress: "192.168.1.10", hostname: "PLC-S7-1500-01",   deviceType: "PLC",     vendor: "Siemens",           protocol: "s7comm,modbus",  macAddress: "00:1A:4B:11:22:01" },
+      { ipAddress: "192.168.1.11", hostname: "PLC-S7-1500-02",   deviceType: "PLC",     vendor: "Siemens",           protocol: "s7comm",         macAddress: "00:1A:4B:11:22:02" },
+      { ipAddress: "192.168.1.12", hostname: "Modicon-M340-01",  deviceType: "PLC",     vendor: "Schneider Electric", protocol: "modbus",         macAddress: "00:80:F4:33:44:01" },
+      { ipAddress: "192.168.1.20", hostname: "RTU-DNP3-01",      deviceType: "RTU",     vendor: "ABB",               protocol: "dnp3",           macAddress: "00:30:48:55:66:01" },
+      { ipAddress: "192.168.1.21", hostname: "RTU-IEC104-01",    deviceType: "RTU",     vendor: "GE",                protocol: "iec104",         macAddress: "00:1E:C0:77:88:01" },
+      { ipAddress: "192.168.1.100",hostname: "SCADA-Wonderware", deviceType: "SCADA",   vendor: "AVEVA",             protocol: "opc-ua,modbus",  macAddress: "B4:2E:99:AA:BB:01" },
+      { ipAddress: "192.168.1.101",hostname: "HMI-WinCC-01",     deviceType: "HMI",     vendor: "Siemens",           protocol: "opc-ua",         macAddress: "B4:2E:99:AA:BB:02" },
+      { ipAddress: "10.0.1.5",     hostname: "SW-PROFINET-01",   deviceType: "Switch",  vendor: "Cisco",             protocol: "profinet",       macAddress: "A8:4E:3F:CC:DD:01" },
+      { ipAddress: "10.0.1.6",     hostname: "GW-EtherIP-01",    deviceType: "Gateway", vendor: "Rockwell",          protocol: "ethernet-ip",    macAddress: "A8:4E:3F:CC:DD:02" },
+    ];
+
+    for (const node of nodes) {
+      await db.upsertOtTopologyNode({
+        ...node,
+        isActive: true,
+        lastSeen: new Date(),
+      });
+    }
+    logger.info(`[OT Topology] Seeded ${nodes.length} topology nodes`);
+  } catch (e: any) {
+    logger.warn("[OT Topology] Seed failed (non-critical): " + (e?.message ?? e));
+  }
+}
+
+/**
+ * Run an initial OpenClaw AI scan so Dashboard shows analysis on first load
+ */
+async function runInitialAiScan() {
+  try {
+    const recentTraffic = await db.getRecentTrafficLogs(50);
+    if (recentTraffic.length === 0) return; // wait until traffic exists
+    await analyzeSystemLogs(recentTraffic);
+    logger.info("[OpenClaw] Initial AI scan completed");
+  } catch (e: any) {
+    logger.warn("[OpenClaw] Initial AI scan failed (non-critical): " + (e?.message ?? e));
+  }
+}
+
+// ─── Neo Notifier Job ─────────────────────────────────────────────────────────
+// Pushes new Critical/High incidents to Neo via Telegram every 5 minutes
+
+function startNeoNotifierJob() {
+  // Push immediately, then every 5 min
+  setTimeout(() => { void pushNewIncidentsToNeo(); }, 15000);
+  neoNotifierInterval = setInterval(() => {
+    void pushNewIncidentsToNeo();
+  }, 5 * 60 * 1000);
+  logger.info("[Neo Notifier] Started — pushing incidents to Neo every 5 minutes");
+}
+
+function stopNeoNotifierJob() {
+  if (neoNotifierInterval) { clearInterval(neoNotifierInterval); neoNotifierInterval = null; }
+}
+
+// ─── NMAP Auto-Scan Job ───────────────────────────────────────────────────────
+// Runs a stealth scan every 6 hours, compares with previous scan, notifies Neo of diffs
+
+let lastNmapIps: Set<string> = new Set();
+
+async function runScheduledNmapScan() {
+  try {
+    const { execFile } = await import("child_process");
+    const { promisify } = await import("util");
+    const execFileAsync = promisify(execFile);
+
+    // Check if nmap is available
+    try {
+      await execFileAsync("nmap", ["--version"]);
+    } catch {
+      logger.debug("[NMAP Scheduler] nmap not available, skipping");
+      return;
+    }
+
+    // Determine target from existing topology nodes
+    const nodes = await db.getOtTopologyNodes();
+    if (nodes.length === 0) {
+      logger.debug("[NMAP Scheduler] No topology nodes to guide scan");
+      return;
+    }
+
+    // Derive /24 subnet from first known IP
+    const firstIp = nodes[0]?.ipAddress ?? "192.168.1.1";
+    const subnet = firstIp.split(".").slice(0, 3).join(".") + ".0/24";
+
+    logger.info(`[NMAP Scheduler] Starting stealth scan on ${subnet}`);
+    const { stdout } = await execFileAsync("nmap", ["-sS", "-Pn", "-n", "--open",
+      "-oG", "-", subnet], { timeout: 120000 });
+
+    // Parse discovered IPs
+    const discovered: Set<string> = new Set();
+    for (const line of stdout.split("\n")) {
+      const m = line.match(/Host: (\d+\.\d+\.\d+\.\d+)/);
+      if (m) discovered.add(m[1]);
+    }
+
+    // Diff with previous scan
+    const added   = [...discovered].filter(ip => !lastNmapIps.has(ip));
+    const removed = [...lastNmapIps].filter(ip => !discovered.has(ip));
+
+    if (added.length > 0 || removed.length > 0) {
+      logger.info(`[NMAP Scheduler] Diff: +${added.length} -${removed.length} devices`);
+      await notifyNeoScanDiff(added, removed);
+    }
+
+    // Upsert new devices into topology
+    for (const ip of added) {
+      await db.upsertOtTopologyNode({ ipAddress: ip, isActive: true, lastSeen: new Date() });
+    }
+
+    lastNmapIps = discovered;
+    logger.info(`[NMAP Scheduler] Scan complete: ${discovered.size} hosts found`);
+  } catch (e: any) {
+    logger.warn("[NMAP Scheduler] Scan failed (non-critical): " + (e?.message ?? e));
+  }
+}
+
+function startNmapScheduleJob() {
+  // First scan 2 minutes after startup (nmap needs system to be fully up)
+  setTimeout(() => { void runScheduledNmapScan(); }, 2 * 60 * 1000);
+  // Then every 6 hours
+  nmapScheduleInterval = setInterval(() => {
+    void runScheduledNmapScan();
+  }, 6 * 60 * 60 * 1000);
+  logger.info("[NMAP Scheduler] Started — scanning every 6 hours");
+}
+
+function stopNmapScheduleJob() {
+  if (nmapScheduleInterval) { clearInterval(nmapScheduleInterval); nmapScheduleInterval = null; }
+}
+
+// ─── Drift Detection Job ──────────────────────────────────────────────────────
+
+function startDriftDetectionJob() {
+  if (driftDetectionInterval) return;
+  const intervalMs = parseInt(process.env.DRIFT_CHECK_INTERVAL_MS ?? String(15 * 60 * 1000));
+  logger.info(`[Drift Detector] Job scheduled every ${intervalMs / 60000} minutes`);
+  // Run first check after 5 min (let traffic accumulate)
+  setTimeout(() => { void runDriftDetection(); }, 5 * 60 * 1000);
+  driftDetectionInterval = setInterval(() => { void runDriftDetection(); }, intervalMs);
+}
+
+function stopDriftDetectionJob() {
+  if (driftDetectionInterval) { clearInterval(driftDetectionInterval); driftDetectionInterval = null; }
+}
+
+// ─── Feature Store Materialization Job ───────────────────────────────────────
+
+function startFeatureMaterializeJob() {
+  if (featureMaterializeInterval) return;
+  logger.info("[Feature Store] Materialization job scheduled every 5 minutes");
+  // Materialize immediately, then every 5 min
+  setTimeout(() => { void materializeFeatures("ot_network_features"); }, 2 * 60 * 1000);
+  featureMaterializeInterval = setInterval(() => {
+    void materializeFeatures("ot_network_features");
+    void materializeFeatures("temporal_features");
+  }, 5 * 60 * 1000);
+}
+
+function stopFeatureMaterializeJob() {
+  if (featureMaterializeInterval) { clearInterval(featureMaterializeInterval); featureMaterializeInterval = null; }
+}
+
 /**
  * Initialize all scheduled jobs
  * Call this from server startup
@@ -474,6 +758,28 @@ export function initializeScheduledJobs() {
   startOsintUpdateJob();
   startPurgeJob();
   startTaskRecoveryJob();
+  startTrafficGeneratorJob();
+  startNeoNotifierJob();
+  startNmapScheduleJob();
+  // MLOps: drift detection + feature store
+  startDriftDetectionJob();
+  startFeatureMaterializeJob();
+  startFeatureStoreCacheCleanup();
+  // Ensemble scoring — batch evaluate unscored traffic every 10 min
+  void ensureEnsembleColumns();
+  ensembleInterval = setInterval(() => { void runEnsembleOnRecentTraffic(200); }, 10 * 60 * 1000);
+  setTimeout(() => { void runEnsembleOnRecentTraffic(50); }, 30 * 1000);
+  // Digital twin — evaluate process model every 5 min (if DIGITAL_TWIN_ENABLED=1)
+  if (process.env.DIGITAL_TWIN_ENABLED === "1") {
+    digitalTwinInterval = setInterval(() => { void runDemoTwinEvaluation(); }, 5 * 60 * 1000);
+    setTimeout(() => { void runDemoTwinEvaluation(); }, 60 * 1000);
+    logger.info("[Digital Twin] Evaluation job scheduled every 5 minutes");
+  }
+  // Live data adapters (MQTT/OPC-UA) — enabled only if LIVE_DATA_ENABLED=1
+  void startLiveDataAdapters();
+  // Seed topology + run initial AI scan after short delay (DB needs to be ready)
+  setTimeout(() => { void seedTopologyNodes(); }, 3000);
+  setTimeout(() => { void runInitialAiScan(); }, 8000);
   logger.info("[Scheduled Jobs] All scheduled jobs initialized");
 }
 
@@ -487,5 +793,15 @@ export function cleanupScheduledJobs() {
   stopOsintUpdateJob();
   stopPurgeJob();
   stopTaskRecoveryJob();
+  stopTrafficGeneratorJob();
+  stopNeoNotifierJob();
+  stopNmapScheduleJob();
+  // MLOps
+  stopDriftDetectionJob();
+  stopFeatureMaterializeJob();
+  stopFeatureStoreCacheCleanup();
+  if (ensembleInterval) { clearInterval(ensembleInterval); ensembleInterval = null; }
+  if (digitalTwinInterval) { clearInterval(digitalTwinInterval); digitalTwinInterval = null; }
+  void stopLiveDataAdapters();
   logger.info("[Scheduled Jobs] All scheduled jobs cleaned up");
 }

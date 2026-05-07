@@ -22,7 +22,9 @@ import {
   ChevronRight,
   ExternalLink,
   Layers,
-  FlaskConical
+  FlaskConical,
+  Network,
+  Radio
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -174,6 +176,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         icon: Package,
         items: [
           { href: "/assets", icon: Package, label: "Asset Inventory" },
+          { href: "/ot-topology", icon: Network, label: "OT Topology" },
+          { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
+          { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
         ],
       },
       {
@@ -215,14 +220,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
         ],
       },
-      {
-        title: "INTEGRATIONS",
-        icon: ExternalLink,
-        items: [
-          { href: "/settings", icon: ExternalLink, label: "OpenClaw", badge: "EXT" },
-          { href: "/settings", icon: ExternalLink, label: "ClipPaer", badge: "EXT" },
-        ],
-      },
+
     ];
   }, [activeThreats, devFeaturesEnabled]);
 

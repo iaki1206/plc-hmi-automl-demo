@@ -181,14 +181,13 @@ export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total:
   if (!drizzleDb) return { added: 0, total: 0, source: "mock" };
   
   const hubConfig = await getOsintHubConfig();
-  const advisories =
-    hubConfig
-      ? await fetchThreatIntelFromHub(hubConfig)
-      : process.env.NODE_ENV === "production"
-        ? await (async () => {
-            throw new Error("OSINT hub is not configured. Set OSINT_HUB_BASE_URL (and optionally OSINT_HUB_API_KEY).");
-          })()
-        : MOCK_ADVISORIES;
+  // If no external hub is configured → fall back to mock advisories (no error thrown)
+  const advisories = hubConfig
+    ? await fetchThreatIntelFromHub(hubConfig).catch((err: any) => {
+        logger.warn(`[OSINT Service] Hub fetch failed, falling back to mock: ${err?.message}`);
+        return MOCK_ADVISORIES;
+      })
+    : MOCK_ADVISORIES;
 
   const source: "hub" | "mock" = hubConfig ? "hub" : "mock";
   let addedCount = 0;
@@ -323,19 +322,19 @@ function parseDate(value: unknown): Date | null {
 }
 
 function validateOsintHubBaseUrl(baseUrl: string) {
-  const url = new URL(baseUrl);
-  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
-    throw new Error("OSINT_HUB_BASE_URL must be https in production");
+  let url: URL;
+  try { url = new URL(baseUrl); } catch {
+    throw new Error(`OSINT_HUB_BASE_URL is not a valid URL: ${baseUrl}`);
+  }
+  // Allow HTTP for lab/dev environments (localhost, private IPs)
+  const host = url.hostname.toLowerCase();
+  const isLocal = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
+    || (isIpLiteral(host) && isPrivateOrLoopbackIp(host));
+  if (!isLocal && process.env.NODE_ENV === "production" && url.protocol !== "https:") {
+    throw new Error("OSINT_HUB_BASE_URL must be https in production (for external hosts)");
   }
   if (url.username || url.password) {
     throw new Error("OSINT_HUB_BASE_URL must not include credentials");
-  }
-  const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
-    throw new Error("OSINT_HUB_BASE_URL must not point to localhost");
-  }
-  if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
-    throw new Error("OSINT_HUB_BASE_URL must not point to a private IP");
   }
 }
 

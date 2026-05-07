@@ -1814,3 +1814,68 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     },
   };
 }
+
+// ==================== OT PROBE READINGS ====================
+
+export async function createOtProbeReading(reading: any): Promise<void> {
+  const db = await getDb();
+  if (!db) { logger.warn("[DB] Cannot create OT probe reading: DB unavailable"); return; }
+  try {
+    await db.execute(
+      sql`INSERT INTO ot_probe_readings
+        (probeId, device, register, value, protocol, quality, arpTable, listeningPorts, localAnomalyFlag, collectedAt, receivedAt, createdAt)
+        VALUES (
+          ${reading.probeId},
+          ${reading.device},
+          ${reading.register ?? null},
+          ${reading.value ?? null},
+          ${reading.protocol ?? null},
+          ${reading.quality ?? null},
+          ${reading.arpTable ? JSON.stringify(reading.arpTable) : null},
+          ${reading.listeningPorts ? JSON.stringify(reading.listeningPorts) : null},
+          ${reading.localAnomalyFlag ? 1 : 0},
+          ${reading.collectedAt ?? new Date()},
+          NOW(), NOW()
+        )`
+    );
+  } catch (err) { logger.error("[DB] createOtProbeReading failed", err); }
+}
+
+export async function upsertOtTopologyNode(node: any): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  try {
+    await db.execute(
+      sql`INSERT INTO ot_topology_nodes
+           (ipAddress, macAddress, hostname, deviceType, vendor, protocol, isAuthorized, isActive, firstSeen, lastSeen, createdAt, updatedAt)
+         VALUES (
+           ${node.ipAddress},
+           ${node.macAddress ?? null},
+           ${node.hostname   ?? null},
+           ${node.deviceType ?? null},
+           ${node.vendor     ?? null},
+           ${node.protocol   ?? null},
+           0, 1, NOW(), NOW(), NOW(), NOW()
+         )
+         ON DUPLICATE KEY UPDATE
+           macAddress = COALESCE(VALUES(macAddress), macAddress),
+           hostname   = COALESCE(VALUES(hostname),   hostname),
+           deviceType = COALESCE(VALUES(deviceType), deviceType),
+           vendor     = COALESCE(VALUES(vendor),     vendor),
+           protocol   = COALESCE(VALUES(protocol),   protocol),
+           lastSeen   = NOW(),
+           isActive   = 1,
+           updatedAt  = NOW()`
+    );
+  } catch (err) { logger.error("[DB] upsertOtTopologyNode failed", err); }
+}
+
+
+export async function getOtTopologyNodes(): Promise<any[]> {
+  const db = await getDb();
+  if (!db) return [];
+  try {
+    const rows = await db.execute("SELECT * FROM ot_topology_nodes ORDER BY lastSeen DESC LIMIT 200");
+    return Array.isArray(rows[0]) ? rows[0] as any[] : [];
+  } catch { return []; }
+}

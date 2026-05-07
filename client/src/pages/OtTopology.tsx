@@ -1,0 +1,544 @@
+import { useState, useEffect, useCallback } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table, TableBody, TableCell, TableHead,
+  TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  Network, Wifi, WifiOff, Shield, ShieldAlert, Download,
+  RefreshCw, Search, Activity, Radio, Eye, Scan, X, Map
+} from "lucide-react";
+import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
+
+
+const NEO_KEY = "neo-neoflame-secret-key-2026";
+const API = "/api/neo";
+
+interface TopologyNode {
+  id: number;
+  ipAddress: string;
+  macAddress?: string;
+  hostname?: string;
+  deviceType?: string;
+  vendor?: string;
+  protocol?: string;
+  isAuthorized: boolean;
+  isActive: boolean;
+  firstSeen: string;
+  lastSeen: string;
+  riskScore?: number;
+}
+
+interface ScanResult {
+  ok: boolean;
+  scan_target: string;
+  timing: string;
+  hosts_found: number;
+  assets_imported: number;
+  assets_updated: number;
+  hosts: any[];
+}
+
+interface StatusData {
+  ok: boolean;
+  system_status: string;
+  open_incidents: number;
+  critical: number;
+  high: number;
+  uptime_seconds: number;
+}
+
+async function neoFetch(path: string) {
+  const r = await fetch(`${API}${path}`, {
+    headers: { "X-Neo-Key": NEO_KEY },
+  });
+  return r.json();
+}
+
+export default function OtTopology() {
+  const [nodes, setNodes] = useState<TopologyNode[]>([]);
+  const [status, setStatus] = useState<StatusData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [activeTab, setActiveTab] = useState<"topology" | "canvas" | "scan">("canvas");
+
+  // Scan state
+  const [scanTarget, setScanTarget] = useState("192.168.1.0/24");
+  const [scanTiming, setScanTiming] = useState("T2");
+  const [scanPorts, setScanPorts] = useState("102,502,2404,4840,20000,44818,47808");
+  const [scanning, setScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [topologyRes, statusRes] = await Promise.all([
+        neoFetch("/topology"),
+        fetch(`${API}/status`).then(r => r.json()),
+      ]);
+      if (topologyRes.ok) setNodes(topologyRes.nodes ?? []);
+      if (statusRes.ok) setStatus(statusRes);
+      setLastRefresh(new Date());
+    } catch (e) {
+      console.error("OT Topology fetch failed:", e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const interval = setInterval(refresh, 30000);
+    return () => clearInterval(interval);
+  }, [refresh]);
+
+  const runScan = async () => {
+    setScanError(null);
+    setScanResult(null);
+    setScanning(true);
+    try {
+      const res = await fetch(`${API}/scan`, {
+        method: "POST",
+        headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ target: scanTarget, timing: scanTiming, ports: scanPorts }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setScanResult(data);
+        refresh(); // reload topology with new hosts
+      } else {
+        setScanError(data.error ?? "Scan failed");
+      }
+    } catch (e: any) {
+      setScanError(e?.message ?? "Network error");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const filteredNodes = nodes.filter(n =>
+    n.ipAddress.includes(search) ||
+    (n.macAddress ?? "").toLowerCase().includes(search.toLowerCase()) ||
+    (n.hostname ?? "").toLowerCase().includes(search.toLowerCase()) ||
+    (n.deviceType ?? "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  const authorizedCount = nodes.filter(n => n.isAuthorized).length;
+  const activeCount = nodes.filter(n => n.isActive).length;
+  const anomalyCount = nodes.filter(n => (n.riskScore ?? 0) > 5).length;
+
+  const getRiskColor = (score: number = 0) => {
+    if (score >= 8) return "bg-red-500/10 text-red-400 border-red-500/30";
+    if (score >= 5) return "bg-orange-500/10 text-orange-400 border-orange-500/30";
+    if (score >= 2) return "bg-yellow-500/10 text-yellow-400 border-yellow-500/30";
+    return "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+  };
+
+  const formatDate = (iso: string) => {
+    try { return new Date(iso).toLocaleString("en-GB"); } catch { return iso; }
+  };
+
+  return (
+    <div className="space-y-6 p-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight flex items-center gap-3">
+            <Network className="h-8 w-8 text-primary" />
+            OT Network Topology
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Live map of the industrial network — data collected by micro-agents via Tailscale
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground">
+            Updated: {lastRefresh.toLocaleTimeString("en-GB")}
+          </span>
+          <Button variant="outline" size="sm" className="gap-2" onClick={refresh} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <a href="/api/neo/download/probe" download="neoflame-probe.py">
+            <Button variant="outline" size="sm" className="gap-2">
+              <Download className="h-4 w-4" />
+              Download Probe
+            </Button>
+          </a>
+          <Button size="sm" className="gap-2" onClick={() => setActiveTab("scan")}>
+            <Scan className="h-4 w-4" />
+            Scan Network
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Nodes</p>
+                <p className="text-3xl font-bold text-foreground mt-1">{nodes.length}</p>
+              </div>
+              <Network className="h-8 w-8 text-primary opacity-70" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-emerald-500/20 bg-emerald-500/5">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">Active</p>
+                <p className="text-3xl font-bold text-emerald-400 mt-1">{activeCount}</p>
+              </div>
+              <Wifi className="h-8 w-8 text-emerald-400 opacity-70" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-blue-500/20 bg-blue-500/5">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">Authorized</p>
+                <p className="text-3xl font-bold text-blue-400 mt-1">{authorizedCount}</p>
+              </div>
+              <Shield className="h-8 w-8 text-blue-400 opacity-70" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-red-500/20 bg-red-500/5">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">High Risk</p>
+                <p className="text-3xl font-bold text-red-400 mt-1">{anomalyCount}</p>
+              </div>
+              <ShieldAlert className="h-8 w-8 text-red-400 opacity-70" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* NeoFlame Status bar */}
+      {status && (
+        <Card className="border-border/40">
+          <CardContent className="py-3 px-4">
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+              <div className="flex items-center gap-2">
+                <Activity className={`h-4 w-4 ${status.system_status === "OPERATIONAL" ? "text-emerald-400" : "text-yellow-400"}`} />
+                <span className="text-muted-foreground">NeoFlame:</span>
+                <Badge className={status.system_status === "OPERATIONAL"
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                  : "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"}>
+                  {status.system_status}
+                </Badge>
+              </div>
+              <span className="text-muted-foreground">Open Incidents: <strong className="text-foreground">{status.open_incidents}</strong></span>
+              <span className="text-muted-foreground">Critical: <strong className="text-red-400">{status.critical}</strong></span>
+              <span className="text-muted-foreground">High: <strong className="text-orange-400">{status.high}</strong></span>
+              <span className="text-muted-foreground ml-auto">
+                Uptime: {Math.floor(status.uptime_seconds / 3600)}h {Math.floor((status.uptime_seconds % 3600) / 60)}m
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Tabs */}
+      <div className="flex gap-2 border-b border-border/40">
+        <button onClick={() => setActiveTab("canvas")}
+          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "canvas"
+            ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
+            : "text-muted-foreground hover:text-foreground"}`}>
+          <Map className="h-4 w-4 inline mr-2" />
+          Visual Map
+        </button>
+        <button onClick={() => setActiveTab("topology")}
+          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "topology"
+            ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
+            : "text-muted-foreground hover:text-foreground"}`}>
+          <Network className="h-4 w-4 inline mr-2" />
+          Network Nodes ({nodes.length})
+        </button>
+        <button onClick={() => setActiveTab("scan")}
+          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "scan"
+            ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
+            : "text-muted-foreground hover:text-foreground"}`}>
+          <Scan className="h-4 w-4 inline mr-2" />
+          Stealth NMAP Scan
+        </button>
+      </div>
+
+      {/* Visual Canvas Tab */}
+      {activeTab === "canvas" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Purdue Model — Interactive Topology</CardTitle>
+            <CardDescription>Level 0–3 network view with anomaly pulses. Scroll to zoom · Drag to pan · Click node for details.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PurdueTopologyCanvas nodes={nodes} />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Topology Tab */}
+      {activeTab === "topology" && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Device Map — OT Network</CardTitle>
+                <CardDescription>
+                  Nodes auto-discovered by micro-agents via passive ARP table monitoring
+                </CardDescription>
+              </div>
+              <div className="relative w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Search IP, MAC, hostname..."
+                  value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-16">
+                <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : filteredNodes.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>IP Address</TableHead>
+                    <TableHead>MAC Address</TableHead>
+                    <TableHead>Hostname</TableHead>
+                    <TableHead>Device Type</TableHead>
+                    <TableHead>Protocol</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Authorized</TableHead>
+                    <TableHead>Risk Score</TableHead>
+                    <TableHead>Last Seen</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredNodes.map(node => (
+                    <TableRow key={node.id}>
+                      <TableCell className="font-mono text-sm text-primary">{node.ipAddress}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{node.macAddress ?? "—"}</TableCell>
+                      <TableCell className="text-sm">{node.hostname ?? "—"}</TableCell>
+                      <TableCell>
+                        {node.deviceType
+                          ? <Badge variant="outline">{node.deviceType}</Badge>
+                          : <span className="text-muted-foreground text-xs">Unknown</span>}
+                      </TableCell>
+                      <TableCell className="text-sm">{node.protocol ?? "—"}</TableCell>
+                      <TableCell>
+                        {node.isActive
+                          ? <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 gap-1"><Wifi className="h-3 w-3" /> Active</Badge>
+                          : <Badge className="bg-gray-500/10 text-gray-400 border-gray-500/30 gap-1"><WifiOff className="h-3 w-3" /> Offline</Badge>}
+                      </TableCell>
+                      <TableCell>
+                        {node.isAuthorized
+                          ? <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/30 gap-1"><Shield className="h-3 w-3" /> Yes</Badge>
+                          : <Badge className="bg-orange-500/10 text-orange-400 border-orange-500/30 gap-1"><ShieldAlert className="h-3 w-3" /> No</Badge>}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getRiskColor(node.riskScore)}>{(node.riskScore ?? 0).toFixed(1)}</Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{formatDate(node.lastSeen)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="text-center py-16 space-y-4">
+                <Network className="h-12 w-12 text-muted-foreground mx-auto opacity-50" />
+                <div>
+                  <p className="text-muted-foreground font-medium">No topology discovered yet</p>
+                  <p className="text-muted-foreground/60 text-sm mt-1">
+                    Install the probe on an OT system — it will send data automatically. Or run a Stealth NMAP Scan.
+                  </p>
+                </div>
+                <div className="bg-muted/30 rounded-lg p-4 text-left max-w-lg mx-auto">
+                  <p className="text-xs font-mono text-muted-foreground mb-2">Quick start:</p>
+                  <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap">{`# Download probe
+curl -o probe.py http://localhost/api/neo/download/probe
+
+# Configure and run
+NEOFLAME_BASE_URL=http://localhost \\
+NEO_API_KEY=neo-neoflame-secret-key-2026 \\
+python probe.py`}</pre>
+                </div>
+                <div className="flex gap-3 justify-center">
+                  <a href="/api/neo/download/probe" download="neoflame-probe.py">
+                    <Button variant="outline" className="gap-2"><Download className="h-4 w-4" />Download Probe Script</Button>
+                  </a>
+                  <Button className="gap-2" onClick={() => setActiveTab("scan")}>
+                    <Scan className="h-4 w-4" />Run Stealth Scan
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Scan Tab */}
+      {activeTab === "scan" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Scan className="h-5 w-5 text-primary" />
+              Stealth NMAP Scan
+            </CardTitle>
+            <CardDescription>
+              SYN scan (-sS), no ping (-Pn), no DNS (-n), slow timing to avoid IDS detection.
+              Results are automatically imported into Asset Inventory.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Scan config */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Target (CIDR / IP)</label>
+                <Input value={scanTarget} onChange={e => setScanTarget(e.target.value)}
+                  placeholder="192.168.1.0/24" />
+                <p className="text-xs text-muted-foreground">Examples: 192.168.1.0/24 · 10.0.0.1-254</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">OT/ICS Ports</label>
+                <Input value={scanPorts} onChange={e => setScanPorts(e.target.value)}
+                  placeholder="102,502,2404,4840,20000,44818,47808" />
+                <p className="text-xs text-muted-foreground">S7(102) · Modbus(502) · IEC104(2404) · OPC-UA(4840) · DNP3(20000)</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Timing</label>
+                <div className="flex gap-2">
+                  {["T0","T1","T2","T3"].map(t => (
+                    <button key={t} onClick={() => setScanTiming(t)}
+                      className={`flex-1 py-2 text-xs font-mono rounded border transition-colors ${scanTiming === t
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {scanTiming === "T0" ? "Paranoid — extremely slow" : scanTiming === "T1" ? "Sneaky — very slow" : scanTiming === "T2" ? "Polite — slow, IDS-safe ✓" : "Normal — faster"}
+                </p>
+              </div>
+            </div>
+
+            {/* Warning */}
+            <div className="flex items-start gap-3 bg-yellow-500/5 border border-yellow-500/20 rounded-lg p-4">
+              <ShieldAlert className="h-5 w-5 text-yellow-400 mt-0.5 shrink-0" />
+              <div className="text-sm">
+                <p className="font-medium text-yellow-400">Operational Security Notice</p>
+                <p className="text-muted-foreground mt-1">
+                  Even stealth scans generate network traffic. Use only on networks you own or have explicit authorization to scan.
+                  T2 timing minimizes detection risk on OT networks.
+                </p>
+              </div>
+            </div>
+
+            <Button onClick={runScan} disabled={scanning || !scanTarget} className="gap-2 w-full md:w-auto">
+              {scanning
+                ? <><RefreshCw className="h-4 w-4 animate-spin" /> Scanning {scanTarget}...</>
+                : <><Scan className="h-4 w-4" /> Launch Stealth Scan</>}
+            </Button>
+
+            {/* Error */}
+            {scanError && (
+              <div className="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-lg p-4">
+                <X className="h-5 w-5 text-red-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-medium text-red-400">Scan Failed</p>
+                  <p className="text-sm text-muted-foreground mt-1">{scanError}</p>
+                  <p className="text-xs text-muted-foreground mt-2">Ensure nmap is installed in the container and the target is reachable.</p>
+                </div>
+              </div>
+            )}
+
+            {/* Results */}
+            {scanResult && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {[
+                    { label: "Hosts Found", value: scanResult.hosts_found, color: "text-primary" },
+                    { label: "Assets Imported", value: scanResult.assets_imported, color: "text-emerald-400" },
+                    { label: "Assets Updated", value: scanResult.assets_updated, color: "text-blue-400" },
+                    { label: "Timing", value: scanResult.timing, color: "text-yellow-400" },
+                  ].map(({ label, value, color }) => (
+                    <div key={label} className="bg-muted/30 rounded-lg p-3 text-center">
+                      <p className="text-xs text-muted-foreground">{label}</p>
+                      <p className={`text-2xl font-bold ${color} mt-1`}>{value}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {scanResult.hosts.length > 0 && (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>IP Address</TableHead>
+                        <TableHead>MAC / Vendor</TableHead>
+                        <TableHead>Hostname</TableHead>
+                        <TableHead>Open Ports</TableHead>
+                        <TableHead>Classified As</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {scanResult.hosts.map((h: any, i: number) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-mono text-sm text-primary">{h.ip}</TableCell>
+                          <TableCell className="text-xs">
+                            <span className="font-mono">{h.mac ?? "—"}</span>
+                            {h.vendor && <span className="text-muted-foreground ml-1">({h.vendor})</span>}
+                          </TableCell>
+                          <TableCell className="text-sm">{h.hostname ?? "—"}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {h.ports?.map((p: any) => (
+                                <Badge key={p.port} variant="outline" className="text-xs font-mono">
+                                  {p.port}/{p.service ?? p.protocol}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{
+                              h.ports?.some((p: any) => ["502","102","44818","20000"].includes(String(p.port)))
+                                ? "PLC / RTU" : "Network Device"
+                            }</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </div>
+            )}
+
+            {/* Quick install */}
+            <div className="border-t border-border/40 pt-4">
+              <p className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                <Eye className="h-4 w-4" /> Passive Monitoring (no traffic generated)
+              </p>
+              <div className="bg-muted/30 rounded-lg p-4">
+                <p className="text-xs font-mono text-muted-foreground mb-2">Deploy probe script on any OT device:</p>
+                <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap">{`curl -o probe.py http://localhost/api/neo/download/probe
+NEOFLAME_BASE_URL=http://localhost NEO_API_KEY=neo-neoflame-secret-key-2026 python probe.py`}</pre>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

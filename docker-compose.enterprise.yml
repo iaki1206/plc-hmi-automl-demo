@@ -1,0 +1,384 @@
+version: "3.9"
+
+# ============================================================================
+# SentinelGuard Enterprise Stack
+# ---------------------------------------------------------------------------
+# Microservicii independente + TimescaleDB + MQTT Broker
+#
+# Utilizare:
+#   docker compose -f docker-compose.enterprise.yml up -d
+#
+# Profile-uri disponibile:
+#   --profile full    → toate serviciile (implicit)
+#   --profile minimal → app + db + mqtt (fără MLflow, Grafana)
+#   --profile mlops   → + MLflow + MinIO
+#   --profile observe → + Grafana + Prometheus
+# ============================================================================
+
+x-common-env: &common-env
+  NODE_ENV: production
+  DATABASE_URL: mysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}
+  TIMESERIES_URL: postgresql://tsdb:${TSDB_PASSWORD:-sentinelguard}@timescaledb:5432/sentinelguard_ts
+  MQTT_BROKER_URL: mqtt://mqtt-broker:1883
+  LIVE_DATA_ENABLED: ${LIVE_DATA_ENABLED:-0}
+  FEATURE_STORE_REDIS_URL: redis://redis:6379
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  MODEL_AUTO_RETRAIN: ${MODEL_AUTO_RETRAIN:-0}
+  MODEL_PROMOTION_AUTO: ${MODEL_PROMOTION_AUTO:-0}
+  MODEL_RETRAIN_F1_THRESHOLD: ${MODEL_RETRAIN_F1_THRESHOLD:-0.80}
+
+services:
+
+  # ── 1. Application (NeoFlame) ───────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sentinelguard-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *common-env
+      PORT: ${PORT:-3000}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      db:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+      mqtt-broker:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    networks:
+      - sentinelguard-net
+    command: ["sh", "-lc", "npm run db:push && node dist/index.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      com.sentinelguard.service: "app"
+      com.sentinelguard.version: "2.0"
+
+  # ── 2. Ingestion Worker (microserviciu independent) ─────────────────────────
+  ingestion-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sentinelguard-ingestion
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *common-env
+      WORKER_MODE: ingestion
+      INGESTION_CONCURRENCY: ${INGESTION_CONCURRENCY:-4}
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt-broker:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    networks:
+      - sentinelguard-net
+    command: ["node", "dist/workers/ingestionWorker.js"]
+    labels:
+      com.sentinelguard.service: "ingestion-worker"
+
+  # ── 3. MySQL 8 (OLTP — incidents, assets, config) ──────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: sentinelguard-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-neoflame}
+      MYSQL_USER: ${MYSQL_USER:-neoflame}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-neoflame}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - sentinelguard-net
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+              --innodb-buffer-pool-size=512M --max-connections=200
+    labels:
+      com.sentinelguard.service: "mysql"
+
+  # ── 4. TimescaleDB (OLAP — serii temporale senzori, 90d hot / 2y cold) ─────
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: sentinelguard-tsdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sentinelguard_ts
+      POSTGRES_USER: tsdb
+      POSTGRES_PASSWORD: ${TSDB_PASSWORD:-sentinelguard}
+      TIMESCALEDB_TELEMETRY: "off"
+    ports:
+      - "${TSDB_PORT:-5432}:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+      - ./docker/timescaledb/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tsdb -d sentinelguard_ts"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - sentinelguard-net
+    command: postgres -c shared_preload_libraries=timescaledb
+                     -c max_connections=100
+                     -c shared_buffers=256MB
+                     -c effective_cache_size=1GB
+    labels:
+      com.sentinelguard.service: "timescaledb"
+
+  # ── 5. MQTT Broker (Eclipse Mosquitto — ICS protocol bridge) ───────────────
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0
+    container_name: sentinelguard-mqtt
+    restart: unless-stopped
+    ports:
+      - "${MQTT_PORT:-1883}:1883"       # plaintext (internal)
+      - "${MQTTS_PORT:-8883}:8883"      # TLS (external)
+      - "${MQTT_WS_PORT:-9001}:9001"    # WebSocket
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./docker/mosquitto/certs:/mosquitto/certs:ro
+      - mqtt_data:/mosquitto/data
+      - mqtt_logs:/mosquitto/log
+    networks:
+      - sentinelguard-net
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -p 1883 -t '$$SYS/health' -m 'ping' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    labels:
+      com.sentinelguard.service: "mqtt-broker"
+
+  # ── 6. Redis (Feature Store online cache + job queue) ──────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: sentinelguard-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sentinelguard-net
+    labels:
+      com.sentinelguard.service: "redis"
+
+  # ── 7. MLflow Tracking Server (Model Registry UI) ──────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.13.2
+    container_name: sentinelguard-mlflow
+    restart: unless-stopped
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    environment:
+      MLFLOW_BACKEND_STORE_URI: mysql+pymysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}_mlflow
+      MLFLOW_ARTIFACT_ROOT: s3://${S3_BUCKET:-sentinelguard-artifacts}/mlflow
+      AWS_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: >
+      mlflow server
+        --host 0.0.0.0
+        --port 5000
+        --backend-store-uri mysql+pymysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}_mlflow
+        --default-artifact-root s3://${S3_BUCKET:-sentinelguard-artifacts}/mlflow
+    networks:
+      - sentinelguard-net
+    profiles:
+      - mlops
+      - full
+    labels:
+      com.sentinelguard.service: "mlflow"
+
+  # ── 8. MinIO (S3-compatible artifact store) ─────────────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: sentinelguard-minio
+    restart: unless-stopped
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sentinelguard-net
+    profiles:
+      - mlops
+      - full
+    labels:
+      com.sentinelguard.service: "minio"
+
+  # ── 9. Prometheus (Metrics scraping) ───────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sentinelguard-prometheus
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'
+    networks:
+      - sentinelguard-net
+    profiles:
+      - observe
+      - full
+    labels:
+      com.sentinelguard.service: "prometheus"
+
+  # ── 10. Grafana (Visualization — TimescaleDB + Prometheus) ─────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sentinelguard-grafana
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-sentinelguard}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3001}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - timescaledb
+    networks:
+      - sentinelguard-net
+    profiles:
+      - observe
+      - full
+    labels:
+      com.sentinelguard.service: "grafana"
+
+  # ── 11. Caddy (Reverse proxy + TLS) ────────────────────────────────────────
+  caddy:
+    image: caddy:latest
+    container_name: sentinelguard-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    networks:
+      - sentinelguard-net
+    labels:
+      com.sentinelguard.service: "caddy"
+
+  # ── 12. DB Backup ────────────────────────────────────────────────────────────
+  db-backup:
+    image: mysql:8.0
+    container_name: sentinelguard-db-backup
+    restart: unless-stopped
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-neoflame}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+      BACKUP_INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-1440}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - mysql_backups:/backups
+    networks:
+      - sentinelguard-net
+    command:
+      - "sh"
+      - "-lc"
+      - |
+        set -euo pipefail
+        mkdir -p /backups
+        while true; do
+          ts=$(date -u +%Y%m%dT%H%M%SZ)
+          file=/backups/sentinelguard-$$ts.sql.gz
+          echo "[backup] writing $$file"
+          if mysqldump -h "$$MYSQL_HOST" -uroot -p"$$MYSQL_ROOT_PASSWORD" \
+            --databases "$$MYSQL_DATABASE" \
+            --single-transaction --quick --routines --events --triggers \
+            --set-gtid-purged=OFF | gzip -c > "$$file"; then
+            find /backups -type f -name "*.sql.gz" -mtime "+$$BACKUP_RETENTION_DAYS" -delete || true
+            sleep "$$(( $$BACKUP_INTERVAL_MINUTES * 60 ))"
+          else
+            echo "[backup] failed; retrying in 60s"
+            rm -f "$$file" || true
+            sleep 60
+          fi
+        done
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  sentinelguard-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  mysql_data:
+  mysql_backups:
+  timescale_data:
+  mqtt_data:
+  mqtt_logs:
+  redis_data:
+  minio_data:
+  prometheus_data:
+  grafana_data:
+  caddy_data:
+  caddy_config:

@@ -6,15 +6,16 @@ import axios from "axios";
 import { nanoid } from "nanoid";
 
 /**
- * OpenClaw AI Security Integration Service
- * 
- * Provides AI-driven security analysis for ICS systems using the OpenClaw framework.
- * Focuses on anomaly detection, threat pattern recognition, and automated response suggestions.
+ * SentinelGuard AI Security Analysis Service
+ *
+ * Priority chain:
+ *   1. Ollama (local) — default, air-gapped, zero-latency. Recommended for production OT.
+ *   2. OpenClaw (external) — cloud-based, lab/demo only. NOT recommended for production.
+ *   3. Simulation — hardcoded ICS-specific results when no AI backend is available.
+ *
+ * In production (NODE_ENV=production), enabling OpenClaw triggers a security warning
+ * because it sends OT telemetry to an external endpoint, violating air-gap requirements.
  */
-
-// Placeholder for OpenClaw client
-// Since we just installed it, we'll initialize it here if needed
-// const openclaw = require('openclaw');
 
 export interface SecurityAnalysisResult {
   riskScore: number; // 0-100
@@ -23,13 +24,13 @@ export interface SecurityAnalysisResult {
   recommendations: string[];
   detectedPatterns: string[];
   timestamp: Date;
-  engine?: "external" | "simulated";
+  engine?: "ollama" | "external" | "simulated";
 }
 
 export interface OpenClawAuditEntry {
   id: string;
   type: "analyzeLogs" | "correlateThreats" | "orchestrate";
-  engine: "external" | "simulated";
+  engine: "ollama" | "external" | "simulated";
   timestamp: string;
   durationMs: number;
   input: {
@@ -45,10 +46,79 @@ export interface OpenClawAuditEntry {
 
 const OPENCLAW_AUDIT_KEY = "openclaw_audit_log";
 
+// ─── Ollama Local AI ──────────────────────────────────────────────────────────
+function getOllamaBaseUrl(): string {
+  return (process.env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/+$/, "");
+}
+
+function getOllamaModel(): string {
+  return process.env.OLLAMA_MODEL ?? "phi4";
+}
+
+function isOllamaEnabled(): boolean {
+  const raw = (process.env.OLLAMA_ENABLED ?? "true").trim().toLowerCase();
+  return raw === "1" || raw === "true";
+}
+
+async function callOllama(prompt: string): Promise<string> {
+  const url = `${getOllamaBaseUrl()}/api/generate`;
+  const resp = await axios.post(url, {
+    model: getOllamaModel(),
+    prompt,
+    stream: false,
+    options: { temperature: 0.3, num_predict: 512 },
+  }, { timeout: 30000 });
+  return typeof resp.data?.response === "string" ? resp.data.response : JSON.stringify(resp.data);
+}
+
+function buildIcsAnalysisPrompt(logs: any[]): string {
+  const sample = logs.slice(0, 10).map((l: any) => {
+    const parts = [
+      l.protocol && `protocol=${l.protocol}`,
+      l.sourceIp && `src=${l.sourceIp}`,
+      l.destinationIp && `dst=${l.destinationIp}`,
+      l.functionCode && `fc=${l.functionCode}`,
+      l.anomalyScore != null && `score=${l.anomalyScore}`,
+      l.isAnomaly && "ANOMALY",
+    ].filter(Boolean).join(", ");
+    return `  - ${parts}`;
+  }).join("\n");
+  return `You are an ICS/OT cybersecurity analyst. Analyze these ${logs.length} traffic logs and provide a JSON response with: riskScore (0-100), threatLevel (Low/Medium/High/Critical), summary (1 sentence), recommendations (array of 3 strings), detectedPatterns (array of strings).\n\nSample logs:\n${sample}\n\nRespond ONLY with valid JSON.`;
+}
+
+function parseOllamaSecurityResponse(raw: string): SecurityAnalysisResult | null {
+  try {
+    // Extract JSON from markdown code blocks if present
+    const jsonMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/) ?? raw.match(/\{[\s\S]*\}/);
+    const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : raw;
+    const parsed = JSON.parse(jsonStr.trim());
+    if (typeof parsed.riskScore !== "number") return null;
+    return {
+      riskScore: Math.max(0, Math.min(100, parsed.riskScore)),
+      threatLevel: normalizeThreatLevel(parsed.threatLevel),
+      summary: String(parsed.summary ?? "Ollama analysis completed."),
+      recommendations: Array.isArray(parsed.recommendations) ? parsed.recommendations.map(String) : [],
+      detectedPatterns: Array.isArray(parsed.detectedPatterns) ? parsed.detectedPatterns.map(String) : [],
+      timestamp: new Date(),
+      engine: "ollama" as const,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ─── OpenClaw External AI (lab/demo only) ─────────────────────────────────────
 async function isOpenClawEnabled() {
   const configValue = await db.getConfigValue("openclaw_enabled");
   const raw = (configValue ?? process.env.OPENCLAW_ENABLED)?.trim();
-  return raw === "1" || raw === "true" || raw === "TRUE";
+  const enabled = raw === "1" || raw === "true" || raw === "TRUE";
+  if (enabled && process.env.NODE_ENV === "production") {
+    logger.warn(
+      "[AI Service] ⚠️  OpenClaw is ENABLED in production. This sends OT telemetry to an external cloud endpoint, " +
+      "violating air-gap and IEC 62443 network segmentation requirements. Use Ollama (local) instead for production OT environments."
+    );
+  }
+  return enabled;
 }
 
 async function getOpenClawBaseUrl() {
@@ -222,10 +292,37 @@ async function callOpenClaw<T>(path: string, payload: unknown): Promise<T> {
 export async function analyzeSystemLogs(logs: any[]): Promise<SecurityAnalysisResult> {
   logICSEvent("LOG_ANALYSIS", `Analyzing ${logs.length} system logs for ICS threats...`);
   const startedAt = Date.now();
-  let engine: "external" | "simulated" = "simulated";
+  let engine: "ollama" | "external" | "simulated" = "simulated";
 
-  const enabled = await isOpenClawEnabled();
-  if (enabled) {
+  // ── Priority 1: Ollama (local, air-gapped) ─────────────────────────────────
+  if (isOllamaEnabled()) {
+    try {
+      const prompt = buildIcsAnalysisPrompt(logs);
+      const rawResponse = await callOllama(prompt);
+      const parsed = parseOllamaSecurityResponse(rawResponse);
+      if (parsed) {
+        engine = "ollama";
+        await appendAuditEntry({
+          id: nanoid(),
+          type: "analyzeLogs",
+          engine,
+          timestamp: new Date().toISOString(),
+          durationMs: Date.now() - startedAt,
+          input: { logsCount: Array.isArray(logs) ? logs.length : 0 },
+          output: { riskScore: parsed.riskScore, threatLevel: parsed.threatLevel, summary: parsed.summary },
+        });
+        logger.info(`[AI Service] Ollama (${getOllamaModel()}) analysis completed in ${Date.now() - startedAt}ms`);
+        return parsed;
+      }
+      logger.warn("[AI Service] Ollama returned unparseable response; trying next engine");
+    } catch (err) {
+      logger.warn("[AI Service] Ollama unreachable; trying next engine", { message: String(err) });
+    }
+  }
+
+  // ── Priority 2: OpenClaw (external, lab/demo only) ─────────────────────────
+  const openClawEnabled = await isOpenClawEnabled();
+  if (openClawEnabled) {
     try {
       const raw = await callOpenClaw<any>("/analyzeLogs", { logs });
       const normalized = normalizeSecurityAnalysis(raw);
@@ -242,10 +339,11 @@ export async function analyzeSystemLogs(logs: any[]): Promise<SecurityAnalysisRe
       });
       return result;
     } catch (err) {
-      logger.warn("[OpenClaw Service] External analyzeLogs failed; falling back to simulation", { message: String(err) });
+      logger.warn("[AI Service] OpenClaw external analyzeLogs failed; falling back to simulation", { message: String(err) });
     }
   }
 
+  // ── Priority 3: Simulation fallback ────────────────────────────────────────
   const simulated: SecurityAnalysisResult = {
     riskScore: 75,
     threatLevel: "High",
@@ -278,33 +376,52 @@ export async function analyzeSystemLogs(logs: any[]): Promise<SecurityAnalysisRe
 }
 
 /**
- * Uses OpenClaw to correlate OSINT threat intel with local system status.
+ * Correlates OSINT threat intel with local system status.
+ * Priority: Ollama → OpenClaw → Simulation
  */
 export async function correlateThreatIntel(intel: any[], systemStatus: any): Promise<any> {
   logICSEvent("THREAT_CORRELATION", "Correlating external threat intelligence with internal system status...");
   const startedAt = Date.now();
-  let engine: "external" | "simulated" = "simulated";
+  let engine: "ollama" | "external" | "simulated" = "simulated";
 
+  // Priority 1: Ollama local
+  if (isOllamaEnabled()) {
+    try {
+      const prompt = `You are an ICS/OT security analyst. Given ${intel.length} threat intelligence items and current system status, determine: is our OT environment targeted? Respond with JSON: {isTargeted: boolean, matchingAssets: string[], matchedCves: string[], recommendation: string}.\n\nThreat Intel: ${JSON.stringify(intel.slice(0, 5))}\nSystem Status: ${JSON.stringify(systemStatus)}\n\nRespond ONLY with valid JSON.`;
+      const raw = await callOllama(prompt);
+      const jsonMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/) ?? raw.match(/\{[\s\S]*\}/);
+      const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : raw;
+      const parsed = JSON.parse(jsonStr.trim());
+      engine = "ollama";
+      await appendAuditEntry({
+        id: nanoid(), type: "correlateThreats", engine,
+        timestamp: new Date().toISOString(), durationMs: Date.now() - startedAt,
+        input: { intelCount: intel.length }, output: {},
+      });
+      return { ...parsed, engine };
+    } catch (err) {
+      logger.warn("[AI Service] Ollama correlateThreats failed; trying next engine", { message: String(err) });
+    }
+  }
+
+  // Priority 2: OpenClaw
   const enabled = await isOpenClawEnabled();
   if (enabled) {
     try {
       const raw = await callOpenClaw<any>("/correlateThreats", { intel, systemStatus });
       engine = "external";
       await appendAuditEntry({
-        id: nanoid(),
-        type: "correlateThreats",
-        engine,
-        timestamp: new Date().toISOString(),
-        durationMs: Date.now() - startedAt,
-        input: { intelCount: Array.isArray(intel) ? intel.length : 0 },
-        output: {},
+        id: nanoid(), type: "correlateThreats", engine,
+        timestamp: new Date().toISOString(), durationMs: Date.now() - startedAt,
+        input: { intelCount: Array.isArray(intel) ? intel.length : 0 }, output: {},
       });
       return { ...raw, engine };
     } catch (err) {
-      logger.warn("[OpenClaw Service] External correlateThreats failed; falling back to simulation", { message: String(err) });
+      logger.warn("[AI Service] OpenClaw correlateThreats failed; falling back to simulation", { message: String(err) });
     }
   }
 
+  // Priority 3: Simulation
   const simulated = {
     isTargeted: true,
     matchingAssets: ["PLC-01", "HMI-02"],
@@ -314,13 +431,9 @@ export async function correlateThreatIntel(intel: any[], systemStatus: any): Pro
   };
 
   await appendAuditEntry({
-    id: nanoid(),
-    type: "correlateThreats",
-    engine,
-    timestamp: new Date().toISOString(),
-    durationMs: Date.now() - startedAt,
-    input: { intelCount: Array.isArray(intel) ? intel.length : 0 },
-    output: {},
+    id: nanoid(), type: "correlateThreats", engine,
+    timestamp: new Date().toISOString(), durationMs: Date.now() - startedAt,
+    input: { intelCount: Array.isArray(intel) ? intel.length : 0 }, output: {},
   });
 
   return simulated;
@@ -328,10 +441,32 @@ export async function correlateThreatIntel(intel: any[], systemStatus: any): Pro
 
 export async function analyzePcapHash(pcapHash: string): Promise<SecurityAnalysisResult & { pcapHash: string }> {
   validatePcapHash(pcapHash);
-  logICSEvent("PCAP_ANALYSIS", `Analyzing PCAP hash ${pcapHash} via OpenClaw...`);
+  logICSEvent("PCAP_ANALYSIS", `Analyzing PCAP hash ${pcapHash} via AI engine...`);
   const startedAt = Date.now();
-  let engine: "external" | "simulated" = "simulated";
+  let engine: "ollama" | "external" | "simulated" = "simulated";
 
+  // Priority 1: Ollama local
+  if (isOllamaEnabled()) {
+    try {
+      const prompt = `You are an ICS/OT cybersecurity analyst. Analyze PCAP hash "${pcapHash}" for industrial protocol anomalies. Provide JSON: {riskScore: 0-100, threatLevel: "Low"/"Medium"/"High"/"Critical", summary: string, recommendations: string[], detectedPatterns: string[]}. Respond ONLY with valid JSON.`;
+      const rawResponse = await callOllama(prompt);
+      const parsed = parseOllamaSecurityResponse(rawResponse);
+      if (parsed) {
+        engine = "ollama";
+        const result = { ...parsed, engine, pcapHash };
+        await appendAuditEntry({
+          id: nanoid(), type: "orchestrate", engine,
+          timestamp: new Date().toISOString(), durationMs: Date.now() - startedAt,
+          input: {}, output: { riskScore: result.riskScore, threatLevel: result.threatLevel, summary: result.summary },
+        });
+        return result;
+      }
+    } catch (err) {
+      logger.warn("[AI Service] Ollama analyzePcap failed; trying next engine", { message: String(err) });
+    }
+  }
+
+  // Priority 2: OpenClaw
   const enabled = await isOpenClawEnabled();
   if (enabled) {
     try {
@@ -340,20 +475,17 @@ export async function analyzePcapHash(pcapHash: string): Promise<SecurityAnalysi
       engine = "external";
       const result = { ...normalized, engine, pcapHash };
       await appendAuditEntry({
-        id: nanoid(),
-        type: "orchestrate",
-        engine,
-        timestamp: new Date().toISOString(),
-        durationMs: Date.now() - startedAt,
-        input: {},
-        output: { riskScore: result.riskScore, threatLevel: result.threatLevel, summary: result.summary },
+        id: nanoid(), type: "orchestrate", engine,
+        timestamp: new Date().toISOString(), durationMs: Date.now() - startedAt,
+        input: {}, output: { riskScore: result.riskScore, threatLevel: result.threatLevel, summary: result.summary },
       });
       return result;
     } catch (err) {
-      logger.warn("[OpenClaw Service] External analyzePcap failed; falling back to simulation", { message: String(err) });
+      logger.warn("[AI Service] OpenClaw analyzePcap failed; falling back to simulation", { message: String(err) });
     }
   }
 
+  // Priority 3: Simulation
   const simulated: SecurityAnalysisResult & { pcapHash: string } = {
     pcapHash,
     riskScore: 62,
@@ -374,13 +506,9 @@ export async function analyzePcapHash(pcapHash: string): Promise<SecurityAnalysi
   };
 
   await appendAuditEntry({
-    id: nanoid(),
-    type: "orchestrate",
-    engine,
-    timestamp: new Date().toISOString(),
-    durationMs: Date.now() - startedAt,
-    input: {},
-    output: { riskScore: simulated.riskScore, threatLevel: simulated.threatLevel, summary: simulated.summary },
+    id: nanoid(), type: "orchestrate", engine,
+    timestamp: new Date().toISOString(), durationMs: Date.now() - startedAt,
+    input: {}, output: { riskScore: simulated.riskScore, threatLevel: simulated.threatLevel, summary: simulated.summary },
   });
 
   return simulated;

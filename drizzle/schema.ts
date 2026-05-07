@@ -672,3 +672,49 @@ export const trainingProvenance = mysqlTable("training_provenance", {
 });
 export type TrainingProvenance = typeof trainingProvenance.$inferSelect;
 export type InsertTrainingProvenance = typeof trainingProvenance.$inferInsert;
+
+/**
+ * OT Probe Readings - Telemetrie de la micro-agentii inoculati in reteaua OT
+ */
+export const otProbeReadings = mysqlTable("ot_probe_readings", {
+  id: int("id").autoincrement().primaryKey(),
+  probeId: varchar("probeId", { length: 128 }).notNull(),
+  probeVersion: varchar("probeVersion", { length: 32 }),
+  device: varchar("device", { length: 255 }).notNull(),
+  register: varchar("register", { length: 64 }),
+  value: float("value"),
+  protocol: varchar("protocol", { length: 50 }),
+  quality: varchar("quality", { length: 32 }),
+  arpTable: json("arpTable"),
+  listeningPorts: json("listeningPorts"),
+  localAnomalyFlag: boolean("localAnomalyFlag").default(false).notNull(),
+  localAnomalyScore: float("localAnomalyScore"),
+  collectedAt: timestamp("collectedAt").notNull(),
+  receivedAt: timestamp("receivedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type OtProbeReading = typeof otProbeReadings.$inferSelect;
+export type InsertOtProbeReading = typeof otProbeReadings.$inferInsert;
+
+/**
+ * OT Topology Nodes - Harta retelei OT descoperita prin probe-uri
+ */
+export const otTopologyNodes = mysqlTable("ot_topology_nodes", {
+  id: int("id").autoincrement().primaryKey(),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
+  macAddress: varchar("macAddress", { length: 17 }),
+  hostname: varchar("hostname", { length: 255 }),
+  deviceType: varchar("deviceType", { length: 100 }),
+  vendor: varchar("vendor", { length: 255 }),
+  protocol: varchar("protocol", { length: 100 }),
+  isAuthorized: boolean("isAuthorized").default(false).notNull(),
+  isActive: boolean("isActive").default(true).notNull(),
+  firstSeen: timestamp("firstSeen").defaultNow().notNull(),
+  lastSeen: timestamp("lastSeen").defaultNow().notNull(),
+  riskScore: float("riskScore").default(0),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type OtTopologyNode = typeof otTopologyNodes.$inferSelect;
+export type InsertOtTopologyNode = typeof otTopologyNodes.$inferInsert;

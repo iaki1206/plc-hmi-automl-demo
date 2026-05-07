@@ -25,10 +25,10 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if ([".pcap", ".pcapng", ".csv", ".json"].includes(ext)) {
+    if ([".pcap", ".pcapng", ".csv", ".json", ".ipynb"].includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error("Unsupported file type. Only PCAP, PCAPNG, CSV, and JSON are accepted."));
+      cb(new Error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, and IPYNB are accepted."));
     }
   },
 });
@@ -128,7 +128,8 @@ export function registerIngestionRoutes(app: Express) {
 
     const { originalname, buffer, size } = req.file;
     const ext = path.extname(originalname).toLowerCase().replace(".", "");
-    const fileType = (ext === "pcapng" ? "pcap" : ext) as "pcap" | "csv" | "json";
+    // .ipynb is a JSON superset — treat as json for parsing purposes
+    const fileType = (ext === "pcapng" ? "pcap" : ext === "ipynb" ? "json" : ext) as "pcap" | "csv" | "json";
     const fileHash = crypto.createHash("sha256").update(buffer).digest("hex");
 
     const drizzleDb = await getDb();

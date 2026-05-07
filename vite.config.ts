@@ -147,11 +147,58 @@ function vitePluginNeoFlameDebugCollector(): Plugin {
   };
 }
 
+// ─── OpenAPI dev middleware plugin ────────────────────────────────────────────
+function vitePluginOpenApi(): Plugin {
+  return {
+    name: "sentinelguard-openapi",
+    apply: "serve",
+    configureServer(server: ViteDevServer) {
+      // Serve OpenAPI JSON spec at /api/openapi.json
+      server.middlewares.use("/api/openapi.json", async (_req, res) => {
+        try {
+          let spec = { openapi: "3.0.3", info: { title: "SentinelGuard API", version: "2.0.0" }, paths: {} };
+          res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+          res.end(JSON.stringify(spec, null, 2));
+        } catch {
+          res.writeHead(500); res.end("{}");
+        }
+      });
+
+      // Serve Swagger UI at /api/docs
+      server.middlewares.use("/api/docs", (_req, res) => {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SentinelGuard API — Swagger UI</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css">
+  <style>body{margin:0;background:#0a0f1e}.swagger-ui .topbar{background:linear-gradient(135deg,#1e293b,#0f172a)}</style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js"></script>
+  <script>
+    SwaggerUIBundle({
+      url:'/api/openapi.json', dom_id:'#swagger-ui',
+      presets:[SwaggerUIBundle.presets.apis,SwaggerUIBundle.SwaggerUIStandalonePreset],
+      layout:'BaseLayout', deepLinking:true, tryItOutEnabled:true,
+      syntaxHighlight:{activate:true,theme:'monokai'},
+      defaultModelsExpandDepth:2, displayRequestDuration:true,
+    });
+  </script>
+</body>
+</html>`);
+      });
+    },
+  };
+}
+
 export default defineConfig(async ({ command }) => {
   const enableDebugCollector =
     command === "serve" && process.env.NEOFLAME_DEBUG_COLLECTOR === "1";
 
-  const plugins: any[] = [react(), tailwindcss()];
+  const plugins: any[] = [react(), tailwindcss(), vitePluginOpenApi()];
 
   if (enableDebugCollector) {
     plugins.push(vitePluginNeoFlameDebugCollector());

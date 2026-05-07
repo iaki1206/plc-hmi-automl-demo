@@ -1,267 +1,340 @@
-import React, { useState } from "react";
-import { trpc } from "../lib/trpc";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { Slider } from "../components/ui/slider";
-import { Label } from "../components/ui/label";
-import { Cpu, Zap, HardDrive, BarChart3, Activity, Server, AlertTriangle } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from "recharts";
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
+import {
+  Cpu, Wifi, WifiOff, MapPin, Clock, Activity, Shield,
+  AlertTriangle, CheckCircle2, RefreshCw, Download, Plus,
+  Terminal, Network, Zap, Radio
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { format, formatDistanceToNow } from "date-fns";
 
+// ── Types ─────────────────────────────────────────────────────────────────────
+interface AgentNode {
+  ipAddress: string;
+  hostname: string | null;
+  deviceType: string | null;
+  vendor: string | null;
+  protocol: string | null;
+  macAddress: string | null;
+  isActive: boolean;
+  isAuthorized: boolean;
+  lastSeen: string | null;
+  firstSeen: string | null;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function isAgentNode(node: AgentNode): boolean {
+  return (node.deviceType ?? "").toLowerCase() === "agent" ||
+         (node.protocol ?? "").toLowerCase().includes("neoagent") ||
+         (node.vendor ?? "").toLowerCase().includes("neo");
+}
+
+function getAgentStatus(lastSeen: string | null): "online" | "stale" | "offline" {
+  if (!lastSeen) return "offline";
+  const diff = Date.now() - new Date(lastSeen).getTime();
+  if (diff < 2 * 60 * 1000) return "online";      // < 2 min
+  if (diff < 10 * 60 * 1000) return "stale";      // < 10 min
+  return "offline";
+}
+
+const statusConfig = {
+  online:  { label: "Online",  color: "text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/30", dot: "bg-emerald-400" },
+  stale:   { label: "Stale",   color: "text-yellow-400",  bg: "bg-yellow-500/10 border-yellow-500/30",   dot: "bg-yellow-400"  },
+  offline: { label: "Offline", color: "text-slate-500",   bg: "bg-slate-500/10 border-slate-500/20",     dot: "bg-slate-500"   },
+};
+
+// ── Component ─────────────────────────────────────────────────────────────────
 export default function EdgePerformance() {
-  const [pruningAmount, setPruningAmount] = useState<number>(30); // 30% by default
-  
-  const runBenchmark = trpc.edge.runOptimizationBenchmark.useMutation({
-    onSuccess: () => {
-      console.log("Optimization Complete");
-    },
-    onError: (error) => {
-      console.error("Benchmark Failed", error.message);
-    }
+  const [showDeployGuide, setShowDeployGuide] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // Fetch topology nodes — agents report here via /api/neo/ot-ingest
+  const { data: nodes, isLoading, refetch } = trpc.neo.topologyNodes.useQuery(undefined, {
+    refetchInterval: 15000,
   });
 
-  const data = runBenchmark.data as any;
+  // Agents are topology nodes that reported via NeoAgent protocol
+  // In practice: all nodes with lastSeen < 10 min are "potential agents" 
+  const allNodes: AgentNode[] = (nodes as AgentNode[] | undefined) ?? [];
+  const agents = allNodes.filter(n => {
+    const diff = n.lastSeen ? Date.now() - new Date(n.lastSeen).getTime() : Infinity;
+    return diff < 60 * 60 * 1000; // seen in last hour
+  });
 
-  // Transform data for Recharts
-  const chartData = data ? [
-    {
-      name: "FP32 Baseline",
-      Latency: data.baseline.latencyMs,
-      Size: data.baseline.sizeKb / 1024, // Convert to MB
-      Accuracy: data.baseline.accuracy,
-    },
-    {
-      name: "INT8 Quantized",
-      Latency: data.quantized.latencyMs,
-      Size: data.quantized.sizeKb / 1024,
-      Accuracy: data.quantized.accuracy,
-    },
-    {
-      name: "L1 Pruned",
-      Latency: data.pruned.latencyMs,
-      Size: data.pruned.sizeKb / 1024,
-      Accuracy: data.pruned.accuracy,
-    }
-  ] : [];
+  const onlineCount = agents.filter(n => getAgentStatus(n.lastSeen) === "online").length;
+  const staleCount  = agents.filter(n => getAgentStatus(n.lastSeen) === "stale").length;
+  const offlineCount = agents.filter(n => getAgentStatus(n.lastSeen) === "offline").length;
+
+  const deployCmd = `docker run -d \\
+  --name neoagent \\
+  --network host \\
+  -e NEO_SERVER=http://${window.location.hostname} \\
+  -e NEO_KEY=neo-neoflame-secret-key-2026 \\
+  -e PROBE_ID=$(hostname) \\
+  -e INTERVAL=30 \\
+  --restart unless-stopped \\
+  neoagent:latest`;
+
+  const copyCmd = () => {
+    navigator.clipboard.writeText(deployCmd).then(() => {
+      setCopied(true);
+      toast.success("Deploy command copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-10">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-display tracking-tight text-primary">Edge Optimization</h1>
-          <p className="text-muted-foreground mt-2">
-            Model quantization and pruning for sub-10ms inference latency on edge devices.
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight flex items-center gap-3">
+            <Radio className="h-8 w-8 text-primary animate-pulse" />
+            Edge Agents
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Distributed NeoAgent probes deployed across OT network segments.
           </p>
         </div>
-        <Button 
-          onClick={() => runBenchmark.mutate({ pruningAmount: pruningAmount / 100 })}
-          disabled={runBenchmark.isPending}
-          size="lg"
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-        >
-          {runBenchmark.isPending ? (
-            <><Activity className="mr-2 h-5 w-5 animate-spin" /> Benchmarking...</>
-          ) : (
-            <><Zap className="mr-2 h-5 w-5" /> Run Edge Optimization</>
-          )}
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Controls Card */}
-        <Card className="bg-card/50 backdrop-blur-sm border-primary/20 lg:col-span-1">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-primary" />
-              Optimization Settings
-            </CardTitle>
-            <CardDescription>Configure pruning sparsity</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="pruning-slider">Target Sparsity (L1 Pruning)</Label>
-                <span className="font-mono text-sm">{pruningAmount}%</span>
-              </div>
-              <Slider
-                id="pruning-slider"
-                min={0}
-                max={90}
-                step={5}
-                value={[pruningAmount]}
-                onValueChange={(val) => setPruningAmount(val[0])}
-                disabled={runBenchmark.isPending}
-              />
-              <p className="text-xs text-muted-foreground">
-                Higher sparsity reduces model size and latency, but may significantly degrade accuracy if pushed too high.
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-primary/5 p-4 border border-primary/10">
-              <h4 className="text-sm font-semibold flex items-center gap-2 mb-2">
-                <Server className="h-4 w-4" />
-                Target Edge Hardware
-              </h4>
-              <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-                <li>Architecture: ARM Cortex-A53 / x86</li>
-                <li>Memory Target: &lt; 50MB</li>
-                <li>Latency Target: &lt; 10ms</li>
-              </ul>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Overview Metric Cards */}
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-            <CardContent className="p-6 flex flex-col justify-center items-center text-center h-full">
-              <Zap className={`h-10 w-10 mb-4 ${data?.quantized.latencyMs < 10 ? 'text-emerald-500' : 'text-primary/50'}`} />
-              <h3 className="text-sm font-medium text-muted-foreground">Best Inference Latency</h3>
-              <p className="text-4xl font-bold font-display mt-2">
-                {data ? `${Math.min(data.quantized.latencyMs, data.pruned.latencyMs).toFixed(2)}` : '--'}
-                <span className="text-xl text-muted-foreground ml-1">ms</span>
-              </p>
-              {data && (
-                <p className="text-xs mt-2 text-emerald-500 font-medium">
-                  {Math.max(data.quantized.latencyReductionPercent, data.pruned.latencyReductionPercent).toFixed(1)}% faster than baseline
-                </p>
-              )}
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-            <CardContent className="p-6 flex flex-col justify-center items-center text-center h-full">
-              <HardDrive className="h-10 w-10 text-primary/50 mb-4" />
-              <h3 className="text-sm font-medium text-muted-foreground">Model Compression</h3>
-              <p className="text-4xl font-bold font-display mt-2">
-                {data ? `${Math.max(data.quantized.sizeReductionPercent, data.quantized.sizeReductionPercent).toFixed(1)}` : '--'}
-                <span className="text-xl text-muted-foreground ml-1">%</span>
-              </p>
-              {data && (
-                <p className="text-xs mt-2 text-muted-foreground">
-                  Reduced from {(data.baseline.sizeKb / 1024).toFixed(2)}MB to {(data.quantized.sizeKb / 1024).toFixed(2)}MB
-                </p>
-              )}
-            </CardContent>
-          </Card>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+          <Button size="sm" className="gap-2" onClick={() => setShowDeployGuide(v => !v)}>
+            <Plus className="h-4 w-4" />
+            {showDeployGuide ? "Hide Guide" : "Deploy Agent"}
+          </Button>
         </div>
       </div>
 
-      {data && (
-        <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Latency Chart */}
-            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-primary" />
-                  Inference Latency (ms)
-                </CardTitle>
-                <CardDescription>Lower is better. Sub-10ms required for ICS edge processing.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="name" stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
-                      />
-                      <Bar dataKey="Latency" name="Latency (ms)" radius={[4, 4, 0, 0]}>
-                        {chartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.Latency < 10 ? '#10b981' : 'hsl(var(--primary))'} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Total Nodes",    value: allNodes.length,  icon: <Network className="h-5 w-5 text-primary" />,       color: "text-primary" },
+          { label: "Agents Online",  value: onlineCount,       icon: <Wifi className="h-5 w-5 text-emerald-400" />,      color: "text-emerald-400" },
+          { label: "Stale",          value: staleCount,        icon: <Clock className="h-5 w-5 text-yellow-400" />,      color: "text-yellow-400" },
+          { label: "Offline",        value: offlineCount,      icon: <WifiOff className="h-5 w-5 text-slate-400" />,     color: "text-slate-400" },
+        ].map(s => (
+          <Card key={s.label} className="bg-card/50 backdrop-blur-sm border-primary/20">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-muted-foreground">{s.label}</p>
+                  <p className={`text-2xl font-bold font-display mt-1 ${s.color}`}>{s.value}</p>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Model Size Chart */}
-            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <HardDrive className="h-5 w-5 text-primary" />
-                  Model Size (MB)
-                </CardTitle>
-                <CardDescription>Memory footprint reduction (FP32 vs INT8/Pruned).</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="name" stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
-                      />
-                      <Bar dataKey="Size" name="Size (MB)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
+                  {s.icon}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Accuracy Trade-off */}
-          <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary" />
-                Accuracy Trade-off Analysis
-              </CardTitle>
-              <CardDescription>Evaluating the impact of optimization on detection accuracy.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs uppercase bg-secondary/50 text-muted-foreground">
-                    <tr>
-                      <th className="px-6 py-3 rounded-tl-lg">Model Variant</th>
-                      <th className="px-6 py-3">Accuracy</th>
-                      <th className="px-6 py-3">Latency</th>
-                      <th className="px-6 py-3">Size</th>
-                      <th className="px-6 py-3 rounded-tr-lg">Recommendation</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b border-border/50 bg-background/50">
-                      <td className="px-6 py-4 font-medium">FP32 Baseline</td>
-                      <td className="px-6 py-4">{data.baseline.accuracy.toFixed(2)}%</td>
-                      <td className="px-6 py-4">{data.baseline.latencyMs.toFixed(2)} ms</td>
-                      <td className="px-6 py-4">{(data.baseline.sizeKb / 1024).toFixed(2)} MB</td>
-                      <td className="px-6 py-4 text-muted-foreground">High accuracy, poor edge latency.</td>
-                    </tr>
-                    <tr className="border-b border-border/50 bg-background/50">
-                      <td className="px-6 py-4 font-medium text-emerald-500">INT8 Quantized</td>
-                      <td className="px-6 py-4">
-                        {data.quantized.accuracy.toFixed(2)}% 
-                        <span className="text-destructive ml-2 text-xs">(-{(data.baseline.accuracy - data.quantized.accuracy).toFixed(2)}%)</span>
-                      </td>
-                      <td className="px-6 py-4 text-emerald-500">{data.quantized.latencyMs.toFixed(2)} ms</td>
-                      <td className="px-6 py-4 text-emerald-500">{(data.quantized.sizeKb / 1024).toFixed(2)} MB</td>
-                      <td className="px-6 py-4 text-emerald-500 font-medium">Recommended for Edge Devices</td>
-                    </tr>
-                    <tr className="bg-background/50">
-                      <td className="px-6 py-4 font-medium">L1 Pruned ({pruningAmount}%)</td>
-                      <td className="px-6 py-4">
-                        {data.pruned.accuracy.toFixed(2)}%
-                        <span className="text-destructive ml-2 text-xs">(-{(data.baseline.accuracy - data.pruned.accuracy).toFixed(2)}%)</span>
-                      </td>
-                      <td className="px-6 py-4">{data.pruned.latencyMs.toFixed(2)} ms</td>
-                      <td className="px-6 py-4">{(data.pruned.sizeKb / 1024).toFixed(2)} MB</td>
-                      <td className="px-6 py-4 text-muted-foreground">Use if memory is extremely constrained.</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
             </CardContent>
           </Card>
-        </>
+        ))}
+      </div>
+
+      {/* Deploy Guide */}
+      {showDeployGuide && (
+        <Card className="border-primary/30 bg-primary/5 animate-in slide-in-from-top-2 duration-300">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Terminal className="h-4 w-4 text-primary" />
+              Deploy NeoAgent — 1 command on any Linux machine
+            </CardTitle>
+            <CardDescription>
+              Run this on a machine in the OT segment you want to monitor. 
+              Requires Docker. Agent will appear here within 30 seconds.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="relative">
+              <pre className="bg-background rounded-lg border border-border p-4 text-xs font-mono text-emerald-400 overflow-x-auto">
+                {deployCmd}
+              </pre>
+              <Button
+                size="sm"
+                variant="outline"
+                className="absolute top-2 right-2 h-7 text-xs"
+                onClick={copyCmd}
+              >
+                {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Download className="h-3.5 w-3.5" />}
+                {copied ? "Copied!" : "Copy"}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              {[
+                { title: "Without Docker", cmd: "pip3 install requests pymodbus\nexport NEO_SERVER=http://"+window.location.hostname+"\npython3 neoagent.py", color: "border-blue-400/30" },
+                { title: "Systemd Service", cmd: "# Copy neoagent.py to /opt/neoagent/\n# systemctl enable --now neoagent", color: "border-purple-400/30" },
+                { title: "With Modbus", cmd: 'export MODBUS_TARGETS=\'[{"host":"192.168.1.10","unit":1,"registers":[0,1,2]}]\'', color: "border-orange-400/30" },
+              ].map(opt => (
+                <div key={opt.title} className={`rounded-lg border ${opt.color} bg-background/50 p-3`}>
+                  <p className="font-semibold text-foreground mb-2">{opt.title}</p>
+                  <pre className="text-muted-foreground whitespace-pre-wrap break-all">{opt.cmd}</pre>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              📦 Download <code className="bg-muted px-1 rounded">neoagent.py</code> from 
+              the <code className="bg-muted px-1 rounded">neoagent/</code> folder in your NeoFlame installation.
+              Hardware: Raspberry Pi 4, any mini PC, or existing Linux server.
+            </p>
+          </CardContent>
+        </Card>
       )}
+
+      {/* Agent List */}
+      <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="h-5 w-5 text-primary" />
+            Discovered Nodes &amp; Agents
+            <Badge variant="outline" className="ml-2 text-xs">{allNodes.length} total</Badge>
+          </CardTitle>
+          <CardDescription>
+            Nodes reported by NeoAgent probes and NMAP scans. Auto-refreshes every 15s.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12 text-muted-foreground gap-2">
+              <RefreshCw className="h-5 w-5 animate-spin" />
+              Loading nodes...
+            </div>
+          ) : allNodes.length === 0 ? (
+            <div className="text-center py-12">
+              <WifiOff className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-30" />
+              <p className="font-medium text-muted-foreground">No agents connected yet</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Deploy a NeoAgent probe using the guide above.
+              </p>
+              <Button
+                className="mt-4 gap-2"
+                onClick={() => setShowDeployGuide(true)}
+              >
+                <Plus className="h-4 w-4" /> Deploy First Agent
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {allNodes.map((node, idx) => {
+                const status = getAgentStatus(node.lastSeen);
+                const cfg = statusConfig[status];
+                const lastSeenDate = node.lastSeen ? new Date(node.lastSeen) : null;
+
+                return (
+                  <div
+                    key={node.ipAddress ?? idx}
+                    className="flex items-center gap-4 p-4 rounded-lg border border-border hover:border-primary/30 hover:bg-primary/5 transition-all"
+                  >
+                    {/* Status dot */}
+                    <div className="flex-shrink-0">
+                      <div className={cn(
+                        "h-10 w-10 rounded-full flex items-center justify-center border",
+                        cfg.bg
+                      )}>
+                        {status === "online"
+                          ? <Wifi className={`h-5 w-5 ${cfg.color}`} />
+                          : status === "stale"
+                          ? <Activity className={`h-5 w-5 ${cfg.color}`} />
+                          : <WifiOff className={`h-5 w-5 ${cfg.color}`} />
+                        }
+                      </div>
+                    </div>
+
+                    {/* Node info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-sm">
+                          {node.hostname ?? node.ipAddress}
+                        </span>
+                        <Badge variant="outline" className={`text-[10px] ${cfg.bg} ${cfg.color}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot} mr-1 inline-block`} />
+                          {cfg.label}
+                        </Badge>
+                        {node.deviceType && (
+                          <Badge variant="outline" className="text-[10px]">{node.deviceType}</Badge>
+                        )}
+                        {node.isAuthorized ? (
+                          <Badge variant="outline" className="text-[10px] text-emerald-400 border-emerald-400/30">
+                            <Shield className="h-2.5 w-2.5 mr-1" /> Authorized
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] text-yellow-400 border-yellow-400/30">
+                            <AlertTriangle className="h-2.5 w-2.5 mr-1" /> Unverified
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
+                        <span className="font-mono">{node.ipAddress}</span>
+                        {node.macAddress && <span className="font-mono">{node.macAddress}</span>}
+                        {node.vendor && <span>{node.vendor}</span>}
+                        {node.protocol && (
+                          <span className="flex items-center gap-1">
+                            <Zap className="h-3 w-3" />
+                            {node.protocol}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Last seen */}
+                    <div className="text-right flex-shrink-0">
+                      <div className="text-xs text-muted-foreground">
+                        {lastSeenDate ? (
+                          <>
+                            <div className="font-medium">
+                              {formatDistanceToNow(lastSeenDate, { addSuffix: true })}
+                            </div>
+                            <div className="text-[10px] mt-0.5">
+                              {format(lastSeenDate, "HH:mm:ss")}
+                            </div>
+                          </>
+                        ) : "Never"}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Architecture diagram */}
+      <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+        <CardHeader>
+          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <MapPin className="h-4 w-4" />
+            Recommended Deployment Architecture
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            {[
+              { segment: "VLAN 10 — OT",      agent: "Agent 01", desc: "PLCs, RTUs, field devices", color: "border-blue-400/30 text-blue-400" },
+              { segment: "VLAN 20 — SCADA",   agent: "Agent 02", desc: "HMI servers, historians", color: "border-purple-400/30 text-purple-400" },
+              { segment: "VLAN 30 — DMZ",     agent: "Agent 03", desc: "Jump servers, gateways", color: "border-orange-400/30 text-orange-400" },
+              { segment: "VLAN 40 — Corp IT", agent: "Agent 04", desc: "Engineering workstations", color: "border-green-400/30 text-green-400" },
+            ].map(s => (
+              <div key={s.segment} className={`rounded-lg border ${s.color.split(" ")[0]} p-3 space-y-2`}>
+                <div className={`text-xs font-bold ${s.color.split(" ")[1]}`}>{s.segment}</div>
+                <div className="flex items-center gap-2">
+                  <Cpu className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="font-mono font-semibold">{s.agent}</span>
+                </div>
+                <p className="text-muted-foreground">{s.desc}</p>
+                <div className="text-[10px] text-muted-foreground">
+                  → reports every 30s to NeoFlame
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

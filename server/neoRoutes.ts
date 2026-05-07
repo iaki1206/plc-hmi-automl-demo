@@ -1,0 +1,546 @@
+/**
+ * neoRoutes.ts
+ * REST API dedicated to Neo Bot (NeoSentinel).
+ * Direct Neo ↔ NeoFlame communication, without human-in-the-loop.
+ * User receives only PUSH notifications on Telegram.
+ */
+
+import { Router, Request, Response } from "express";
+import * as db from "./db";
+import { logger } from "./logger";
+import * as fs from "fs";
+import * as path from "path";
+import { fileURLToPath } from "url";
+import { execFile } from "child_process";
+
+export const neoRouter = Router();
+
+// ─── Simple Auth via API Key (Neo sends X-Neo-Key header) ─────────────────
+const NEO_API_KEY = process.env.NEO_API_KEY ?? "neo-dev-key-change-in-prod";
+
+function requireNeoKey(req: Request, res: Response): boolean {
+  const key = req.headers["x-neo-key"] ?? req.query.key;
+  if (key !== NEO_API_KEY) {
+    res.status(401).json({ error: "Invalid Neo API key", hint: "Set X-Neo-Key header" });
+    return false;
+  }
+  return true;
+}
+
+// ─── GET /api/neo/status ─────────────────────────────────────────────────────
+// Neo polls every 60s for a quick health check
+neoRouter.get("/status", async (_req: Request, res: Response) => {
+  try {
+    const incidents = await db.getAllIncidents();
+    const openIncidents = incidents.filter((i: any) => ["Open","Investigating"].includes(i.status));
+    const criticalCount = openIncidents.filter((i: any) => i.severity === "Critical").length;
+    const highCount = openIncidents.filter((i: any) => i.severity === "High").length;
+
+    res.json({
+      ok: true,
+      timestamp: new Date().toISOString(),
+      platform: "NeoFlame ICS Security",
+      system_status: criticalCount > 0 ? "CRITICAL" : highCount > 0 ? "DEGRADED" : "OPERATIONAL",
+      open_incidents: openIncidents.length,
+      critical: criticalCount,
+      high: highCount,
+      uptime_seconds: Math.floor(process.uptime()),
+      version: "1.0.0",
+    });
+  } catch (err: any) {
+    logger.error("[Neo] /status error", { error: err?.message });
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── GET /api/neo/alerts ─────────────────────────────────────────────────────
+// Returns filtered active alerts, ready for Neo to process
+neoRouter.get("/alerts", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const incidents = await db.getAllIncidents();
+    const since = req.query.since ? new Date(String(req.query.since)) : null;
+
+    const active = incidents
+      .filter((i: any) => ["Open","Investigating"].includes(i.status))
+      .filter((i: any) => !since || new Date(i.detectedAt) > since)
+      .map((i: any) => ({
+        id: i.id,
+        title: i.title,
+        severity: i.severity,
+        type: i.type,
+        protocol: i.protocol ?? "unknown",
+        detected_at: i.detectedAt,
+        device: i.assetId ?? null,
+        requires_approval: i.severity === "Critical" || i.severity === "High",
+        auto_correctable: i.severity === "Medium" || i.severity === "Low",
+        summary: `${i.type} on ${i.protocol ?? "network"}: ${i.title}`,
+      }));
+
+    res.json({
+      ok: true,
+      timestamp: new Date().toISOString(),
+      count: active.length,
+      alerts: active,
+    });
+  } catch (err: any) {
+    logger.error("[Neo] /alerts error", { error: err?.message });
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── GET /api/neo/alert/:id ───────────────────────────────────────────────────
+// Complete details for a specific incident (Neo wants to analyze)
+neoRouter.get("/alert/:id", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ ok: false, error: "Invalid incident ID" });
+      return;
+    }
+    const incident = await db.getIncidentById(id);
+    if (!incident) {
+      res.status(404).json({ ok: false, error: "Incident not found" });
+      return;
+    }
+    res.json({ ok: true, incident });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── POST /api/neo/approve/:id ───────────────────────────────────────────────
+// Neo transmits user approval given via Telegram
+neoRouter.post("/approve/:id", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ ok: false, error: "Invalid incident ID" });
+      return;
+    }
+    const { approved, approved_by, note } = req.body ?? {};
+    
+    if (approved === true) {
+      await db.updateIncident(id, { status: "Resolved", resolvedAt: new Date() });
+      logger.info(`[Neo] Incident ${id} APPROVED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
+      res.json({
+        ok: true,
+        action: "approved",
+        incident_id: id,
+        message: `Incident ${id} marked as resolved. Auto-correction authorized.`,
+      });
+    } else {
+      logger.info(`[Neo] Incident ${id} REJECTED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
+      res.json({
+        ok: true,
+        action: "rejected",
+        incident_id: id,
+        message: `Incident ${id} kept open. No auto-correction applied.`,
+      });
+    }
+  } catch (err: any) {
+    logger.error("[Neo] /approve error", { error: err?.message });
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── POST /api/neo/ot-ingest ─────────────────────────────────────────────────
+// Passive OT sensor (or Neo) sends real-time process values
+neoRouter.post("/ot-ingest", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const { device, register, value, protocol, quality, timestamp, probeId, arpTable, listeningPorts } = req.body ?? {};
+
+    if (!device || register === undefined || value === undefined) {
+      res.status(400).json({
+        ok: false,
+        error: "Required: device, register, value",
+        example: {
+          probeId: "hostname-or-uuid",
+          device: "PLC-S7-1500",
+          register: "MW100",
+          value: 2847,
+          protocol: "modbus",
+          quality: "good",
+          timestamp: new Date().toISOString(),
+          arpTable: [{ip: "192.168.1.10", mac: "aa:bb:cc:dd:ee:ff"}],
+          listeningPorts: [{addr: "0.0.0.0:502", state: "LISTEN"}]
+        },
+      });
+      return;
+    }
+
+    // 1. Store the reading in the DB
+    const collectedAt = timestamp ? new Date(timestamp) : new Date();
+    await db.createOtProbeReading({
+      probeId: probeId ?? device,
+      device,
+      register,
+      value: Number(value),
+      protocol: protocol ?? "unknown",
+      quality: quality ?? "good",
+      arpTable: arpTable ?? null,
+      listeningPorts: listeningPorts ?? null,
+      localAnomalyFlag: false,
+      collectedAt,
+    });
+
+    // 2. Sync → Assets: upsert the device into the asset inventory
+    try {
+      const existingAssets = await db.getAllAssets?.() ?? [];
+      const existingAsset = (existingAssets as any[]).find(
+        (a: any) => a.name === device || a.ipAddress === device
+      );
+      if (!existingAsset) {
+        await db.createAsset?.({
+          name: device,
+          type: "PLC",
+          ipAddress: probeId ?? "0.0.0.0",
+          protocol: protocol ?? "Modbus TCP",
+          status: "Online",
+          criticality: "Medium",
+          notes: `Auto-discovered by probe ${probeId ?? "unknown"} via OT ingest`,
+        });
+        logger.info(`[Neo OT Ingest] Auto-created Asset: ${device}`);
+      }
+    } catch (assetErr: any) {
+      logger.warn(`[Neo OT Ingest] Asset sync failed (non-critical): ${assetErr?.message}`);
+    }
+
+    // 3. Sync → Traffic Logs: each reading becomes a traffic log
+    try {
+      await db.createTrafficLog?.({
+        timestamp: collectedAt,
+        sourceIp: probeId ?? "0.0.0.0",
+        destinationIp: device,
+        sourcePort: null,
+        destinationPort: protocol?.toLowerCase() === "modbus" ? 502 : null,
+        protocol: protocol ?? "unknown",
+        functionCode: null,
+        registerAddress: register ? parseInt(register.replace(/\D/g, "")) || null : null,
+        packetSize: null,
+        isAnomaly: false,
+        anomalyScore: null,
+      });
+    } catch (trafficErr: any) {
+      logger.warn(`[Neo OT Ingest] Traffic log sync failed (non-critical): ${trafficErr?.message}`);
+    }
+
+    // 4. Update topology with devices from the ARP table
+    if (Array.isArray(arpTable)) {
+      for (const entry of arpTable) {
+        if (entry?.ip) {
+          await db.upsertOtTopologyNode({
+            ipAddress: entry.ip,
+            macAddress: entry.mac ?? null,
+            isActive: true,
+            lastSeen: new Date(),
+          });
+          // Sync ARP entries → Assets
+          try {
+            const allAssets = await db.getAllAssets?.() ?? [];
+            const exists = (allAssets as any[]).find((a: any) => a.ipAddress === entry.ip);
+            if (!exists) {
+              await db.createAsset?.({
+                name: `Device-${entry.ip}`,
+                type: "Switch",
+                ipAddress: entry.ip,
+                macAddress: entry.mac ?? undefined,
+                status: "Online",
+                criticality: "Low",
+                notes: `Auto-discovered from ARP table by probe ${probeId ?? "unknown"}`,
+              });
+            }
+          } catch (_) { /* non-critical */ }
+        }
+      }
+    }
+
+    logger.info(`[Neo OT Ingest] ${device}/${register} = ${value} (${protocol ?? "?"}) from probe ${probeId ?? device} — synced to Assets+Traffic`);
+
+    res.json({
+      ok: true,
+      stored: true,
+      synced: { assets: true, traffic_logs: true, topology: true },
+      received: { device, register, value, protocol, quality, timestamp },
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── GET /api/neo/baseline/:device ───────────────────────────────────────────
+// Neo can request the current baseline for a device
+neoRouter.get("/baseline/:device", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const device = decodeURIComponent(req.params.device);
+    // Return existing baseline data from the system
+    const baselines = await db.getBaselineMetrics("", new Date(0), new Date()).catch(() => []);
+
+    const deviceBaselines = (baselines as any[]).filter((b: any) =>
+      b.protocol?.toLowerCase() === device.toLowerCase() ||
+      b.feature?.toLowerCase().includes(device.toLowerCase())
+    );
+
+    res.json({
+      ok: true,
+      device,
+      baselines: deviceBaselines.slice(0, 20),
+      note: "Baseline values from HAI dataset ML training",
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── GET /api/neo/topology ───────────────────────────────────────────────────
+// Map of the OT network discovered by probes
+neoRouter.get("/topology", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const nodes = await db.getOtTopologyNodes();
+    res.json({ ok: true, count: nodes.length, nodes });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+// ─── GET /probe/neoflame-probe.py ────────────────────────────────────────────
+// Serves the probe script for direct download (no auth — public)
+neoRouter.get("/download/probe", (_req: Request, res: Response) => {
+  const probePath = path.resolve(process.cwd(), "scripts", "neo_neoflame_skill.py");
+  if (fs.existsSync(probePath)) {
+    res.setHeader("Content-Disposition", "attachment; filename=neoflame-probe.py");
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.sendFile(probePath);
+  } else {
+    res.status(404).json({ ok: false, error: "Probe script not found" });
+  }
+});
+
+// ─── POST /api/neo/scan ───────────────────────────────────────────────────────
+// Stealth NMAP scan of the OT network — results are imported into Asset Inventory
+// Mode: SYN scan (-sS), timing T2 (slow/silent), no ping (-Pn), no DNS (-n)
+// Ports OT/ICS: Modbus(502), DNP3(20000), EtherNet/IP(44818), S7(102),
+//               OPC-UA(4840), IEC104(2404), BACnet(47808), Profinet(34962)
+neoRouter.post("/scan", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  const { target, ports, timing } = req.body ?? {};
+
+  if (!target) {
+    res.status(400).json({
+      ok: false,
+      error: "Required: target (CIDR or IP, e.g., 192.168.1.0/24)",
+      example: {
+        target: "192.168.1.0/24",
+        ports: "102,502,2404,4840,20000,44818,47808",
+        timing: "T2",
+      },
+    });
+    return;
+  }
+
+  // Minimal target validation to prevent injection
+  if (!/^[0-9./,-]+$/.test(target)) {
+    res.status(400).json({ ok: false, error: "Invalid target. Accepted: IP/CIDR (e.g., 192.168.1.0/24)" });
+    return;
+  }
+
+  const scanPorts = ports ?? "21,22,23,80,102,443,502,2404,4840,8080,20000,44818,47808";
+  const scanTiming = ["T0","T1","T2","T3"].includes(timing) ? timing : "T2";
+
+  logger.info(`[Neo Scan] START stealth scan → ${target} (ports: ${scanPorts}, ${scanTiming})`);
+
+  // Nmap stealth flags:
+  // -sS  = SYN scan (half-open, do not complete TCP handshake)
+  // -Pn  = skip host discovery (do not send ping)
+  // -n   = no DNS resolution
+  // -T2  = slow timing (paranoid-ish, avoids IDS)
+  // --open = report only open ports
+  // -oX - = XML output to stdout
+  // --max-retries 1 = minimum retries
+  // --host-timeout 5m = timeout per host
+  const nmapArgs = [
+    "-sS",
+    `-${scanTiming}`,
+    "-Pn",
+    "-n",
+    "--open",
+    "--max-retries", "1",
+    "--host-timeout", "5m",
+    "-p", scanPorts,
+    "-oX", "-",
+    target,
+  ];
+
+  try {
+    const xmlOutput = await new Promise<string>((resolve, reject) => {
+      execFile("nmap", nmapArgs, { timeout: 10 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+        if (err && !stdout) {
+          reject(new Error(`nmap failed: ${err.message} | stderr: ${stderr}`));
+        } else {
+          resolve(stdout);
+        }
+      });
+    });
+
+    // Minimal NMAP XML parsing (no xml2js — fast regex)
+    const hosts = parseNmapXml(xmlOutput);
+    logger.info(`[Neo Scan] Found ${hosts.length} hosts`);
+
+    // Import into Asset Inventory + OT Topology
+    let imported = 0;
+    let updated = 0;
+
+    for (const host of hosts) {
+      // 1. OT Topology Node
+      await db.upsertOtTopologyNode({
+        ipAddress: host.ip,
+        macAddress: host.mac ?? null,
+        hostname: host.hostname ?? null,
+        deviceType: classifyDevice(host.ports),
+        vendor: host.vendor ?? null,
+        protocol: host.ports.map((p: any) => p.service ?? p.port).join(","),
+        isActive: true,
+        lastSeen: new Date(),
+      }).catch(() => {});
+
+      // 2. Asset Inventory — upsert by IP
+      try {
+        const allAssets = await db.getAllAssets?.() ?? [];
+        const existing = (allAssets as any[]).find((a: any) => a.ipAddress === host.ip);
+        if (existing) {
+          await db.updateAsset?.(existing.id, {
+            status: "Online",
+            lastSeen: new Date(),
+            protocol: host.ports.map((p: any) => p.service ?? p.port).join(",") || existing.protocol,
+          });
+          updated++;
+        } else {
+          await db.createAsset?.({
+            name: host.hostname ?? `Device-${host.ip}`,
+            type: classifyDevice(host.ports) as any,
+            ipAddress: host.ip,
+            macAddress: host.mac ?? undefined,
+            protocol: host.ports.map((p: any) => p.service ?? p.port).join(",") || "unknown",
+            status: "Online",
+            criticality: host.ports.some((p: any) => ["502","102","44818","20000"].includes(String(p.port)))
+              ? "High" : "Medium",
+            notes: `Discovered by NMAP stealth scan (${scanTiming}) at ${new Date().toISOString()}`,
+          });
+          imported++;
+        }
+      } catch (assetErr: any) {
+        logger.warn(`[Neo Scan] Asset import failed for ${host.ip}: ${assetErr?.message}`);
+      }
+    }
+
+    res.json({
+      ok: true,
+      scan_target: target,
+      timing: scanTiming,
+      hosts_found: hosts.length,
+      assets_imported: imported,
+      assets_updated: updated,
+      hosts,
+    });
+  } catch (err: any) {
+    logger.error(`[Neo Scan] nmap error: ${err?.message}`);
+    res.status(500).json({ ok: false, error: err?.message, hint: "Ensure that nmap is installed in the container" });
+  }
+});
+
+// ─── Helper: NMAP XML parsing ─────────────────────────────────────────────────
+function parseNmapXml(xml: string): any[] {
+  const hosts: any[] = [];
+  const hostBlocks = xml.match(/<host[\s>][\s\S]*?<\/host>/g) ?? [];
+
+  for (const block of hostBlocks) {
+    // IP
+    const ipMatch = block.match(/<address addr="([^"]+)" addrtype="ipv4"/);
+    if (!ipMatch) continue;
+    const ip = ipMatch[1];
+
+    // MAC
+    const macMatch = block.match(/<address addr="([^"]+)" addrtype="mac"/);
+    const mac = macMatch ? macMatch[1] : undefined;
+
+    // Vendor
+    const vendorMatch = block.match(/addrtype="mac"[^>]*vendor="([^"]+)"/);
+    const vendor = vendorMatch ? vendorMatch[1] : undefined;
+
+    // Hostname
+    const hostnameMatch = block.match(/<hostname name="([^"]+)"/);
+    const hostname = hostnameMatch ? hostnameMatch[1] : undefined;
+
+    // Open ports
+    const portMatches: any[] = [];
+    const portRegex = /<port protocol="([^"]+)" portid="([^"]+)">[\s\S]*?<state state="open"[\s\S]*?(?:<service name="([^"]+)")?/g;
+    let pm: RegExpExecArray | null;
+    while ((pm = portRegex.exec(block)) !== null) {
+      portMatches.push(pm);
+    }
+
+    const ports = portMatches.map(m => ({
+      protocol: m[1],
+      port: m[2],
+      service: m[3] ?? knownOtPort(m[2]),
+    }));
+
+    hosts.push({ ip, mac, vendor, hostname, ports });
+  }
+  return hosts;
+}
+
+function knownOtPort(port: string): string | undefined {
+  const map: Record<string, string> = {
+    "102": "s7comm", "502": "modbus", "2404": "iec104",
+    "4840": "opc-ua", "20000": "dnp3", "44818": "ethernet-ip",
+    "47808": "bacnet", "34962": "profinet",
+  };
+  return map[port];
+}
+
+function classifyDevice(ports: any[]): string {
+  const portList = ports.map((p: any) => String(p.port));
+  if (portList.includes("502") || portList.includes("102")) return "PLC";
+  if (portList.includes("20000")) return "RTU";
+  if (portList.includes("44818")) return "PLC";
+  if (portList.includes("4840")) return "SCADA";
+  if (portList.includes("80") || portList.includes("443")) return "HMI";
+  if (portList.includes("47808")) return "Gateway";
+  return "Switch";
+}
+
+// ─── GET /api/neo/capabilities ───────────────────────────────────────────────
+// Neo discovers what NeoFlame can do (skill discovery)
+neoRouter.get("/capabilities", (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    platform: "NeoFlame ICS Security v1.0",
+    endpoints: [
+      { method: "GET",  path: "/api/neo/status",           auth: false, description: "Health check and general status" },
+      { method: "GET",  path: "/api/neo/alerts",           auth: true,  description: "Active alerts, filtered by ?since=ISO_DATE" },
+      { method: "GET",  path: "/api/neo/alert/:id",        auth: true,  description: "Specific incident details" },
+      { method: "POST", path: "/api/neo/approve/:id",      auth: true,  description: "Approve/reject correction" },
+      { method: "POST", path: "/api/neo/ot-ingest",        auth: true,  description: "Ingest passive OT values" },
+      { method: "GET",  path: "/api/neo/baseline/:device", auth: true,  description: "ML Baseline per device/protocol" },
+      { method: "POST", path: "/api/neo/scan",             auth: true,  description: "Stealth NMAP scan → import into Asset Inventory" },
+      { method: "GET",  path: "/api/neo/topology",         auth: true,  description: "OT map discovered by probes" },
+      { method: "GET",  path: "/api/neo/download/probe",   auth: false, description: "Download Python probe script" },
+    ],
+    auth: {
+      type: "API Key",
+      header: "X-Neo-Key",
+      key_env: "NEO_API_KEY",
+      current_key: process.env.NEO_API_KEY ? "[SET]" : "neo-dev-key-change-in-prod",
+    },
+    protocols_monitored: ["Modbus TCP", "DNP3", "PROFINET", "EtherNet/IP", "OPC-UA"],
+    ml_models: ["Isolation Forest", "LSTM Autoencoder", "TRX25-XAI"],
+    suggested_poll_interval_ms: 60000,
+  });
+});

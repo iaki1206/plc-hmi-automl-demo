@@ -1,0 +1,71 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.local.yml  –  rulare locală pe Windows (fără Tailscale)
+# Utilizare:  docker compose -f docker-compose.local.yml up --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  app:
+    build: .
+    container_name: neoflame-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=mysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}
+      - PORT=3000
+      - NODE_ENV=production
+      - JWT_SECRET=${JWT_SECRET:-change-me-32-chars-minimum-secret}
+      - ALLOW_INSECURE_NOAUTH=1
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - neoflame-net
+    command: ["sh", "-c", "node dist/index.js"]
+
+  db:
+    image: mysql:8
+    container_name: neoflame-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
+      - MYSQL_USER=${MYSQL_USER:-neoflame}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-neoflame}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-rootpassword}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 10s
+      retries: 15
+    networks:
+      - neoflame-net
+
+  caddy:
+    image: caddy:latest
+    container_name: neoflame-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      - app
+    networks:
+      - neoflame-net
+
+networks:
+  neoflame-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

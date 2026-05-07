@@ -198,8 +198,8 @@ export default function DataIngestion() {
 
   const uploadFile = useCallback(async (file: File) => {
     const ext = file.name.split(".").pop()?.toLowerCase();
-    if (!["pcap", "pcapng", "csv", "json"].includes(ext ?? "")) {
-      toast.error("Unsupported file type. Only PCAP, CSV, and JSON are accepted.");
+    if (!["pcap", "pcapng", "csv", "json", "ipynb"].includes(ext ?? "")) {
+      toast.error("Unsupported file type. Only PCAP, CSV, JSON, and IPYNB are accepted.");
       return;
     }
     if (file.size > 50 * 1024 * 1024) {
@@ -348,7 +348,7 @@ export default function DataIngestion() {
             Upload Network Capture
           </CardTitle>
           <CardDescription>
-            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong> — max 50 MB.
+            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 50 MB.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -369,7 +369,7 @@ export default function DataIngestion() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pcap,.pcapng,.csv,.json"
+              accept=".pcap,.pcapng,.csv,.json,.ipynb"
               className="hidden"
               onChange={handleFileInput}
             />
@@ -394,8 +394,8 @@ export default function DataIngestion() {
                 </p>
                 <p className="text-sm text-muted-foreground">or click to browse</p>
                 <div className="flex justify-center gap-2 pt-2">
-                  {["PCAP", "PCAPNG", "CSV", "JSON"].map(fmt => (
-                    <Badge key={fmt} variant="outline" className="text-xs font-mono">{fmt}</Badge>
+                  {["PCAP", "PCAPNG", "CSV", "JSON", "IPYNB"].map(fmt => (
+                    <Badge key={fmt} variant="outline" className={`text-xs font-mono ${fmt === "IPYNB" ? "border-purple-400/50 text-purple-400" : ""}`}>{fmt}</Badge>
                   ))}
                 </div>
               </div>

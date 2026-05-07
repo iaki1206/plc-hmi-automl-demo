@@ -28,8 +28,14 @@ COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/drizzle.config.ts ./
 COPY --from=builder /app/node_modules ./node_modules
 
-# Create directory for datasets
+# Create directory for datasets and install nmap for OT scanning
+RUN apt-get update && apt-get install -y \
+    nmap \
+    iproute2 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN mkdir -p /app/datasets
+
 
 EXPOSE 3000
 

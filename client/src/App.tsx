@@ -27,6 +27,11 @@ import DataIngestion from "./pages/DataIngestion";
 import EdgePerformance from "./pages/EdgePerformance";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
 import Research from "./pages/Research";
+import OtTopology from "./pages/OtTopology";
+import ComplianceDashboard from "./pages/ComplianceDashboard";
+import RunbookViewer from "./pages/RunbookViewer";
+import Whitepaper from "./pages/Whitepaper";
+import { TourProvider } from "./components/GuidedTour";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -52,10 +57,14 @@ function Router() {
         <Route path="/hai-dataset" component={HaiDatasetExplorer} />
         <Route path="/data-ingestion" component={DataIngestion} />
         <Route path="/threat-intel" component={ThreatIntelligence} />
+        <Route path="/ot-topology" component={OtTopology} />
+        <Route path="/edge-optimization" component={EdgePerformance} />
+        <Route path="/compliance" component={ComplianceDashboard} />
+        <Route path="/runbooks" component={RunbookViewer} />
+        <Route path="/whitepaper" component={Whitepaper} />
         {devFeaturesEnabled && (
           <>
             <Route path="/comparative-report" component={ComparativeReport} />
-            <Route path="/edge-optimization" component={EdgePerformance} />
             <Route path="/research" component={Research} />
           </>
         )}

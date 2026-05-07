@@ -46,14 +46,14 @@ jobs:
             echo "available=true" >> $GITHUB_OUTPUT
           fi
         env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_TOKEN: ${{ secrets['SNYK_TOKEN'] }}
 
       - name: Run Snyk to check for vulnerabilities
         if: steps.snyk_check.outputs.available == 'true'
         uses: snyk/actions/node@master
         continue-on-error: true
         env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_TOKEN: ${{ secrets['SNYK_TOKEN'] }}
         with:
           args: --severity-threshold=high --sarif-file-output=snyk.sarif
 

@@ -2731,5 +2731,49 @@ export const appRouter = router({
         return { success: true };
       }),
   }),
+
+  // ==================== NEO / EDGE AGENTS ====================
+  neo: router({
+    // All known topology nodes (agents + NMAP-discovered devices)
+    topologyNodes: protectedProcedure.query(async () => {
+      return await db.getOtTopologyNodes();
+    }),
+
+    // Check if Neo Telegram notifier is configured
+    notifierStatus: protectedProcedure.query(async () => {
+      const hasToken  = !!(process.env.NEO_TELEGRAM_BOT_TOKEN);
+      const hasChatId = !!(process.env.NEO_TELEGRAM_CHAT_ID);
+      return {
+        configured: hasToken && hasChatId,
+        hasBotToken:  hasToken,
+        hasChatId:    hasChatId,
+        nmapScheduled: true,
+        pushIntervalMin: 5,
+        nmapIntervalHours: 6,
+      };
+    }),
+
+    // Send a test message to Neo
+    testNotifier: protectedProcedure.mutation(async () => {
+      const { sendToNeo } = await import("./neoNotifier");
+      const ok = await sendToNeo(
+        "🔔 <b>NeoFlame Test Message</b>\n\nConnectivity confirmed. Neo is receiving alerts from NeoFlame."
+      );
+      return { sent: ok };
+    }),
+
+    // Mark a topology node as authorized
+    authorizeNode: protectedProcedure
+      .input(z.object({ ipAddress: z.string() }))
+      .mutation(async ({ input }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new Error("DB unavailable");
+        const { sql: sqlTag } = await import("drizzle-orm");
+        await drizzleDb.execute(
+          sqlTag`UPDATE ot_topology_nodes SET isAuthorized = 1, updatedAt = NOW() WHERE ipAddress = ${input.ipAddress}`
+        );
+        return { success: true };
+      }),
+  }),
 });
 export type AppRouter = typeof appRouter;
