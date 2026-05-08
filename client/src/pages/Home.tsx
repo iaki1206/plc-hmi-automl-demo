@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
 import { format } from "date-fns";
-import { OpenClawSecurityAssistant } from "@/components/OpenClawSecurityAssistant";
+
 
 export default function Home() {
   const { user, loading, error, isAuthenticated, logout } = useAuth();
@@ -311,10 +311,6 @@ export default function Home() {
         </Card>
       </div>
 
-      {/* OpenClaw AI Assistant */}
-      <div className="grid grid-cols-1 gap-6">
-        <OpenClawSecurityAssistant />
-      </div>
 
       {/* Real-Time Analytics Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

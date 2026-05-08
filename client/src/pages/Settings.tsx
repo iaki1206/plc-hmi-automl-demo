@@ -55,7 +55,6 @@ export default function Settings() {
   const { data: purgePolicies, isLoading: purgeLoading } = trpc.settings.purgePolicies.list.useQuery(undefined, { enabled: isAuthenticated });
   const { data: ingestedDatasets } = trpc.ingestion.list.useQuery(undefined, { enabled: isAuthenticated });
   const { data: ingestedPurgeOverrides } = trpc.settings.purgePolicies.listIngestedOverrides.useQuery(undefined, { enabled: isAuthenticated });
-  const { data: openClawConfig } = trpc.settings.integrations.openclaw.get.useQuery(undefined, { enabled: isAuthenticated });
   const { data: integrationsHealth } = trpc.settings.integrations.health.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 15000 });
   const utils = trpc.useUtils();
   
@@ -95,13 +94,6 @@ export default function Settings() {
     onError: (e) => toast.error(`Failed to remove override: ${e.message}`),
   });
 
-  const updateOpenClawConfig = trpc.settings.integrations.openclaw.update.useMutation({
-    onSuccess: () => {
-      utils.settings.integrations.openclaw.get.invalidate();
-      toast.success("OpenClaw settings updated");
-    },
-    onError: (e) => toast.error(`Failed to update OpenClaw settings: ${e.message}`),
-  });
 
   const testIntegration = trpc.settings.integrations.testConnection.useMutation({
     onSuccess: (data) => {
@@ -130,12 +122,6 @@ export default function Settings() {
   const [overrideEditingDatasetId, setOverrideEditingDatasetId] = useState<number | null>(null);
   const [overrideRetentionDays, setOverrideRetentionDays] = useState<number>(30);
   const [overrideEnabled, setOverrideEnabled] = useState<boolean>(true);
-  const [openClawForm, setOpenClawForm] = useState<{ enabled: boolean; baseUrl: string; apiKey: string; timeoutMs: number }>({
-    enabled: false,
-    baseUrl: "",
-    apiKey: "",
-    timeoutMs: 8000,
-  });
 
   // Check critical event threshold every time voltAttacks updates
   useEffect(() => {
@@ -249,16 +235,7 @@ export default function Settings() {
     setPurgeValues(map);
   }, [purgePolicies]);
 
-  useEffect(() => {
-    if (!openClawConfig) return;
-    setOpenClawForm({
-      enabled: Boolean((openClawConfig as any).enabled),
-      baseUrl: String((openClawConfig as any).baseUrl ?? ""),
-      apiKey: "",
-      timeoutMs: Number((openClawConfig as any).timeoutMs ?? 8000),
-    });
-  }, [openClawConfig]);
-  
+
   const handleSave = async () => {
     // Save TRK25 thresholds
     for (const feature of TRK25_FEATURES) {

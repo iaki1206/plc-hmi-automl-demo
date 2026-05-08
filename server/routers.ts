@@ -14,7 +14,6 @@ import * as validation from "./automatedValidation";
 import * as swat from "./swatService";
 import * as hai from "./haiService";
 import * as lime from "./limeService";
-import * as openclaw from "./openclawService";
 import * as research from "./researchService";
 import pdfReportService from "./pdfReportService";
 import haiDetectionRunner from "./haiDetectionRunner";
@@ -1058,52 +1057,7 @@ export const appRouter = router({
     }),
 
     integrations: router({
-      openclaw: router({
-        get: protectedProcedure.query(async () => {
-          const enabledRaw = await db.getConfigValue("openclaw_enabled");
-          const baseUrl = await db.getConfigValue("openclaw_base_url");
-          const timeoutRaw = await db.getConfigValue("openclaw_timeout_ms");
-          const apiKey = await db.getConfigValue("openclaw_api_key");
-
-          const enabled = enabledRaw === "1" || enabledRaw === "true" || enabledRaw === "TRUE";
-          const timeoutMs = timeoutRaw ? Number(timeoutRaw) : undefined;
-
-          return {
-            enabled,
-            baseUrl: baseUrl ?? "",
-            timeoutMs: Number.isFinite(timeoutMs) && timeoutMs && timeoutMs > 0 ? timeoutMs : 8000,
-            apiKeyPresent: Boolean(apiKey && apiKey.trim().length > 0),
-          };
-        }),
-
-        update: adminProcedure
-          .input(z.object({
-            enabled: z.boolean(),
-            baseUrl: z.string().trim().optional(),
-            apiKey: z.string().trim().optional(),
-            timeoutMs: z.number().int().min(1000).max(120_000).optional(),
-          }))
-          .mutation(async ({ input, ctx }) => {
-            await db.setConfigValue("openclaw_enabled", input.enabled ? "true" : "false", ctx.user.id);
-            if (typeof input.baseUrl === "string") {
-              await db.setConfigValue("openclaw_base_url", input.baseUrl, ctx.user.id);
-            }
-            if (typeof input.timeoutMs === "number") {
-              await db.setConfigValue("openclaw_timeout_ms", String(input.timeoutMs), ctx.user.id);
-            }
-            if (typeof input.apiKey === "string" && input.apiKey.length > 0) {
-              await db.setConfigValue("openclaw_api_key", input.apiKey, ctx.user.id);
-            }
-            return { success: true };
-          }),
-      }),
-
       health: protectedProcedure.query(async () => {
-        const openclawEnabledRaw = await db.getConfigValue("openclaw_enabled");
-        const openclawBaseUrl = await db.getConfigValue("openclaw_base_url");
-        const openclawLastPingMsRaw = await db.getConfigValue("openclaw_last_ping_ms");
-        const openclawLastSuccessAtRaw = await db.getConfigValue("openclaw_last_success_at");
-
         const clippaerEnabledRaw = await db.getConfigValue("clippaer_enabled");
         const clippaerBaseUrl = await db.getConfigValue("clippaer_base_url");
         const clippaerLastPingMsRaw = await db.getConfigValue("clippaer_last_ping_ms");
@@ -1121,12 +1075,6 @@ export const appRouter = router({
         };
 
         return {
-          openclaw: {
-            enabled: parseBool(openclawEnabledRaw),
-            baseUrl: openclawBaseUrl ?? "",
-            lastPingMs: parseIntSafe(openclawLastPingMsRaw),
-            lastSuccessAt: parseIso(openclawLastSuccessAtRaw),
-          },
           clippaer: {
             enabled: parseBool(clippaerEnabledRaw),
             baseUrl: clippaerBaseUrl ?? "",
@@ -1137,16 +1085,9 @@ export const appRouter = router({
       }),
 
       testConnection: adminProcedure
-        .input(z.object({ integration: z.enum(["openclaw", "clippaer"]) }))
+        .input(z.object({ integration: z.enum(["clippaer"]) }))
         .mutation(async ({ input, ctx }) => {
           const startedAt = Date.now();
-          if (input.integration === "openclaw") {
-            const analysis = await openclaw.analyzePcapHash("healthcheck");
-            const latencyMs = Date.now() - startedAt;
-            await db.setConfigValue("openclaw_last_ping_ms", String(latencyMs), ctx.user.id);
-            await db.setConfigValue("openclaw_last_success_at", new Date().toISOString(), ctx.user.id);
-            return { ok: true, integration: "openclaw" as const, latencyMs, analysis };
-          }
 
           const baseUrlRaw = ((await db.getConfigValue("clippaer_base_url")) ?? process.env.CLIPPAER_BASE_URL ?? "").trim();
           if (!baseUrlRaw) {
@@ -1213,34 +1154,6 @@ export const appRouter = router({
           return { ok: true, integration: "clippaer" as const, latencyMs };
         }),
     }),
-  }),
-
-  integrations: router({
-    analyzeIncident: protectedProcedure
-      .input(z.object({
-        incidentId: z.number().int().positive(),
-        pcapHash: z.string().trim().optional(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        const incident = await db.getIncidentById(input.incidentId);
-        const incidentHash = typeof (incident as any)?.pcapHash === "string" ? String((incident as any).pcapHash).trim() : "";
-        const pcapHash = (input.pcapHash ?? "").trim() || incidentHash;
-        if (!pcapHash) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "No PCAP hash available for this incident" });
-        }
-
-        const startedAt = Date.now();
-        try {
-          const analysis = await openclaw.analyzePcapHash(pcapHash);
-          const latencyMs = Date.now() - startedAt;
-          await db.setConfigValue("openclaw_last_ping_ms", String(latencyMs), ctx.user.id);
-          await db.setConfigValue("openclaw_last_success_at", new Date().toISOString(), ctx.user.id);
-          return { incidentId: input.incidentId, pcapHash, analysis, latencyMs };
-        } catch (e: any) {
-          await db.setConfigValue("openclaw_last_success_at", "", ctx.user.id);
-          throw e;
-        }
-      }),
   }),
 
   // ==================== CORRELATION ANALYSIS ====================
@@ -2613,87 +2526,6 @@ export const appRouter = router({
           pythonProcess.stdin.write(JSON.stringify(params));
           pythonProcess.stdin.end();
         });
-      }),
-  }),
-
-  // ==================== OPENCLAW AI SECURITY ====================
-  openclaw: router({
-    analyzeLogs: protectedProcedure
-      .input(z.object({
-        logs: z.array(z.any()),
-      }))
-      .mutation(async ({ input }) => {
-        return await openclaw.analyzeSystemLogs(input.logs);
-      }),
-    
-    correlateThreats: protectedProcedure
-      .input(z.object({
-        intel: z.array(z.any()),
-        systemStatus: z.any(),
-      }))
-      .mutation(async ({ input }) => {
-        return await openclaw.correlateThreatIntel(input.intel, input.systemStatus);
-      }),
-
-    auditLog: protectedProcedure
-      .input(z.object({ limit: z.number().min(1).max(100).default(50) }).optional())
-      .query(async ({ input }) => {
-        return await openclaw.getOpenClawAuditLog(input?.limit ?? 50);
-      }),
-
-    orchestrateResponse: protectedProcedure
-      .input(z.object({
-        logs: z.array(z.any()).default([]),
-        createIncident: z.boolean().default(true),
-        sourceIp: z.string().optional(),
-        targetIp: z.string().optional(),
-        affectedProtocol: z.string().optional(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        const analysis = await openclaw.analyzeSystemLogs(input.logs);
-
-        const shouldCreateIncident = input.createIncident && (analysis.threatLevel === "High" || analysis.threatLevel === "Critical" || analysis.riskScore >= 70);
-        if (!shouldCreateIncident) {
-          return { analysis, incidentId: null as number | null };
-        }
-
-        const incidentResult = await db.createIncident({
-          title: `OpenClaw AI: ${analysis.threatLevel} risk detected`,
-          description: [
-            analysis.summary,
-            analysis.detectedPatterns?.length ? `Patterns: ${analysis.detectedPatterns.join(", ")}` : "",
-            analysis.recommendations?.length ? `Recommendations: ${analysis.recommendations.join(" | ")}` : "",
-          ].filter(Boolean).join("\n"),
-          type: "Anomaly",
-          severity: analysis.threatLevel,
-          status: "Open",
-          sourceIp: input.sourceIp,
-          targetIp: input.targetIp,
-          detectionMethod: "OpenClaw AI",
-          confidence: Math.max(0, Math.min(1, analysis.riskScore / 100)),
-          affectedProtocol: input.affectedProtocol,
-          detectedAt: new Date(),
-          createdBy: ctx.user.id,
-        });
-
-        const incidentId = (incidentResult as any)[0]?.insertId ?? null;
-        if (incidentId) {
-          await db.createIncidentLog({
-            incidentId,
-            timestamp: new Date(),
-            logType: "info",
-            message: `OpenClaw orchestrated incident creation. Engine: ${analysis.engine ?? "simulated"}. RiskScore: ${analysis.riskScore}.`,
-            userId: ctx.user.id,
-          });
-        }
-
-        return { analysis, incidentId: incidentId as number | null };
-      }),
-      
-    ensureConfig: protectedProcedure
-      .mutation(async () => {
-        await openclaw.ensureOpenClawConfig();
-        return { success: true };
       }),
   }),
 

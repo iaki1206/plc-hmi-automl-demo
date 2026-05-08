@@ -1,6 +1,5 @@
 import { updateAllBaselines } from "./baselineLearning";
 import { fetchAndSyncThreatIntel, isAutoFetchEnabled } from "./osintService";
-import { analyzeSystemLogs } from "./openclawService";
 import { pushNewIncidentsToNeo, sendToNeo, notifyNeoScanDiff } from "./neoNotifier";
 import { logger } from "./logger";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
@@ -610,18 +609,10 @@ async function seedTopologyNodes() {
   }
 }
 
-/**
- * Run an initial OpenClaw AI scan so Dashboard shows analysis on first load
- */
+// Initial AI scan removed (external AI dependency purged).
+// Local Ollama-based analysis is triggered on-demand via the Neo AI router.
 async function runInitialAiScan() {
-  try {
-    const recentTraffic = await db.getRecentTrafficLogs(50);
-    if (recentTraffic.length === 0) return; // wait until traffic exists
-    await analyzeSystemLogs(recentTraffic);
-    logger.info("[OpenClaw] Initial AI scan completed");
-  } catch (e: any) {
-    logger.warn("[OpenClaw] Initial AI scan failed (non-critical): " + (e?.message ?? e));
-  }
+  // no-op
 }
 
 // ─── Neo Notifier Job ─────────────────────────────────────────────────────────

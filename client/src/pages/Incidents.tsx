@@ -81,11 +81,6 @@ export default function Incidents() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<any>(null);
-  const [openClawSheetOpen, setOpenClawSheetOpen] = useState(false);
-  const [openClawLoading, setOpenClawLoading] = useState(false);
-  const [openClawResult, setOpenClawResult] = useState<any>(null);
-  const [openClawError, setOpenClawError] = useState<string>("");
-  const [openClawIncident, setOpenClawIncident] = useState<any>(null);
   const [formData, setFormData] = useState<IncidentFormData>(initialFormData);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -94,7 +89,6 @@ export default function Incidents() {
 
   const utils = trpc.useUtils();
   const { data: incidents, isLoading } = trpc.incidents.list.useQuery();
-  const { data: openClawConfig } = trpc.settings.integrations.openclaw.get.useQuery();
   const { data: incidentLogs } = trpc.incidents.getLogs.useQuery(
     { incidentId: selectedIncident?.id },
     { enabled: !!selectedIncident }
@@ -263,22 +257,6 @@ export default function Incidents() {
     }
   };
 
-  const analyzeIncidentMutation = trpc.integrations.analyzeIncident.useMutation({
-    onSuccess: (data) => {
-      setOpenClawResult(data);
-      setOpenClawError("");
-      toast.success("OpenClaw analysis ready");
-    },
-    onError: (e: any) => {
-      const msg = e?.message ? String(e.message) : "OpenClaw request failed";
-      setOpenClawError(msg);
-      setOpenClawResult(null);
-      toast.error("OpenClaw failed", { description: msg });
-    },
-    onSettled: () => {
-      setOpenClawLoading(false);
-    },
-  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -305,25 +283,6 @@ export default function Incidents() {
     setIsDetailDialogOpen(true);
   };
 
-  const handleAnalyzeWithOpenClaw = (incident: any) => {
-    setOpenClawIncident(incident);
-    try {
-      if (incident?.id != null) {
-        localStorage.setItem("lastIncidentId", String(incident.id));
-      }
-    } catch {
-      // ignore
-    }
-
-    setOpenClawError("");
-    setOpenClawResult(null);
-    setOpenClawLoading(true);
-    setOpenClawSheetOpen(true);
-    analyzeIncidentMutation.mutate({
-      incidentId: Number(incident.id),
-      pcapHash: typeof incident?.pcapHash === "string" ? incident.pcapHash : undefined,
-    });
-  };
 
   const handleStatusChange = (status: string) => {
     if (selectedIncident) {
@@ -390,62 +349,6 @@ export default function Incidents() {
 
   return (
     <div className="space-y-6 p-6">
-      <Sheet open={openClawSheetOpen} onOpenChange={setOpenClawSheetOpen}>
-        <SheetContent side="right" className="sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>Threat Intelligence Summary</SheetTitle>
-            <SheetDescription>
-              Analysis summary for incident #{openClawIncident?.id ?? "—"}.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-4 space-y-4 overflow-y-auto">
-            {openClawLoading && (
-              <div className="text-sm text-muted-foreground">Analyzing…</div>
-            )}
-            {!openClawLoading && openClawError && (
-              <div className="text-sm text-destructive">{openClawError}</div>
-            )}
-            {!openClawLoading && !openClawError && openClawResult?.analysis && (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-border bg-muted/10 p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-xs text-muted-foreground font-mono">RISK SCORE</div>
-                    <div className="text-lg font-bold">{openClawResult.analysis.riskScore}</div>
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-3">
-                    <div className="text-xs text-muted-foreground font-mono">THREAT LEVEL</div>
-                    <div className="text-sm font-semibold">{openClawResult.analysis.threatLevel}</div>
-                  </div>
-                </div>
-                <div className="rounded-lg border border-border bg-background/40 p-3">
-                  <div className="text-xs text-muted-foreground font-mono mb-2">SUMMARY</div>
-                  <div className="text-sm">{openClawResult.analysis.summary}</div>
-                </div>
-                {Array.isArray(openClawResult.analysis.detectedPatterns) && openClawResult.analysis.detectedPatterns.length > 0 && (
-                  <div className="rounded-lg border border-border bg-background/40 p-3">
-                    <div className="text-xs text-muted-foreground font-mono mb-2">DETECTED PATTERNS</div>
-                    <ul className="text-sm space-y-1 list-disc pl-5">
-                      {openClawResult.analysis.detectedPatterns.map((p: string, idx: number) => (
-                        <li key={idx}>{p}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {Array.isArray(openClawResult.analysis.recommendations) && openClawResult.analysis.recommendations.length > 0 && (
-                  <div className="rounded-lg border border-border bg-background/40 p-3">
-                    <div className="text-xs text-muted-foreground font-mono mb-2">RECOMMENDATIONS</div>
-                    <ul className="text-sm space-y-1 list-disc pl-5">
-                      {openClawResult.analysis.recommendations.map((r: string, idx: number) => (
-                        <li key={idx}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Incident Management</h1>
@@ -701,20 +604,6 @@ export default function Incidents() {
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => handleViewDetails(incident)}>
                           <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="gap-2"
-                          onClick={() => handleAnalyzeWithOpenClaw(incident)}
-                          disabled={
-                            analyzeIncidentMutation.isPending ||
-                            !openClawConfig?.enabled ||
-                            !openClawConfig?.baseUrl
-                          }
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                          Analyse with OpenClaw
                         </Button>
                       </div>
                     </TableCell>

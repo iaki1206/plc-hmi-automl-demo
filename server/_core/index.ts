@@ -14,7 +14,6 @@ import { serveStatic, setupVite } from "./vite";
 import { initializeScheduledJobs, cleanupScheduledJobs } from "../scheduledJobs";
 import { sdk } from "./sdk";
 import * as db from "../db";
-import * as openclaw from "../openclawService";
 
 import { registerIngestionRoutes } from "../ingestionRoutes";
 import { initWebSocketServer } from "../wsProgress";
@@ -209,7 +208,6 @@ async function startServer() {
   app.use("/api/trpc", apiLimiter);
   app.use("/api/ingest", apiLimiter);
   app.use("/api/oauth", apiLimiter);
-  app.use("/api/openClaw", apiLimiter);
   app.use("/api/neo", apiLimiter);
   app.use("/health", publicLimiter);
   app.use("/metrics", publicLimiter);
@@ -229,63 +227,6 @@ async function startServer() {
   // Neo Bot Integration API
   app.use("/api/neo", neoRouter);
   logger.info("[Neo] Bot integration API mounted at /api/neo");
-  app.post("/api/openClaw/analyze", async (req, res) => {
-    const requireAuth = async () => {
-      if (!ENV.oAuthServerUrl) {
-        await db.upsertUser({
-          openId: "local-dev-user",
-          name: "Local Developer",
-          email: "dev@localhost",
-          loginMethod: "local",
-          role: "admin",
-          lastSignedIn: new Date(),
-        });
-        const localUser = await db.getUserByOpenId("local-dev-user");
-        return localUser?.id ?? 1;
-      }
-
-      try {
-        const user = await sdk.authenticateRequest(req);
-        return user?.id ?? null;
-      } catch {
-        return null;
-      }
-    };
-
-    const userId = await requireAuth();
-    if (!userId) {
-      res.status(401).json({ error: "Not authenticated" });
-      return;
-    }
-
-    const incidentId = typeof req.body?.incidentId === "number" ? req.body.incidentId : undefined;
-    const providedHash = typeof req.body?.pcapHash === "string" ? req.body.pcapHash.trim() : "";
-
-    const pcapHash = await (async () => {
-      if (providedHash) return providedHash;
-      if (!incidentId) return "";
-      const incident = await db.getIncidentById(incidentId);
-      return typeof (incident as any)?.pcapHash === "string" ? ((incident as any).pcapHash as string) : "";
-    })();
-
-    if (!pcapHash) {
-      res.status(400).json({ error: "pcapHash missing (provide pcapHash or incidentId with pcapHash)" });
-      return;
-    }
-
-    const trimmedPcapHash = String(pcapHash).trim();
-    if (!trimmedPcapHash || trimmedPcapHash.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(trimmedPcapHash)) {
-      res.status(400).json({ error: "Invalid pcapHash" });
-      return;
-    }
-
-    try {
-      const analysis = await openclaw.analyzePcapHash(trimmedPcapHash);
-      res.json({ success: true, incidentId: incidentId ?? null, pcapHash: trimmedPcapHash, analysis });
-    } catch (err: any) {
-      res.status(500).json({ error: err?.message ?? "OpenClaw analysis failed" });
-    }
-  });
   // WebSocket progress server for real-time parsing/training updates
   initWebSocketServer(server);
   // tRPC API
