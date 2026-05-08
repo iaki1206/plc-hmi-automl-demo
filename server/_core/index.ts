@@ -335,10 +335,13 @@ app.get("/metrics", (_req, res) => {
   }
 
   // development mode uses Vite, production mode uses static files
-  if (process.env.NODE_ENV === "development") {
+  // Set SKIP_VITE_MIDDLEWARE=1 to run as API-only (pair with standalone `vite` on :5173)
+  if (process.env.NODE_ENV === "development" && process.env.SKIP_VITE_MIDDLEWARE !== "1") {
     await setupVite(app, server, port, "localhost");
-  } else {
+  } else if (process.env.NODE_ENV !== "development") {
     serveStatic(app);
+  } else {
+    logger.info("[Dev] SKIP_VITE_MIDDLEWARE=1 — running as API-only. Start Vite separately with: npm run dev:ui");
   }
 
   server.on("error", (err: any) => {

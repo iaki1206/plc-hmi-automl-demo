@@ -231,6 +231,7 @@ export default defineConfig(async ({ command }) => {
     },
     server: {
       host: true,
+      port: 5173,
       allowedHosts: [
         ".neoflamepre.computer",
         ".neoflame.computer",
@@ -240,6 +241,13 @@ export default defineConfig(async ({ command }) => {
         "localhost",
         "127.0.0.1",
       ],
+      proxy: {
+        // Forward all API & WebSocket calls to the Express backend
+        "/api": { target: "http://localhost:3000", changeOrigin: true, ws: true },
+        "/health": { target: "http://localhost:3000", changeOrigin: true },
+        "/metrics": { target: "http://localhost:3000", changeOrigin: true },
+        "/ws": { target: "ws://localhost:3000", changeOrigin: true, ws: true },
+      },
       fs: {
         strict: true,
         deny: ["**/.*"],
