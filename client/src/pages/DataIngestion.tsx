@@ -81,7 +81,11 @@ export default function DataIngestion() {
   const [syncOptions, setSyncOptions] = useState({ traffic: true, incidents: true, baseline: false });
   const [previewDataset, setPreviewDataset] = useState<Dataset | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef    = useRef<HTMLInputElement>(null);
+  const folderInputRef  = useRef<HTMLInputElement>(null);
+  const [uploadQueue, setUploadQueue]     = useState<{ name: string; status: "pending"|"uploading"|"done"|"error"; error?: string }[]>([]);
+  const [currentUpload, setCurrentUpload] = useState(0);
+  const [totalUpload, setTotalUpload]     = useState(0);
   // WebSocket for real-time parsing progress
   const wsRef = useRef<WebSocket | null>(null);
   const [wsProgress, setWsProgress] = useState<Record<number, { progress: number; message: string }>>({});
@@ -196,55 +200,64 @@ export default function DataIngestion() {
 
   // ─── File upload handler ───────────────────────────────────────────────────
 
-  const uploadFile = useCallback(async (file: File) => {
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    if (!["pcap", "pcapng", "csv", "json", "ipynb"].includes(ext ?? "")) {
-      toast.error("Unsupported file type. Only PCAP, CSV, JSON, and IPYNB are accepted.");
-      return;
-    }
-    if (file.size > 50 * 1024 * 1024) {
-      toast.error("File too large. Maximum size is 50 MB.");
-      return;
-    }
+  const VALID_EXT = ["pcap", "pcapng", "csv", "json", "ipynb"];
+  const MAX_SIZE   = 50 * 1024 * 1024; // 50 MB
 
-    setUploading(true);
-    setUploadProgress(10);
-
+  const uploadFile = useCallback(async (file: File): Promise<boolean> => {
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!VALID_EXT.includes(ext)) return false;
+    if (file.size > MAX_SIZE) {
+      toast.error(`"${file.name}" exceeds 50 MB limit — skipped.`);
+      return false;
+    }
     const formData = new FormData();
     formData.append("file", file);
-
     try {
-      // Simulate progress during upload
-      const progressInterval = setInterval(() => {
-        setUploadProgress(p => Math.min(p + 15, 85));
-      }, 300);
-
-      const res = await fetch("/api/ingest/upload", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
-
-      clearInterval(progressInterval);
-      setUploadProgress(100);
-
+      const res = await fetch("/api/ingest/upload", { method: "POST", body: formData, credentials: "include" });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Upload failed" }));
         throw new Error(err.error ?? "Upload failed");
       }
-
       const data = await res.json();
-      toast.success(`"${file.name}" uploaded — parsing in progress...`);
       utils.ingestion.list.invalidate();
-      // Subscribe to real-time WebSocket progress for this dataset
       if (data.datasetId) subscribeToDataset(data.datasetId);
+      return true;
     } catch (err: any) {
-      toast.error(err.message ?? "Upload failed");
-    } finally {
-      setUploading(false);
-      setUploadProgress(0);
+      toast.error(`"${file.name}": ${err.message}`);
+      return false;
     }
   }, [utils]);
+
+  // Sequential batch upload with per-file status tracking
+  const uploadFiles = useCallback(async (files: File[]) => {
+    const valid = files.filter(f => VALID_EXT.includes(f.name.split(".").pop()?.toLowerCase() ?? ""));
+    if (valid.length === 0) { toast.error("No supported files found (PCAP, CSV, JSON, IPYNB)."); return; }
+
+    setUploading(true);
+    setTotalUpload(valid.length);
+    setCurrentUpload(0);
+    setUploadQueue(valid.map(f => ({ name: f.name, status: "pending" as const })));
+
+    let done = 0, failed = 0;
+    for (let i = 0; i < valid.length; i++) {
+      setCurrentUpload(i + 1);
+      setUploadProgress(Math.round((i / valid.length) * 100));
+      setUploadQueue(q => q.map((x, idx) => idx === i ? { ...x, status: "uploading" } : x));
+      const ok = await uploadFile(valid[i]);
+      setUploadQueue(q => q.map((x, idx) => idx === i ? { ...x, status: ok ? "done" : "error" } : x));
+      if (ok) done++; else failed++;
+    }
+
+    setUploadProgress(100);
+    toast.success(`${done} file${done !== 1 ? "s" : ""} uploaded${failed ? ` · ${failed} failed` : ""}.`);
+    setTimeout(() => {
+      setUploading(false);
+      setUploadProgress(0);
+      setUploadQueue([]);
+      setTotalUpload(0);
+      setCurrentUpload(0);
+    }, 2000);
+  }, [uploadFile]);
 
   // ─── Drag & drop handlers ──────────────────────────────────────────────────
 
@@ -252,15 +265,21 @@ export default function DataIngestion() {
     e.preventDefault();
     setIsDragging(false);
     const files = Array.from(e.dataTransfer.files);
-    if (files.length > 0) uploadFile(files[0]);
-  }, [uploadFile]);
+    if (files.length > 0) uploadFiles(files);
+  }, [uploadFiles]);
 
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) uploadFile(files[0]);
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) uploadFiles(files);
+    e.target.value = "";
+  };
+
+  const handleFolderInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) uploadFiles(files);  // filter applied inside uploadFiles
     e.target.value = "";
   };
 
@@ -340,25 +359,24 @@ export default function DataIngestion() {
         ))}
       </div>
 
-      {/* ── Upload Zone ── */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-primary" />
-            Upload Network Capture
+            Upload Network Captures
           </CardTitle>
           <CardDescription>
-            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 50 MB.
+            Upload one or more files — or select an entire folder. Supported: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 50 MB per file. Files are uploaded sequentially.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Drop zone */}
           <div
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
-            onClick={() => !uploading && fileInputRef.current?.click()}
             className={`
-              relative border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all duration-200
+              relative border-2 border-dashed rounded-xl p-10 text-center transition-all duration-200
               ${isDragging
                 ? "border-primary bg-primary/10 scale-[1.01]"
                 : "border-border hover:border-primary/50 hover:bg-primary/5"
@@ -366,38 +384,73 @@ export default function DataIngestion() {
               ${uploading ? "pointer-events-none opacity-70" : ""}
             `}
           >
-            <input
-              ref={fileInputRef}
-              type="file"
+            {/* Hidden inputs */}
+            <input ref={fileInputRef} type="file" multiple
               accept=".pcap,.pcapng,.csv,.json,.ipynb"
-              className="hidden"
-              onChange={handleFileInput}
-            />
+              className="hidden" onChange={handleFileInput} />
+            <input ref={folderInputRef} type="file"
+              // @ts-ignore — webkitdirectory is non-standard but widely supported
+              webkitdirectory="" directory=""
+              className="hidden" onChange={handleFolderInput} />
+
             {uploading ? (
               <div className="space-y-4">
-                <Loader2 className="h-12 w-12 mx-auto text-primary animate-spin" />
-                <p className="text-sm font-medium text-foreground">Uploading and queuing for parsing...</p>
-                <div className="max-w-xs mx-auto">
+                <Loader2 className="h-10 w-10 mx-auto text-primary animate-spin" />
+                <p className="text-sm font-medium">
+                  Uploading file {currentUpload} of {totalUpload}...
+                </p>
+                <div className="max-w-sm mx-auto">
                   <Progress value={uploadProgress} className="h-2" />
                   <p className="text-xs text-muted-foreground mt-1">{uploadProgress}%</p>
                 </div>
+                {/* Per-file queue */}
+                {uploadQueue.length > 0 && (
+                  <div className="max-w-sm mx-auto text-left space-y-1 max-h-40 overflow-y-auto">
+                    {uploadQueue.map((f, i) => (
+                      <div key={i} className="flex items-center gap-2 text-xs">
+                        {f.status === "pending"   && <span className="w-3 h-3 rounded-full border border-border inline-block" />}
+                        {f.status === "uploading" && <Loader2 className="h-3 w-3 text-primary animate-spin" />}
+                        {f.status === "done"      && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
+                        {f.status === "error"     && <AlertTriangle className="h-3 w-3 text-destructive" />}
+                        <span className={`truncate max-w-[240px] ${
+                          f.status === "done" ? "text-emerald-400" :
+                          f.status === "error" ? "text-destructive" :
+                          f.status === "uploading" ? "text-foreground" : "text-muted-foreground"
+                        }`}>{f.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="flex justify-center gap-4">
-                  <Network className="h-8 w-8 text-blue-400 opacity-80" />
+                  <Network  className="h-8 w-8 text-blue-400 opacity-80" />
                   <FileText className="h-8 w-8 text-emerald-400 opacity-80" />
                   <FileJson className="h-8 w-8 text-yellow-400 opacity-80" />
                 </div>
-                <p className="text-lg font-semibold text-foreground">
-                  {isDragging ? "Drop your file here" : "Drag & drop your capture file"}
+                <p className="text-lg font-semibold">
+                  {isDragging ? "Drop files here" : "Drag & drop files or folder"}
                 </p>
-                <p className="text-sm text-muted-foreground">or click to browse</p>
-                <div className="flex justify-center gap-2 pt-2">
+                <div className="flex flex-wrap justify-center gap-2">
                   {["PCAP", "PCAPNG", "CSV", "JSON", "IPYNB"].map(fmt => (
-                    <Badge key={fmt} variant="outline" className={`text-xs font-mono ${fmt === "IPYNB" ? "border-purple-400/50 text-purple-400" : ""}`}>{fmt}</Badge>
+                    <Badge key={fmt} variant="outline" className="text-xs font-mono">{fmt}</Badge>
                   ))}
                 </div>
+                {/* Action buttons */}
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <Button size="sm" variant="outline" className="gap-2"
+                    onClick={e => { e.stopPropagation(); fileInputRef.current?.click(); }}>
+                    <Upload className="h-4 w-4" />
+                    Select Files
+                  </Button>
+                  <Button size="sm" variant="outline" className="gap-2 border-primary/40 text-primary hover:bg-primary/10"
+                    onClick={e => { e.stopPropagation(); folderInputRef.current?.click(); }}>
+                    <Database className="h-4 w-4" />
+                    Select Folder
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Multiple files are uploaded sequentially · Max 50 MB per file</p>
               </div>
             )}
           </div>
