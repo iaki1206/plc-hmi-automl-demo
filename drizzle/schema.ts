@@ -138,7 +138,7 @@ export const trafficLogs = mysqlTable("traffic_logs", {
   sourcePort: int("sourcePort"),
   destinationPort: int("destinationPort"),
   protocol: varchar("protocol", { length: 50 }).notNull(),
-  functionCode: varchar("functionCode", { length: 10 }), // Modbus-specific
+  functionCode: varchar("functionCode", { length: 100 }), // ICS function code name
   registerAddress: int("registerAddress"),
   packetSize: int("packetSize"),
   isAnomaly: boolean("isAnomaly").default(false).notNull(),
