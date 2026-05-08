@@ -96,7 +96,6 @@ async function startServer() {
               "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
               "script-src": ["'self'"],
               "connect-src": ["'self'"],
-              "upgrade-insecure-requests": [],
             },
           }
         : false,
