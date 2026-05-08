@@ -256,7 +256,7 @@ export default function Home() {
                 <Network className="h-6 w-6" />
               </div>
             </div>
-            {trafficMetrics?.source === "synthetic" && (
+            {trafficMetrics?.source === "empty" && (
               <div className="mt-3">
                 <Badge variant="outline" className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground">
                   Baseline (synthetic lab data)
@@ -309,10 +309,10 @@ export default function Home() {
                 <div className="flex-1 bg-secondary/50 h-1 rounded-full overflow-hidden">
                   <div 
                     className="bg-primary h-full rounded-full transition-all duration-500" 
-                    style={{ width: `${trk25Live?.detectionAccuracy ?? 0}%` }}
+                    style={{ width: `${trk25Live?.normalTrafficRate ?? 0}%` }}
                   ></div>
                 </div>
-                <span className="text-[10px] text-muted-foreground">{trk25Live?.detectionAccuracy ?? 0}% Acc</span>
+                <span className="text-[10px] text-muted-foreground">{trk25Live?.normalTrafficRate ?? 0}% Normal</span>
               </div>
             </div>
           </CardContent>
@@ -334,7 +334,7 @@ export default function Home() {
                 <CardDescription>Real-time anomaly detection over time</CardDescription>
               </div>
               <div className="flex items-center gap-3">
-                {anomalyTrend?.source === "synthetic" && (
+                {anomalyTrend?.source === "empty" && (
                   <Badge variant="outline" className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground">
                     Baseline (synthetic lab data)
                   </Badge>
@@ -433,7 +433,7 @@ export default function Home() {
                 <Network className="h-5 w-5 text-primary" />
                 Protocol Distribution
               </CardTitle>
-              {protocolDist?.source === "synthetic" && (
+              {protocolDist?.source === "empty" && (
                 <Badge variant="outline" className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground">
                   Baseline (synthetic lab data)
                 </Badge>
@@ -494,7 +494,7 @@ export default function Home() {
                 <CardDescription>Top abnormal features detected</CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                {trk25Metrics?.source === "synthetic" && (
+                {trk25Metrics?.source === "empty" && (
                   <Badge variant="outline" className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground">
                     Baseline (synthetic lab data)
                   </Badge>
@@ -537,7 +537,7 @@ export default function Home() {
               </div>
               <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
                 <p className="text-[10px] text-emerald-500 uppercase tracking-wider font-semibold">Accuracy</p>
-                <p className="text-xl font-bold font-mono text-emerald-500 mt-0.5">{trk25Live?.detectionAccuracy}%</p>
+                <p className="text-xl font-bold font-mono text-emerald-500 mt-0.5">{trk25Live?.normalTrafficRate}%</p>
               </div>
             </div>
           </CardContent>

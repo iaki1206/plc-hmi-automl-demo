@@ -142,15 +142,61 @@ export const appRouter = router({
         hours: z.number().default(24)
       }))
       .query(async ({ input }) => {
-        // Generate simulated baseline data for comparison
-        const data = [];
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) return [];
+
+        const now = Date.now();
+        const data: Array<{ time: string; baselineValue: number; currentValue: number }> = [];
+
+        // Get baseline average for this metric
+        const baselineResult = await db.getLatestBaselineForComparison(input.metricType);
+        const baselineAvg = baselineResult?.avgValue ?? 0;
+
+        // Query real hourly traffic data
         for (let i = input.hours; i >= 0; i--) {
-          const hour = new Date();
-          hour.setHours(hour.getHours() - i);
+          const hourStart = new Date(now - i * 60 * 60_000);
+          hourStart.setMinutes(0, 0, 0);
+          const hourEnd = new Date(hourStart.getTime() + 60 * 60_000);
+
+          let currentValue = 0;
+          try {
+            if (input.metricType === "Anomaly Score") {
+              const [row] = await drizzleDb.execute(
+                sql`SELECT AVG(anomalyScore) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
+              ) as any;
+              const rows = Array.isArray(row) ? row : [row];
+              currentValue = Number(rows[0]?.val ?? 0) * 100;
+            } else if (input.metricType === "Throughput") {
+              const [row] = await drizzleDb.execute(
+                sql`SELECT COALESCE(SUM(packetSize), 0) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
+              ) as any;
+              const rows = Array.isArray(row) ? row : [row];
+              currentValue = (Number(rows[0]?.val ?? 0) * 8) / (3600 * 1_000_000); // Mbps
+            } else if (input.metricType === "Packet Rate") {
+              const [row] = await drizzleDb.execute(
+                sql`SELECT COUNT(*) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
+              ) as any;
+              const rows = Array.isArray(row) ? row : [row];
+              currentValue = Number(rows[0]?.val ?? 0) / 3600; // packets/sec
+            } else if (input.metricType === "Latency") {
+              const [row] = await drizzleDb.execute(
+                sql`SELECT AVG(interArrivalTime) as val FROM trk25_features WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
+              ) as any;
+              const rows = Array.isArray(row) ? row : [row];
+              currentValue = Number(rows[0]?.val ?? 0) * 1000; // ms
+            } else {
+              const [row] = await drizzleDb.execute(
+                sql`SELECT COUNT(DISTINCT protocol) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
+              ) as any;
+              const rows = Array.isArray(row) ? row : [row];
+              currentValue = Number(rows[0]?.val ?? 0);
+            }
+          } catch { currentValue = 0; }
+
           data.push({
-            time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-            baselineValue: Math.random() * 50 + 20, // Simulated baseline (lower than current)
-            currentValue: Math.random() * 100, // Current value
+            time: hourStart.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+            baselineValue: Math.round(baselineAvg * 100) / 100,
+            currentValue: Math.round(currentValue * 100) / 100,
           });
         }
         return data;
@@ -2004,14 +2050,74 @@ export const appRouter = router({
           }
         }
 
+        // Sync to TRK25 Features — populate from ingested record features
+        let trk25Synced = 0;
+        if (input.syncTraffic !== false) {
+          const trk25Batch = records.slice(0, 2000).map((r: any) => ({
+            timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
+            sourceIp: r.srcIp ?? null,
+            destinationIp: r.dstIp ?? null,
+            protocol: r.protocol ?? 'Unknown',
+            payloadEntropy: r.payloadEntropy != null ? Number(r.payloadEntropy) : null,
+            packetRate: r.packetRate != null ? Number(r.packetRate) : null,
+            byteRate: r.byteRate != null ? Number(r.byteRate) : null,
+            interArrivalTime: r.iatMean != null ? Number(r.iatMean) : null,
+            burstRate: r.burstRate != null ? Number(r.burstRate) : null,
+            anomalyScore: r.anomalyScore != null ? Number(r.anomalyScore) : 0,
+            isAnomaly: r.isAttack ?? false,
+            modbusFunction: r.modbusFunc != null ? Number(r.modbusFunc) : null,
+            modbusRegister: r.modbusRegister != null ? Number(r.modbusRegister) : null,
+          }));
+          try {
+            await db.createTrk25FeaturesBatch(trk25Batch as any);
+            trk25Synced = trk25Batch.length;
+          } catch (err: any) {
+            // If batch fails, try individual inserts
+            for (const f of trk25Batch) {
+              try { await db.createTrk25Feature(f as any); trk25Synced++; } catch { /* skip */ }
+            }
+          }
+        }
+
+        // Compute Baseline Metrics from ingested data
+        if (input.syncBaseline) {
+          baselineSynced = true;
+          const numericRecords = records.filter((r: any) => r.anomalyScore != null);
+          if (numericRecords.length > 0) {
+            const avg = (vals: number[]) => vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+            const std = (vals: number[], mean: number) => vals.length > 1 ? Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)) : 0;
+
+            const anomalyScores = numericRecords.map((r: any) => Number(r.anomalyScore ?? 0));
+            const avgAnomaly = avg(anomalyScores);
+            const entropies = numericRecords.map((r: any) => Number(r.payloadEntropy ?? 0)).filter(v => v > 0);
+            const avgEntropy = avg(entropies);
+
+            const baselineMetrics = [
+              { metricName: "Anomaly Score", avgValue: avgAnomaly, minValue: Math.min(...anomalyScores), maxValue: Math.max(...anomalyScores), stdDev: std(anomalyScores, avgAnomaly), sampleCount: anomalyScores.length, periodDays: 7 },
+              { metricName: "Throughput", avgValue: numericRecords.reduce((s: number, r: any) => s + Number(r.frameLength ?? 0), 0) / numericRecords.length, minValue: 0, maxValue: Math.max(...numericRecords.map((r: any) => Number(r.frameLength ?? 0))), stdDev: 0, sampleCount: numericRecords.length, periodDays: 7 },
+            ];
+            if (entropies.length > 0) {
+              baselineMetrics.push({ metricName: "Payload Entropy", avgValue: avgEntropy, minValue: Math.min(...entropies), maxValue: Math.max(...entropies), stdDev: std(entropies, avgEntropy), sampleCount: entropies.length, periodDays: 7 });
+            }
+            for (const m of baselineMetrics) {
+              try {
+                await drizzleDb.execute(
+                  sql`INSERT INTO baseline_metrics (metricName, avgValue, minValue, maxValue, stdDev, sampleCount, calculatedAt, periodDays)
+                      VALUES (${m.metricName}, ${m.avgValue}, ${m.minValue}, ${m.maxValue}, ${m.stdDev}, ${m.sampleCount}, ${new Date()}, ${m.periodDays})`
+                );
+              } catch { /* table may not exist yet */ }
+            }
+          }
+        }
+
         // Mark sync flags
         const updateFlags: any = {};
         if (input.syncTraffic !== false) updateFlags.syncedToTraffic = true;
         if (input.syncIncidents !== false) updateFlags.syncedToIncidents = true;
-        if (input.syncBaseline) { updateFlags.syncedToBaseline = true; baselineSynced = true; }
+        if (input.syncBaseline) updateFlags.syncedToBaseline = true;
         await drizzleDb.update(ingestedDatasets).set(updateFlags).where(eq(ingestedDatasets.id, input.datasetId));
 
-        return { trafficSynced, incidentsSynced, baselineSynced, totalRecords: records.length };
+        return { trafficSynced, incidentsSynced, trk25Synced, baselineSynced, totalRecords: records.length };
       }),
 
     // Sync a dataset into the Experiments tracker (creates an experiment run)

@@ -387,12 +387,12 @@ export async function getDashboardTrafficMetrics() {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
     return {
-      source: "synthetic" as const,
-      currentThroughput: Math.floor(Math.random() * 100) + 20,
-      packetsLastHour: Math.floor(Math.random() * 10000) + 5000,
-      packetsLastDay: Math.floor(Math.random() * 200000) + 100000,
-      anomalyRate: (Math.random() * 15).toFixed(2),
-      avgLatency: (Math.random() * 5 + 1).toFixed(2),
+      source: "empty" as const,
+      currentThroughput: 0,
+      packetsLastHour: 0,
+      packetsLastDay: 0,
+      anomalyRate: "0.00",
+      avgLatency: "0.00",
     };
   }
 
@@ -409,12 +409,12 @@ export async function getDashboardTrafficMetrics() {
   const totalHour = Number(lastHourTotal?.count || 0);
   if (totalHour === 0) {
     return {
-      source: "synthetic" as const,
-      currentThroughput: Math.floor(Math.random() * 100) + 20,
-      packetsLastHour: Math.floor(Math.random() * 10000) + 5000,
-      packetsLastDay: Math.floor(Math.random() * 200000) + 100000,
-      anomalyRate: (Math.random() * 15).toFixed(2),
-      avgLatency: (Math.random() * 5 + 1).toFixed(2),
+      source: "empty" as const,
+      currentThroughput: 0,
+      packetsLastHour: 0,
+      packetsLastDay: 0,
+      anomalyRate: "0.00",
+      avgLatency: "0.00",
     };
   }
 
@@ -441,7 +441,7 @@ export async function getDashboardTrafficMetrics() {
   const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
   const mbps = (bytesPerSecond * 8) / 1_000_000;
   const anomalyRate = totalHour > 0 ? (Number(lastHourAnomalies?.count || 0) / totalHour) * 100 : 0;
-  const avgLatencyMs = avgIat?.avg != null ? Number(avgIat.avg) * 1000 : (Math.random() * 5 + 1);
+  const avgLatencyMs = avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0;
 
   return {
     source: "live" as const,
@@ -463,11 +463,11 @@ export async function getDashboardAnomalyTrend() {
       hour.setHours(hour.getHours() - i);
       data.push({
         time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-        score: Math.random() * 100,
-        packets: Math.floor(Math.random() * 500) + 100,
+        score: 0,
+        packets: 0,
       });
     }
-    return { source: "synthetic" as const, data };
+    return { source: "empty" as const, data };
   }
 
   const now = Date.now();
@@ -491,11 +491,11 @@ export async function getDashboardAnomalyTrend() {
       hour.setHours(hour.getHours() - i);
       data.push({
         time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-        score: Math.random() * 100,
-        packets: Math.floor(Math.random() * 500) + 100,
+        score: 0,
+        packets: 0,
       });
     }
-    return { source: "synthetic" as const, data };
+    return { source: "empty" as const, data };
   }
 
   const buckets = new Map<string, { packets: number; scoreSum: number; scoreCount: number }>();
@@ -536,14 +536,8 @@ export async function getDashboardProtocolDistribution() {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
     return {
-      source: "synthetic" as const,
-      data: [
-        { protocol: 'Modbus TCP', count: Math.floor(Math.random() * 5000) + 2000, percentage: 45 },
-        { protocol: 'DNP3', count: Math.floor(Math.random() * 3000) + 1000, percentage: 25 },
-        { protocol: 'PROFINET', count: Math.floor(Math.random() * 2000) + 500, percentage: 15 },
-        { protocol: 'UDP', count: Math.floor(Math.random() * 1500) + 300, percentage: 10 },
-        { protocol: 'ICMP', count: Math.floor(Math.random() * 800) + 200, percentage: 5 },
-      ],
+      source: "empty" as const,
+      data: [],
     };
   }
 
@@ -564,14 +558,8 @@ export async function getDashboardProtocolDistribution() {
   const total = rows.reduce((sum, r) => sum + Number(r.count || 0), 0);
   if (total === 0) {
     return {
-      source: "synthetic" as const,
-      data: [
-        { protocol: 'Modbus TCP', count: Math.floor(Math.random() * 5000) + 2000, percentage: 45 },
-        { protocol: 'DNP3', count: Math.floor(Math.random() * 3000) + 1000, percentage: 25 },
-        { protocol: 'PROFINET', count: Math.floor(Math.random() * 2000) + 500, percentage: 15 },
-        { protocol: 'UDP', count: Math.floor(Math.random() * 1500) + 300, percentage: 10 },
-        { protocol: 'ICMP', count: Math.floor(Math.random() * 800) + 200, percentage: 5 },
-      ],
+      source: "empty" as const,
+      data: [],
     };
   }
 
@@ -588,15 +576,11 @@ export async function getDashboardTrk25LiveMetrics() {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
     return {
-      source: "synthetic" as const,
+      source: "empty" as const,
       data: {
-        topAbnormalFeatures: [
-          { name: 'Payload Entropy', value: (Math.random() * 0.5 + 0.5).toFixed(3), threshold: 0.7, status: 'warning' },
-          { name: 'Inter-Arrival Time', value: (Math.random() * 100 + 50).toFixed(2), threshold: 100, status: 'critical' },
-          { name: 'Packet Rate', value: (Math.random() * 500 + 200).toFixed(0), threshold: 400, status: 'warning' },
-        ],
-        avgAnomalyScore: (Math.random() * 30 + 10).toFixed(2),
-        detectionAccuracy: (Math.random() * 5 + 95).toFixed(2),
+        topAbnormalFeatures: [],
+        avgAnomalyScore: "0.00",
+        normalTrafficRate: "0.00",
       },
     };
   }
@@ -619,22 +603,18 @@ export async function getDashboardTrk25LiveMetrics() {
 
   if (recent.length === 0) {
     return {
-      source: "synthetic" as const,
+      source: "empty" as const,
       data: {
-        topAbnormalFeatures: [
-          { name: 'Payload Entropy', value: (Math.random() * 0.5 + 0.5).toFixed(3), threshold: 0.7, status: 'warning' },
-          { name: 'Inter-Arrival Time', value: (Math.random() * 100 + 50).toFixed(2), threshold: 100, status: 'critical' },
-          { name: 'Packet Rate', value: (Math.random() * 500 + 200).toFixed(0), threshold: 400, status: 'warning' },
-        ],
-        avgAnomalyScore: (Math.random() * 30 + 10).toFixed(2),
-        detectionAccuracy: (Math.random() * 5 + 95).toFixed(2),
+        topAbnormalFeatures: [],
+        avgAnomalyScore: "0.00",
+        normalTrafficRate: "0.00",
       },
     };
   }
 
   const total = recent.length;
   const anomalies = recent.filter(r => r.isAnomaly).length;
-  const detectionAccuracy = total > 0 ? ((total - anomalies) / total) * 100 : 0;
+  const normalTrafficRate = total > 0 ? ((total - anomalies) / total) * 100 : 0;
 
   const anomalous = recent.filter(r => r.isAnomaly).slice(0, 200);
   const avg = (values: Array<number | null | undefined>) => {
@@ -674,7 +654,7 @@ export async function getDashboardTrk25LiveMetrics() {
     data: {
       topAbnormalFeatures,
       avgAnomalyScore: ((anomalyScoreAvg ?? 0) * 100).toFixed(2),
-      detectionAccuracy: detectionAccuracy.toFixed(2),
+      normalTrafficRate: normalTrafficRate.toFixed(2),
     },
   };
 }
@@ -682,24 +662,7 @@ export async function getDashboardTrk25LiveMetrics() {
 export async function getDashboardVoltRuptorAlerts() {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
-    const attackTypes = [
-      'Voltage Manipulation',
-      'Setpoint Tampering',
-      'Command Injection',
-      'Unauthorized Access',
-      'DoS Attempt',
-    ];
-    const alerts = [];
-    for (let i = 0; i < 5; i++) {
-      alerts.push({
-        timestamp: new Date(Date.now() - Math.random() * 3600000).toISOString(),
-        attackType: attackTypes[Math.floor(Math.random() * attackTypes.length)],
-        confidence: (Math.random() * 30 + 70).toFixed(2),
-        riskLevel: ['High', 'Critical', 'Medium'][Math.floor(Math.random() * 3)],
-        targetIp: `192.168.1.${Math.floor(Math.random() * 100) + 10}`,
-      });
-    }
-    return { source: "synthetic" as const, data: alerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) };
+    return { source: "empty" as const, data: [] };
   }
 
   const now = Date.now();
@@ -719,24 +682,7 @@ export async function getDashboardVoltRuptorAlerts() {
     .limit(5);
 
   if (rows.length === 0) {
-    const attackTypes = [
-      'Voltage Manipulation',
-      'Setpoint Tampering',
-      'Command Injection',
-      'Unauthorized Access',
-      'DoS Attempt',
-    ];
-    const alerts = [];
-    for (let i = 0; i < 5; i++) {
-      alerts.push({
-        timestamp: new Date(Date.now() - Math.random() * 3600000).toISOString(),
-        attackType: attackTypes[Math.floor(Math.random() * attackTypes.length)],
-        confidence: (Math.random() * 30 + 70).toFixed(2),
-        riskLevel: ['High', 'Critical', 'Medium'][Math.floor(Math.random() * 3)],
-        targetIp: `192.168.1.${Math.floor(Math.random() * 100) + 10}`,
-      });
-    }
-    return { source: "synthetic" as const, data: alerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) };
+    return { source: "empty" as const, data: [] };
   }
 
   const data = rows.map(r => ({

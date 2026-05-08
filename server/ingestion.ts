@@ -30,6 +30,18 @@ function computeEntropy(data: string): number {
 }
 
 /**
+ * Deterministic pseudo-random from a string seed.
+ * Returns a value in [0, 1). Used instead of Math.random() for reproducibility.
+ */
+function deterministicHash(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = ((h << 5) - h + seed.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h % 10000) / 10000;
+}
+
+/**
  * Detect protocol from port numbers.
  */
 function detectProtocol(srcPort?: number, dstPort?: number, proto?: string): string {
@@ -95,8 +107,12 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
   const modbusFunc = parseInt(get("modbus_func", "modbusFunc", "func_code") ?? "0") || undefined;
   const modbusRegister = parseInt(get("modbus_register", "modbusRegister", "register") ?? "0") || undefined;
 
-  // Simple anomaly score proxy: high entropy + attack label
-  const anomalyScore = isAttack ? 0.85 + Math.random() * 0.15 : payloadEntropy / 8 * 0.5;
+  // Deterministic anomaly score based on actual features (reproducible)
+  const featureSeed = `${srcIp ?? ""}:${dstIp ?? ""}:${srcPort ?? 0}:${dstPort ?? 0}:${protocol}:${frameLength ?? 0}:${payloadEntropy.toFixed(4)}`;
+  const hashNoise = deterministicHash(featureSeed) * 0.1; // 0..0.1 deterministic jitter
+  const anomalyScore = isAttack
+    ? Math.min(1, 0.85 + hashNoise)  // attack: 0.85..0.95 deterministic
+    : Math.min(1, (payloadEntropy / 8) * 0.5 + hashNoise * 0.3); // normal: entropy-based
 
   return {
     datasetId,
@@ -288,7 +304,7 @@ export async function parseJSON(
         burstRate: null,
         modbusFunc: null,
         modbusRegister: null,
-        anomalyScore: isAttack ? 0.85 + Math.random() * 0.15 : entropy / 8 * 0.4,
+        anomalyScore: isAttack ? Math.min(1, 0.85 + deterministicHash(source.slice(0, 200)) * 0.1) : Math.min(1, (entropy / 8) * 0.4),
         isAttack,
         attackType: isAttack ? "Notebook-detected anomaly" : null,
         // Store cell metadata as extra info
@@ -380,11 +396,13 @@ export async function parsePCAP(
     // Parse Ethernet frame (link type 1)
     if (linkType !== 1 || pkt.length < 14) {
       records.push({ datasetId, timestamp: ts, protocol: "Unknown", isAttack: false, anomalyScore: 0 });
+      normalCount++;
       continue;
     }
 
-    records.push(buildNetworkRecordFromPacket({ datasetId, timestamp: ts, linkType, pkt, protocols, ips }));
-    normalCount++;
+    const record = buildNetworkRecordFromPacket({ datasetId, timestamp: ts, linkType, pkt, protocols, ips });
+    records.push(record);
+    if (record.isAttack) attackCount++; else normalCount++;
   }
 
   return { records, attackCount, normalCount, protocols, ips };
@@ -453,7 +471,34 @@ function buildNetworkRecordFromPacket(params: {
   protocols.add(protocol);
 
   const payloadEntropy = computeEntropy(pkt.toString("binary"));
-  const anomalyScore = payloadEntropy / 8 * 0.6;
+
+  // ── Heuristic attack detection for PCAP packets ──────────────────────────
+  let isAttack = false;
+  let attackType: string | null = null;
+
+  // Modbus: function code > 127 = exception, or uncommon codes
+  if (modbusFunc != null) {
+    if (modbusFunc > 127) { isAttack = true; attackType = `Modbus Exception (func 0x${modbusFunc.toString(16)})`; }
+    else if (![1,2,3,4,5,6,15,16,23].includes(modbusFunc)) { isAttack = true; attackType = `Modbus Unusual Function (${modbusFunc})`; }
+  }
+  // High payload entropy (>7.2) on small packets = possible encrypted C2
+  if (!isAttack && payloadEntropy > 7.2 && frameLength < 200) {
+    isAttack = true; attackType = "High Entropy Small Packet (possible C2)";
+  }
+  // Unusual port combinations on ICS-known ports
+  if (!isAttack && srcPort != null && dstPort != null) {
+    const icsDestPorts = [502, 20000, 44818, 102, 47808, 2222, 4840];
+    if (icsDestPorts.includes(dstPort) && srcPort < 1024 && srcPort !== dstPort) {
+      isAttack = true; attackType = `Suspicious ICS Port (${srcPort} → ${dstPort})`;
+    }
+  }
+
+  // Deterministic anomaly score
+  const featureSeed = `${srcIp ?? ""}:${dstIp ?? ""}:${srcPort ?? 0}:${dstPort ?? 0}:${protocol}:${frameLength}:${payloadEntropy.toFixed(4)}`;
+  const hashNoise = deterministicHash(featureSeed) * 0.1;
+  const anomalyScore = isAttack
+    ? Math.min(1, 0.80 + hashNoise + (payloadEntropy / 8) * 0.1)
+    : Math.min(1, (payloadEntropy / 8) * 0.5 + hashNoise * 0.2);
 
   return {
     datasetId,
@@ -473,8 +518,8 @@ function buildNetworkRecordFromPacket(params: {
     modbusFunc: modbusFunc ?? null,
     modbusRegister: modbusRegister ?? null,
     anomalyScore,
-    isAttack: false,
-    attackType: null,
+    isAttack,
+    attackType,
   };
 }
 
