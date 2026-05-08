@@ -11,6 +11,7 @@ import {
   Network, Wifi, WifiOff, Shield, ShieldAlert, Download,
   RefreshCw, Search, Activity, Radio, Eye, Scan, X, Map
 } from "lucide-react";
+import { toast } from "sonner";
 import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
 
 
@@ -68,6 +69,8 @@ export default function OtTopology() {
 
   // Scan state
   const [scanTarget, setScanTarget] = useState("192.168.1.0/24");
+  const [scanTargets, setScanTargets] = useState<string[]>(["192.168.1.0/24"]);
+  const [scanTargetInput, setScanTargetInput] = useState("");
   const [scanTiming, setScanTiming] = useState("T2");
   const [scanPorts, setScanPorts] = useState("102,502,2404,4840,20000,44818,47808");
   const [scanMode, setScanMode] = useState<"light"|"full">("light");
@@ -98,27 +101,55 @@ export default function OtTopology() {
     return () => clearInterval(interval);
   }, [refresh]);
 
+  // Validate and add a target to the list
+  const addTarget = (raw: string) => {
+    const val = raw.trim().replace(/\s+/g, "");
+    if (!val) return;
+    // Accept: single IP, CIDR, IP range (192.168.1.1-254), hostname
+    if (!/^[0-9a-zA-Z./,\-:]+$/.test(val)) { toast.error("Invalid target format"); return; }
+    if (scanTargets.includes(val)) { toast.info("Already in list"); return; }
+    setScanTargets(prev => [...prev, val]);
+    setScanTargetInput("");
+  };
+
+  const removeTarget = (t: string) => setScanTargets(prev => prev.filter(x => x !== t));
+
   const runScan = async () => {
+    if (scanTargets.length === 0) { toast.error("Add at least one target"); return; }
     setScanError(null);
     setScanResult(null);
     setScanning(true);
-    try {
-      const res = await fetch(`${API}/scan`, {
-        method: "POST",
-        headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ target: scanTarget, timing: scanTiming, ports: scanPorts, mode: scanMode }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        setScanResult(data);
-        refresh();
-      } else {
-        setScanError(data.error ?? "Scan failed");
+    // Run scans sequentially for each target and merge results
+    const allHosts: any[] = [];
+    let totalImported = 0;
+    let totalUpdated  = 0;
+    let lastErr: string | null = null;
+    for (const t of scanTargets) {
+      try {
+        const res = await fetch(`${API}/scan`, {
+          method: "POST",
+          headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ target: t, timing: scanTiming, ports: scanPorts, mode: scanMode }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          allHosts.push(...(data.hosts ?? []));
+          totalImported += data.assets_imported ?? 0;
+          totalUpdated  += data.assets_updated  ?? 0;
+        } else {
+          lastErr = `${t}: ${data.error ?? "failed"}`;
+        }
+      } catch (e: any) {
+        lastErr = `${t}: ${e?.message}`;
       }
-    } catch (e: any) {
-      setScanError(e?.message ?? "Network error");
-    } finally {
-      setScanning(false);
+    }
+    setScanning(false);
+    if (lastErr && allHosts.length === 0) {
+      setScanError(lastErr);
+    } else {
+      setScanResult({ ok: true, scan_target: scanTargets.join(", "), timing: scanTiming, hosts_found: allHosts.length, assets_imported: totalImported, assets_updated: totalUpdated, hosts: allHosts } as any);
+      if (lastErr) toast.warning(`Some targets failed: ${lastErr}`);
+      refresh();
     }
   };
 
@@ -404,34 +435,83 @@ python probe.py`}</pre>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Scan config */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Target (CIDR / IP)</label>
-                <Input value={scanTarget} onChange={e => setScanTarget(e.target.value)}
-                  placeholder="192.168.1.0/24" />
-                <p className="text-xs text-muted-foreground">Examples: 192.168.1.0/24 · 10.0.0.1-254</p>
+            {/* ── Target Manager ─────────────────────────────────── */}
+            <div className="space-y-3">
+              <label className="text-sm font-semibold">Scan Targets</label>
+
+              {/* Tag chips */}
+              <div className="min-h-[48px] flex flex-wrap gap-2 p-3 rounded-lg border border-border/60 bg-muted/10 focus-within:border-primary/40 transition-colors">
+                {scanTargets.map(t => (
+                  <span key={t} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-primary/10 border border-primary/25 text-primary group">
+                    {t}
+                    <button onClick={() => removeTarget(t)} className="opacity-60 hover:opacity-100 hover:text-destructive transition-colors" title="Remove">
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  className="flex-1 min-w-[180px] bg-transparent text-sm font-mono outline-none placeholder:text-muted-foreground/50"
+                  placeholder="Add IP / CIDR / range — press Enter or comma"
+                  value={scanTargetInput}
+                  onChange={e => setScanTargetInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTarget(scanTargetInput); }
+                    if (e.key === "Backspace" && !scanTargetInput && scanTargets.length > 0) removeTarget(scanTargets[scanTargets.length - 1]);
+                  }}
+                  onBlur={() => { if (scanTargetInput.trim()) addTarget(scanTargetInput); }}
+                />
               </div>
+
+              {/* Quick presets */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted-foreground font-medium">Quick add:</span>
+                {[
+                  { label: "192.168.1.0/24",  tip: "Home / small office" },
+                  { label: "192.168.0.0/24",  tip: "Alt home subnet" },
+                  { label: "10.0.0.0/24",     tip: "Corporate subnet" },
+                  { label: "10.10.10.0/24",   tip: "OT/ICS zone" },
+                  { label: "172.16.0.0/24",   tip: "DMZ / SCADA segment" },
+                ].map(({ label, tip }) => (
+                  <button key={label} title={tip}
+                    onClick={() => addTarget(label)}
+                    disabled={scanTargets.includes(label)}
+                    className="px-2 py-0.5 text-[11px] font-mono rounded border border-border/50 text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+                    + {label}
+                  </button>
+                ))}
+                {scanTargets.length > 0 && (
+                  <button onClick={() => setScanTargets([])} className="px-2 py-0.5 text-[11px] rounded border border-destructive/30 text-destructive/70 hover:border-destructive hover:text-destructive transition-colors ml-auto">
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[11px] text-muted-foreground">
+                Accepted: single IP · CIDR (192.168.1.0/24) · range (10.0.0.1-50) · hostname
+                &nbsp;·&nbsp; Multiple targets scanned sequentially.
+              </p>
+            </div>
+
+            {/* ── Ports + Timing ─────────────────────────────────── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">OT/ICS Ports</label>
                 <Input value={scanPorts} onChange={e => setScanPorts(e.target.value)}
                   placeholder="102,502,2404,4840,20000,44818,47808" />
-                <p className="text-xs text-muted-foreground">S7(102) · Modbus(502) · IEC104(2404) · OPC-UA(4840) · DNP3(20000)</p>
+                <p className="text-xs text-muted-foreground">S7(102) · Modbus(502) · IEC104(2404) · OPC-UA(4840) · DNP3(20000) · EtherNet/IP(44818)</p>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Timing</label>
+                <label className="text-sm font-medium">Timing (IDS evasion)</label>
                 <div className="flex gap-2">
-                  {["T0","T1","T2","T3"].map(t => (
-                    <button key={t} onClick={() => setScanTiming(t)}
+                  {[["T0","Paranoid"],["T1","Sneaky"],["T2","Polite ✓"],["T3","Normal"],["T4","Aggressive"]].map(([t, tip]) => (
+                    <button key={t} onClick={() => setScanTiming(t)} title={tip}
                       className={`flex-1 py-2 text-xs font-mono rounded border transition-colors ${scanTiming === t
                         ? "bg-primary text-primary-foreground border-primary"
-                        : "border-border text-muted-foreground hover:border-primary/50"}`}>
-                      {t}
-                    </button>
+                        : "border-border text-muted-foreground hover:border-primary/50"}`}>{t}</button>
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {scanTiming === "T0" ? "Paranoid — extremely slow" : scanTiming === "T1" ? "Sneaky — very slow" : scanTiming === "T2" ? "Polite — slow, IDS-safe ✓" : "Normal — faster"}
+                  {({T0:"Paranoid — extremely slow, no IDS",T1:"Sneaky — very slow",T2:"Polite — slow, OT-safe ✓",T3:"Normal",T4:"Aggressive — faster, may trigger IDS"})[scanTiming]}
                 </p>
               </div>
             </div>
@@ -464,10 +544,10 @@ python probe.py`}</pre>
               </div>
             </div>
 
-            <Button onClick={runScan} disabled={scanning || !scanTarget} className="gap-2 w-full md:w-auto">
+            <Button onClick={runScan} disabled={scanning || scanTargets.length === 0} className="gap-2 w-full md:w-auto">
               {scanning
-                ? <><RefreshCw className="h-4 w-4 animate-spin" /> Scanning {scanTarget}...</>
-                : <><Scan className="h-4 w-4" /> Launch Stealth Scan</>}
+                ? <><RefreshCw className="h-4 w-4 animate-spin" /> Scanning {scanTargets.length} target{scanTargets.length > 1 ? "s" : ""}…</>
+                : <><Scan className="h-4 w-4" /> Launch Stealth Scan ({scanTargets.length} target{scanTargets.length !== 1 ? "s" : ""})</>}
             </Button>
 
             {/* Error */}
