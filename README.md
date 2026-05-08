@@ -1,75 +1,307 @@
-# SentinelGuard OT: Enterprise PLC HMI & Security Analytics
+<div align="center">
 
-SentinelGuard (formerly NeoFlame) is a state-of-the-art, local-first industrial control system (ICS) security platform. Designed for high-security, air-gapped environments, it provides real-time monitoring, anomaly detection, and automated threat intelligence without relying on external cloud services.
+<img src="https://img.shields.io/badge/NeoFlame-PLC%20HMI%20Platform-FF6B35?style=for-the-badge&logo=shield&logoColor=white" alt="NeoFlame"/>
+
+# 🔥 NeoFlame — PLC HMI AutoML Security Platform
+
+**Real-time OT/ICS threat detection, forensic reporting and AutoML anomaly analysis — fully local, air-gap ready.**
+
+[![CI](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/ci.yml)
+[![Security Scan](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/security.yml/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/security.yml)
+[![Deploy](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/deploy.yml/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions/workflows/deploy.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+🌐 **Live Demo**: [https://netflame.tech](https://netflame.tech)  
+📦 **Repository**: [github.com/iaki1206/plc-hmi-automl-demo](https://github.com/iaki1206/plc-hmi-automl-demo)
+
+</div>
+
+---
+
+## 📋 Table of Contents
+
+- [Overview](#-overview)
+- [Core Philosophy](#-core-philosophy-local-first--sovereign-ai)
+- [Key Features](#-key-features)
+- [Architecture](#-technical-architecture)
+- [Screenshots](#-screenshots)
+- [Getting Started](#-getting-started)
+- [Development](#-development)
+- [Docker Deployment](#-docker-deployment)
+- [Security](#-security--ci)
+- [Contributing](#-contributing)
+
+---
+
+## 🔍 Overview
+
+**NeoFlame** (formerly SentinelGuard) is a production-grade, **local-first** Industrial Control System (ICS) security platform built for OT/SCADA environments. It combines an HMI-style dashboard with AutoML anomaly detection, forensic incident management and a built-in Neo AI agent — all running entirely on-premise, with no external cloud dependencies.
+
+> Designed for compliance with **IEC 62443**, **NIST SP 800-82** and operational environments where sensitive telemetry must never leave the industrial perimeter.
+
+---
 
 ## 🚀 Core Philosophy: Local-First & Sovereign AI
 
-SentinelGuard is engineered to meet the strict requirements of **IEC 62443**. By prioritizing local inference and on-premise data processing, it ensures that sensitive telemetry and network logs never leave the industrial perimeter.
+| Principle | Implementation |
+|---|---|
+| **Privacy by Design** | All AI inference runs locally via [Ollama](https://ollama.ai) + `phi4` model — no data leaves the network |
+| **Air-Gap Ready** | Zero external dependencies at runtime — MySQL + Node.js is all you need |
+| **Sovereign Telemetry** | No cloud analytics, no tracking, no third-party SaaS in the data path |
+| **IEC 62443 Aligned** | Security zones, conduit controls and audit trails built into the core architecture |
 
-- **Neo AI Core**: Powered by a local **Ollama** instance running the **phi4** model. "Neo" provides autonomous log analysis, risk scoring, and interactive security assistance entirely offline.
-- **Privacy by Design**: All external cloud integrations (OpenClaw, ClipPaer) have been removed to eliminate telemetry leakage and external dependencies.
-- **Air-Gapped Ready**: The entire platform, from database to AI inference, is designed to run in isolated OT networks.
+---
 
 ## 🛡️ Key Features
 
-### 1. Advanced OT Monitoring
-- **Asset Inventory**: Automated discovery and tracking of PLCs (Siemens S7, Rockwell), HMIs, and Gateways.
-- **Live Traffic Visualization**: Real-time network flow analysis with protocol-specific deep packet inspection (Modbus, EtherNet/IP, PROFINET).
-- **OT Topology Map**: Interactive visualization of network hierarchy and device relationships.
+### 🖥️ Command Center Dashboard
+- Real-time OT security posture overview (incidents, anomalies, asset health)
+- Live KPI cards: active threats, asset count, ML model accuracy, network health
+- Integrated alert feed with severity classification
 
-### 2. AI-Driven Threat Detection (AutoML)
-- **TRK25 Engine**: Traffic Recognition & Tracking using 25 key features for high-fidelity anomaly detection.
-- **VoltRuptor Module**: Specialized detection for power manipulation and setpoint tampering attacks.
-- **Ensemble Learning**: Combines Random Forest and Isolation Forest models for robust detection on datasets like HAI 21.03 and SWaT.
+### 📦 Asset Inventory
+- Automated discovery and tracking of **PLCs, HMIs, SCADA, RTUs, Gateways**
+- Supports Siemens S7-1500, Rockwell Allen-Bradley, Schneider Modicon, ABB
+- Per-device criticality scoring, firmware version tracking and last-seen timestamps
 
-### 3. Forensic & Compliance
-- **Explainable AI (SHAP)**: Human-readable explanations for why specific network packets were flagged as anomalous.
-- **Baseline Analytics**: Continuous learning of "normal" industrial process behavior with drift detection.
-- **Compliance Dashboards**: Real-time monitoring against security standards (NIST, IEC 62443).
+### 📡 Live Network Traffic Analysis
+- Real-time packet stream with protocol-aware deep inspection
+- Native support: **Modbus TCP**, **DNP3**, **EtherNet/IP**, **PROFINET**, **OPC-UA**, **IEC 60870**
+- Per-flow anomaly scoring with configurable thresholds
 
-## 🛠️ Technical Architecture
+### 🤖 AutoML Threat Detection Engine
+| Module | Algorithm | Purpose |
+|---|---|---|
+| **TRK25** | Random Forest + Isolation Forest + Ensemble | Traffic Recognition & Tracking (25-feature vector) |
+| **VoltRuptor** | One-Class SVM + Autoencoder | Power/voltage manipulation & setpoint tampering |
+| **Drift Detector** | Statistical baseline comparison | Model staleness & data drift alerting |
+| **Feature Store** | Materialized view caching | Low-latency feature retrieval for real-time scoring |
 
-- **Frontend**: React (Vite) + TailwindCSS + Shadcn/UI + Framer Motion.
-- **Backend**: Node.js (Express) + tRPC for type-safe API communication.
-- **Database**: MySQL (Production) / SQLite (Dev) with Drizzle ORM.
-- **AI Stack**: Ollama (Local Server) + phi4 model.
-- **Industrial Protocols**: Native support for Modbus TCP, EtherNet/IP, and PROFINET via specialized adapters.
+- Train on **HAI 21.03**, **NSL-KDD**, **CICIDS2017** or your own PCAP/CSV uploads
+- MLflow-compatible experiment tracking (runs, metrics, artifact lineage)
+- Continuous baseline learning with 7-day rolling averages
 
-## 🚦 Getting Started
+### 🚨 Incident Management
+- Full incident lifecycle: `Open → Investigating → Mitigated → Resolved`
+- Filter by **severity**, **status**, and **attack type** (Unauthorized Access, DoS, MITM, Malicious Code, etc.)
+- Manual and AutoML-generated incidents unified in a single timeline
+- **Attack Simulation** module — run controlled attack scenarios (Modbus Write Injection, DoS Flood, MITM, Logic Bomb) and automatically persist results as real incidents
 
-### Prerequisites
-- Node.js 22+
-- MySQL Server (Local)
-- Ollama (running `phi4` model)
+### 🔬 Forensic Reports
+- Per-incident PDF and CSV forensic reports with packet-level evidence
+- **Export All Research Notes** — bulk CSV export of all annotated research sessions
+- SHAP-based explainability: human-readable reasons for each anomaly flag
+- Compliance dashboards (NIST, IEC 62443) with audit trail export
 
-### Installation
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
-   ```
-2. Install dependencies:
-   ```bash
-   pnpm install
-   ```
-3. Setup environment:
-   ```bash
-   cp .env.example .env
-   # Configure DATABASE_URL and OLLAMA_HOST
-   ```
-4. Push database schema:
-   ```bash
-   pnpm db:push
-   ```
-5. Run the application:
-   ```bash
-   pnpm dev
-   ```
+### 🧠 Neo AI Agent
+- Conversational OT security assistant powered by local **Ollama** (`phi4`)
+- Autonomous log analysis, risk scoring and countermeasure recommendations
+- Telegram notification bridge: pushes Critical/High incidents every 5 minutes
+- Scheduled stealth NMAP topology scans with diff alerting
 
-## 🔒 Security Hardening
-SentinelGuard includes built-in security workflows:
-- **CodeQL**: Continuous static analysis for vulnerability detection.
-- **Snyk**: Dependency auditing and vulnerability scanning.
-- **Trivy**: Container image scanning for production deployments.
+### 📊 Data Ingestion Hub
+- Upload **PCAP**, **CSV** and **JSON** datasets for training or forensic replay
+- Automatic parsing, feature extraction and TRK25 feature mapping
+- Per-dataset retention policies and purge automation
 
 ---
-**Disclaimer**: This platform is designed for industrial security research and enterprise OT protection. Always follow internal safety protocols when deploying in live ICS environments.
+
+## 🏗️ Technical Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     NeoFlame Platform                        │
+│                                                             │
+│  ┌──────────────┐    ┌──────────────────────────────────┐  │
+│  │   React UI   │    │         Express API Server        │  │
+│  │  (Vite 7)    │◄──►│   tRPC  │  REST  │  WebSocket    │  │
+│  │  TailwindCSS │    │  (Node.js 22 + tsx watch)        │  │
+│  │  Shadcn/UI   │    └───────────────┬──────────────────┘  │
+│  └──────────────┘                    │                      │
+│                          ┌───────────▼───────────┐         │
+│                          │      Drizzle ORM       │         │
+│                          │   MySQL (Production)   │         │
+│                          └───────────────────────┘         │
+│                                                             │
+│  ┌──────────────────────────────────────────────────────┐  │
+│  │                   Background Services                  │  │
+│  │  Traffic Generator │ Baseline Learner │ Drift Detector │  │
+│  │  Ensemble Engine   │ Feature Store    │ OSINT Fetcher  │  │
+│  │  Neo Notifier      │ NMAP Scheduler   │ Digital Twin   │  │
+│  └──────────────────────────────────────────────────────┘  │
+│                                                             │
+│  ┌─────────────────┐    ┌──────────────────────────────┐  │
+│  │  Ollama (local) │    │  MQTT/OPC-UA Live Adapters   │  │
+│  │  phi4 model     │    │  (optional, LIVE_DATA=1)     │  │
+│  └─────────────────┘    └──────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Stack:**
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 7, TailwindCSS 4, Shadcn/UI, Recharts, wouter |
+| API | Express 4, tRPC 11, Zod 4, WebSocket (ws) |
+| Database | MySQL 8 + Drizzle ORM (type-safe schema) |
+| Auth | OAuth (optional) or `ALLOW_INSECURE_NOAUTH=1` for lab mode |
+| AI | Ollama (local) + phi4, SHAP explainability |
+| Protocols | Modbus TCP, DNP3, EtherNet/IP, PROFINET, OPC-UA, IEC 60870 |
+| DevOps | Docker Compose, Caddy reverse proxy, GitHub Actions CI/CD |
+
+---
+
+## 📸 Screenshots
+
+> The live platform is accessible at **[https://netflame.tech](https://netflame.tech)**
+
+| Page | Description |
+|---|---|
+| **Dashboard** | Real-time security posture, KPIs, incident feed |
+| **Incidents** | Full incident list with severity/status/type filters |
+| **Reports** | Forensic PDF/CSV generator + Research Notes export |
+| **AutoML** | Training sessions, metrics, experiment runs |
+| **Live Traffic** | Real-time OT packet stream with anomaly overlay |
+| **Asset Inventory** | Device registry with criticality and protocol details |
+| **Attack Simulation** | Controlled attack scenarios with DB persistence |
+| **OT Topology** | Interactive device relationship map |
+
+---
+
+## ⚡ Getting Started
+
+### Prerequisites
+
+| Requirement | Version |
+|---|---|
+| Node.js | 22+ |
+| pnpm | 10+ (`npm i -g pnpm`) |
+| MySQL | 8.0+ |
+| Ollama *(optional)* | Latest — for AI features |
+
+### Quick Install
+
+```bash
+# 1. Clone
+git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
+cd plc-hmi-automl-demo
+
+# 2. Install dependencies
+pnpm install
+
+# 3. Configure environment
+cp .env.example .env
+# Edit .env — set DATABASE_URL and optionally OLLAMA_BASE_URL
+
+# 4. Push DB schema
+pnpm db:push
+
+# 5. Seed demo data (optional)
+pnpm db:seed
+
+# 6. Start (two terminals)
+pnpm dev:api    # Terminal 1 — Express API on :3000
+pnpm dev:ui     # Terminal 2 — Vite frontend on :5173
+```
+
+Open **http://localhost:5173** 🎉
+
+> **Note:** Set `ALLOW_INSECURE_NOAUTH=1` in `.env` to bypass OAuth for local development.
+
+---
+
+## 🛠️ Development
+
+```bash
+pnpm dev:api        # API backend only (Express + tRPC, port 3000)
+pnpm dev:ui         # Frontend only (Vite HMR, port 5173, proxies /api → :3000)
+pnpm check          # TypeScript type check (zero errors required)
+pnpm test           # Unit tests (Vitest)
+pnpm format         # Prettier formatting
+pnpm db:push        # Generate + apply DB migrations
+```
+
+### Project Structure
+
+```
+plc-hmi-automl-demo/
+├── client/src/
+│   ├── pages/          # React page components (Dashboard, Incidents, Reports…)
+│   ├── components/     # Shared UI components
+│   ├── contexts/       # React contexts (ReportContext…)
+│   └── lib/            # tRPC client, utilities
+├── server/
+│   ├── _core/          # Express app entry, env config, OAuth, Vite middleware
+│   ├── routers.ts      # All tRPC route definitions
+│   ├── db.ts           # Drizzle database layer
+│   ├── scheduledJobs.ts# Background job orchestration
+│   └── *.ts            # Feature services (baseline, drift, ensemble, OSINT…)
+├── drizzle/
+│   └── schema.ts       # Full database schema (18+ tables)
+├── neoagent/           # Neo Telegram bot + Ollama integration
+├── .github/workflows/  # CI (build+test), Security (CodeQL+Snyk), Deploy (SSH)
+└── docker-compose.prod.yml
+```
+
+---
+
+## 🐳 Docker Deployment
+
+```bash
+# Production stack (app + MySQL + Caddy reverse proxy)
+docker compose -f docker-compose.prod.yml up -d
+
+# Seed the database
+docker compose -f docker-compose.prod.yml exec app node scripts/seed.mjs
+```
+
+The Caddyfile handles automatic HTTPS. Configure your domain in `.env` and `Caddyfile`.
+
+See [`HOSTINGER_SETUP.md`](HOSTINGER_SETUP.md) for full VPS deployment instructions.
+
+---
+
+## 🔒 Security & CI
+
+| Workflow | Trigger | Purpose |
+|---|---|---|
+| `ci.yml` | Push / PR | Build + TypeScript check + Vitest tests |
+| `security.yml` | Push / PR / Weekly | CodeQL static analysis + Snyk dependency audit |
+| `deploy.yml` | Push to `main` | SSH deploy to production VPS |
+
+Security hardening built-in:
+- **Helmet.js** — HTTP security headers
+- **Rate limiting** — 300 req/15min API, 60 req/min public endpoints
+- **CORS allowlist** — strict origin validation in production
+- **CodeQL** — continuous JS/TS vulnerability scanning
+- **Snyk** — dependency CVE auditing
+
+See [`SECURITY.md`](SECURITY.md) for the full security policy and vulnerability reporting process.
+
+---
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create your feature branch: `git checkout -b feat/amazing-feature`
+3. Commit your changes: `git commit -m 'feat: add amazing feature'`
+4. Push: `git push origin feat/amazing-feature`
+5. Open a Pull Request
+
+Please run `pnpm check` and `pnpm test` before submitting.
+
+---
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE) for details.
+
+---
+
+<div align="center">
+
+Built with ❤️ for industrial security research  
+🌐 [netflame.tech](https://netflame.tech) · 📦 [GitHub](https://github.com/iaki1206/plc-hmi-automl-demo) · 🛡️ [Security Policy](SECURITY.md)
+
+</div>
