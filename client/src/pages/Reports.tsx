@@ -145,7 +145,6 @@ export default function Reports() {
   const { data: incidents, isLoading: incidentsLoading } = trpc.incidents.list.useQuery();
   const { data: exportableNotes, isLoading: notesExportLoading } = trpc.research.exportNotes.useQuery();
   const generatePdf = trpc.reports.generatePDF.useMutation();
-  const saveToClipPaer = trpc.reports.saveToClipPaer.useMutation();
   const syncFromHaiMutation = trpc.incidents.syncFromHai.useMutation({
     onSuccess: (data) => {
       utils.incidents.list.invalidate();
@@ -207,16 +206,7 @@ export default function Reports() {
     await handleDownloadPDFForIncident(selectedIncident.id);
   };
 
-  const handleSaveToClipPaer = async () => {
-    if (!selectedIncident) return;
-    try {
-      toast.info("Saving to ClipPaer…");
-      const result = await saveToClipPaer.mutateAsync({ incidentId: selectedIncident.id });
-      toast.success("Saved to ClipPaer", { description: result.noteId ? `noteId=${result.noteId}` : undefined });
-    } catch (e: any) {
-      toast.error("ClipPaer Save Failed", { description: e?.message ? String(e.message) : "Request failed" });
-    }
-  };
+
 
   const handleExportCSV = () => {
     if (!selectedIncident) return;
@@ -437,10 +427,7 @@ export default function Reports() {
                       <Download className="h-4 w-4" />
                       Download PDF
                     </Button>
-                    <Button onClick={handleSaveToClipPaer} variant="outline" size="sm" className="gap-2" disabled={saveToClipPaer.isPending}>
-                      <BookOpen className="h-4 w-4" />
-                      Save to ClipPaer
-                    </Button>
+
                     <Button onClick={handleExportCSV} variant="outline" size="sm" className="gap-2">
                       <Table2 className="h-4 w-4" />
                       Export CSV

@@ -7,7 +7,6 @@ import { logger } from "../logger";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -153,6 +152,7 @@ async function startServer() {
     limit: Number.isFinite(apiMax) ? apiMax : 300,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    validate: { trustProxy: false },
     skip: () => !ENV.isProduction,
     handler: (req, res) => {
       if (req.baseUrl === "/api/trpc") {
@@ -198,6 +198,7 @@ async function startServer() {
     limit: Number.isFinite(publicMax) ? publicMax : 60,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    validate: { trustProxy: false },
     handler: (_req, res) => {
       res.status(429).json({
         error: "Too many requests from this IP, please try again later",
@@ -216,12 +217,8 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  // OAuth callback under /api/oauth/callback
-  if (ENV.oAuthServerUrl) {
-    registerOAuthRoutes(app);
-  } else {
-    logger.info("[OAuth] Routes disabled (no OAUTH_SERVER_URL)");
-  }
+  // OAuth callback disabled
+  logger.info("[Auth] Native Email verification system active");
   // Data Ingestion Hub — file upload endpoint
   registerIngestionRoutes(app);
   // Neo Bot Integration API

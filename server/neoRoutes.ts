@@ -16,7 +16,7 @@ import { execFile } from "child_process";
 export const neoRouter = Router();
 
 // ─── Simple Auth via API Key (Neo sends X-Neo-Key header) ─────────────────
-const NEO_API_KEY = process.env.NEO_API_KEY ?? "neo-dev-key-change-in-prod";
+const NEO_API_KEY = process.env.NEO_API_KEY ?? "neo-neoflame-secret-key-2026";
 
 function requireNeoKey(req: Request, res: Response): boolean {
   const key = req.headers["x-neo-key"] ?? req.query.key;

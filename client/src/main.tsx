@@ -26,12 +26,6 @@ const isJsonParseResponseError = (error: unknown): boolean => {
 };
 
 const isExpectedApiError = (error: unknown): boolean => {
-  const anyErr = error as any;
-  const message = String(anyErr?.message ?? anyErr ?? "");
-  if (message.includes("ClipPaer base URL is not configured")) return true;
-  if (message.includes("ClipPaer base URL is invalid")) return true;
-  if (message.includes("ClipPaer base URL must be http")) return true;
-  if (message.includes("ClipPaer connection failed")) return true;
   return false;
 };
 

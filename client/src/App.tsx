@@ -31,6 +31,7 @@ import OtTopology from "./pages/OtTopology";
 import ComplianceDashboard from "./pages/ComplianceDashboard";
 import RunbookViewer from "./pages/RunbookViewer";
 import Whitepaper from "./pages/Whitepaper";
+import AuthPage from "./pages/AuthPage";
 import { TourProvider } from "./components/GuidedTour";
 
 function Router() {
@@ -39,6 +40,7 @@ function Router() {
   return (
     <Layout>
       <Switch>
+        <Route path="/login" component={AuthPage} />
         <Route path="/" component={Home} />
         <Route path="/traffic" component={Traffic} />
         <Route path="/attacks" component={Attacks} />

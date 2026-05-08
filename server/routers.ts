@@ -21,6 +21,11 @@ import { logger } from "./logger";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { broadcastActiveThreats } from "./wsProgress";
+import { sendVerificationCode } from "./_core/emailService";
+import { sdk } from "./_core/sdk";
+
+// In-memory store for OTPs (email -> { code, expires })
+const otpStore = new Map<string, { code: string; expires: number }>();
 
 async function emitActiveThreatsUpdate() {
   try {
@@ -37,6 +42,56 @@ export const appRouter = router({
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    
+    sendCode: publicProcedure
+      .input(z.object({ email: z.string().email() }))
+      .mutation(async ({ input }) => {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
+        
+        otpStore.set(input.email, { code, expires });
+        
+        await sendVerificationCode(input.email, code);
+        return { success: true };
+      }),
+
+    verifyCode: publicProcedure
+      .input(z.object({ email: z.string().email(), code: z.string() }))
+      .mutation(async ({ input, ctx }) => {
+        const stored = otpStore.get(input.email);
+        
+        if (!stored || stored.code !== input.code || stored.expires < Date.now()) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid or expired verification code" });
+        }
+        
+        // Code is valid, remove it
+        otpStore.delete(input.email);
+        
+        // Upsert user
+        const openId = `email:${input.email}`;
+        await db.upsertUser({
+          openId,
+          email: input.email,
+          name: input.email.split("@")[0],
+          loginMethod: "email",
+          lastSignedIn: new Date(),
+        });
+        
+        const user = await db.getUserByOpenId(openId);
+        if (!user) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to create user" });
+        
+        // Create session token
+        const sessionToken = await sdk.createSessionToken(openId, {
+          name: user.name || user.email || "User",
+        });
+        
+        // Set cookie
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 365 * 24 * 60 * 60 * 1000 });
+        
+        return { success: true, user };
+      }),
+
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -434,108 +489,6 @@ export const appRouter = router({
         });
         const base64 = Buffer.from(bytes).toString("base64");
         return { fileName, mimeType: "application/pdf" as const, base64 };
-      }),
-
-    saveToClipPaer: protectedProcedure
-      .input(z.object({ incidentId: z.number().int().positive() }))
-      .mutation(async ({ input, ctx }) => {
-        const baseUrlRaw = ((await db.getConfigValue("clippaer_base_url")) ?? process.env.CLIPPAER_BASE_URL ?? "").trim();
-        const apiKeyRaw = ((await db.getConfigValue("clippaer_api_key")) ?? process.env.CLIPPAER_API_KEY ?? "").trim();
-        if (!baseUrlRaw) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is not configured" });
-        }
-        if (!apiKeyRaw) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer API key is not configured" });
-        }
-
-        const baseUrl = baseUrlRaw.replace(/\/+$/, "");
-        let parsed: URL;
-        try {
-          parsed = new URL(baseUrl);
-        } catch {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is invalid" });
-        }
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL must be http(s)" });
-        }
-
-        const incident = await db.getIncidentById(input.incidentId);
-        if (!incident) throw new TRPCError({ code: "NOT_FOUND", message: "Incident not found" });
-        const logs = await db.getIncidentLogs(input.incidentId);
-
-        const detectedAt = incident.detectedAt ? new Date(incident.detectedAt).toLocaleString() : "";
-        const title = `Forensic Report — Incident #${String(incident.id).padStart(4, "0")}`;
-        const lines: string[] = [];
-        lines.push(`# ${title}`);
-        lines.push("");
-        lines.push(`- Detected: ${detectedAt}`);
-        lines.push(`- Type: ${String(incident.type ?? "")}`);
-        lines.push(`- Severity: ${String(incident.severity ?? "")}`);
-        lines.push(`- Status: ${String(incident.status ?? "")}`);
-        lines.push(`- Source IP: ${String(incident.sourceIp ?? "Unknown")}`);
-        lines.push(`- Target IP: ${String(incident.targetIp ?? "Unknown")}`);
-        lines.push(`- Protocol: ${String(incident.affectedProtocol ?? "Unknown")}`);
-        lines.push("");
-        if (incident.description) {
-          lines.push("## Summary");
-          lines.push(String(incident.description));
-          lines.push("");
-        }
-
-        lines.push("## Timeline");
-        if (!logs?.length) {
-          lines.push("_No incident logs recorded._");
-        } else {
-          const sorted = logs
-            .slice()
-            .sort((a: any, b: any) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
-            .slice(0, 80);
-          for (const l of sorted) {
-            const ts = l.timestamp ? new Date(l.timestamp).toLocaleString() : "";
-            lines.push(`- ${ts} — ${String(l.logType ?? "").toUpperCase()}: ${String(l.message ?? "")}`);
-          }
-        }
-        lines.push("");
-
-        const markdown = lines.join("\n");
-
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 12_000);
-        const candidates = [`${baseUrl}/api/notes`, `${baseUrl}/notes`, `${baseUrl}/api/v1/notes`];
-        let lastErr: any = null;
-        try {
-          for (const url of candidates) {
-            try {
-              const resp = await fetch(url, {
-                method: "POST",
-                headers: {
-                  "content-type": "application/json",
-                  authorization: `Bearer ${apiKeyRaw}`,
-                },
-                body: JSON.stringify({
-                  title,
-                  content: markdown,
-                  source: "neoflame",
-                  tags: ["forensics", "incident", String(incident.severity ?? "").toLowerCase()].filter(Boolean),
-                }),
-                signal: controller.signal,
-              });
-              if (!resp.ok) {
-                lastErr = new Error(`HTTP ${resp.status}`);
-                continue;
-              }
-              const body = await resp.json().catch(() => ({}));
-              await db.setConfigValue("clippaer_last_success_at", new Date().toISOString(), ctx.user.id);
-              return { ok: true as const, noteId: body?.id ?? body?.noteId ?? null, url };
-            } catch (e: any) {
-              lastErr = e;
-            }
-          }
-        } finally {
-          clearTimeout(timeout);
-        }
-        await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
-        throw new TRPCError({ code: "BAD_REQUEST", message: `ClipPaer save failed${lastErr?.message ? `: ${String(lastErr.message)}` : ""}` });
       }),
   }),
 
@@ -1053,105 +1006,6 @@ export const appRouter = router({
         .mutation(async ({ input }) => {
           await db.deleteIngestedRecordsPurgeOverride(input.datasetId);
           return { success: true };
-        }),
-    }),
-
-    integrations: router({
-      health: protectedProcedure.query(async () => {
-        const clippaerEnabledRaw = await db.getConfigValue("clippaer_enabled");
-        const clippaerBaseUrl = await db.getConfigValue("clippaer_base_url");
-        const clippaerLastPingMsRaw = await db.getConfigValue("clippaer_last_ping_ms");
-        const clippaerLastSuccessAtRaw = await db.getConfigValue("clippaer_last_success_at");
-
-        const parseBool = (v: string | null | undefined) => v === "1" || v === "true" || v === "TRUE";
-        const parseIntSafe = (v: string | null | undefined) => {
-          const n = v ? Number(v) : NaN;
-          return Number.isFinite(n) ? Math.trunc(n) : null;
-        };
-        const parseIso = (v: string | null | undefined) => {
-          if (!v) return null;
-          const d = new Date(v);
-          return Number.isFinite(d.getTime()) ? d.toISOString() : null;
-        };
-
-        return {
-          clippaer: {
-            enabled: parseBool(clippaerEnabledRaw),
-            baseUrl: clippaerBaseUrl ?? "",
-            lastPingMs: parseIntSafe(clippaerLastPingMsRaw),
-            lastSuccessAt: parseIso(clippaerLastSuccessAtRaw),
-          },
-        };
-      }),
-
-      testConnection: adminProcedure
-        .input(z.object({ integration: z.enum(["clippaer"]) }))
-        .mutation(async ({ input, ctx }) => {
-          const startedAt = Date.now();
-
-          const baseUrlRaw = ((await db.getConfigValue("clippaer_base_url")) ?? process.env.CLIPPAER_BASE_URL ?? "").trim();
-          if (!baseUrlRaw) {
-            const latencyMs = Date.now() - startedAt;
-            await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
-            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
-            throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is not configured" });
-          }
-
-          const baseUrl = baseUrlRaw.replace(/\/+$/, "");
-          let parsed: URL;
-          try {
-            parsed = new URL(baseUrl);
-          } catch {
-            const latencyMs = Date.now() - startedAt;
-            await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
-            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
-            throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL is invalid" });
-          }
-
-          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-            const latencyMs = Date.now() - startedAt;
-            await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
-            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
-            throw new TRPCError({ code: "BAD_REQUEST", message: "ClipPaer base URL must be http(s)" });
-          }
-
-          const fetchWithTimeout = async (url: string, timeoutMs: number) => {
-            const controller = new AbortController();
-            const t = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-              return await fetch(url, { method: "GET", signal: controller.signal });
-            } finally {
-              clearTimeout(t);
-            }
-          };
-
-          const candidates = [`${baseUrl}/health`, `${baseUrl}/api/health`, baseUrl];
-          let ok = false;
-          let lastStatus: number | null = null;
-          for (const url of candidates) {
-            try {
-              const resp = await fetchWithTimeout(url, 6000);
-              lastStatus = resp.status;
-              if (resp.ok) {
-                ok = true;
-                break;
-              }
-            } catch {
-            }
-          }
-
-          const latencyMs = Date.now() - startedAt;
-          await db.setConfigValue("clippaer_last_ping_ms", String(latencyMs), ctx.user.id);
-          if (!ok) {
-            await db.setConfigValue("clippaer_last_success_at", "", ctx.user.id);
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: `ClipPaer connection failed${lastStatus != null ? ` (HTTP ${lastStatus})` : ""}`,
-            });
-          }
-
-          await db.setConfigValue("clippaer_last_success_at", new Date().toISOString(), ctx.user.id);
-          return { ok: true, integration: "clippaer" as const, latencyMs };
         }),
     }),
   }),
