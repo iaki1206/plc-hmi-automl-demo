@@ -159,20 +159,70 @@
 @import "tw-animate-css";
 
 @media print {
-  [data-app-sidebar],
-  [data-app-header],
-  button {
+  /* ── Hide everything except the forensic report card ── */
+  body.printing-forensic [data-app-sidebar],
+  body.printing-forensic [data-app-header],
+  body.printing-forensic nav,
+  body.printing-forensic header,
+  body.printing-forensic aside,
+  body.printing-forensic .print\\:hidden,
+  body.printing-forensic [class*="Toaster"],
+  body.printing-forensic [class*="sonner"] {
     display: none !important;
   }
 
-  body {
-    background: white !important;
-    color: black !important;
+  /* Force dark background + colors to print exactly like screen */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
 
-  main {
+  body, html {
+    background: #0f172a !important;
+    color: #f8fafc !important;
+    margin: 0 !important;
     padding: 0 !important;
-    background: transparent !important;
+  }
+
+  /* When printing forensic report, only show the report card */
+  body.printing-forensic main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.printing-forensic main > div > div > div:first-child,
+  body.printing-forensic main > div > div > h1,
+  body.printing-forensic main > div > div > p,
+  body.printing-forensic main > div > div:first-child {
+    display: none !important;
+  }
+
+  /* Make the report card fill the page */
+  #forensic-report-card {
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Hide buttons inside report during print */
+  button, [role="button"] {
+    display: none !important;
+  }
+
+  /* Ensure tables don't break */
+  table, thead, tbody, tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* A4 page settings */
+  @page {
+    size: A4;
+    margin: 10mm;
   }
 }
 

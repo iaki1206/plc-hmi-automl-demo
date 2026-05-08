@@ -6,7 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   FileText, ShieldAlert, Clock, Activity, AlertTriangle, Fingerprint,
-  Download, Network, Database, Eye, Lock, Cpu, BarChart3, Table2,
+  Download, Network, Database, Eye, Lock, Cpu, BarChart3, Table2, Printer,
   CheckCircle2, XCircle, Info, AlertCircle, DatabaseZap, Loader2, ShieldCheck, BookOpen, FileSpreadsheet
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -204,8 +204,18 @@ export default function Reports() {
   const handleDownloadPDF = async () => {
     if (!selectedIncident) return;
     await handleDownloadPDFForIncident(selectedIncident.id);
+  };  const handlePrintPDF = () => {
+    if (!selectedIncident) return;
+    const reportEl = document.getElementById("forensic-report-card");
+    if (!reportEl) return;
+    // Hide non-report elements, print, then restore
+    const body = document.body;
+    body.classList.add("printing-forensic");
+    window.print();
+    // Class removed automatically via onafterprint or timeout
+    setTimeout(() => body.classList.remove("printing-forensic"), 500);
+    window.onafterprint = () => body.classList.remove("printing-forensic");
   };
-
 
 
   const handleExportCSV = () => {
@@ -422,12 +432,15 @@ export default function Reports() {
                       </CardDescription>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 print:hidden">
+                    <Button onClick={handlePrintPDF} variant="outline" size="sm" className="gap-2 border-primary/50 text-primary hover:bg-primary/10">
+                      <Printer className="h-4 w-4" />
+                      Print PDF
+                    </Button>
                     <Button onClick={handleDownloadPDF} variant="outline" size="sm" className="gap-2" disabled={generatePdf.isPending}>
                       <Download className="h-4 w-4" />
-                      Download PDF
+                      Export PDF
                     </Button>
-
                     <Button onClick={handleExportCSV} variant="outline" size="sm" className="gap-2">
                       <Table2 className="h-4 w-4" />
                       Export CSV
@@ -742,10 +755,14 @@ export default function Reports() {
                 </section>
 
                 {/* ── Export Footer ── */}
-                <div className="flex justify-end gap-3 pt-2">
+                <div className="flex justify-end gap-3 pt-2 print:hidden">
+                  <Button onClick={handlePrintPDF} variant="outline" className="gap-2 border-primary/50 text-primary hover:bg-primary/10">
+                    <Printer className="h-4 w-4" />
+                    Print PDF
+                  </Button>
                   <Button onClick={handleDownloadPDF} variant="outline" className="gap-2" disabled={generatePdf.isPending}>
                     <Download className="h-4 w-4" />
-                    Download PDF
+                    Export PDF
                   </Button>
                   <Button onClick={handleExportCSV} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
                     <Download className="h-4 w-4" />
