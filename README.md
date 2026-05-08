@@ -145,7 +145,7 @@
 | Frontend | React 19, Vite 7, TailwindCSS 4, Shadcn/UI, Recharts, wouter |
 | API | Express 4, tRPC 11, Zod 4, WebSocket (ws) |
 | Database | MySQL 8 + Drizzle ORM (type-safe schema) |
-| Auth | OAuth (optional) or `ALLOW_INSECURE_NOAUTH=1` for lab mode |
+| Auth | Sovereign Email OTP (Native) — no external cloud providers required |
 | AI | Ollama (local) + phi4, SHAP explainability |
 | Protocols | Modbus TCP, DNP3, EtherNet/IP, PROFINET, OPC-UA, IEC 60870 |
 | DevOps | Docker Compose, Caddy reverse proxy, GitHub Actions CI/CD |
@@ -211,7 +211,7 @@ pnpm dev:ui     # Terminal 2 — Vite frontend on :5173
 
 Open **http://localhost:5173** 🎉
 
-> **Note:** Set `ALLOW_INSECURE_NOAUTH=1` in `.env` to bypass OAuth for local development.
+> **Note:** The platform uses a sovereign email verification system. Check server logs for the OTP code if SMTP is not configured.
 
 ---
 
