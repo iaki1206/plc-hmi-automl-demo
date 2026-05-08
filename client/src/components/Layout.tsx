@@ -64,7 +64,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [uptime, setUptime] = useState(() => Date.now() - APP_START_TIME);
   const devFeaturesEnabled = import.meta.env.DEV || import.meta.env.VITE_DEV_FEATURES === "1";
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
-  const { data: stats } = trpc.dashboard.stats.useQuery();
+  const { data: stats } = trpc.dashboard.stats.useQuery(undefined, { enabled: location !== "/login" });
   const utils = trpc.useUtils();
   const [activeThreatsLive, setActiveThreatsLive] = useState<number | null>(null);
   const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
@@ -85,6 +85,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (location === "/login") return;
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
     const wsUrl = `${protocol}://${window.location.host}/api/ws`;
 
@@ -159,7 +160,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       }
       ws = null;
     };
-  }, [utils]);
+  }, [utils, location]);
 
   const navGroups: NavGroup[] = useMemo(() => {
     return [
@@ -237,6 +238,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
     setExpandedGroups(prev => (prev[activeGroupTitle] ? prev : { ...prev, [activeGroupTitle]: true }));
   }, [location, navGroups]);
+
+  if (location === "/login") {
+    return <div className="min-h-screen bg-background">{children}</div>;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground flex overflow-hidden font-sans">
