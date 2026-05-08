@@ -24,4 +24,7 @@ export const ENV = {
     if (raw === "0" || raw === "false" || raw === "FALSE") return false;
     return process.env.NODE_ENV === "production";
   })(),
+  // Neo Agent (Ollama local LLM)
+  ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
+  neoModel: process.env.NEO_MODEL ?? "phi4",
 };

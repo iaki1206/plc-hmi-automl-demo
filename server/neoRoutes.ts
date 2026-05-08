@@ -12,6 +12,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
 import { execFile } from "child_process";
+import { ENV } from "./_core/env";
 
 export const neoRouter = Router();
 
@@ -516,6 +517,202 @@ function classifyDevice(ports: any[]): string {
   return "Switch";
 }
 
+// ─── POST /api/neo/ask ────────────────────────────────────────────────────────
+// Direct chat with Neo (Ollama phi4). Accepts { prompt, systemPrompt?, stream? }
+// Returns { ok, response, model, durationMs } — no streaming (to keep it simple)
+neoRouter.post("/ask", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  const { prompt, systemPrompt, context } = req.body ?? {};
+  if (!prompt || typeof prompt !== "string") {
+    res.status(400).json({ ok: false, error: "Required: prompt (string)" });
+    return;
+  }
+
+  const model = ENV.neoModel;
+  const ollamaUrl = `${ENV.ollamaBaseUrl}/api/chat`;
+
+  // Build a security-aware system context
+  const defaultSystem = [
+    "You are Neo, an intelligent OT/ICS security assistant integrated into NeoFlame — a local-first industrial network security platform.",
+    "You specialise in: Modbus, DNP3, PROFINET, EtherNet/IP, OPC-UA, IEC 60870, BACnet, SCADA systems, PLC security, HMI hardening, and ICS threat analysis.",
+    "Answer concisely and technically. Prefer bullet points for lists. Format asset suggestions as JSON.",
+    context ? `\n\nPlatform context:\n${context}` : "",
+  ].join(" ");
+
+  const messages = [
+    { role: "system", content: systemPrompt ?? defaultSystem },
+    { role: "user", content: prompt },
+  ];
+
+  logger.info(`[Neo Ask] → ${model}: ${prompt.slice(0, 80)}…`);
+  const t0 = Date.now();
+
+  try {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 60_000);
+
+    const ollamaRes = await fetch(ollamaUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages, stream: false }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timeout);
+
+    if (!ollamaRes.ok) {
+      const errText = await ollamaRes.text().catch(() => "");
+      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const json: any = await ollamaRes.json();
+    const reply = json?.message?.content ?? json?.response ?? "";
+    const durationMs = Date.now() - t0;
+
+    logger.info(`[Neo Ask] ← ${model} replied in ${durationMs}ms`);
+    res.json({ ok: true, response: reply, model, durationMs });
+  } catch (err: any) {
+    const isAbort = err?.name === "AbortError";
+    logger.error(`[Neo Ask] Ollama error: ${err?.message}`);
+    res.status(isAbort ? 504 : 502).json({
+      ok: false,
+      error: isAbort ? "Ollama timed out (60s)" : err?.message,
+      hint: `Check that Ollama is running at ${ENV.ollamaBaseUrl} with model '${model}' pulled`,
+    });
+  }
+});
+
+// ─── POST /api/neo/asset-suggest ─────────────────────────────────────────────
+// Neo analyses an IP/hostname/port list and suggests the right Asset category,
+// type, protocol and criticality — ready to insert into Asset Inventory.
+// Body: { ip, hostname?, ports?, vendor?, rawData? }
+neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  const { ip, hostname, ports, vendor, rawData } = req.body ?? {};
+
+  if (!ip) {
+    res.status(400).json({
+      ok: false,
+      error: "Required: ip",
+      example: {
+        ip: "192.168.1.50",
+        hostname: "PLC-SIMATIC-01",
+        ports: [502, 102],
+        vendor: "Siemens",
+      },
+    });
+    return;
+  }
+
+  const portList: number[] = Array.isArray(ports) ? ports : [];
+
+  // Build heuristic from ports before calling LLM (fast fallback)
+  const heuristic = classifyDevice(portList.map(p => ({ port: String(p) })));
+  const protocolFromPorts = portList.map(p => {
+    const m: Record<number, string> = {
+      502: "Modbus TCP", 102: "S7comm/PROFINET", 20000: "DNP3",
+      44818: "EtherNet/IP", 4840: "OPC-UA", 2404: "IEC 60870",
+      47808: "BACnet", 34962: "PROFINET",
+    };
+    return m[p];
+  }).filter(Boolean).join(", ") || "Unknown";
+
+  const prompt = [
+    `Analyse this OT/ICS device and suggest an Asset Inventory entry as JSON.`,
+    `IP: ${ip}`,
+    hostname ? `Hostname: ${hostname}` : "",
+    portList.length ? `Open ports: ${portList.join(", ")}` : "",
+    vendor ? `Vendor: ${vendor}` : "",
+    rawData ? `Raw data: ${String(rawData).slice(0, 300)}` : "",
+    ``,
+    `Reply ONLY with valid JSON matching this schema exactly (no markdown, no explanation):`,
+    `{`,
+    `  "name": "string — descriptive device name",`,
+    `  "type": "PLC|HMI|SCADA|RTU|IED|Switch|Router|Firewall|Gateway",`,
+    `  "manufacturer": "string or null",`,
+    `  "model": "string or null",`,
+    `  "protocol": "primary OT protocol",`,
+    `  "criticality": "Low|Medium|High|Critical",`,
+    `  "category": "Control|Network|Security|Field Device|Safety|Other",`,
+    `  "notes": "one-sentence explanation"`,
+    `}`,
+  ].filter(Boolean).join("\n");
+
+  logger.info(`[Neo Asset Suggest] Asking phi4 for ${ip} (ports: ${portList.join(",")})`);
+
+  try {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+
+    const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: ENV.neoModel,
+        messages: [
+          { role: "system", content: "You are an OT/ICS security expert. Reply only with valid JSON." },
+          { role: "user", content: prompt },
+        ],
+        stream: false,
+      }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timeout);
+
+    let suggestion: any = null;
+
+    if (ollamaRes.ok) {
+      const json: any = await ollamaRes.json();
+      const raw = json?.message?.content ?? json?.response ?? "";
+      // Extract JSON from the reply (handle markdown code blocks)
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try { suggestion = JSON.parse(jsonMatch[0]); } catch { /* fall through */ }
+      }
+    }
+
+    // Fallback: heuristic suggestion if LLM fails or is offline
+    if (!suggestion) {
+      suggestion = {
+        name: hostname ?? `Device-${ip}`,
+        type: heuristic,
+        manufacturer: vendor ?? null,
+        model: null,
+        protocol: protocolFromPorts,
+        criticality: portList.some(p => [502, 102, 44818, 20000].includes(p)) ? "High" : "Medium",
+        category: ["PLC","RTU","IED"].includes(heuristic) ? "Control" : "Network",
+        notes: `Auto-classified by port analysis (Ollama offline or timed out).`,
+      };
+    }
+
+    res.json({
+      ok: true,
+      ip,
+      hostname: hostname ?? null,
+      suggestion,
+      source: ollamaRes?.ok ? "phi4-ollama" : "heuristic-fallback",
+    });
+  } catch (err: any) {
+    // Heuristic fallback on error
+    res.json({
+      ok: true,
+      ip,
+      suggestion: {
+        name: hostname ?? `Device-${ip}`,
+        type: heuristic,
+        manufacturer: vendor ?? null,
+        model: null,
+        protocol: protocolFromPorts,
+        criticality: portList.some(p => [502, 102, 44818, 20000].includes(p)) ? "High" : "Medium",
+        category: "Control",
+        notes: "Auto-classified (Ollama unavailable).",
+      },
+      source: "heuristic-fallback",
+    });
+  }
+});
+
 // ─── GET /api/neo/capabilities ───────────────────────────────────────────────
 // Neo discovers what NeoFlame can do (skill discovery)
 neoRouter.get("/capabilities", (_req: Request, res: Response) => {
@@ -532,6 +729,8 @@ neoRouter.get("/capabilities", (_req: Request, res: Response) => {
       { method: "POST", path: "/api/neo/scan",             auth: true,  description: "Stealth NMAP scan → import into Asset Inventory" },
       { method: "GET",  path: "/api/neo/topology",         auth: true,  description: "OT map discovered by probes" },
       { method: "GET",  path: "/api/neo/download/probe",   auth: false, description: "Download Python probe script" },
+      { method: "POST", path: "/api/neo/ask",              auth: true,  description: "Chat with Neo (Ollama phi4) — ICS security Q&A" },
+      { method: "POST", path: "/api/neo/asset-suggest",    auth: true,  description: "AI categorisation of a device → Asset Inventory entry" },
     ],
     auth: {
       type: "API Key",
