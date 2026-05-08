@@ -2,68 +2,8 @@
 @import "tw-animate-css";
 @import "./tailwind-base.css";
 
-
 :root {
   /* Industrial Cyber-Futurism Palette */
-  /* Deep Slate/Charcoal Backgrounds */
-  --background: 222 47% 11%; /* #0f172a */
-  --foreground: 210 40% 98%; /* #f8fafc */
-
-  /* Card/Surface Colors - Slightly lighter than bg */
-  --card: 217 33% 17%; /* #1e293b */
-  --card-foreground: 210 40% 98%;
-
-  --popover: 217 33% 17%;
-  --popover-foreground: 210 40% 98%;
-
-  /* Primary: Electric Blue */
-  --primary: 217 91% 60%; /* #3b82f6 */
-  --primary-foreground: 222 47% 11%;
-
-  /* Secondary: Muted Slate */
-  --secondary: 215 25% 27%; /* #334155 */
-  --secondary-foreground: 210 40% 98%;
-
-  /* Muted: Darker Slate */
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20.2% 65.1%;
-
-  /* Accent: Cyan/Teal for tech highlights */
-  --accent: 189 94% 43%; /* #06b6d4 */
-  --accent-foreground: 222 47% 11%;
-
-  /* Destructive: Neon Red */
-  --destructive: 0 84% 60%; /* #ef4444 */
-  --destructive-foreground: 210 40% 98%;
-
-  /* Borders & Inputs */
-  --border: 215 25% 27%;
-  --input: 215 25% 27%;
-  --ring: 217 91% 60%;
-
-  /* Radius */
-  --radius: 0.5rem;
-
-  /* Charts */
-  --chart-1: 217 91% 60%; /* Blue */
-  --chart-2: 189 94% 43%; /* Cyan */
-  --chart-3: 0 84% 60%;   /* Red */
-  --chart-4: 142 71% 45%; /* Green */
-  --chart-5: 38 92% 50%;  /* Amber */
-
-  /* Sidebar */
-  --sidebar: 222 47% 11%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-primary: 217 91% 60%;
-  --sidebar-primary-foreground: 222 47% 11%;
-  --sidebar-accent: 215 25% 27%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-border: 215 25% 27%;
-  --sidebar-ring: 217 91% 60%;
-}
-
-.dark {
-  /* Inherit the same palette for now as the design is inherently dark-themed */
   --background: 222 47% 11%;
   --foreground: 210 40% 98%;
   --card: 217 33% 17%;
@@ -83,11 +23,8 @@
   --border: 215 25% 27%;
   --input: 215 25% 27%;
   --ring: 217 91% 60%;
-  --chart-1: 217 91% 60%;
-  --chart-2: 189 94% 43%;
-  --chart-3: 0 84% 60%;
-  --chart-4: 142 71% 45%;
-  --chart-5: 38 92% 50%;
+  --radius: 0.5rem;
+  
   --sidebar: 222 47% 11%;
   --sidebar-foreground: 210 40% 98%;
   --sidebar-primary: 217 91% 60%;
@@ -96,6 +33,15 @@
   --sidebar-accent-foreground: 210 40% 98%;
   --sidebar-border: 215 25% 27%;
   --sidebar-ring: 217 91% 60%;
+}
+
+.dark {
+  --background: 222 47% 11%;
+  --foreground: 210 40% 98%;
+  --card: 217 33% 17%;
+  --card-foreground: 210 40% 98%;
+  --primary: 217 91% 60%;
+  --border: 215 25% 27%;
 }
 
 @layer base {
@@ -113,44 +59,32 @@
     font-family: var(--font-display);
     letter-spacing: -0.025em;
   }
-  .font-mono {
-    font-family: var(--font-mono);
+}
+
+@layer components {
+  .container {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .container { padding-left: 1.5rem; padding-right: 1.5rem; }
+  }
+
+  @media (min-width: 1024px) {
+    .container { padding-left: 2rem; padding-right: 2rem; max-width: 1280px; }
+  }
+
+  .flex {
+    min-height: 0;
+    min-width: 0;
   }
 }
-@import "tw-animate-css";
 
 @media print {
-  /* ── Hide everything except the forensic report card ── */
-  body.printing-forensic [data-app-sidebar],
-  body.printing-forensic [data-app-header],
-  body.printing-forensic nav,
-  body.printing-forensic header,
-  body.printing-forensic aside,
-  body.printing-forensic .print\\:hidden,
-  body.printing-forensic [class*="Toaster"],
-  body.printing-forensic [class*="sonner"] {
-    display: none !important;
-  }
-
-  /* Force dark background + colors to print exactly like screen */
-  body {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  body, html {
-    background: #0f172a !important;
-    color: #f8fafc !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  /* When printing forensic report, only show the report card */
-  body.printing-forensic main {
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
   @page {
     size: auto;
     margin: 0mm;
@@ -160,19 +94,22 @@
     background-color: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* Hide navigation and UI elements during forensic print */
+  /* Hide UI elements */
   body.printing-forensic nav,
   body.printing-forensic aside,
   body.printing-forensic header,
-  body.printing-forensic .sidebar,
+  body.printing-forensic [data-app-sidebar],
+  body.printing-forensic [data-app-header],
   body.printing-forensic .print\:hidden,
   body.printing-forensic button {
     display: none !important;
   }
 
-  /* Hide the incident list and other grid elements that are not the report */
+  /* Hide everything except the report container */
   body.printing-forensic main > div > div > div:first-child,
   body.printing-forensic main > div > div > h1,
   body.printing-forensic main > div > div > p,
@@ -180,13 +117,13 @@
     display: none !important;
   }
 
-  /* Isolate the report card */
   body.printing-forensic main {
     padding: 20mm !important;
     display: block !important;
     background-color: #ffffff !important;
   }
 
+  /* Pixel-perfect report card */
   body.printing-forensic #forensic-report-card {
     display: block !important;
     visibility: visible !important;
@@ -199,17 +136,13 @@
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
     padding: 32px !important;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 
-  /* Ensure internal elements maintain their style */
   body.printing-forensic #forensic-report-card * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Force grid and layout visibility */
   body.printing-forensic .grid { display: grid !important; gap: 1rem !important; }
   body.printing-forensic .flex { display: flex !important; }
   
@@ -219,144 +152,4 @@
     background-color: rgba(15, 23, 42, 0.5) !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
   }
-}
-
-/* Theme configuration moved to tailwind-base.css */
-
-
-:root {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-600);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.235 0.015 65);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.015 65);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.235 0.015 65);
-  --secondary: oklch(0.98 0.001 286.375);
-  --secondary-foreground: oklch(0.4 0.015 65);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.141 0.005 285.823);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.623 0.214 259.815);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.235 0.015 65);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
-}
-
-.dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
-  --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.488 0.243 264.376);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.85 0.005 65);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.488 0.243 264.376);
-}
-
-@layer base {
-  * {
-    border-color: hsl(var(--border));
-  }
-  body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-  }
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [type="button"]:not(:disabled),
-  [type="submit"]:not(:disabled),
-  [type="reset"]:not(:disabled),
-  a[href],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
-    cursor: pointer;
-  }
-}
-
-@layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
-@layer components {
-  .container {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  .flex {
-    min-height: 0;
-    min-width: 0;
-  }
-
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 1.5rem;
-      padding-right: 1.5rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .container {
-      padding-left: 2rem;
-      padding-right: 2rem;
-      max-width: 1280px;
-    }
-  }
-}
 }
