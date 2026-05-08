@@ -12,8 +12,10 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-🌐 **Live Demo**: [https://netflame.tech](https://netflame.tech)  
+🌐 **Live Demo**: [https://neoflame.tech](https://neoflame.tech)  
 📦 **Repository**: [github.com/iaki1206/plc-hmi-automl-demo](https://github.com/iaki1206/plc-hmi-automl-demo)
+
+> **⚠️ Development Status**: NeoFlame is currently in active development. While not all features are fully polished, the core platform is functional and open for testing. We highly encourage you to "play around" in the Live Demo and share your feedback!
 
 </div>
 
@@ -169,7 +171,7 @@
 ### 📦 Asset Inventory
 ![Assets — device registry with IP, protocol, criticality and online status](docs/screenshots/assets.png)
 
-> 🌐 Full live platform: **[https://netflame.tech](https://netflame.tech)**
+> 🌐 Full live platform: **[https://neoflame.tech](https://neoflame.tech)**
 
 ---
 
@@ -306,6 +308,6 @@ MIT — see [LICENSE](LICENSE) for details.
 <div align="center">
 
 Built with ❤️ for industrial security research  
-🌐 [netflame.tech](https://netflame.tech) · 📦 [GitHub](https://github.com/iaki1206/plc-hmi-automl-demo) · 🛡️ [Security Policy](SECURITY.md)
+🌐 [neoflame.tech](https://neoflame.tech) · 📦 [GitHub](https://github.com/iaki1206/plc-hmi-automl-demo) · 🛡️ [Security Policy](SECURITY.md)
 
 </div>

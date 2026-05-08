@@ -23,8 +23,8 @@ echo ""
 # ── 1. Variabile de configurare ──────────────────────────────
 REPO_URL="https://github.com/iaki1206/plc-hmi-automl-demo.git"
 APP_DIR="$HOME/plc-hmi-automl-demo"
-DOMAIN="${DOMAIN:-netflame.tech}"
-EMAIL="${EMAIL:-admin@netflame.tech}"
+DOMAIN="${DOMAIN:-neoflame.tech}"
+EMAIL="${EMAIL:-admin@neoflame.tech}"
 
 info "Domeniu: $DOMAIN"
 info "Email SSL: $EMAIL"

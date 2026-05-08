@@ -18,6 +18,12 @@ services:
       - SENTRY_DSN=${SENTRY_DSN:-}
       - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-production}
       - SENTRY_RELEASE=${SENTRY_RELEASE:-}
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=465
+      - SMTP_USER=cristian.iaco6@gmail.com
+      - SMTP_PASS=fjqr qije mbvo pnyx
+      - SMTP_SECURE=true
+      - EMAIL_FROM=NeoFlame Security <cristian.iaco6@gmail.com>
     depends_on:
       db:
         condition: service_healthy
@@ -82,8 +88,8 @@ services:
     container_name: neoflame-proxy
     restart: always
     environment:
-      - DOMAIN=${DOMAIN:-netflame.tech}
-      - EMAIL=${EMAIL:-admin@netflame.tech}
+      - DOMAIN=${DOMAIN:-neoflame.tech}
+      - EMAIL=${EMAIL:-admin@neoflame.tech}
     ports:
       - "80:80"
       - "443:443"

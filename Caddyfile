@@ -2,7 +2,7 @@
     email {$EMAIL:admin@neoflame.internal}
 }
 
-:80 {
+{$DOMAIN} {
     reverse_proxy app:3000
 
     header {

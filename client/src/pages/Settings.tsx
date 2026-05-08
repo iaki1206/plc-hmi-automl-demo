@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Settings as SettingsIcon, Brain, Zap, Save, RotateCcw, Network, Bell, AlertTriangle, ExternalLink } from "lucide-react";
+import { Settings as SettingsIcon, Brain, Zap, Save, RotateCcw, Network, Bell, AlertTriangle, ExternalLink, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,6 +55,7 @@ export default function Settings() {
   const { data: purgePolicies, isLoading: purgeLoading } = trpc.settings.purgePolicies.list.useQuery(undefined, { enabled: isAuthenticated });
   const { data: ingestedDatasets } = trpc.ingestion.list.useQuery(undefined, { enabled: isAuthenticated });
   const { data: ingestedPurgeOverrides } = trpc.settings.purgePolicies.listIngestedOverrides.useQuery(undefined, { enabled: isAuthenticated });
+  const { data: userList } = trpc.auth.list.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
   const utils = trpc.useUtils();
   
   const createThreshold = trpc.thresholds.create.useMutation({
@@ -354,7 +355,8 @@ export default function Settings() {
             <SettingsIcon className="h-4 w-4" />
             Purge Policy
           </TabsTrigger>
-        </TabsList>
+            {isAdmin && <TabsTrigger value="users" className="gap-2 data-[state=active]:bg-primary/10"><Users className="h-4 w-4" />User Management</TabsTrigger>}
+          </TabsList>
         
         <TabsContent value="trk25" className="space-y-4 mt-6">
           <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
@@ -928,6 +930,59 @@ export default function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+        {isAdmin && (
+          <TabsContent value="users" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <Card className="bg-slate-900/50 border-slate-800">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-500/10 rounded-lg">
+                    <Users className="h-5 w-5 text-blue-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-white">Platform Access Management</CardTitle>
+                    <CardDescription className="text-slate-400">View and manage authorized users who have accessed the platform</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="rounded-md border border-slate-800 overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-slate-950/50">
+                      <TableRow className="border-slate-800 hover:bg-transparent">
+                        <TableHead className="text-slate-400 font-mono text-[10px] uppercase tracking-widest">Name</TableHead>
+                        <TableHead className="text-slate-400 font-mono text-[10px] uppercase tracking-widest">Email</TableHead>
+                        <TableHead className="text-slate-400 font-mono text-[10px] uppercase tracking-widest">Role</TableHead>
+                        <TableHead className="text-slate-400 font-mono text-[10px] uppercase tracking-widest">Method</TableHead>
+                        <TableHead className="text-slate-400 font-mono text-[10px] uppercase tracking-widest">Last Activity</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {userList?.map((u) => (
+                        <TableRow key={u.id} className="border-slate-800 hover:bg-slate-800/30 transition-colors">
+                          <TableCell className="font-medium text-slate-200">{u.name || "Anonymous"}</TableCell>
+                          <TableCell className="text-slate-400 font-mono text-xs">{u.email}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={u.role === 'admin' ? "border-amber-500/30 text-amber-400 bg-amber-500/5" : "border-slate-700 text-slate-400"}>
+                              {u.role}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="bg-slate-800 text-slate-300 border-none font-normal">
+                              {u.loginMethod}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-slate-500 text-xs">
+                            {u.lastSignedIn ? new Date(u.lastSignedIn).toLocaleString() : "Never"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

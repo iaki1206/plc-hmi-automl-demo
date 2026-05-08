@@ -130,6 +130,12 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function getAllUsers() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(users).orderBy(desc(users.lastSignedIn));
+}
+
 // ==================== ASSET QUERIES ====================
 
 export async function getAllAssets() {

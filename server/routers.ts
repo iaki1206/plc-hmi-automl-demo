@@ -42,6 +42,9 @@ export const appRouter = router({
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    list: protectedProcedure.query(async () => {
+      return await db.getAllUsers();
+    }),
     
     sendCode: publicProcedure
       .input(z.object({ email: z.string().email() }))

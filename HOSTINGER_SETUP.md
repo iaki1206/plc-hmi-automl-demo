@@ -1,10 +1,10 @@
 # Ghid de Configurare VPS Hostinger & CI/CD (NeoFlame)
 
-Acest document conține toți pașii pe care trebuie să îi parcurgi manual pentru a lega serverul Hostinger la GitHub, Tailscale și la domeniul `netflame.tech`.
+Acest document conține toți pașii pe care trebuie să îi parcurgi manual pentru a lega serverul Hostinger la GitHub, Tailscale și la domeniul `neoflame.tech`.
 
 ## 1. Configurarea Domeniului (Hostinger DNS)
 Loghează-te în panoul de control Hostinger.
-1. Găsește domeniul **netflame.tech** și mergi la editorul zonei DNS (DNS Zone Editor).
+1. Găsește domeniul **neoflame.tech** și mergi la editorul zonei DNS (DNS Zone Editor).
 2. Adaugă o înregistrare de tip **A**:
    - **Name/Host:** `@` (sau lasă liber, depinde de interfață)
    - **Points to:** [Adresa IP publică a VPS-ului tău]
@@ -74,7 +74,7 @@ Acum vom configura GitHub-ul să se conecteze la Tailscale și să lanseze coman
 
 ## 4. Gata! Testarea Sistemului
 Fă o modificare mică în cod (din VS Code, pe PC-ul tău local) și dă un push pe ramura `main`.
-Dacă ai setat secretele corect, vei vedea o nouă acțiune în tab-ul "Actions" pe GitHub. Când se termină, modificările tale vor fi live pe `https://netflame.tech` în câteva secunde!
+Dacă ai setat secretele corect, vei vedea o nouă acțiune în tab-ul "Actions" pe GitHub. Când se termină, modificările tale vor fi live pe `https://neoflame.tech` în câteva secunde!
 
 ## 5. Restaurarea Bazei de Date (Restore)
 Dacă vreodată aplicația eșuează sau datele sunt compromise, poți restaura foarte simplu:

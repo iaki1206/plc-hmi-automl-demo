@@ -27,8 +27,7 @@ export default function AuthPage() {
   const verifyCode = trpc.auth.verifyCode.useMutation({
     onSuccess: () => {
       toast.success("Login successful", { description: "Welcome back to NeoFlame Platform." });
-      setLocation("/");
-      window.location.reload(); // Refresh to update auth state globally
+      window.location.href = "/";
     },
     onError: (error) => {
       toast.error("Verification failed", { description: error.message });
