@@ -69,7 +69,7 @@ export default function OtTopology() {
 
   // Scan state
   const [scanTarget, setScanTarget] = useState("192.168.1.0/24");
-  const [scanTargets, setScanTargets] = useState<string[]>(["192.168.1.0/24"]);
+  const [scanTargets, setScanTargets] = useState<string[]>([]);
   const [scanTargetInput, setScanTargetInput] = useState("");
   const [scanTiming, setScanTiming] = useState("T2");
   const [scanPorts, setScanPorts] = useState("102,502,2404,4840,20000,44818,47808");
@@ -440,9 +440,12 @@ python probe.py`}</pre>
               <label className="text-sm font-semibold">Scan Targets</label>
 
               {/* Tag chips */}
-              <div className="min-h-[48px] flex flex-wrap gap-2 p-3 rounded-lg border border-border/60 bg-muted/10 focus-within:border-primary/40 transition-colors">
+              <div className="min-h-[52px] flex flex-wrap gap-2 p-3 rounded-lg border border-border/60 bg-muted/10 focus-within:border-primary/40 transition-colors">
+                {scanTargets.length === 0 && !scanTargetInput && (
+                  <span className="text-sm text-muted-foreground/40 self-center">Adaugă IP-urile sau subnet-urile pe care vrei să le scanezi…</span>
+                )}
                 {scanTargets.map(t => (
-                  <span key={t} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-primary/10 border border-primary/25 text-primary group">
+                  <span key={t} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-primary/10 border border-primary/25 text-primary">
                     {t}
                     <button onClick={() => removeTarget(t)} className="opacity-60 hover:opacity-100 hover:text-destructive transition-colors" title="Remove">
                       <X className="h-3 w-3" />
@@ -450,8 +453,8 @@ python probe.py`}</pre>
                   </span>
                 ))}
                 <input
-                  className="flex-1 min-w-[180px] bg-transparent text-sm font-mono outline-none placeholder:text-muted-foreground/50"
-                  placeholder="Add IP / CIDR / range — press Enter or comma"
+                  className="flex-1 min-w-[220px] bg-transparent text-sm font-mono outline-none placeholder:text-muted-foreground/40"
+                  placeholder={scanTargets.length === 0 ? "ex: 192.168.1.50 sau 10.0.0.0/24" : "Adaugă alt target…"}
                   value={scanTargetInput}
                   onChange={e => setScanTargetInput(e.target.value)}
                   onKeyDown={e => {
