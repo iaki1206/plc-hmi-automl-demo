@@ -12,6 +12,7 @@ import { materializeFeatures, startFeatureStoreCacheCleanup, stopFeatureStoreCac
 import { startLiveDataAdapters, stopLiveDataAdapters } from "./mqttAdapter";
 import { runEnsembleOnRecentTraffic, ensureEnsembleColumns } from "./ensembleEngine";
 import { runDemoTwinEvaluation } from "./digitalTwin";
+import { syncIcsRawData } from "./icsRawDataFetcher";
 
 /**
  * Scheduled Jobs Service
@@ -31,6 +32,7 @@ let driftDetectionInterval: NodeJS.Timeout | null = null;
 let featureMaterializeInterval: NodeJS.Timeout | null = null;
 let ensembleInterval: NodeJS.Timeout | null = null;
 let digitalTwinInterval: NodeJS.Timeout | null = null;
+let icsDataSyncInterval: NodeJS.Timeout | null = null;
 
 const jobState = {
   baseline: false,
@@ -771,6 +773,12 @@ export function initializeScheduledJobs() {
   // Seed topology + run initial AI scan after short delay (DB needs to be ready)
   setTimeout(() => { void seedTopologyNodes(); }, 3000);
   setTimeout(() => { void runInitialAiScan(); }, 8000);
+  // ICS Raw Data Sync — fetch real OT/ICS advisories from CISA, NVD, CIRCL
+  // First sync at startup (after 10s), then every 6 hours
+  setTimeout(() => { void syncIcsRawData(true); }, 10_000);
+  icsDataSyncInterval = setInterval(() => { void syncIcsRawData(); }, 6 * 60 * 60 * 1000);
+  logger.info("[ICS Fetcher] Scheduled real OT/ICS data sync (6h interval, startup in 10s)");
+
   logger.info("[Scheduled Jobs] All scheduled jobs initialized");
 }
 
@@ -793,6 +801,7 @@ export function cleanupScheduledJobs() {
   stopFeatureStoreCacheCleanup();
   if (ensembleInterval) { clearInterval(ensembleInterval); ensembleInterval = null; }
   if (digitalTwinInterval) { clearInterval(digitalTwinInterval); digitalTwinInterval = null; }
+  if (icsDataSyncInterval) { clearInterval(icsDataSyncInterval); icsDataSyncInterval = null; }
   void stopLiveDataAdapters();
   logger.info("[Scheduled Jobs] All scheduled jobs cleaned up");
 }

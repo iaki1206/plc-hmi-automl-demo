@@ -1041,6 +1041,14 @@ export const appRouter = router({
           input.hoursBack
         );
       }),
+
+    // Trigger real OT/ICS data sync from CISA, NVD, CIRCL
+    syncIcsData: protectedProcedure
+      .input(z.object({ force: z.boolean().default(true) }))
+      .mutation(async ({ input }) => {
+        const { syncIcsRawData } = await import("./icsRawDataFetcher");
+        return await syncIcsRawData(input.force);
+      }),
   }),
 
   // ==================== EVALUATION METRICS ====================
