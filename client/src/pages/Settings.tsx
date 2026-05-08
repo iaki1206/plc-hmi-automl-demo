@@ -55,7 +55,6 @@ export default function Settings() {
   const { data: purgePolicies, isLoading: purgeLoading } = trpc.settings.purgePolicies.list.useQuery(undefined, { enabled: isAuthenticated });
   const { data: ingestedDatasets } = trpc.ingestion.list.useQuery(undefined, { enabled: isAuthenticated });
   const { data: ingestedPurgeOverrides } = trpc.settings.purgePolicies.listIngestedOverrides.useQuery(undefined, { enabled: isAuthenticated });
-  const { data: integrationsHealth } = trpc.settings.integrations.health.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 15000 });
   const utils = trpc.useUtils();
   
   const createThreshold = trpc.thresholds.create.useMutation({
@@ -95,16 +94,7 @@ export default function Settings() {
   });
 
 
-  const testIntegration = trpc.settings.integrations.testConnection.useMutation({
-    onSuccess: (data) => {
-      utils.settings.integrations.health.invalidate();
-      toast.success("Connection OK", { description: `${data.integration} responded in ${data.latencyMs}ms` });
-    },
-    onError: (e: any) => {
-      utils.settings.integrations.health.invalidate();
-      toast.error("Connection failed", { description: e?.message ? String(e.message) : "Test failed" });
-    },
-  });
+
   
   // Local state for threshold values
   const [trk25Values, setTrk25Values] = useState<Record<string, { warning: number; critical: number; enabled: boolean }>>({}  as Record<string, { warning: number; critical: number; enabled: boolean }>);
