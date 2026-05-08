@@ -198,31 +198,41 @@
     display: none !important;
   }
 
-  /* Make the report card fill the page */
+  /* Make the report card look EXACTLY like the UI box */
   #forensic-report-card {
-    border: none !important;
-    box-shadow: none !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    display: block !important;
+    width: 100% !important;
+    max-width: 1000px !important;
+    margin: 20px auto !important;
+    border-radius: 12px !important; /* Keep the rounded corners */
+    border: 1px solid rgba(148, 163, 184, 0.2) !important; /* Keep border */
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important; /* Keep shadow */
+    background-color: #1e293b !important; /* Force the card background */
+    padding: 24px !important;
+    overflow: visible !important;
   }
 
+  /* Force background colors on all nested elements */
+  #forensic-report-card div, 
+  #forensic-report-card section, 
+  #forensic-report-card table {
+    background-color: inherit !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  /* Ensure the grid/flex layouts don't collapse */
+  .grid { display: grid !important; }
+  .flex { display: flex !important; }
+
   /* Hide buttons inside report during print */
-  button, [role="button"] {
+  button, .print\\:hidden {
     display: none !important;
   }
 
-  /* Ensure tables don't break */
-  table, thead, tbody, tr {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  /* A4 page settings */
+  /* Page setup */
   @page {
-    size: A4;
-    margin: 10mm;
+    size: auto;
+    margin: 15mm;
   }
 }
 
