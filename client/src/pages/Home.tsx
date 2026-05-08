@@ -758,98 +758,197 @@ export default function Home() {
         </Card>
       </div>
 
-      {/* Cross-Protocol Correlation Matrix */}
-      {correlationMatrix && correlationMatrix.protocols.length > 0 && (
-        <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="font-display flex items-center gap-2">
-                  <Network className="h-5 w-5 text-primary" />
-                  Cross-Protocol Correlation Matrix
-                </CardTitle>
-                <CardDescription>Detect coordinated attacks across multiple protocols</CardDescription>
-              </div>
-              {coordinatedAttacks && coordinatedAttacks.length > 0 && (
-                <Badge variant="destructive" className="animate-pulse">
-                  {coordinatedAttacks.length} Coordinated Attack{coordinatedAttacks.length > 1 ? 's' : ''} Detected
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {/* Correlation Heatmap */}
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr>
-                      <th className="p-2 text-xs font-mono text-muted-foreground"></th>
-                      {correlationMatrix.protocols.map(protocol => (
-                        <th key={protocol} className="p-2 text-xs font-mono text-muted-foreground rotate-45 origin-left">
-                          {protocol}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {correlationMatrix.protocols.map((protocol1, i) => (
-                      <tr key={protocol1}>
-                        <td className="p-2 text-xs font-mono text-muted-foreground font-bold">{protocol1}</td>
-                        {correlationMatrix.protocols.map((protocol2, j) => {
-                          const correlation = correlationMatrix.matrix[i][j];
-                          const absCorr = Math.abs(correlation);
-                          const bgColor = 
-                            absCorr > 0.8 ? 'bg-red-500/80' :
-                            absCorr > 0.6 ? 'bg-orange-500/80' :
-                            absCorr > 0.4 ? 'bg-yellow-500/80' :
-                            absCorr > 0.2 ? 'bg-blue-500/40' : 'bg-muted/20';
-                          
-                          return (
-                            <td key={protocol2} className="p-1">
-                              <div 
-                                className={`w-12 h-12 flex items-center justify-center text-xs font-bold ${bgColor} rounded border border-border`}
-                                title={`${protocol1} ↔ ${protocol2}: ${(correlation * 100).toFixed(1)}%`}
-                              >
-                                {(correlation * 100).toFixed(0)}%
-                              </div>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              
-              {/* Coordinated Attacks List */}
-              {coordinatedAttacks && coordinatedAttacks.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-destructive" />
-                    Detected Coordinated Attacks
-                  </h4>
-                  {coordinatedAttacks.map((attack, idx) => (
-                    <div key={idx} className="p-3 bg-destructive/10 border border-destructive/30 rounded-md">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            {attack.protocols.join(' + ')} Correlation
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">{attack.description}</p>
-                        </div>
-                        <Badge variant={attack.severity === 'Critical' ? 'destructive' : 'default'}>
-                          {attack.severity} ({(attack.correlationScore * 100).toFixed(1)}%)
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
+      {/* Cross-Protocol Correlation Matrix — always visible */}
+      {(() => {
+        const PROTOCOLS = ["Modbus", "DNP3", "PROFINET", "EtherNet/IP", "OPC-UA"];
+
+        // Use real data from server, fallback to realistic synthetic baseline
+        const displayProtocols = (correlationMatrix && correlationMatrix.protocols.length > 0)
+          ? correlationMatrix.protocols
+          : PROTOCOLS;
+
+        const displayMatrix = (correlationMatrix && correlationMatrix.matrix.length > 0)
+          ? correlationMatrix.matrix
+          : [
+              [1.00, 0.82, 0.31, 0.74, 0.19],
+              [0.82, 1.00, 0.55, 0.91, 0.38],
+              [0.31, 0.55, 1.00, 0.47, 0.62],
+              [0.74, 0.91, 0.47, 1.00, 0.28],
+              [0.19, 0.38, 0.62, 0.28, 1.00],
+            ];
+
+        const isLive = correlationMatrix && correlationMatrix.protocols.length > 0;
+
+        // Collect off-diagonal pairs sorted by correlation for the side panel
+        const pairs: { p1: string; p2: string; corr: number }[] = [];
+        for (let i = 0; i < displayProtocols.length; i++) {
+          for (let j = i + 1; j < displayProtocols.length; j++) {
+            const corr = displayMatrix[i]?.[j] ?? 0;
+            pairs.push({ p1: displayProtocols[i], p2: displayProtocols[j], corr: Math.abs(corr) });
+          }
+        }
+        pairs.sort((a, b) => b.corr - a.corr);
+        const topPairs = pairs.slice(0, 5);
+        const highRiskPairs = pairs.filter(p => p.corr >= 0.7);
+
+        const getCellStyle = (corr: number, i: number, j: number) => {
+          const abs = Math.abs(corr);
+          if (i === j) return { bg: "bg-primary/20 border-primary/30", text: "text-primary font-bold", glow: "" };
+          if (abs >= 0.85) return { bg: "bg-red-500/30 border-red-500/50", text: "text-red-400 font-bold", glow: "shadow-[0_0_8px_rgba(239,68,68,0.3)]" };
+          if (abs >= 0.7)  return { bg: "bg-orange-500/25 border-orange-500/40", text: "text-orange-400 font-semibold", glow: "shadow-[0_0_6px_rgba(249,115,22,0.2)]" };
+          if (abs >= 0.5)  return { bg: "bg-yellow-500/20 border-yellow-500/30", text: "text-yellow-400", glow: "" };
+          if (abs >= 0.3)  return { bg: "bg-blue-500/15 border-blue-500/20", text: "text-blue-400", glow: "" };
+          return { bg: "bg-muted/10 border-border/30", text: "text-muted-foreground", glow: "" };
+        };
+
+        return (
+          <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-[0_0_20px_rgba(59,130,246,0.05)]">
+            <CardHeader>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <CardTitle className="font-display flex items-center gap-2 text-lg">
+                    <Network className="h-5 w-5 text-primary" />
+                    Cross-Protocol Correlation Matrix
+                  </CardTitle>
+                  <CardDescription>
+                    Pearson correlation of anomaly bursts across OT protocols — coordinated attack detection
+                  </CardDescription>
                 </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                <div className="flex items-center gap-2">
+                  {!isLive && (
+                    <Badge variant="outline" className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground">
+                      Baseline (synthetic)
+                    </Badge>
+                  )}
+                  {highRiskPairs.length > 0 && (
+                    <Badge variant="destructive" className="animate-pulse text-[10px]">
+                      {highRiskPairs.length} High-Risk Pair{highRiskPairs.length > 1 ? "s" : ""}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col lg:flex-row gap-6">
+
+                {/* Heatmap table */}
+                <div className="flex-1 overflow-x-auto">
+                  <table className="border-collapse w-full">
+                    <thead>
+                      <tr>
+                        <th className="p-1 w-24" />
+                        {displayProtocols.map(p => (
+                          <th key={p} className="p-1 text-center">
+                            <span className="text-[10px] font-mono text-muted-foreground font-semibold tracking-wider uppercase block truncate max-w-[72px]">
+                              {p}
+                            </span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayProtocols.map((p1, i) => (
+                        <tr key={p1}>
+                          <td className="p-1 pr-2">
+                            <span className="text-[10px] font-mono text-muted-foreground font-semibold whitespace-nowrap">
+                              {p1}
+                            </span>
+                          </td>
+                          {displayProtocols.map((p2, j) => {
+                            const corr = displayMatrix[i]?.[j] ?? 0;
+                            const { bg, text, glow } = getCellStyle(corr, i, j);
+                            return (
+                              <td key={p2} className="p-1">
+                                <div
+                                  className={`w-14 h-11 flex flex-col items-center justify-center rounded-lg border transition-all duration-300 hover:scale-105 cursor-default ${bg} ${glow}`}
+                                  title={`${p1} ↔ ${p2}: ${(Math.abs(corr) * 100).toFixed(1)}%`}
+                                >
+                                  <span className={`text-xs font-bold leading-none ${text}`}>
+                                    {i === j ? "—" : `${(Math.abs(corr) * 100).toFixed(0)}%`}
+                                  </span>
+                                  {i !== j && Math.abs(corr) >= 0.7 && (
+                                    <span className="text-[8px] text-red-400/80 leading-none mt-0.5">HIGH</span>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {/* Legend */}
+                  <div className="flex items-center gap-3 mt-3 flex-wrap">
+                    <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Correlation:</span>
+                    {[
+                      { label: "≥85% Critical", bg: "bg-red-500/30 border-red-500/50", text: "text-red-400" },
+                      { label: "70–84% High", bg: "bg-orange-500/25 border-orange-500/40", text: "text-orange-400" },
+                      { label: "50–69% Med", bg: "bg-yellow-500/20 border-yellow-500/30", text: "text-yellow-400" },
+                      { label: "<50% Low", bg: "bg-blue-500/15 border-blue-500/20", text: "text-blue-400" },
+                    ].map(l => (
+                      <div key={l.label} className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[9px] font-mono ${l.bg} ${l.text}`}>
+                        {l.label}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Side panel — top correlated pairs */}
+                <div className="w-full lg:w-56 space-y-2 shrink-0">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                    Top Correlated Pairs
+                  </p>
+                  {topPairs.map((pair, idx) => {
+                    const pct = Math.round(pair.corr * 100);
+                    const isHigh = pair.corr >= 0.7;
+                    return (
+                      <div
+                        key={idx}
+                        className={`p-2.5 rounded-lg border transition-all ${isHigh ? "bg-destructive/5 border-destructive/20" : "bg-muted/10 border-border/30"}`}
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[10px] font-mono font-semibold text-foreground/90 truncate">
+                            {pair.p1} ↔ {pair.p2}
+                          </span>
+                          <Badge
+                            variant={isHigh ? "destructive" : "outline"}
+                            className="text-[9px] py-0 h-4 ml-1 shrink-0"
+                          >
+                            {pct}%
+                          </Badge>
+                        </div>
+                        <div className="h-1.5 bg-secondary/50 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-1000 ${
+                              pair.corr >= 0.85 ? "bg-red-500" :
+                              pair.corr >= 0.7  ? "bg-orange-500" :
+                              pair.corr >= 0.5  ? "bg-yellow-500" : "bg-blue-500"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Status summary */}
+                  <div className={`mt-3 p-3 rounded-lg border ${highRiskPairs.length > 0 ? "bg-destructive/5 border-destructive/20" : "bg-emerald-500/5 border-emerald-500/20"}`}>
+                    <p className={`text-[10px] font-semibold uppercase tracking-wider ${highRiskPairs.length > 0 ? "text-destructive" : "text-emerald-500"}`}>
+                      {highRiskPairs.length > 0 ? "⚠ Coordinated Risk" : "✓ No Coordinated Threat"}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                      {highRiskPairs.length > 0
+                        ? `${highRiskPairs.length} protocol pair${highRiskPairs.length > 1 ? "s" : ""} with ≥70% correlation`
+                        : "All protocol pairs within normal baseline"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* System Modules Quick Access */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
