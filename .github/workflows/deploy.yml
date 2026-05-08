@@ -28,6 +28,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # ── Copy files to VPS ───────────────────────────────────────
+      - name: Copy files to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: "."
+          target: "~/plc-hmi-automl-demo"
+
       # ── Deploy via SSH ──────────────────────────────────────────
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -41,11 +52,6 @@ jobs:
           script: |
             set -euo pipefail
             cd ~/plc-hmi-automl-demo
-
-            echo "==> Syncing code from main..."
-            git fetch origin main
-            git reset --hard origin/main
-            git clean -fd
 
             echo "==> Building app container (db remains running)..."
             docker compose -f docker-compose.prod.yml build app
