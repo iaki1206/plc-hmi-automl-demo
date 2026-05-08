@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-neo_neoflame_skill.py — Skill de integrare NeoFlame pentru Neo Bot
-===================================================================
-Instalare pe VPS:
+neo_neoflame_skill.py — NeoFlame integration skill for Neo Bot
+==============================================================
+Install on VPS:
   pip install requests schedule
 
-Utilizare în Neo:
+Usage in Neo:
   from neo_neoflame_skill import NeoFlameSkill
   skill = NeoFlameSkill()
-  skill.start_monitor()   # pornește polling autonom la 60s
+  skill.start_monitor()   # starts autonomous polling every 60s
 """
 
 import os
@@ -20,8 +20,8 @@ import requests
 from datetime import datetime, timezone
 from typing import Optional, Callable
 
-# ─── Configurare ─────────────────────────────────────────────────────────────
-NEOFLAME_BASE   = os.getenv("NEOFLAME_BASE_URL", "http://100.103.7.46")
+# ─── Configuration ────────────────────────────────────────────────────────────
+NEOFLAME_BASE   = os.getenv("NEOFLAME_BASE_URL", "https://neoflame.tech")
 NEO_API_KEY     = os.getenv("NEO_API_KEY", "neo-neoflame-secret-key-2026")
 POLL_INTERVAL   = int(os.getenv("NEO_POLL_INTERVAL_S", "60"))
 AUTO_CORRECT_THRESHOLD_SIGMA = float(os.getenv("NEO_AUTO_CORRECT_SIGMA", "3.0"))
@@ -33,11 +33,11 @@ log = logging.getLogger(__name__)
 
 class NeoFlameSkill:
     """
-    Skill autonom Neo ↔ NeoFlame.
-    - Polleaza alertele la fiecare POLL_INTERVAL secunde
-    - Notifică user doar pentru evenimente importante
-    - Cere aprobare pentru acțiuni critice
-    - User nu e în buclă pentru operațiuni rutiniere
+    Autonomous Neo ↔ NeoFlame skill.
+    - Polls alerts every POLL_INTERVAL seconds
+    - Notifies user only for important events
+    - Requests approval for critical actions
+    - Handles routine operations autonomously
     """
 
     def __init__(
@@ -46,8 +46,8 @@ class NeoFlameSkill:
         ask_approval_fn: Optional[Callable[[str, int], bool]] = None,
     ):
         """
-        notify_fn       — funcție care trimite mesaj pe Telegram (ex: bot.send_message)
-        ask_approval_fn — funcție care cere DA/NU de la user și returnează bool
+        notify_fn       — function that sends a Telegram message (e.g. bot.send_message)
+        ask_approval_fn — function that asks user YES/NO and returns bool
         """
         self.base     = NEOFLAME_BASE.rstrip("/")
         self.headers  = {"X-Neo-Key": NEO_API_KEY, "Content-Type": "application/json"}
@@ -79,7 +79,7 @@ class NeoFlameSkill:
     # ── Skill: Status check ───────────────────────────────────────────────────
 
     def get_status(self) -> dict:
-        """Returnează starea NeoFlame. Poate fi apelat oricând de Neo."""
+        """Returns NeoFlame status. Can be called at any time by Neo."""
         data = self._get("/api/neo/status")
         if not data:
             return {"ok": False, "error": "NeoFlame unreachable"}
@@ -88,12 +88,12 @@ class NeoFlameSkill:
     def format_status_message(self) -> str:
         s = self.get_status()
         if not s.get("ok"):
-            return "🔴 NeoFlame OFFLINE — nu pot obține status"
+            return "🔴 NeoFlame OFFLINE — cannot retrieve status"
         emoji = {"OPERATIONAL": "🟢", "DEGRADED": "🟡", "CRITICAL": "🔴"}.get(s.get("system_status",""), "⚪")
         return (
             f"{emoji} *NeoFlame Status*\n"
             f"Status: {s.get('system_status')}\n"
-            f"Incidente deschise: {s.get('open_incidents', 0)}\n"
+            f"Open incidents: {s.get('open_incidents', 0)}\n"
             f"  🔴 Critical: {s.get('critical', 0)}\n"
             f"  🟠 High: {s.get('high', 0)}\n"
             f"Uptime: {s.get('uptime_seconds', 0)//3600}h {(s.get('uptime_seconds',0)%3600)//60}m"
@@ -102,7 +102,7 @@ class NeoFlameSkill:
     # ── Skill: Alert poller ───────────────────────────────────────────────────
 
     def check_alerts(self) -> list[dict]:
-        """Verifică alertele noi. Returnează doar cele nevăzute."""
+        """Checks for new alerts. Returns only unseen ones."""
         data = self._get("/api/neo/alerts")
         if not data or not data.get("ok"):
             return []
@@ -118,7 +118,7 @@ class NeoFlameSkill:
     def _format_alert(self, alert: dict) -> str:
         sev_emoji = {"Critical": "🔴", "High": "🟠", "Medium": "🟡", "Low": "🟢"}.get(alert.get("severity",""), "⚪")
         return (
-            f"{sev_emoji} *Alertă nouă #{alert['id']}*\n"
+            f"{sev_emoji} *New Alert #{alert['id']}*\n"
             f"📋 {alert.get('title','?')}\n"
             f"🔌 Protocol: {alert.get('protocol','?')}\n"
             f"⚡ Severity: {alert.get('severity','?')}\n"
@@ -129,7 +129,7 @@ class NeoFlameSkill:
     # ── Skill: Approve / reject ───────────────────────────────────────────────
 
     def approve_incident(self, incident_id: int, note: str = "") -> bool:
-        """Aprobă o corecție propusă. Apelat după confirmarea user."""
+        """Approves a proposed correction. Called after user confirmation."""
         result = self._post(f"/api/neo/approve/{incident_id}", {
             "approved": True,
             "approved_by": "user_via_neo",
@@ -138,7 +138,7 @@ class NeoFlameSkill:
         return result.get("ok", False) if result else False
 
     def reject_incident(self, incident_id: int, note: str = "") -> bool:
-        """Respinge o corecție propusă."""
+        """Rejects a proposed correction."""
         result = self._post(f"/api/neo/approve/{incident_id}", {
             "approved": False,
             "approved_by": "user_via_neo",
@@ -146,11 +146,11 @@ class NeoFlameSkill:
         })
         return result.get("ok", False) if result else False
 
-    # ── Skill: OT Ingest (de la senzor pasiv) ────────────────────────────────
+    # ── Skill: OT Ingest (from passive sensor) ────────────────────────────────
 
     def ingest_ot_reading(self, device: str, register: str, value: float,
                           protocol: str = "modbus", quality: str = "good") -> dict:
-        """Trimite o valoare de proces capturată pasiv."""
+        """Sends a passively captured process value."""
         return self._post("/api/neo/ot-ingest", {
             "device": device,
             "register": register,
@@ -163,90 +163,90 @@ class NeoFlameSkill:
     # ── Skill: Baseline ───────────────────────────────────────────────────────
 
     def get_baseline(self, device: str) -> dict:
-        """Returnează baseline-ul ML pentru un device/protocol."""
+        """Returns the ML baseline for a device/protocol."""
         return self._get(f"/api/neo/baseline/{device}") or {}
 
     # ── Skill: Capabilities discovery ────────────────────────────────────────
 
     def discover_capabilities(self) -> dict:
-        """Neo descoperă ce poate face NeoFlame. Util la instalare."""
+        """Neo discovers what NeoFlame can do. Useful at installation."""
         return self._get("/api/neo/capabilities") or {}
 
-    # ── Monitor autonom (loop principal) ─────────────────────────────────────
+    # ── Autonomous monitor (main loop) ────────────────────────────────────────
 
     def _monitor_loop(self):
-        log.info(f"Monitor pornit. Poll interval: {POLL_INTERVAL}s")
+        log.info(f"Monitor started. Poll interval: {POLL_INTERVAL}s")
         last_status_check = 0
 
         while self._running:
             now = time.time()
 
-            # Health check la fiecare 5 minute
+            # Health check every 5 minutes
             if now - last_status_check > 300:
                 status = self.get_status()
                 if not status.get("ok"):
-                    self.notify("🔴 *NeoFlame OFFLINE!* Nu pot accesa API-ul. Verifică conexiunea Tailscale.")
+                    self.notify("🔴 *NeoFlame OFFLINE!* Cannot reach API. Check Tailscale connection.")
                 elif status.get("system_status") == "CRITICAL":
-                    self.notify(f"🚨 *NeoFlame CRITICAL!*\n{status.get('critical',0)} incidente critice active!")
+                    self.notify(f"🚨 *NeoFlame CRITICAL!*\n{status.get('critical',0)} critical incidents active!")
                 last_status_check = now
 
-            # Verificare alerte noi
+            # Check for new alerts
             new_alerts = self.check_alerts()
             for alert in new_alerts:
                 severity = alert.get("severity", "")
                 msg = self._format_alert(alert)
 
                 if alert.get("requires_approval"):
-                    # Cere aprobarea userului
+                    # Request user approval
                     approval_msg = (
                         f"{msg}\n\n"
-                        f"🔐 *Acțiune necesară!*\n"
-                        f"Corecție automată disponibilă. Aprobi?\n"
-                        f"Răspunde: `/da_{alert['id']}` sau `/nu_{alert['id']}`"
+                        f"🔐 *Action required!*\n"
+                        f"Automated correction available. Approve?\n"
+                        f"Reply: `/yes_{alert['id']}` or `/no_{alert['id']}`"
                     )
                     self.notify(approval_msg)
-                    log.info(f"Alert #{alert['id']} ({severity}) — așteptăm aprobarea userului")
+                    log.info(f"Alert #{alert['id']} ({severity}) — awaiting user approval")
 
                 elif alert.get("auto_correctable"):
-                    # Tratează autonom, notifică user
-                    log.info(f"Alert #{alert['id']} ({severity}) — tratare autonomă")
+                    # Handle autonomously, notify user
+                    log.info(f"Alert #{alert['id']} ({severity}) — autonomous handling")
                     ok = self.approve_incident(alert["id"], note="auto-corrected by Neo")
                     if ok:
                         self.notify(
-                            f"✅ *Auto-corecție aplicată*\n"
+                            f"✅ *Auto-correction applied*\n"
                             f"Incident #{alert['id']}: {alert.get('title')}\n"
-                            f"Severity: {severity} — tratat autonom."
+                            f"Severity: {severity} — handled autonomously."
                         )
                     else:
-                        self.notify(f"⚠️ *Auto-corecție eșuată* pentru incident #{alert['id']}")
+                        self.notify(f"⚠️ *Auto-correction failed* for incident #{alert['id']}")
 
                 else:
-                    # Simplu log, fără notificare
-                    log.info(f"Alert #{alert['id']} ({severity}) — logat, nu necesită acțiune")
+                    # Log only, no notification
+                    log.info(f"Alert #{alert['id']} ({severity}) — logged, no action required")
 
             time.sleep(POLL_INTERVAL)
 
     def start_monitor(self):
-        """Pornește monitorul autonom în background thread."""
+        """Starts the autonomous monitor in a background thread."""
         if self._running:
-            log.warning("Monitorul rulează deja!")
+            log.warning("Monitor is already running!")
             return
         self._running = True
         t = threading.Thread(target=self._monitor_loop, daemon=True)
         t.start()
-        log.info("Monitor NeoFlame pornit în background")
+        log.info("NeoFlame monitor started in background")
         return t
 
     def stop_monitor(self):
-        """Oprește monitorul."""
+        """Stops the monitor."""
         self._running = False
-        log.info("Monitor NeoFlame oprit")
+        log.info("NeoFlame monitor stopped")
 
 
-# ─── Installer check ──────────────────────────────────────────────────────────
+# ─── Dependency installer ─────────────────────────────────────────────────────
 
 def check_and_install_dependencies():
-    """Verifică și instalează dependențele necesare."""
+    """Checks and installs required dependencies."""
     import subprocess, sys
     deps = ["requests", "schedule"]
     missing = []
@@ -257,20 +257,20 @@ def check_and_install_dependencies():
             missing.append(dep)
 
     if missing:
-        print(f"[Install] Instalez dependențele: {', '.join(missing)}")
+        print(f"[Install] Installing dependencies: {', '.join(missing)}")
         subprocess.check_call([sys.executable, "-m", "pip", "install", *missing])
-        print("[Install] ✅ Dependențe instalate cu succes!")
+        print("[Install] ✅ Dependencies installed successfully!")
     else:
-        print("[Install] ✅ Toate dependențele sunt deja instalate.")
+        print("[Install] ✅ All dependencies are already installed.")
 
 
 def test_connection():
-    """Testează conexiunea la NeoFlame. Rulează acest script direct pentru verificare."""
-    print(f"\n🔌 Testez conexiunea la NeoFlame: {NEOFLAME_BASE}")
+    """Tests the connection to NeoFlame. Run this script directly to verify."""
+    print(f"\n🔌 Testing connection to NeoFlame: {NEOFLAME_BASE}")
     skill = NeoFlameSkill()
 
-    # Test 1: Status (fără auth)
-    print("\n1️⃣  GET /api/neo/status (fără auth)...")
+    # Test 1: Status (no auth)
+    print("\n1️⃣  GET /api/neo/status (no auth)...")
     status = skill.get_status()
     print(json.dumps(status, indent=2, default=str))
 
@@ -279,15 +279,15 @@ def test_connection():
     caps = skill.discover_capabilities()
     print(json.dumps(caps, indent=2, default=str))
 
-    # Test 3: Alerts (cu auth)
-    print("\n3️⃣  GET /api/neo/alerts (cu X-Neo-Key)...")
+    # Test 3: Alerts (with auth)
+    print("\n3️⃣  GET /api/neo/alerts (with X-Neo-Key)...")
     alerts = skill._get("/api/neo/alerts")
     print(json.dumps(alerts, indent=2, default=str))
 
     if status.get("ok"):
-        print(f"\n✅ Conexiune OK! NeoFlame este {status.get('system_status')}")
+        print(f"\n✅ Connection OK! NeoFlame is {status.get('system_status')}")
     else:
-        print(f"\n❌ Conexiune EȘUATĂ. Verifică: {NEOFLAME_BASE} și rețeaua Tailscale.")
+        print(f"\n❌ Connection FAILED. Check: {NEOFLAME_BASE} and Tailscale network.")
 
 
 if __name__ == "__main__":
