@@ -154,18 +154,22 @@
 
 ## 📸 Screenshots
 
-> The live platform is accessible at **[https://netflame.tech](https://netflame.tech)**
+### 🖥️ Command Center Dashboard
+![Dashboard — real-time security posture, KPIs, anomaly charts](docs/screenshots/dashboard.png)
 
-| Page | Description |
-|---|---|
-| **Dashboard** | Real-time security posture, KPIs, incident feed |
-| **Incidents** | Full incident list with severity/status/type filters |
-| **Reports** | Forensic PDF/CSV generator + Research Notes export |
-| **AutoML** | Training sessions, metrics, experiment runs |
-| **Live Traffic** | Real-time OT packet stream with anomaly overlay |
-| **Asset Inventory** | Device registry with criticality and protocol details |
-| **Attack Simulation** | Controlled attack scenarios with DB persistence |
-| **OT Topology** | Interactive device relationship map |
+### 🚨 Incident Management
+![Incidents — 13 live incidents with severity, status and protocol filters](docs/screenshots/incidents.png)
+
+### 🔬 Forensic Reports
+![Reports — PDF/CSV forensic report with IOC timeline and AI analysis](docs/screenshots/reports.png)
+
+### 🤖 AutoML Pipeline
+![AutoML — experiment comparison table with XGBoost, Random Forest metrics](docs/screenshots/automl.png)
+
+### 📦 Asset Inventory
+![Assets — device registry with IP, protocol, criticality and online status](docs/screenshots/assets.png)
+
+> 🌐 Full live platform: **[https://netflame.tech](https://netflame.tech)**
 
 ---
 
