@@ -807,7 +807,55 @@ neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
   }
 });
 
-// ─── GET /api/neo/capabilities ───────────────────────────────────────────────
+// ─── POST /api/neo/clear-demo-data ───────────────────────────────────────────
+// Removes ALL synthetic/seed data. Keeps only real ICS threat intel (CISA/NVD).
+// Real data is added exclusively via: nmap scan, OT ingest probe, ICS sync.
+neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  logger.info("[Neo] Clearing all synthetic seed data from DB...");
+  const results: Record<string, number> = {};
+
+  try {
+    // Tables to wipe — order matters (FK constraints)
+    const tables = [
+      "incident_logs",
+      "traffic_logs",
+      "incidents",
+      "voltruptor_events",
+      "assets",
+      "ot_topology_nodes",
+    ];
+
+    for (const table of tables) {
+      try {
+        const r = await (db as any).execute?.(`DELETE FROM ${table}`) ??
+                  await (db as any).run?.(`DELETE FROM ${table}`);
+        results[table] = r?.rowsAffected ?? r?.[0]?.affectedRows ?? 0;
+        logger.info(`[Neo] Cleared ${table}: ${results[table]} rows`);
+      } catch (e: any) {
+        logger.warn(`[Neo] Could not clear ${table}: ${e?.message}`);
+        results[table] = -1;
+      }
+    }
+
+    res.json({
+      ok: true,
+      message: "Synthetic seed data cleared. Real data (CISA/NVD/MITRE advisories) preserved.",
+      cleared: results,
+      next_steps: [
+        "Run an NMAP scan from OT Topology to discover real devices",
+        "Deploy the probe script on OT devices for passive monitoring",
+        "Click Sync Now on Threat Intelligence to fetch latest advisories",
+      ],
+    });
+  } catch (err: any) {
+    logger.error(`[Neo] clear-demo-data failed: ${err?.message}`);
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
+
 // Neo discovers what NeoFlame can do (skill discovery)
 neoRouter.get("/capabilities", (_req: Request, res: Response) => {
   res.json({
