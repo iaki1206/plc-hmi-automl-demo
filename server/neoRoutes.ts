@@ -323,139 +323,169 @@ neoRouter.get("/download/probe", (_req: Request, res: Response) => {
 });
 
 // ─── POST /api/neo/scan ───────────────────────────────────────────────────────
-// Stealth NMAP scan of the OT network — results are imported into Asset Inventory
-// Mode: SYN scan (-sS), timing T2 (slow/silent), no ping (-Pn), no DNS (-n)
-// Ports OT/ICS: Modbus(502), DNP3(20000), EtherNet/IP(44818), S7(102),
-//               OPC-UA(4840), IEC104(2404), BACnet(47808), Profinet(34962)
+// Full Kali Linux nmap integration:
+//   -sS  SYN stealth scan (half-open)
+//   -sV  Service + version detection (Kali nmap has all service fingerprints)
+//   -O   OS detection (requires root — standard on Kali)
+//   -Pn  Skip host discovery
+//   -n   No DNS resolution
+//   --script  NSE OT/ICS scripts bundled in Kali nmap
+//   -oX  XML output for structured parsing
 neoRouter.post("/scan", async (req: Request, res: Response) => {
   if (!requireNeoKey(req, res)) return;
 
-  const { target, ports, timing } = req.body ?? {};
+  const { target, ports, timing, mode } = req.body ?? {};
 
   if (!target) {
     res.status(400).json({
       ok: false,
-      error: "Required: target (CIDR or IP, e.g., 192.168.1.0/24)",
-      example: {
-        target: "192.168.1.0/24",
-        ports: "102,502,2404,4840,20000,44818,47808",
-        timing: "T2",
-      },
+      error: "Required: target (CIDR or IP)",
+      example: { target: "192.168.1.0/24", ports: "102,502,2404,4840,20000,44818,47808", timing: "T2", mode: "full" },
     });
     return;
   }
 
-  // Minimal target validation to prevent injection
-  if (!/^[0-9./,-]+$/.test(target)) {
-    res.status(400).json({ ok: false, error: "Invalid target. Accepted: IP/CIDR (e.g., 192.168.1.0/24)" });
+  if (!/^[0-9./,\-]+$/.test(target)) {
+    res.status(400).json({ ok: false, error: "Invalid target — accepted: IP/CIDR" });
     return;
   }
 
-  const scanPorts = ports ?? "21,22,23,80,102,443,502,2404,4840,8080,20000,44818,47808";
-  const scanTiming = ["T0","T1","T2","T3"].includes(timing) ? timing : "T2";
+  // Auto-detect nmap binary (Kali: /usr/bin/nmap, others: PATH)
+  const { execFileSync } = await import("child_process");
+  let nmapBin = "nmap";
+  try {
+    const which = execFileSync("which", ["nmap"], { encoding: "utf8" }).trim();
+    if (which) nmapBin = which;
+  } catch { /* fall back to PATH */ }
 
-  logger.info(`[Neo Scan] START stealth scan → ${target} (ports: ${scanPorts}, ${scanTiming})`);
+  const scanPorts = ports ?? "21,22,23,80,102,443,502,2404,4840,8080,20000,34962,44818,47808";
+  const scanTiming = ["T0","T1","T2","T3","T4"].includes(timing) ? timing : "T2";
+  const fullMode = mode === "full"; // full = -sV -O + NSE scripts
 
-  // Nmap stealth flags:
-  // -sS  = SYN scan (half-open, do not complete TCP handshake)
-  // -Pn  = skip host discovery (do not send ping)
-  // -n   = no DNS resolution
-  // -T2  = slow timing (paranoid-ish, avoids IDS)
-  // --open = report only open ports
-  // -oX - = XML output to stdout
-  // --max-retries 1 = minimum retries
-  // --host-timeout 5m = timeout per host
-  const nmapArgs = [
-    "-sS",
-    `-${scanTiming}`,
-    "-Pn",
-    "-n",
-    "--open",
+  // ── OT/ICS NSE scripts available in Kali nmap ──────────────────────────────
+  // modbus-discover   — enumerates Modbus device ID, vendor, firmware
+  // s7-info           — Siemens S7 PLC info (module name, firmware, serial)
+  // enip-info         — EtherNet/IP device identity (Allen Bradley, Omron)
+  // bacnet-info       — BACnet device info
+  // dnp3-info         — DNP3 station info (if supported by nmap build)
+  const otScripts = "modbus-discover,s7-info,enip-info,bacnet-info";
+
+  const nmapArgs: string[] = [
+    "-sS",              // SYN stealth scan
+    `-${scanTiming}`,  // timing
+    "-Pn",             // skip ping (required for OT — many PLCs ignore ICMP)
+    "-n",              // no DNS (faster, no leakage)
+    "--open",          // report only open ports
     "--max-retries", "1",
-    "--host-timeout", "5m",
+    "--host-timeout", "8m",
     "-p", scanPorts,
-    "-oX", "-",
-    target,
   ];
+
+  if (fullMode) {
+    nmapArgs.push("-sV");             // service + version detection
+    nmapArgs.push("--version-intensity", "5"); // balance speed/accuracy
+    nmapArgs.push("-O");             // OS fingerprinting (needs root)
+    nmapArgs.push("--script", otScripts); // OT NSE scripts
+    nmapArgs.push("--script-timeout", "30s");
+  } else {
+    // Light mode: still get service names without full -sV overhead
+    nmapArgs.push("-sV", "--version-intensity", "2");
+  }
+
+  nmapArgs.push("-oX", "-", target);
+
+  logger.info(`[Kali Scan] ${nmapBin} ${nmapArgs.join(" ")}`);
+  const t0 = Date.now();
 
   try {
     const xmlOutput = await new Promise<string>((resolve, reject) => {
-      execFile("nmap", nmapArgs, { timeout: 10 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      execFile(nmapBin, nmapArgs, { timeout: 12 * 60 * 1000, maxBuffer: 20 * 1024 * 1024 }, (err, stdout, stderr) => {
         if (err && !stdout) {
-          reject(new Error(`nmap failed: ${err.message} | stderr: ${stderr}`));
+          reject(new Error(`nmap failed: ${err.message}${stderr ? " | " + stderr.slice(0,300) : ""}`));
         } else {
           resolve(stdout);
         }
       });
     });
 
-    // Minimal NMAP XML parsing (no xml2js — fast regex)
+    const durationMs = Date.now() - t0;
     const hosts = parseNmapXml(xmlOutput);
-    logger.info(`[Neo Scan] Found ${hosts.length} hosts`);
+    logger.info(`[Kali Scan] ${hosts.length} hosts found in ${(durationMs/1000).toFixed(1)}s`);
 
-    // Import into Asset Inventory + OT Topology
     let imported = 0;
-    let updated = 0;
+    let updated  = 0;
 
     for (const host of hosts) {
-      // 1. OT Topology Node
+      // 1. OT Topology
       await db.upsertOtTopologyNode({
-        ipAddress: host.ip,
+        ipAddress:  host.ip,
         macAddress: host.mac ?? null,
-        hostname: host.hostname ?? null,
+        hostname:   host.hostname ?? null,
         deviceType: classifyDevice(host.ports),
-        vendor: host.vendor ?? null,
-        protocol: host.ports.map((p: any) => p.service ?? p.port).join(","),
-        isActive: true,
-        lastSeen: new Date(),
+        vendor:     host.vendor ?? host.osVendor ?? null,
+        protocol:   host.ports.map((p: any) => p.service ?? p.port).join(","),
+        isActive:   true,
+        lastSeen:   new Date(),
       }).catch(() => {});
 
-      // 2. Asset Inventory — upsert by IP
+      // 2. Asset Inventory
       try {
         const allAssets = await db.getAllAssets?.() ?? [];
-        const existing = (allAssets as any[]).find((a: any) => a.ipAddress === host.ip);
+        const existing  = (allAssets as any[]).find((a: any) => a.ipAddress === host.ip);
+        const isCritical = host.ports.some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port)));
+        const protocol   = host.ports.map((p: any) => p.service ?? p.port).join(",") || "unknown";
+        const notes = [
+          `Kali nmap scan (${scanTiming}${fullMode?" full":" light"}) — ${new Date().toISOString()}`,
+          host.osName ? `OS: ${host.osName}` : "",
+          host.ports.map((p: any) => p.version ? `${p.service}@${p.version}` : "").filter(Boolean).join(", "),
+          host.scripts?.length ? `Scripts: ${host.scripts.map((s: any) => s.id).join(", ")}` : "",
+        ].filter(Boolean).join(" | ");
+
         if (existing) {
-          await db.updateAsset?.(existing.id, {
-            status: "Online",
-            lastSeen: new Date(),
-            protocol: host.ports.map((p: any) => p.service ?? p.port).join(",") || existing.protocol,
-          });
+          await db.updateAsset?.(existing.id, { status: "Online", lastSeen: new Date(), protocol: protocol || existing.protocol, notes });
           updated++;
         } else {
           await db.createAsset?.({
-            name: host.hostname ?? `Device-${host.ip}`,
-            type: classifyDevice(host.ports) as any,
-            ipAddress: host.ip,
-            macAddress: host.mac ?? undefined,
-            protocol: host.ports.map((p: any) => p.service ?? p.port).join(",") || "unknown",
-            status: "Online",
-            criticality: host.ports.some((p: any) => ["502","102","44818","20000"].includes(String(p.port)))
-              ? "High" : "Medium",
-            notes: `Discovered by NMAP stealth scan (${scanTiming}) at ${new Date().toISOString()}`,
+            name:        host.hostname ?? `Device-${host.ip}`,
+            type:        classifyDevice(host.ports) as any,
+            ipAddress:   host.ip,
+            macAddress:  host.mac ?? undefined,
+            manufacturer: host.vendor ?? host.osVendor ?? undefined,
+            protocol,
+            status:      "Online",
+            criticality: isCritical ? "High" : "Medium",
+            notes,
           });
           imported++;
         }
-      } catch (assetErr: any) {
-        logger.warn(`[Neo Scan] Asset import failed for ${host.ip}: ${assetErr?.message}`);
+      } catch (e: any) {
+        logger.warn(`[Kali Scan] Asset import failed for ${host.ip}: ${e?.message}`);
       }
     }
 
     res.json({
       ok: true,
-      scan_target: target,
-      timing: scanTiming,
-      hosts_found: hosts.length,
+      scan_target:     target,
+      timing:          scanTiming,
+      mode:            fullMode ? "full (sV+O+NSE)" : "light (sV)",
+      nmap_binary:     nmapBin,
+      duration_ms:     durationMs,
+      hosts_found:     hosts.length,
       assets_imported: imported,
-      assets_updated: updated,
+      assets_updated:  updated,
       hosts,
     });
   } catch (err: any) {
-    logger.error(`[Neo Scan] nmap error: ${err?.message}`);
-    res.status(500).json({ ok: false, error: err?.message, hint: "Ensure that nmap is installed in the container" });
+    logger.error(`[Kali Scan] nmap error: ${err?.message}`);
+    res.status(500).json({
+      ok: false,
+      error: err?.message,
+      hint: `nmap binary: ${nmapBin} — on Kali run: sudo apt update && sudo apt install -y nmap`,
+    });
   }
 });
 
-// ─── Helper: NMAP XML parsing ─────────────────────────────────────────────────
+// ─── Helpers: Kali nmap XML parsing ──────────────────────────────────────────
 function parseNmapXml(xml: string): any[] {
   const hosts: any[] = [];
   const hostBlocks = xml.match(/<host[\s>][\s\S]*?<\/host>/g) ?? [];
@@ -466,54 +496,112 @@ function parseNmapXml(xml: string): any[] {
     if (!ipMatch) continue;
     const ip = ipMatch[1];
 
-    // MAC
-    const macMatch = block.match(/<address addr="([^"]+)" addrtype="mac"/);
-    const mac = macMatch ? macMatch[1] : undefined;
-
-    // Vendor
+    // MAC + Vendor (from ARP or -sV)
+    const macMatch    = block.match(/<address addr="([^"]+)" addrtype="mac"/);
     const vendorMatch = block.match(/addrtype="mac"[^>]*vendor="([^"]+)"/);
+    const mac    = macMatch    ? macMatch[1]    : undefined;
     const vendor = vendorMatch ? vendorMatch[1] : undefined;
 
-    // Hostname
+    // Hostname (PTR or user-supplied)
     const hostnameMatch = block.match(/<hostname name="([^"]+)"/);
     const hostname = hostnameMatch ? hostnameMatch[1] : undefined;
 
-    // Open ports
-    const portMatches: any[] = [];
-    const portRegex = /<port protocol="([^"]+)" portid="([^"]+)">[\s\S]*?<state state="open"[\s\S]*?(?:<service name="([^"]+)")?/g;
-    let pm: RegExpExecArray | null;
-    while ((pm = portRegex.exec(block)) !== null) {
-      portMatches.push(pm);
+    // OS detection (-O) — grab best match
+    const osNameMatch   = block.match(/<osmatch name="([^"]+)" accuracy="(\d+)"/);
+    const osName        = osNameMatch ? `${osNameMatch[1]} (${osNameMatch[2]}% confidence)` : undefined;
+    const osVendorMatch = block.match(/<osclass[^>]*vendor="([^"]+)"/);
+    const osVendor      = osVendorMatch ? osVendorMatch[1] : undefined;
+
+    // Ports — with service + version from -sV
+    const ports: any[] = [];
+    const portBlockRegex = /<port protocol="([^"]+)" portid="(\d+)">[\s\S]*?<\/port>/g;
+    let pb: RegExpExecArray | null;
+    while ((pb = portBlockRegex.exec(block)) !== null) {
+      const portBlock = pb[0];
+      if (!/<state state="open"/.test(portBlock)) continue;
+
+      const svcMatch     = portBlock.match(/<service name="([^"]+)"[^>]*product="([^"]*?)"[^>]*version="([^"]*?)"/);
+      const svcNameMatch = portBlock.match(/<service name="([^"]+)"/);
+      const serviceName  = svcMatch ? svcMatch[1] : (svcNameMatch ? svcNameMatch[1] : knownOtPort(pb[2]));
+      const product      = svcMatch ? svcMatch[2].trim() : undefined;
+      const version      = svcMatch ? svcMatch[3].trim() : undefined;
+
+      // NSE script output for this port
+      const scripts: any[] = [];
+      const scriptRegex = /<script id="([^"]+)" output="([^"]*)"/g;
+      let sm: RegExpExecArray | null;
+      while ((sm = scriptRegex.exec(portBlock)) !== null) {
+        scripts.push({ id: sm[1], output: sm[2].replace(/\\n/g, " ").trim() });
+      }
+
+      ports.push({
+        protocol: pb[1],
+        port:     pb[2],
+        service:  serviceName,
+        product:  product || undefined,
+        version:  version || undefined,
+        scripts:  scripts.length ? scripts : undefined,
+      });
     }
 
-    const ports = portMatches.map(m => ({
-      protocol: m[1],
-      port: m[2],
-      service: m[3] ?? knownOtPort(m[2]),
-    }));
+    // Host-level NSE scripts (e.g. s7-info, bacnet-info run at host level)
+    const hostScripts: any[] = [];
+    const hScriptRegex = /<script id="([^"]+)" output="([^"]*)"/g;
+    // Only match host-level scripts block
+    const hostScriptBlock = block.match(/<hostscript>([\s\S]*?)<\/hostscript>/)?.[1] ?? "";
+    let hs: RegExpExecArray | null;
+    while ((hs = hScriptRegex.exec(hostScriptBlock)) !== null) {
+      hostScripts.push({ id: hs[1], output: hs[2].replace(/\\n/g, " ").trim() });
+    }
 
-    hosts.push({ ip, mac, vendor, hostname, ports });
+    hosts.push({ ip, mac, vendor, hostname, osName, osVendor, ports, scripts: hostScripts.length ? hostScripts : undefined });
   }
   return hosts;
 }
 
+// Known OT port → service name (fallback when -sV is not used)
 function knownOtPort(port: string): string | undefined {
   const map: Record<string, string> = {
+    "21": "ftp", "22": "ssh", "23": "telnet", "80": "http", "443": "https",
     "102": "s7comm", "502": "modbus", "2404": "iec104",
     "4840": "opc-ua", "20000": "dnp3", "44818": "ethernet-ip",
-    "47808": "bacnet", "34962": "profinet",
+    "47808": "bacnet", "34962": "profinet", "8080": "http-alt",
   };
   return map[port];
 }
 
+// Classify OT device type from open ports + service names
 function classifyDevice(ports: any[]): string {
   const portList = ports.map((p: any) => String(p.port));
-  if (portList.includes("502") || portList.includes("102")) return "PLC";
-  if (portList.includes("20000")) return "RTU";
-  if (portList.includes("44818")) return "PLC";
-  if (portList.includes("4840")) return "SCADA";
-  if (portList.includes("80") || portList.includes("443")) return "HMI";
-  if (portList.includes("47808")) return "Gateway";
+  const services = ports.map((p: any) => (p.service ?? "").toLowerCase());
+  const products = ports.map((p: any) => (p.product ?? "").toLowerCase());
+  const allText  = [...services, ...products].join(" ");
+
+  // OT field devices (highest priority — specific protocols)
+  if (portList.includes("502") || allText.includes("modbus"))        return "PLC";  // Modbus
+  if (portList.includes("102") || allText.includes("s7"))             return "PLC";  // Siemens S7
+  if (portList.includes("44818") || allText.includes("ethernet-ip")) return "PLC";  // Allen Bradley EtherNet/IP
+  if (portList.includes("20000") || allText.includes("dnp3"))        return "RTU";  // DNP3 → RTU
+  if (portList.includes("2404") || allText.includes("iec104"))       return "IED";  // IEC 60870
+  if (portList.includes("4840") || allText.includes("opc"))          return "SCADA"; // OPC-UA
+  if (portList.includes("34962") || allText.includes("profinet"))    return "PLC";  // PROFINET
+  if (portList.includes("47808") || allText.includes("bacnet"))      return "Gateway"; // BACnet
+
+  // HMI/SCADA — web-facing control
+  if (portList.includes("80") && (allText.includes("scada") || allText.includes("hmi"))) return "HMI";
+  if (portList.includes("443") && allText.includes("scada")) return "HMI";
+
+  // Vendor fingerprinting via -sV product names
+  if (allText.includes("siemens") || allText.includes("simatic")) return "PLC";
+  if (allText.includes("schneider") || allText.includes("modicon")) return "PLC";
+  if (allText.includes("rockwell") || allText.includes("controllogix")) return "PLC";
+  if (allText.includes("abb")) return "IED";
+  if (allText.includes("honeywell") || allText.includes("yokogawa")) return "SCADA";
+
+  // Network infrastructure
+  if (portList.includes("23") && !portList.includes("502")) return "Switch"; // Telnet-only → managed switch
+  if (portList.includes("22") && portList.includes("443"))   return "Router";
+  if (portList.includes("80") || portList.includes("443"))   return "HMI";
   return "Switch";
 }
 

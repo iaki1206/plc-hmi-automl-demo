@@ -70,6 +70,7 @@ export default function OtTopology() {
   const [scanTarget, setScanTarget] = useState("192.168.1.0/24");
   const [scanTiming, setScanTiming] = useState("T2");
   const [scanPorts, setScanPorts] = useState("102,502,2404,4840,20000,44818,47808");
+  const [scanMode, setScanMode] = useState<"light"|"full">("light");
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -105,12 +106,12 @@ export default function OtTopology() {
       const res = await fetch(`${API}/scan`, {
         method: "POST",
         headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ target: scanTarget, timing: scanTiming, ports: scanPorts }),
+        body: JSON.stringify({ target: scanTarget, timing: scanTiming, ports: scanPorts, mode: scanMode }),
       });
       const data = await res.json();
       if (data.ok) {
         setScanResult(data);
-        refresh(); // reload topology with new hosts
+        refresh();
       } else {
         setScanError(data.error ?? "Scan failed");
       }
@@ -435,6 +436,22 @@ python probe.py`}</pre>
               </div>
             </div>
 
+            {/* Kali scan mode */}
+            <div className="flex items-center gap-3 p-3 rounded-lg border border-border/40 bg-muted/10">
+              <span className="text-sm font-medium shrink-0">Kali Scan Mode:</span>
+              <div className="flex gap-2">
+                <button onClick={() => setScanMode("light")}
+                  className={`px-3 py-1.5 text-xs rounded border transition-colors ${scanMode === "light" ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                  ⚡ Light — <span className="font-mono">-sS -sV</span>
+                </button>
+                <button onClick={() => setScanMode("full")}
+                  className={`px-3 py-1.5 text-xs rounded border transition-colors ${scanMode === "full" ? "bg-orange-500 text-white border-orange-500" : "border-border text-muted-foreground hover:border-orange-500/50"}`}>
+                  🔥 Full — <span className="font-mono">-sS -sV -O --script modbus-discover,s7-info,enip-info,bacnet-info</span>
+                </button>
+              </div>
+              {scanMode === "full" && <span className="text-[10px] text-orange-400 ml-auto">Requires root · slower · full OT fingerprint</span>}
+            </div>
+
             {/* Warning */}
             <div className="flex items-start gap-3 bg-yellow-500/5 border border-yellow-500/20 rounded-lg p-4">
               <ShieldAlert className="h-5 w-5 text-yellow-400 mt-0.5 shrink-0" />
@@ -465,22 +482,26 @@ python probe.py`}</pre>
               </div>
             )}
 
-            {/* Results */}
+            {/* Scan stats */}
             {scanResult && (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                   {[
-                    { label: "Hosts Found", value: scanResult.hosts_found, color: "text-primary" },
+                    { label: "Hosts Found",     value: scanResult.hosts_found,     color: "text-primary" },
                     { label: "Assets Imported", value: scanResult.assets_imported, color: "text-emerald-400" },
-                    { label: "Assets Updated", value: scanResult.assets_updated, color: "text-blue-400" },
-                    { label: "Timing", value: scanResult.timing, color: "text-yellow-400" },
+                    { label: "Assets Updated",  value: scanResult.assets_updated,  color: "text-blue-400" },
+                    { label: "Timing",          value: scanResult.timing,           color: "text-yellow-400" },
+                    { label: "Mode",            value: (scanResult as any).mode ?? "light", color: "text-orange-400" },
                   ].map(({ label, value, color }) => (
                     <div key={label} className="bg-muted/30 rounded-lg p-3 text-center">
                       <p className="text-xs text-muted-foreground">{label}</p>
-                      <p className={`text-2xl font-bold ${color} mt-1`}>{value}</p>
+                      <p className={`text-sm font-bold ${color} mt-1 truncate`}>{value}</p>
                     </div>
                   ))}
                 </div>
+                {(scanResult as any).nmap_binary && (
+                  <p className="text-[11px] text-muted-foreground font-mono">nmap binary: {(scanResult as any).nmap_binary} · duration: {((scanResult as any).duration_ms/1000).toFixed(1)}s</p>
+                )}
 
                 {scanResult.hosts.length > 0 && (
                   <Table>
@@ -488,8 +509,9 @@ python probe.py`}</pre>
                       <TableRow>
                         <TableHead>IP Address</TableHead>
                         <TableHead>MAC / Vendor</TableHead>
-                        <TableHead>Hostname</TableHead>
-                        <TableHead>Open Ports</TableHead>
+                        <TableHead>OS</TableHead>
+                        <TableHead>Open Ports + Version</TableHead>
+                        <TableHead>NSE Scripts</TableHead>
                         <TableHead>Classified As</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -499,23 +521,35 @@ python probe.py`}</pre>
                           <TableCell className="font-mono text-sm text-primary">{h.ip}</TableCell>
                           <TableCell className="text-xs">
                             <span className="font-mono">{h.mac ?? "—"}</span>
-                            {h.vendor && <span className="text-muted-foreground ml-1">({h.vendor})</span>}
+                            {(h.vendor || h.osVendor) && <span className="text-muted-foreground ml-1">({h.vendor ?? h.osVendor})</span>}
                           </TableCell>
-                          <TableCell className="text-sm">{h.hostname ?? "—"}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate">{h.osName ?? "—"}</TableCell>
                           <TableCell>
                             <div className="flex flex-wrap gap-1">
                               {h.ports?.map((p: any) => (
-                                <Badge key={p.port} variant="outline" className="text-xs font-mono">
-                                  {p.port}/{p.service ?? p.protocol}
-                                </Badge>
+                                <div key={p.port} className="text-center">
+                                  <Badge variant="outline" className="text-[10px] font-mono block">
+                                    {p.port}/{p.service ?? "?"}
+                                  </Badge>
+                                  {p.version && <span className="text-[9px] text-muted-foreground block">{p.version}</span>}
+                                </div>
                               ))}
                             </div>
                           </TableCell>
+                          <TableCell className="text-xs">
+                            {h.scripts?.length ? (
+                              <div className="space-y-0.5">
+                                {h.scripts.map((s: any) => (
+                                  <div key={s.id}>
+                                    <span className="font-mono text-[10px] text-primary">{s.id}:</span>
+                                    <span className="text-[10px] text-muted-foreground ml-1 truncate max-w-[200px] inline-block align-bottom">{s.output}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
                           <TableCell>
-                            <Badge variant="outline">{
-                              h.ports?.some((p: any) => ["502","102","44818","20000"].includes(String(p.port)))
-                                ? "PLC / RTU" : "Network Device"
-                            }</Badge>
+                            <Badge variant="outline">{h.ports?.some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port))) ? "PLC / RTU" : "Network"}</Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -530,10 +564,18 @@ python probe.py`}</pre>
               <p className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                 <Eye className="h-4 w-4" /> Passive Monitoring (no traffic generated)
               </p>
-              <div className="bg-muted/30 rounded-lg p-4">
-                <p className="text-xs font-mono text-muted-foreground mb-2">Deploy probe script on any OT device:</p>
-                <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap">{`curl -o probe.py http://localhost/api/neo/download/probe
-NEOFLAME_BASE_URL=http://localhost NEO_API_KEY=neo-neoflame-secret-key-2026 python probe.py`}</pre>
+              <div className="bg-muted/30 rounded-lg p-4 space-y-2">
+                <p className="text-xs font-mono text-muted-foreground">Deploy probe on any OT device — replace URL with your NeoFlame address:</p>
+                <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap select-all">{`# Download probe script
+curl -o probe.py https://neoflame.tech/api/neo/download/probe
+
+# Run with your actual server URL
+NEOFLAME_BASE_URL=https://neoflame.tech \\
+NEO_API_KEY=neo-neoflame-secret-key-2026 \\
+python3 probe.py
+
+# Or local (development)
+NEOFLAME_BASE_URL=http://localhost:3000 python3 probe.py`}</pre>
               </div>
             </div>
           </CardContent>
