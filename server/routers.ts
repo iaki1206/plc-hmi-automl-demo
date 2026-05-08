@@ -1969,6 +1969,100 @@ export const appRouter = router({
         return rows;
       }),
 
+    // Get attack patterns from ALL ingested data for simulation comparison
+    attackPatterns: protectedProcedure.query(async () => {
+      const drizzleDb = await db.getDb();
+      if (!drizzleDb) return { patterns: [], totalAttacks: 0, totalRecords: 0, datasets: 0 };
+
+      // Aggregate attack statistics from ingested_records
+      const statsResult = await drizzleDb.execute(
+        sql`SELECT
+          COUNT(*) as totalRecords,
+          SUM(CASE WHEN isAttack = 1 THEN 1 ELSE 0 END) as totalAttacks,
+          COUNT(DISTINCT datasetId) as datasets
+        FROM ingested_records`
+      ) as any;
+      const statsRows = Array.isArray(statsResult[0]) ? statsResult[0] : (Array.isArray(statsResult) ? statsResult : []);
+      const stats = statsRows[0] ?? {};
+
+      // Get attack patterns grouped by attackType
+      const patternsResult = await drizzleDb.execute(
+        sql`SELECT
+          COALESCE(attackType, protocol, 'Unknown') as patternName,
+          protocol,
+          COUNT(*) as count,
+          AVG(anomalyScore) as avgScore,
+          MIN(anomalyScore) as minScore,
+          MAX(anomalyScore) as maxScore,
+          AVG(payloadEntropy) as avgEntropy,
+          AVG(frameLength) as avgFrameLength,
+          MIN(timestamp) as firstSeen,
+          MAX(timestamp) as lastSeen,
+          COUNT(DISTINCT srcIp) as uniqueSrcIps,
+          COUNT(DISTINCT dstIp) as uniqueDstIps,
+          COUNT(DISTINCT datasetId) as datasetsCount
+        FROM ingested_records
+        WHERE isAttack = 1
+        GROUP BY COALESCE(attackType, protocol, 'Unknown'), protocol
+        ORDER BY count DESC
+        LIMIT 50`
+      ) as any;
+      const patternRows: any[] = Array.isArray(patternsResult[0]) ? patternsResult[0] : (Array.isArray(patternsResult) ? patternsResult : []);
+
+      // Get baseline (normal traffic) profile for comparison
+      const baselineResult = await drizzleDb.execute(
+        sql`SELECT
+          protocol,
+          COUNT(*) as count,
+          AVG(anomalyScore) as avgScore,
+          AVG(payloadEntropy) as avgEntropy,
+          AVG(frameLength) as avgFrameLength
+        FROM ingested_records
+        WHERE isAttack = 0
+        GROUP BY protocol
+        ORDER BY count DESC
+        LIMIT 20`
+      ) as any;
+      const baselineRows: any[] = Array.isArray(baselineResult[0]) ? baselineResult[0] : (Array.isArray(baselineResult) ? baselineResult : []);
+
+      // Get top source IPs involved in attacks
+      const srcIpResult = await drizzleDb.execute(
+        sql`SELECT srcIp, COUNT(*) as count, AVG(anomalyScore) as avgScore
+        FROM ingested_records WHERE isAttack = 1 AND srcIp IS NOT NULL
+        GROUP BY srcIp ORDER BY count DESC LIMIT 10`
+      ) as any;
+      const srcIpRows: any[] = Array.isArray(srcIpResult[0]) ? srcIpResult[0] : (Array.isArray(srcIpResult) ? srcIpResult : []);
+
+      return {
+        patterns: patternRows.map((p: any) => ({
+          patternName: String(p.patternName ?? "Unknown"),
+          protocol: String(p.protocol ?? "Unknown"),
+          count: Number(p.count ?? 0),
+          avgScore: Number(p.avgScore ?? 0),
+          minScore: Number(p.minScore ?? 0),
+          maxScore: Number(p.maxScore ?? 0),
+          avgEntropy: Number(p.avgEntropy ?? 0),
+          avgFrameLength: Number(p.avgFrameLength ?? 0),
+          firstSeen: p.firstSeen ? new Date(p.firstSeen).toISOString() : null,
+          lastSeen: p.lastSeen ? new Date(p.lastSeen).toISOString() : null,
+          uniqueSrcIps: Number(p.uniqueSrcIps ?? 0),
+          uniqueDstIps: Number(p.uniqueDstIps ?? 0),
+          datasetsCount: Number(p.datasetsCount ?? 0),
+        })),
+        baseline: baselineRows.map((b: any) => ({
+          protocol: String(b.protocol ?? "Unknown"),
+          count: Number(b.count ?? 0),
+          avgScore: Number(b.avgScore ?? 0),
+          avgEntropy: Number(b.avgEntropy ?? 0),
+          avgFrameLength: Number(b.avgFrameLength ?? 0),
+        })),
+        topAttackerIps: srcIpRows.map((r: any) => ({ ip: String(r.srcIp), count: Number(r.count ?? 0), avgScore: Number(r.avgScore ?? 0) })),
+        totalAttacks: Number(stats.totalAttacks ?? 0),
+        totalRecords: Number(stats.totalRecords ?? 0),
+        datasets: Number(stats.datasets ?? 0),
+      };
+    }),
+
     // Sync a dataset's records into Traffic, Baseline, and Incidents
     syncToModules: protectedProcedure
       .input(z.object({
