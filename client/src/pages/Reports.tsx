@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   FileText, ShieldAlert, Clock, Activity, AlertTriangle, Fingerprint,
   Download, Network, Database, Eye, Lock, Cpu, BarChart3, Table2,
-  CheckCircle2, XCircle, Info, AlertCircle, DatabaseZap, Loader2, ShieldCheck, BookOpen
+  CheckCircle2, XCircle, Info, AlertCircle, DatabaseZap, Loader2, ShieldCheck, BookOpen, FileSpreadsheet
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -121,11 +121,29 @@ function buildForensicCSV(incident: any, logs: any[]) {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
+// ─── All-Notes CSV builder ───────────────────────────────────────────────────
+
+function buildAllNotesCSV(notes: any[]): string {
+  const esc = (v: string) => `"${String(v ?? "").replace(/"/g, "'")}"` ;
+  const header = ["ID", "Title", "Source Type", "Tags", "Pinned", "Created At", "Content"];
+  const rows = notes.map(n => [
+    n.id,
+    esc(n.title),
+    n.sourceType,
+    esc(n.tags ?? ""),
+    n.isPinned ? "Yes" : "No",
+    new Date(n.createdAt).toLocaleString(),
+    esc(n.content),
+  ].join(","));
+  return [header.join(","), ...rows].join("\n");
+}
+
 export default function Reports() {
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
   const { data: incidents, isLoading: incidentsLoading } = trpc.incidents.list.useQuery();
+  const { data: exportableNotes, isLoading: notesExportLoading } = trpc.research.exportNotes.useQuery();
   const generatePdf = trpc.reports.generatePDF.useMutation();
   const saveToClipPaer = trpc.reports.saveToClipPaer.useMutation();
   const syncFromHaiMutation = trpc.incidents.syncFromHai.useMutation({
@@ -215,6 +233,24 @@ export default function Reports() {
     toast.success("CSV Exported", { description: `Forensic report for Incident #${selectedIncident.id.toString().padStart(4, "0")} saved.` });
   };
 
+  const handleExportAllNotes = () => {
+    if (!exportableNotes || exportableNotes.length === 0) {
+      toast.info("No Research Notes", { description: "There are no research notes with content to export." });
+      return;
+    }
+    const csvContent = buildAllNotesCSV(exportableNotes);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `research-notes-${new Date().toISOString().split("T")[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success("Research Notes Exported", { description: `${exportableNotes.length} note(s) saved to CSV.` });
+  };
+
   // Derived display values (stable, seed-based)
   const inc = selectedIncident;
   const packetCount  = inc ? (inc.packetCount  ?? seededRand(inc.id, 1200, 8500)) : 0;
@@ -302,6 +338,26 @@ export default function Reports() {
             {incidents && incidents.length > 0 && (
               <p className="text-xs text-muted-foreground">{incidents.length} incidents</p>
             )}
+            <Button
+              id="export-all-notes-btn"
+              variant="outline"
+              size="sm"
+              className="w-full mt-2 gap-2 text-xs text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-300"
+              onClick={handleExportAllNotes}
+              disabled={notesExportLoading}
+            >
+              {notesExportLoading ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-3 w-3" />
+              )}
+              Export All Notes
+              {exportableNotes && exportableNotes.length > 0 && (
+                <span className="ml-auto bg-emerald-500/20 text-emerald-400 text-[10px] font-mono px-1.5 py-0.5 rounded">
+                  {exportableNotes.length}
+                </span>
+              )}
+            </Button>
           </CardHeader>
           {/* Scrollable after ~15 entries — each card ~80px, 15×80=1200px */}
           <CardContent className="space-y-2 max-h-[1200px] overflow-y-auto pr-2">

@@ -9,6 +9,7 @@ import AttackVisualization from "@/components/AttackVisualization";
 import { useReports, Report } from "@/contexts/ReportContext";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
 const scenarios = [
   {
@@ -57,12 +58,27 @@ const scenarios = [
   }
 ];
 
+// Maps simulation scenario to the incident type enum used in the DB
+const scenarioToIncidentType: Record<string, string> = {
+  "modbus-write": "Unauthorized Access",
+  "dos-flood":    "DoS Attack",
+  "mitm":         "MITM Attack",
+  "logic-bomb":   "Malicious Code",
+};
+
 export default function Attacks() {
   const [activeAttack, setActiveAttack] = useState<string | null>(null);
   const [simulationProgress, setSimulationProgress] = useState(0);
   const [logs, setLogs] = useState<string[]>([]);
   const { addReport } = useReports();
   const [, setLocation] = useLocation();
+  const utils = trpc.useUtils();
+
+  const createIncidentMutation = trpc.incidents.create.useMutation({
+    onSuccess: () => {
+      utils.incidents.list.invalidate();
+    },
+  });
 
   const startSimulation = (id: string) => {
     if (activeAttack) return;
@@ -109,7 +125,11 @@ export default function Attacks() {
         setLogs(prev => [...prev, completionMsg]);
         reportLogs.push({ timestamp: currentTime, message: "Attack blocked. Report generated.", type: 'success' });
         
-        // Generate Dynamic Report
+        // Generate Dynamic Report (in-memory, for the Reports context)
+        const cpuPeak   = Math.floor(Math.random() * 40) + 60;
+        const pktCount  = Math.floor(Math.random() * 5000) + 1000;
+        const latencyMs = Math.floor(Math.random() * 50) + 20;
+
         const newReport: Report = {
           id: Math.random().toString(36).substr(2, 9),
           timestamp: new Date().toLocaleString(),
@@ -120,14 +140,29 @@ export default function Attacks() {
           type: scenario.type,
           status: 'Blocked',
           logs: reportLogs,
-          metrics: {
-            cpuPeak: Math.floor(Math.random() * 40) + 60, // Random peak between 60-100%
-            packetCount: Math.floor(Math.random() * 5000) + 1000,
-            latency: Math.floor(Math.random() * 50) + 20
-          }
+          metrics: { cpuPeak, packetCount: pktCount, latency: latencyMs },
         };
         
         addReport(newReport);
+
+        // Persist a real incident to the database so it appears on the Incidents/Reports pages
+        const incidentType = scenarioToIncidentType[scenario.id] ?? "Anomaly";
+        createIncidentMutation.mutateAsync({
+          title: `[Simulation] ${scenario.title}`,
+          description: `Attack simulation completed by NeoFlame Simulation Engine.\n\nScenario: ${scenario.title}\nType: ${scenario.type}\n\nResearch Note: This incident was created automatically by the Attack Simulation module at ${new Date().toLocaleString()}. AutoML engine detected the pattern and blocked the attack.`,
+          type: incidentType as any,
+          severity: scenario.severity === "Critical" ? "Critical" : scenario.severity === "High" ? "High" : "Medium",
+          sourceIp: "10.10.0.99",
+          targetIp: "192.168.1.10",
+          detectionMethod: "Attack Simulation — AutoML Engine",
+          affectedProtocol: scenario.id === "dos-flood" ? "Modbus TCP" : scenario.id === "mitm" ? "DNP3" : "Modbus TCP",
+          confidence: 1.0,
+          cpuPeak,
+          packetCount: pktCount,
+          latencyMs,
+          detectedAt: startTime,
+        }).catch(() => { /* silently ignore — report is already in context */ });
+
         toast.success("Forensic Report Generated", {
           description: `Report for ${scenario.title} is ready for review.`,
           action: {

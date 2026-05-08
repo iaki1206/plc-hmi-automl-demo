@@ -11,6 +11,12 @@ on:
   schedule:
     # Run every Monday at 08:00 UTC
     - cron: "0 8 * * 1"
+  # Declares secrets so the GitHub Actions linter can validate them (suppresses IDE warnings).
+  # This trigger is never activated unless explicitly called by another workflow.
+  workflow_call:
+    secrets:
+      SNYK_TOKEN:
+        required: false
 
 jobs:
   # ── Snyk — Dependency + Code vulnerability scan ──────────────────────────────

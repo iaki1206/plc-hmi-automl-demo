@@ -8,6 +8,16 @@ on:
     branches:
       - main
   workflow_dispatch: # allows manual trigger from GitHub UI
+  # Declares secrets so the GitHub Actions linter can validate them (suppresses IDE warnings).
+  # This trigger is never activated unless explicitly called by another workflow.
+  workflow_call:
+    secrets:
+      SSH_HOST:
+        required: true
+      SSH_USER:
+        required: true
+      SSH_PRIVATE_KEY:
+        required: true
 
 jobs:
   deploy:

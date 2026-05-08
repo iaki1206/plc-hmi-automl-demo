@@ -2703,6 +2703,11 @@ export const appRouter = router({
       .query(async () => {
         return await research.getNotes();
       }),
+    // Returns all notes that have non-empty content for bulk CSV export
+    exportNotes: protectedProcedure.query(async () => {
+      const all = await research.getNotes();
+      return all.filter((n: any) => n.content && n.content.trim().length > 0);
+    }),
     create: protectedProcedure
       .input(z.object({
         title: z.string(),

@@ -89,6 +89,7 @@ export default function Incidents() {
   const [formData, setFormData] = useState<IncidentFormData>(initialFormData);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
   const [logMessage, setLogMessage] = useState("");
 
   const utils = trpc.useUtils();
@@ -352,8 +353,9 @@ export default function Incidents() {
       incident.targetIp?.includes(searchQuery);
     
     const matchesStatus = statusFilter === "all" || incident.status === statusFilter;
+    const matchesType   = typeFilter   === "all" || incident.type   === typeFilter;
     
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesStatus && matchesType;
   });
 
   const getSeverityColor = (severity: string) => {
@@ -637,6 +639,22 @@ export default function Incidents() {
                   <SelectItem value="Mitigated">Mitigated</SelectItem>
                   <SelectItem value="Resolved">Resolved</SelectItem>
                   <SelectItem value="False Positive">False Positive</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-44" id="incidents-type-filter">
+                  <SelectValue placeholder="Filter by type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="Unauthorized Access">Unauthorized Access</SelectItem>
+                  <SelectItem value="DoS Attack">DoS Attack</SelectItem>
+                  <SelectItem value="MITM Attack">MITM Attack</SelectItem>
+                  <SelectItem value="Malicious Code">Malicious Code</SelectItem>
+                  <SelectItem value="Configuration Error">Configuration Error</SelectItem>
+                  <SelectItem value="Anomaly">Anomaly</SelectItem>
+                  <SelectItem value="Policy Violation">Policy Violation</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>
