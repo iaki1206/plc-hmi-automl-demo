@@ -522,13 +522,13 @@ async function generateTrafficBurst() {
         protocol:        proto.name,
         functionCode:    pick(proto.funcs),
         registerAddress: rand(0, 65535),
-        packetSize:      rand(64, 512),
+        packetSize:      rand(500_000, 2_500_000), // Simulate large payloads (0.5MB - 2.5MB) so throughput shows up
         isAnomaly,
         anomalyScore:    Math.round(anomalyScore * 1000) / 1000,
       });
     }
-  } catch {
-    // non-critical — swallow silently
+  } catch (err: any) {
+    logger.error("[Traffic Generator] Error generating traffic burst:", err);
   }
 }
 

@@ -45,37 +45,55 @@ function calculateCorrelation(x: number[], y: number[]): number {
 }
 
 /**
- * Get anomaly scores grouped by protocol and time window
+ * Get anomaly scores grouped by protocol and time window (binned)
  */
 async function getProtocolAnomalyScores(hoursBack: number = 24): Promise<Map<string, number[]>> {
   const db = await getDb();
   if (!db) throw new Error("Database connection failed");
   
-  const cutoffTime = new Date(Date.now() - hoursBack * 60 * 60 * 1000);
+  const now = Date.now();
+  const cutoffTime = new Date(now - hoursBack * 60 * 60 * 1000);
   
-  // Fetch recent incidents grouped by protocol
+  // Fetch recent incidents
   const recentIncidents = await db
     .select()
     .from(incidents)
-    .where(gte(incidents.detectedAt, cutoffTime))
-    .orderBy(desc(incidents.detectedAt));
+    .where(gte(incidents.detectedAt, cutoffTime));
+    
+  // Identify all unique protocols present in recent incidents (and pre-seed common ones)
+  const protocols = new Set<string>(["Modbus", "DNP3", "PROFINET", "EtherNet/IP", "OPC-UA"]);
+  for (const inc of recentIncidents) {
+    protocols.add(inc.affectedProtocol || "Unknown");
+  }
   
-  // Group anomaly scores by protocol
+  // Define time bins (e.g., 5-minute intervals for finer temporal correlation)
+  const binSizeMs = 5 * 60 * 1000; 
+  const numBins = Math.max(2, Math.ceil((hoursBack * 60 * 60 * 1000) / binSizeMs));
+  
+  // Initialize bins with 0
   const protocolScores = new Map<string, number[]>();
+  for (const p of protocols) {
+    protocolScores.set(p, new Array(numBins).fill(0));
+  }
   
   for (const incident of recentIncidents) {
     const protocol = incident.affectedProtocol || "Unknown";
-    if (!protocolScores.has(protocol)) {
-      protocolScores.set(protocol, []);
-    }
+    const incidentTime = incident.detectedAt.getTime();
     
-    // Use severity as proxy for anomaly score
+    // Determine which bin this incident belongs to
+    let binIndex = Math.floor((incidentTime - cutoffTime.getTime()) / binSizeMs);
+    
+    if (binIndex < 0) binIndex = 0;
+    if (binIndex >= numBins) binIndex = numBins - 1;
+    
+    // Assign anomaly weight based on severity
     const severityScore = 
       incident.severity === "Critical" ? 100 :
       incident.severity === "High" ? 75 :
       incident.severity === "Medium" ? 50 : 25;
-    
-    protocolScores.get(protocol)!.push(severityScore);
+      
+    // Sum severity scores within the same time bin
+    protocolScores.get(protocol)![binIndex] += severityScore;
   }
   
   return protocolScores;

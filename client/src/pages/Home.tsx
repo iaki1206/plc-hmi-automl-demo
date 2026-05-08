@@ -267,7 +267,7 @@ export default function Home() {
                 ></div>
               </div>
               <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
-                <span>PPS: {(trafficMetrics?.packetsLastHour ?? 0 / 3600).toFixed(1)}</span>
+                <span>PPS: {((trafficMetrics?.packetsLastHour ?? 0) / 3600).toFixed(1)}</span>
                 <span>Latency: {trafficMetrics?.avgLatency ?? 0}ms</span>
               </div>
             </div>
