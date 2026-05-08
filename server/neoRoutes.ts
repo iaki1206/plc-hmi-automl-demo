@@ -11,7 +11,7 @@ import { logger } from "./logger";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
-import { execFile } from "child_process";
+import { execFile, execFileSync } from "child_process";
 import { ENV } from "./_core/env";
 
 export const neoRouter = Router();
@@ -350,51 +350,57 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
     return;
   }
 
-  // Auto-detect nmap binary (Kali: /usr/bin/nmap, others: PATH)
-  const { execFileSync } = await import("child_process");
+  // ── Auto-detect nmap + check root ──────────────────────────────────────────
   let nmapBin = "nmap";
   try {
     const which = execFileSync("which", ["nmap"], { encoding: "utf8" }).trim();
     if (which) nmapBin = which;
   } catch { /* fall back to PATH */ }
 
+  // Verify nmap is actually callable before starting
+  try {
+    execFileSync(nmapBin, ["--version"], { encoding: "utf8", timeout: 5000 });
+  } catch (e: any) {
+    res.status(500).json({
+      ok: false,
+      error: "nmap not found on this server",
+      fix: "Run on VPS: sudo apt update && sudo apt install -y nmap",
+      hint: `Tried binary: '${nmapBin}' — ${e?.message?.slice(0,100) ?? ""}`,
+    });
+    return;
+  }
+
+  // Check if running as root (needed for SYN -sS scan)
+  let isRoot = false;
+  try { isRoot = execFileSync("id", ["-u"], { encoding: "utf8" }).trim() === "0"; } catch { }
+
   const scanPorts = ports ?? "21,22,23,80,102,443,502,2404,4840,8080,20000,34962,44818,47808";
   const scanTiming = ["T0","T1","T2","T3","T4"].includes(timing) ? timing : "T2";
-  const fullMode = mode === "full"; // full = -sV -O + NSE scripts
-
-  // ── OT/ICS NSE scripts available in Kali nmap ──────────────────────────────
-  // modbus-discover   — enumerates Modbus device ID, vendor, firmware
-  // s7-info           — Siemens S7 PLC info (module name, firmware, serial)
-  // enip-info         — EtherNet/IP device identity (Allen Bradley, Omron)
-  // bacnet-info       — BACnet device info
-  // dnp3-info         — DNP3 station info (if supported by nmap build)
+  const fullMode = mode === "full";
   const otScripts = "modbus-discover,s7-info,enip-info,bacnet-info";
 
   const nmapArgs: string[] = [
-    "-sS",              // SYN stealth scan
-    `-${scanTiming}`,  // timing
-    "-Pn",             // skip ping (required for OT — many PLCs ignore ICMP)
-    "-n",              // no DNS (faster, no leakage)
-    "--open",          // report only open ports
+    isRoot ? "-sS" : "-sT",   // SYN if root, TCP-connect if not
+    `-${scanTiming}`,
+    "-Pn",
+    "-n",
+    "--open",
     "--max-retries", "1",
     "--host-timeout", "8m",
     "-p", scanPorts,
   ];
 
   if (fullMode) {
-    nmapArgs.push("-sV");             // service + version detection
-    nmapArgs.push("--version-intensity", "5"); // balance speed/accuracy
-    nmapArgs.push("-O");             // OS fingerprinting (needs root)
-    nmapArgs.push("--script", otScripts); // OT NSE scripts
-    nmapArgs.push("--script-timeout", "30s");
+    nmapArgs.push("-sV", "--version-intensity", "5");
+    if (isRoot) nmapArgs.push("-O");      // OS detection needs root
+    nmapArgs.push("--script", otScripts, "--script-timeout", "30s");
   } else {
-    // Light mode: still get service names without full -sV overhead
     nmapArgs.push("-sV", "--version-intensity", "2");
   }
 
   nmapArgs.push("-oX", "-", target);
 
-  logger.info(`[Kali Scan] ${nmapBin} ${nmapArgs.join(" ")}`);
+  logger.info(`[Kali Scan] ${isRoot ? "root" : "user"} | ${nmapBin} ${nmapArgs.slice(0,6).join(" ")} ... ${target}`);
   const t0 = Date.now();
 
   try {
