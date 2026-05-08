@@ -201,13 +201,13 @@ export default function DataIngestion() {
   // ─── File upload handler ───────────────────────────────────────────────────
 
   const VALID_EXT = ["pcap", "pcapng", "csv", "json", "ipynb"];
-  const MAX_SIZE   = 50 * 1024 * 1024; // 50 MB
+  const MAX_SIZE   = 200 * 1024 * 1024; // 200 MB
 
   const uploadFile = useCallback(async (file: File): Promise<boolean> => {
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!VALID_EXT.includes(ext)) return false;
     if (file.size > MAX_SIZE) {
-      toast.error(`"${file.name}" exceeds 50 MB limit — skipped.`);
+      toast.error(`"${file.name}" exceeds 200 MB limit — skipped.`);
       return false;
     }
     const formData = new FormData();
@@ -366,7 +366,7 @@ export default function DataIngestion() {
             Upload Network Captures
           </CardTitle>
           <CardDescription>
-            Upload one or more files — or select an entire folder. Supported: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 50 MB per file. Files are uploaded sequentially.
+            Upload one or more files — or select an entire folder. Supported: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 200 MB per file. Files are uploaded sequentially.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -450,7 +450,7 @@ export default function DataIngestion() {
                     Select Folder
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">Multiple files are uploaded sequentially · Max 50 MB per file</p>
+                <p className="text-xs text-muted-foreground">Multiple files are uploaded sequentially · Max 200 MB per file</p>
               </div>
             )}
           </div>
