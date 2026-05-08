@@ -19,10 +19,10 @@ import { logger } from "./logger";
 import { ENV } from "./_core/env";
 import { getUserByOpenId, upsertUser } from "./db";
 
-// ─── Multer configuration — memory storage (max 50 MB) ───────────────────────
+// ─── Multer configuration — memory storage (max 200 MB per file) ──────────────
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
+  limits: { fileSize: 200 * 1024 * 1024 }, // 200 MB
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if ([".pcap", ".pcapng", ".csv", ".json", ".ipynb"].includes(ext)) {
