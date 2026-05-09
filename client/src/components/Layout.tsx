@@ -396,6 +396,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               SYSTEM STATUS: ONLINE
               <span className="mx-2 text-border">|</span>
+              <span title="UI metrics and traffic are simulated for demonstration. Core machine learning and algorithms are real." className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider cursor-help">
+                Simulation Mode
+              </span>
+              <span className="mx-2 text-border">|</span>
               UPTIME: {formatUptime(uptime)}
               <span className="mx-2 text-border">|</span>
               <span className="text-primary font-mono">{currentTime.toLocaleTimeString()}</span>

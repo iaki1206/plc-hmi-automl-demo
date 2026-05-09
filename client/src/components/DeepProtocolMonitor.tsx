@@ -118,8 +118,8 @@ const DeepProtocolMonitor: React.FC = () => {
               </CardTitle>
               <CardDescription>Visibility into S7comm, PROFINET, and OPC-UA Object Activity</CardDescription>
             </div>
-            <Badge variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5">
-              ACTIVE DPI
+            <Badge variant="outline" title="Architecture: eBPF/libpcap kernel-level DPI attached to core SPAN/Mirror port for zero-latency out-of-band analysis." className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 cursor-help hover:bg-indigo-500/20 transition-colors">
+              ACTIVE DPI (SPAN/eBPF)
             </Badge>
           </div>
         </CardHeader>

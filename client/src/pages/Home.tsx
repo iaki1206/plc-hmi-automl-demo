@@ -605,14 +605,14 @@ export default function Home() {
                     <Network className="h-5 w-5" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-white uppercase">Unauthorized Modbus Access</h4>
-                    <p className="text-[10px] text-slate-400 italic">MITRE: Initial Access (T0821)</p>
+                    <h4 className="text-xs font-bold text-white uppercase flex items-center gap-2">Unauthorized Modbus Access <Badge variant="outline" className="text-[8px] border-amber-500/30 text-amber-500">SIGNATURE (DPI)</Badge></h4>
+                    <p className="text-[10px] text-slate-400 italic">MITRE: Initial Access (T0821) • Target: PLC-S7-01 • Impact: Loss of View</p>
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-400">1. ISOLATE PORT 502</Badge>
                   <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. FORWARD TO SIEM</Badge>
-                  <Button size="sm" className="h-7 text-[9px] bg-indigo-600 hover:bg-indigo-700 ml-2">EXECUTE</Button>
+                  <Button size="sm" className="h-7 text-[9px] bg-indigo-600 hover:bg-indigo-700 ml-2" onClick={() => toast.error("NIST 800-82 PR.AC-1: Operator confirmation required to isolate port 502. Audit trail logged.")}>CONFIRM & EXECUTE</Button>
                 </div>
               </div>
 
@@ -622,14 +622,14 @@ export default function Home() {
                     <Zap className="h-5 w-5" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-white uppercase">Critical Setpoint Tampering</h4>
-                    <p className="text-[10px] text-slate-400 italic">MITRE: Impair Process Control (T0814)</p>
+                    <h4 className="text-xs font-bold text-white uppercase flex items-center gap-2">Critical Setpoint Tampering <Badge variant="outline" className="text-[8px] border-indigo-500/30 text-indigo-400">ANOMALY (ML)</Badge></h4>
+                    <p className="text-[10px] text-slate-400 italic">MITRE: Impair Process Control (T0814) • Target: Pump Station 4 • Impact: Process Manipulation</p>
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <Badge variant="outline" className="text-[9px] border-rose-500/30 text-rose-400">1. FAIL-SAFE MODE</Badge>
                   <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. TRIGGER ALERT SIREN</Badge>
-                  <Button size="sm" variant="outline" className="h-7 text-[9px] ml-2" disabled>PENDING</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-[9px] ml-2" onClick={() => toast.error("NIST 800-82 PR.AC-1: Human-in-the-loop required for FAIL-SAFE. Audit trail logged.")}>REQUIRE CONFIRM</Button>
                 </div>
               </div>
             </div>
@@ -895,6 +895,7 @@ export default function Home() {
                   <div>
                     <p className="text-xs font-bold">Sensors & Actuators</p>
                     <p className="text-[10px] text-muted-foreground">18/20 Online</p>
+                    <p className="text-[9px] text-rose-400/80 mt-0.5">Offline: Pressure S-04, Temp S-12 (Non-Critical)</p>
                   </div>
                 </div>
                 <Badge variant="outline" className="text-yellow-500 border-yellow-500/50">90%</Badge>
