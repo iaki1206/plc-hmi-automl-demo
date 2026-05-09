@@ -198,9 +198,9 @@ export default function Product() {
               </div>
             </div>
             
-            <Button className="bg-rose-600 hover:bg-rose-700 text-white w-full md:w-auto">
+            <a href="mailto:cristian_iacob@rocketmail.com?subject=Pilot%20Program%20Application" className="bg-rose-600 hover:bg-rose-700 text-white w-full md:w-auto px-6 py-2 rounded-md font-medium text-sm inline-flex justify-center items-center">
               Submit Pilot Application Request
-            </Button>
+            </a>
           </CardContent>
         </Card>
       </section>

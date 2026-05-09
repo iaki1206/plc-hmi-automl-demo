@@ -23,15 +23,21 @@ export default function About() {
                 </p>
               </div>
               <div className="flex flex-col gap-2 mt-6">
-                <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
-                  <Linkedin className="w-4 h-4 text-blue-400" /> LinkedIn
-                </Button>
-                <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
-                  <Github className="w-4 h-4" /> GitHub
-                </Button>
-                <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
-                  <Mail className="w-4 h-4 text-rose-400" /> Contact
-                </Button>
+                <a href="https://www.linkedin.com/in/cristianiacob/" target="_blank" rel="noreferrer" className="w-full">
+                  <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
+                    <Linkedin className="w-4 h-4 text-blue-400" /> LinkedIn
+                  </Button>
+                </a>
+                <a href="https://github.com/iaki1206" target="_blank" rel="noreferrer" className="w-full">
+                  <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
+                    <Github className="w-4 h-4" /> GitHub
+                  </Button>
+                </a>
+                <a href="mailto:cristian_iacob@rocketmail.com" className="w-full">
+                  <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
+                    <Mail className="w-4 h-4 text-rose-400" /> Contact
+                  </Button>
+                </a>
               </div>
             </div>
           </Card>
