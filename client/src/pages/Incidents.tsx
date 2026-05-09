@@ -32,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   AlertTriangle, 
   Plus, 
@@ -48,7 +49,8 @@ import {
   BookOpen,
   ExternalLink,
   Copy,
-  FileText
+  FileText,
+  Shield
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -685,11 +687,12 @@ export default function Incidents() {
                 </DialogHeader>
 
                 <Tabs defaultValue="details" className="w-full">
-                  <TabsList className="grid w-full grid-cols-4">
+                  <TabsList className="grid w-full grid-cols-5">
                     <TabsTrigger value="details">Details</TabsTrigger>
+                    <TabsTrigger value="mitre">MITRE ATT&CK</TabsTrigger>
                     <TabsTrigger value="risk">Risk Score</TabsTrigger>
                     <TabsTrigger value="timeline">Timeline</TabsTrigger>
-                    <TabsTrigger value="actions">Actions</TabsTrigger>
+                    <TabsTrigger value="actions">Operator Actions</TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="details" className="space-y-4">
@@ -722,6 +725,52 @@ export default function Incidents() {
                     <div>
                       <Label className="text-muted-foreground">Description</Label>
                       <p className="mt-2 text-sm">{selectedIncident.description}</p>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="mitre" className="space-y-4">
+                    <div className="bg-slate-900/50 border border-indigo-500/30 rounded-xl p-5">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <Badge variant="outline" className="font-mono text-[10px] bg-slate-800 text-slate-300">
+                              T0821
+                            </Badge>
+                            <Badge className="bg-rose-500/20 text-rose-400">DETECTED</Badge>
+                          </div>
+                          <h3 className="text-lg font-bold text-white">Exploit Public-Facing Application</h3>
+                          <p className="text-sm text-slate-400">Tactic: Initial Access (TA0108)</p>
+                        </div>
+                        <a 
+                          href="https://attack.mitre.org/techniques/T0821/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                        >
+                          MITRE Profile <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div className="bg-slate-800/50 p-4 rounded-lg">
+                          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+                            <Info className="w-3 h-3" /> Real-World Campaigns
+                          </h4>
+                          <p className="text-sm text-slate-300">
+                            <strong>VOLTZYTE</strong> observed exploiting CVE-2023-XXXX against Modicon PLCs using this technique to gain initial access to the OT perimeter.
+                          </p>
+                        </div>
+                        <div className="bg-indigo-500/10 border border-indigo-500/20 p-4 rounded-lg">
+                          <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                            <Shield className="w-3 h-3" /> Recommended Mitigations
+                          </h4>
+                          <ul className="text-sm text-indigo-100 space-y-1 list-disc list-inside">
+                            <li>M0801: Minimize OT Exposure (Isolate from IT)</li>
+                            <li>M0804: Restrict Web-Based Management Interfaces</li>
+                            <li>M0807: Segment Control Network</li>
+                          </ul>
+                        </div>
+                      </div>
                     </div>
                   </TabsContent>
 
@@ -786,6 +835,33 @@ export default function Incidents() {
                           {status}
                         </Button>
                       ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-border">
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-rose-400">
+                      <AlertTriangle className="w-4 h-4" />
+                      Critical Incident Checklist (Operator Actions)
+                    </h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2 bg-muted/30 p-2 rounded">
+                        <Checkbox id="check1" />
+                        <label htmlFor="check1" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Verify physical process state in SCADA/HMI (Check for active alarms)
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2 bg-muted/30 p-2 rounded">
+                        <Checkbox id="check2" />
+                        <label htmlFor="check2" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Isolate affected subnet from Enterprise Network (DMZ Firewalls)
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2 bg-muted/30 p-2 rounded">
+                        <Checkbox id="check3" />
+                        <label htmlFor="check3" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Notify Process Safety Manager & Plant Shift Supervisor
+                        </label>
+                      </div>
                     </div>
                   </div>
 

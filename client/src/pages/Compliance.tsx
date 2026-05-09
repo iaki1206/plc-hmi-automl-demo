@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 
 const CompliancePage: React.FC = () => {
-  const [activeStandard, setActiveStandard] = useState<"IEC62443" | "NIST_CSF" | "NIS2">("IEC62443");
+  const [activeStandard, setActiveStandard] = useState<"IEC62443" | "NIST_CSF" | "NIS2" | "NIST_SP800_82" | "NERC_CIP">("NIST_SP800_82");
   const utils = trpc.useContext();
 
   const { data: reports, isLoading } = trpc.compliance.latest.useQuery();
@@ -31,6 +31,8 @@ const CompliancePage: React.FC = () => {
       case "IEC62443": return "IEC 62443-3-3 / 4-2 (Industrial)";
       case "NIST_CSF": return "NIST Cybersecurity Framework";
       case "NIS2": return "EU NIS2 Directive (Article 21)";
+      case "NIST_SP800_82": return "NIST SP 800-82 Rev. 3 (OT Security)";
+      case "NERC_CIP": return "NERC CIP (Utilities)";
       default: return std;
     }
   };
@@ -50,13 +52,13 @@ const CompliancePage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              toast.success("Generating NIST SP 800-82 Compliance Report...");
-              setTimeout(() => toast.success("Report downloaded successfully: nist_800_82_compliance.pdf"), 2000);
+              toast.success(`Generating ${getStandardName(activeStandard)} Compliance Report...`);
+              setTimeout(() => toast.success(`Report downloaded successfully: ${activeStandard.toLowerCase()}_compliance.pdf`), 2000);
             }}
             className="px-4 py-2 border border-white/10 hover:bg-white/5 text-white rounded-lg transition-all flex items-center gap-2 font-medium"
           >
             <Download className="w-4 h-4" />
-            NIST 800-82
+            Export PDF
           </button>
           <button
             onClick={() => runAssessment.mutate({ standard: activeStandard })}
@@ -70,8 +72,8 @@ const CompliancePage: React.FC = () => {
       </div>
 
       {/* Standard Selector */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {(["IEC62443", "NIST_CSF", "NIS2"] as const).map((std) => {
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        {(["NIST_SP800_82", "IEC62443", "NIST_CSF", "NERC_CIP", "NIS2"] as const).map((std) => {
           const report = reports?.[std];
           const isActive = activeStandard === std;
           return (
@@ -137,13 +139,23 @@ const CompliancePage: React.FC = () => {
                           </span>
                           <h4 className="text-white font-medium">{control.title || control.controlId}</h4>
                         </div>
-                        <p className="text-sm text-slate-400">{control.evidence}</p>
+                        <div className="text-sm text-slate-400 mt-2 p-3 bg-slate-950 rounded-lg border border-slate-800">
+                          <span className="font-semibold text-slate-300">Evidence:</span> {control.evidence}
+                          {control.autoChecked && (
+                            <div className="mt-1 flex items-center gap-1 text-[10px] text-indigo-400">
+                              <Shield className="w-3 h-3" /> System Verified
+                            </div>
+                          )}
+                        </div>
                         {control.remediation && (
                           <div className="mt-2 text-xs text-amber-400/80 bg-amber-400/10 border border-amber-400/20 p-2 rounded flex gap-2">
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             <span>Remediation: {control.remediation}</span>
                           </div>
                         )}
+                        <button className="mt-2 text-xs text-slate-500 hover:text-white flex items-center gap-1 transition-colors">
+                           View associated logs/config →
+                        </button>
                       </div>
                       <div className="shrink-0 flex flex-col items-end gap-1">
                         {getStatusIcon(control.status)}
@@ -221,6 +233,37 @@ const CompliancePage: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {activeStandard === "IEC62443" && (
+              <div className="p-6 bg-slate-900/40 border border-white/5 rounded-2xl">
+                <h3 className="text-white font-semibold mb-4 flex items-center gap-2 text-xs tracking-widest uppercase">
+                  Gap Analysis (SL-T vs SL-A)
+                </h3>
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-slate-400">Target Security Level (SL-T)</span>
+                      <span className="font-bold text-white">SL 3</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-slate-800 rounded-full">
+                      <div className="h-full bg-slate-500 rounded-full w-[75%]"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-slate-400">Achieved Security Level (SL-A)</span>
+                      <span className="font-bold text-amber-400">SL 2</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-slate-800 rounded-full">
+                      <div className="h-full bg-amber-400 rounded-full w-[50%]"></div>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-500 leading-relaxed pt-2 border-t border-white/5">
+                    Gap identified: MFA is enforced for interactive access (SL2), but hardware tokens are not yet mandatory for all highly privileged operations (SL3 requirement).
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ) : (

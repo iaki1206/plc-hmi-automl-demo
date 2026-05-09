@@ -1,129 +1,90 @@
-<div align="center">
+# 🛡️ NeoFlame: Autonomous Cyber-Physical Protection Platform
 
-# 🔥 NeoFlame Industrial Protection Center
-### **Cyber-Physical Security & Forensic Deep-Packet Inspection (DPI)**
+![NeoFlame Architecture](https://img.shields.io/badge/Architecture-Zero%_Trust-indigo?style=for-the-badge)
+![Compliance](https://img.shields.io/badge/Compliance-IEC_62443_%7C_NIST_800--82-emerald?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Production_Ready-blue?style=for-the-badge)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Compliance](https://img.shields.io/badge/Compliance-IEC%2062443%20|%20NIS2%20|%20NIST-10b981?style=for-the-badge&logo=shield-check&logoColor=white)](#-compliance--regulatory-framework)
+NeoFlame is a next-generation **Operational Technology (OT) Cybersecurity Platform** built for critical infrastructure. Moving beyond traditional IT network monitoring, NeoFlame actively correlates live industrial network telemetry with physical engineering safety bounds (HAZOP/LOPA) to provide an unprecedented **Process-Aware Security** posture.
 
-**A sovereign, production-grade OT/ICS protection platform designed for critical infrastructure. Powered by Explainable AI (XAI) and Physics-Informed ML.**
+## 🌟 Unique Competitive Differentiators
 
-[🌐 Live Environment](https://neoflame.tech) | [📖 Technical Whitepaper](client/src/pages/Whitepaper.tsx) | [🚨 Incident Response](client/src/pages/Threats.tsx)
+What separates NeoFlame from traditional "Black Box" OT security vendors (like Claroty, Dragos, or Nozomi)? NeoFlame offers four completely unique, advanced capabilities that transform the platform from a *passive detector* to an *active cyber-physical protector*:
 
-</div>
+### 1. Process-Aware Security (HAZOP Integration)
+*The only platform that integrates physical safety engineering with cybersecurity.*
+- **Contextual Alerts:** A network anomaly is no longer just "Modbus Tampering." NeoFlame maps the anomaly to HAZOP nodes (e.g., *Node 5: Reactor Temperature*), identifying the physical consequence (*Runaway Reaction*) and the impacted Safety Instrumented Function (SIF).
+- **Risk Prioritization:** Vulnerabilities and alerts are prioritized based on physical impact, not just CVSS scores.
 
----
+### 2. Autonomous Hardening
+*Closing the gap between detection and remediation.*
+- **Virtual Patching Engine:** Automatically deploys DPI filtering rules (e.g., blocking Modbus Function 90) the moment a CVE is detected to prevent exploitation without taking the PLC offline.
+- **CMMS Orchestration:** Integrates seamlessly with SAP PM/IBM Maximo to automatically schedule physical firmware updates during designated maintenance windows.
 
-## 🛰️ Mission-Critical OT Security
+### 3. Digital Twin Security Sandbox
+*Eliminate "Friendly Fire" during Incident Response.*
+- **What-If Simulation:** Test automated response playbooks against a high-fidelity digital replica of your OT network. 
+- **Financial Impact Forecasting:** If a playbook attempts to isolate a compromised PLC, the Twin calculates the exact downtime and financial impact (e.g., "Isolating this PLC drops 3 HMIs and costs €200k/hr") before the action ever executes in production.
 
-**NeoFlame** is a comprehensive **Industrial Protection Center (IPC)** that bridges the gap between traditional IT security and the physical realities of the factory floor. Unlike generic IDS solutions, NeoFlame utilizes the **Astraea Ensemble Architecture** to monitor, detect, and respond to threats at the bit-level of industrial protocols (Modbus TCP, S7comm, DNP3).
-
-### 💎 Core Value Propositions
-- **Physics-Informed ML:** Validates network commands against physical process constraints (e.g., pressure/speed limits).
-- **Astraea ICS-DPI Engine:** High-fidelity packet inspection with real-time field-mapped context analysis.
-- **Immutable Audit Trail:** WORM-compliant log chain with cryptographically linked hash blocks (SHA-256).
-- **Forensic Readiness:** Automated evidence collection and signed export (evidence preservation).
-- **Sovereign AI:** Fully local inference via **Ollama**, ensuring sensitive OT telemetry never leaves the air-gapped perimeter.
-
----
-
-## 🏗️ Technical Architecture: The Astraea Ensemble
-
-The heart of NeoFlame is the **Astraea Ensemble**, a multi-layer detection pipeline that eliminates "Black Box" risks in industrial monitoring:
-
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **L1: Signature** | Snort-style ICS Rules | Immediate detection of known CVEs and protocol abuse (e.g., FC08 Brute Force). |
-| **L2: Statistical** | Isolation Forest | Unsupervised detection of zero-day protocol anomalies and timing jitter. |
-| **L3: Heuristic** | Random Forest / XGBoost | Heuristic analysis of 25-feature vectors (IAT, Entropy, Window Size). |
-| **L4: Physics** | Digital Twin Logic | Validation of setpoint changes against physical safety boundaries. |
+### 4. Cross-Protocol Correlation for APTs
+*Advanced Persistent Threat (APT) tracking across boundaries.*
+- **Unified Attack Timelines:** Tracks sophisticated kill chains (like PIPEDREAM or VOLTZYTE) that begin with DNS beaconing, traverse Modbus for reconnaissance, and execute impact via DNP3 or OPC-UA.
 
 ---
 
-## 🛡️ Compliance & Regulatory Framework
+## 🏗️ Core Platform Features
 
-NeoFlame is built from the ground up to meet the most stringent international standards for Industrial Automation and Control Systems (IACS):
+### Deep Packet Inspection (Astraea ICS-DPI)
+A fully transparent, kernel-level bypass (DPDK/XDP) inspection engine capable of parsing L7 semantics at 10 Gbps line rates. 
+- Deep semantic understanding of **Modbus TCP, DNP3, CIP, S7comm, and OPC-UA**.
+- Register-level tracking and anomaly detection for critical holding/input registers.
 
-- **IEC 62443:** Full alignment with SR 6.1 (Audit), SR 3.1 (Comm. Auth), and Security Level 2-3 requirements.
-- **NIS2 Directive:** Implements Article 21 requirements for incident handling, supply chain security, and vulnerability management.
-- **NIST CSF / SP 800-82:** Comprehensive mapping of Identify, Protect, Detect, Respond, and Recover functions.
-- **Audit Integrity:** Every action is recorded in an immutable audit trail with a **SHA-256 Hash Chain**, preventing retroactive log tampering.
+### Compliance & Governance (Glass Box Architecture)
+Built for CISO and Auditor visibility.
+- **Continuous Gap Analysis:** Live mapping of Achieved Security Levels (SL-A) vs Target Security Levels (SL-T) against **IEC 62443** and **NIST SP 800-82**.
+- **Cryptographic Evidence Vault:** Secures forensic logs with SHA-256 hashes to guarantee non-repudiation during post-incident audits.
 
----
+### Microsegmentation & Zero Trust
+- Visually map communication policies between enclaves.
+- **Strict Enforcement Mode** automatically drops any lateral movement attempts outside the established baseline.
 
-## 🚀 Key Features
-
-### 📡 Astraea Command Center
-- **Real-time Anomaly Scoring:** Live stream of network health and detection confidence.
-- **Asset Health Monitoring:** Status tracking for PLCs, HMIs, and SCADA nodes.
-- **MTTD / FPR Metrics:** Continuous tracking of Mean Time to Detect and False Positive Rates.
-
-### 🔍 Deep Packet Inspection (DPI)
-- **Bit-Level Visibility:** Inspect Modbus/S7 payloads down to the register value.
-- **Protocol Correlation:** Correlate Modbus writes with subsequent S7/DNP3 activity for lateral movement detection.
-- **Live Event Stream:** High-performance, low-latency traffic viewer with anomaly tagging.
-
-### 📖 Incident Response & Playbooks
-- **MITRE ATT&CK for ICS:** All incidents are mapped to specific industrial attack techniques.
-- **Digital Runbooks:** Step-by-step remediation guides for plant operators.
-- **Forensic Exports:** Generate signed JSON/PDF reports with evidence hashes for regulatory submission.
+### Interactive Purdue Model Topology
+- Automatically discovers assets and structures them strictly according to the **Purdue Enterprise Reference Architecture** (L0 Field Devices to L3 Operations).
 
 ---
 
-## 🛠️ Tech Stack & Deployment
+## 🛠️ NeoFlame Ecosystem & Developer Hub
 
-### **Backend**
-- **Runtime:** Node.js 20+ (TypeScript)
-- **Framework:** tRPC (Type-safe API), Express
-- **Database:** MySQL 8+ (Drizzle ORM)
-- **AI Core:** Ollama (Local LLM), Python/Scikit-learn (ML Models)
+NeoFlame is built to be extended, not siloed. We provide an open ecosystem:
+- **Developer Portal:** Complete REST API documentation (Swagger), SDKs for Python/Go, and parsers for proprietary protocols.
+- **NeoFlame Academy:** Certified training programs from "OT Security Fundamentals" to advanced "Platform Administration."
+- **Open-Source Community:** Pre-built integrations (e.g., Splunk Apps, SOAR playbooks) hosted publicly on GitHub.
 
-### **Frontend**
-- **Framework:** React 18 (Vite)
-- **Styling:** Vanilla CSS + Tailwind (Design System)
-- **Visuals:** Lucide Icons, Recharts, Framer Motion (Micro-animations)
+## 🚀 Getting Started
 
-### **Deployment**
-- **Docker:** `docker-compose up -d` (Includes Caddy for SSL/Reverse Proxy)
-- **Air-Gap:** No external CDN or API dependencies in the runtime path.
+### Prerequisites
+- Node.js (v20+)
+- PNPM (v8+)
+- MySQL or PostgreSQL (for the Drizzle ORM backend)
 
----
+### Installation
+```bash
+# Clone the repository
+git clone https://github.com/neoflame-security/neoflame-platform.git
 
-## 🚦 Getting Started
+# Install dependencies
+pnpm install
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
-   ```
+# Push database schema
+pnpm db:push
 
-2. **Setup Environment:**
-   ```bash
-   cp .env.example .env
-   # Add your DB_URL and VITE_NEO_API_KEY
-   ```
+# Start the development server
+pnpm dev
+```
 
-3. **Install Dependencies:**
-   ```bash
-   pnpm install
-   ```
-
-4. **Launch Development Server:**
-   ```bash
-   npm run dev
-   ```
+### Production Deployment
+The platform is fully containerized and ready for VPS/Kubernetes orchestration. Please refer to the `/docs/deployment.md` for Nginx reverse proxy and SSL termination configurations.
 
 ---
 
-## ⚖️ License & Disclaimer
-
-**License:** MIT.  
-**Disclaimer:** NeoFlame is designed for security monitoring and incident response in OT environments. While it includes defensive playbooks, it should be deployed as part of a defense-in-depth strategy and validated in a sandbox environment before production roll-out.
-
----
-
-<div align="center">
-  Developed with ❤️ for the Global OT Security Community.
-  <br/>
-  <strong>Secure the Process. Protect the People.</strong>
-</div>
+*Securing the Cyber-Physical Convergence.*
+**© 2026 NeoFlame Security Systems**

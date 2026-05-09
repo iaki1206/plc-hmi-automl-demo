@@ -6,6 +6,7 @@ import { Switch } from "../components/ui/switch";
 import { Label } from "../components/ui/label";
 import { Globe, RefreshCw, AlertCircle, ShieldAlert, CheckCircle2, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
+import MitreAttackNavigator from "../components/MitreAttackNavigator";
 
 export default function ThreatIntelligence() {
   const queryClient = trpc.useContext();
@@ -188,6 +189,10 @@ export default function ThreatIntelligence() {
             ))
           )}
         </div>
+      </div>
+
+      <div className="pt-10 mt-10 border-t border-border">
+        <MitreAttackNavigator />
       </div>
     </div>
   );

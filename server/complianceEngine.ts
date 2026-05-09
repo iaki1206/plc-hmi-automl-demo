@@ -7,7 +7,7 @@ import { getDb } from "./db";
 import { sql } from "drizzle-orm";
 import { verifyAuditChain } from "./auditTrail";
 
-export type Standard = "IEC62443" | "NIST_CSF" | "ISO27001" | "NIS2" | "NERC_CIP";
+export type Standard = "IEC62443" | "NIST_CSF" | "ISO27001" | "NIS2" | "NERC_CIP" | "NIST_SP800_82";
 
 export interface ComplianceControl {
   id: string;           // e.g. "IEC62443-SR-1.1"
@@ -234,6 +234,33 @@ export async function runComplianceAssessment(standard: Standard): Promise<Compl
       manual("NIS2-ART21-G", "Cryptography policy documented (AES-256, TLS 1.3)"),
       manual("NIS2-ART21-H", "HR security policy and security awareness training"),
     );
+  } else if (standard === "NIST_SP800_82") {
+    results.push(
+      await checkAssetInventory(),
+      await checkAnomalyDetection(),
+      await checkIncidentHandling(),
+      await checkAuditTrail(),
+      await checkAuditIntegrity(),
+      await checkRbacImplemented(),
+      await checkMfaEnrollment(),
+      manual("NIST-800-82-PR.AC-1", "Verify identities and credentials managed and audited for OT devices"),
+      manual("NIST-800-82-PR.DS-2", "Verify data-in-transit is protected (IPsec/TLS 1.3)"),
+      manual("NIST-800-82-DE.CM-1", "Verify network is monitored to detect potential cybersecurity events"),
+      manual("NIST-800-82-RS.RP-1", "Verify incident response plan is executed during/after event"),
+      manual("NIST-800-82-ID.RA-1", "Verify Zero Trust Architecture implemented per 800-207"),
+    );
+  } else if (standard === "NERC_CIP") {
+    results.push(
+      await checkAssetInventory(),
+      await checkIncidentHandling(),
+      await checkAuditTrail(),
+      await checkRbacImplemented(),
+      manual("CIP-002-5.1a", "BES Cyber System Categorization"),
+      manual("CIP-003-8", "Security Management Controls"),
+      manual("CIP-005-7", "Electronic Security Perimeter(s)"),
+      manual("CIP-007-6", "Systems Security Management"),
+      manual("CIP-009-6", "Recovery Plans for BES Cyber Systems"),
+    );
   } else {
     results.push(manual(`${standard}-GENERIC`, `Manual assessment required for ${standard}`));
   }
@@ -287,7 +314,7 @@ async function persistComplianceReport(report: ComplianceReport) {
 }
 
 export async function getLatestComplianceReports(): Promise<Record<Standard, ComplianceReport | null>> {
-  const standards: Standard[] = ["IEC62443", "NIST_CSF", "ISO27001", "NIS2", "NERC_CIP"];
+  const standards: Standard[] = ["IEC62443", "NIST_CSF", "ISO27001", "NIS2", "NERC_CIP", "NIST_SP800_82"];
   const result: Record<string, ComplianceReport | null> = {};
   try {
     const db = await getDb();

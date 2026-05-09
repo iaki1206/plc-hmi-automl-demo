@@ -35,6 +35,12 @@ import Compliance from "./pages/Compliance";
 import Features from "./pages/Features";
 import Audit from "./pages/Audit";
 import AstraeaDPI from "./pages/AstraeaDPI";
+import ZeroTrust from "./pages/ZeroTrust";
+import ProcessSafety from "./pages/ProcessSafety";
+import AutonomousHardening from "./pages/AutonomousHardening";
+import CrossProtocol from "./pages/CrossProtocol";
+import DigitalTwin from "./pages/DigitalTwin";
+import Ecosystem from "./pages/Ecosystem";
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -77,6 +83,12 @@ function Router() {
         <Route path="/features" component={Features} />
         <Route path="/audit" component={Audit} />
         <Route path="/astraea-dpi" component={AstraeaDPI} />
+        <Route path="/zero-trust" component={ZeroTrust} />
+        <Route path="/process-safety" component={ProcessSafety} />
+        <Route path="/autonomous-hardening" component={AutonomousHardening} />
+        <Route path="/cross-protocol" component={CrossProtocol} />
+        <Route path="/digital-twin" component={DigitalTwin} />
+        <Route path="/ecosystem" component={Ecosystem} />
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>

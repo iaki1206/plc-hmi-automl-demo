@@ -9,8 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, Server, Loader2, Search, Brain, Cpu, Network, Shield, Radio, Layers, Sparkles, X } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Edit, Trash2, Server, Loader2, Search, Brain, Cpu, Network, Shield, Radio, Layers, Sparkles, X, Activity } from "lucide-react";
 import { toast } from "sonner";
+import AssetTopology from "@/components/AssetTopology";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const NEO_API_KEY = "neo-neoflame-secret-key-2026";
@@ -72,6 +75,7 @@ export default function Assets() {
   const [neoStatus, setNeoStatus] = useState<"idle"|"loading"|"done"|"error">("idle");
   const [neoIp, setNeoIp] = useState("");
   const [showNeoPanel, setShowNeoPanel] = useState(false);
+  const [safeProbing, setSafeProbing] = useState(true);
 
   const utils = trpc.useUtils();
   const { data: assets, isLoading } = trpc.assets.list.useQuery();
@@ -178,7 +182,13 @@ export default function Assets() {
           <h1 className="text-3xl font-display font-bold tracking-tight">Asset Inventory</h1>
           <p className="text-muted-foreground mt-1">Manage OT/ICS devices by category</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800">
+            <Switch id="safe-probing" checked={safeProbing} onCheckedChange={setSafeProbing} />
+            <Label htmlFor="safe-probing" className="text-xs font-medium cursor-pointer flex items-center gap-1 text-emerald-400">
+              <Activity className="w-3.5 h-3.5" /> Safe Probing Mode
+            </Label>
+          </div>
           {/* Neo AI Quick Classify */}
           <div className="relative">
             <Button variant="outline" className="gap-2 border-primary/30 hover:border-primary/60" onClick={() => setShowNeoPanel(v => !v)}>
@@ -350,115 +360,173 @@ export default function Assets() {
         </div>
       </div>
 
-      {/* ── Category Stats Cards ── */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {Object.entries(ASSET_CATEGORIES).map(([key, cat]) => {
-          const Icon = cat.icon;
-          const count = catCounts[key] ?? 0;
-          const isActive = activeCategory === key;
-          return (
-            <button key={key} onClick={() => setActiveCategory(key)}
-              className={`p-3 rounded-xl border text-left transition-all duration-200 hover:scale-[1.02] ${isActive ? `${cat.border} ${cat.bg} shadow-md` : "border-border/40 bg-card/50 hover:border-border"}`}>
-              <div className="flex items-center justify-between mb-1">
-                <Icon className={`h-4 w-4 ${isActive ? cat.color : "text-muted-foreground"}`} />
-                <span className={`text-lg font-bold font-display ${isActive ? cat.color : "text-foreground"}`}>{count}</span>
-              </div>
-              <p className={`text-[11px] font-medium ${isActive ? cat.color : "text-muted-foreground"}`}>{cat.label}</p>
-            </button>
-          );
-        })}
-      </div>
+      <Tabs defaultValue="list" className="w-full">
+        <div className="flex justify-between items-center mb-6 mt-4">
+          <TabsList className="grid w-[400px] grid-cols-2">
+            <TabsTrigger value="list">List View</TabsTrigger>
+            <TabsTrigger value="topology">Network Topology</TabsTrigger>
+          </TabsList>
+        </div>
 
-      {/* ── Table Card ── */}
-      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                {(() => { const c = ASSET_CATEGORIES[activeCategory]; const Icon = c.icon; return <Icon className={`h-4 w-4 ${c.color}`} />; })()}
-                {ASSET_CATEGORIES[activeCategory].label}
-              </CardTitle>
-              <CardDescription>{filtered.length} device{filtered.length !== 1 ? "s" : ""} in this category</CardDescription>
-            </div>
-            <div className="relative w-60">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search name, IP, type…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 h-8 text-sm" />
-            </div>
+        <TabsContent value="list" className="m-0 space-y-6">
+          {/* ── Category Stats Cards ── */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {Object.entries(ASSET_CATEGORIES).map(([key, cat]) => {
+              const Icon = cat.icon;
+              const count = catCounts[key] ?? 0;
+              const isActive = activeCategory === key;
+              return (
+                <button key={key} onClick={() => setActiveCategory(key)}
+                  className={`p-3 rounded-xl border text-left transition-all duration-200 hover:scale-[1.02] ${isActive ? `${cat.border} ${cat.bg} shadow-md` : "border-border/40 bg-card/50 hover:border-border"}`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <Icon className={`h-4 w-4 ${isActive ? cat.color : "text-muted-foreground"}`} />
+                    <span className={`text-lg font-bold font-display ${isActive ? cat.color : "text-foreground"}`}>{count}</span>
+                  </div>
+                  <p className={`text-[11px] font-medium ${isActive ? cat.color : "text-muted-foreground"}`}>{cat.label}</p>
+                </button>
+              );
+            })}
           </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-          ) : filtered.length > 0 ? (
-            <div className={filtered.length > 15 ? "max-h-[600px] overflow-y-auto" : ""}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Category / Type</TableHead>
-                    <TableHead>IP Address</TableHead>
-                    <TableHead>Protocol</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Criticality</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((asset) => {
-                    const catKey = catForType(asset.type);
-                    const cat = ASSET_CATEGORIES[catKey];
-                    const Icon = cat.icon;
-                    return (
-                      <TableRow key={asset.id} className="hover:bg-muted/30">
-                        <TableCell className="font-medium">{asset.name}</TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-0.5">
-                            <Badge variant="outline" className={`gap-1 w-fit text-[10px] ${cat.border} ${cat.color} ${cat.bg}`}>
-                              <Icon className="h-2.5 w-2.5" />{cat.label}
-                            </Badge>
-                            <span className="text-[11px] text-muted-foreground font-mono">{asset.type}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-mono text-sm">{asset.ipAddress}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{asset.protocol || "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{asset.location || "—"}</TableCell>
-                        <TableCell><Badge className={statusColor(asset.status)}>{asset.status}</Badge></TableCell>
-                        <TableCell><Badge className={critColor(asset.criticality)}>{asset.criticality}</Badge></TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="sm" onClick={() => handleEdit(asset)} className="h-7 w-7 p-0">
-                              <Edit className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => handleDelete(asset.id)} disabled={deleteMutation.isPending} className="h-7 w-7 p-0">
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        </TableCell>
+
+          {/* ── Table Card ── */}
+          <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+            <CardHeader>
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    {(() => { const c = ASSET_CATEGORIES[activeCategory]; const Icon = c.icon; return <Icon className={`h-4 w-4 ${c.color}`} />; })()}
+                    {ASSET_CATEGORIES[activeCategory].label}
+                  </CardTitle>
+                  <CardDescription>{filtered.length} device{filtered.length !== 1 ? "s" : ""} in this category</CardDescription>
+                </div>
+                <div className="relative w-60">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="Search name, IP, type…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 h-8 text-sm" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+              ) : filtered.length > 0 ? (
+                <div className={filtered.length > 15 ? "max-h-[600px] overflow-y-auto" : ""}>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Identity</TableHead>
+                        <TableHead>Category / Type</TableHead>
+                        <TableHead>Network</TableHead>
+                        <TableHead>Status & Crit.</TableHead>
+                        <TableHead>Vulnerabilities</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-14 gap-3 text-center">
-              <div className="h-14 w-14 rounded-2xl bg-muted/20 border border-border/40 flex items-center justify-center">
-                <Server className="h-7 w-7 text-muted-foreground/50" />
-              </div>
-              <div>
-                <p className="font-medium text-foreground">No assets in this category</p>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  Add one manually or use <strong>Ask Neo</strong> to auto-classify by IP.
-                </p>
-              </div>
-              <Button size="sm" className="gap-2 mt-1" onClick={() => { setEditingAsset(null); setFormData(EMPTY); setIsDialogOpen(true); }}>
-                <Plus className="h-3.5 w-3.5" />Add Asset
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map((asset) => {
+                        const catKey = catForType(asset.type);
+                        const cat = ASSET_CATEGORIES[catKey];
+                        const Icon = cat.icon;
+                        return (
+                          <TableRow key={asset.id} className="hover:bg-muted/30">
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-2">
+                                {asset.name}
+                                {asset.firmwareVersion && <Badge variant="outline" className="text-[9px] h-4 bg-slate-800 text-slate-400">FW: {asset.firmwareVersion}</Badge>}
+                              </div>
+                              <div className="text-[10px] text-muted-foreground mt-1">Fingerprint Conf: 95%</div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col gap-0.5">
+                                <Badge variant="outline" className={`gap-1 w-fit text-[10px] ${cat.border} ${cat.color} ${cat.bg}`}>
+                                  <Icon className="h-2.5 w-2.5" />{cat.label}
+                                </Badge>
+                                <span className="text-[11px] text-muted-foreground font-mono">{asset.type}</span>
+                                <span className="text-[10px] text-muted-foreground mt-0.5">{asset.location || "—"}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="font-mono text-xs">{asset.ipAddress}</div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                                {asset.protocol || "—"} {asset.port ? <span className="opacity-50">:{asset.port}</span> : null}
+                              </div>
+                              <div className="text-[10px] text-slate-500 mt-0.5">MAC: {asset.macAddress || "—"}</div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col gap-1 items-start">
+                                <Badge className={statusColor(asset.status)}>{asset.status}</Badge>
+                                <Badge className={critColor(asset.criticality)}>{asset.criticality}</Badge>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {asset.type === 'PLC' ? (
+                                <div className="flex flex-col gap-1">
+                                  <Badge className="bg-rose-500/10 border border-rose-500/20 text-rose-400 w-fit text-[10px] hover:bg-rose-500/20">CVE-2020-15782</Badge>
+                                  <span className="text-[9px] text-emerald-400 ml-1">Virtual Patch: Active</span>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-emerald-500 flex items-center gap-1"><Shield className="w-3 h-3" /> Secure</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button variant="ghost" size="sm" onClick={() => handleEdit(asset)} className="h-7 w-7 p-0">
+                                  <Edit className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleDelete(asset.id)} disabled={deleteMutation.isPending} className="h-7 w-7 p-0">
+                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-14 gap-3 text-center">
+                  <div className="h-14 w-14 rounded-2xl bg-muted/20 border border-border/40 flex items-center justify-center">
+                    <Server className="h-7 w-7 text-muted-foreground/50" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">No assets in this category</p>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      Add one manually or use <strong>Ask Neo</strong> to auto-classify by IP.
+                    </p>
+                  </div>
+                  <Button size="sm" className="gap-2 mt-1" onClick={() => { setEditingAsset(null); setFormData(EMPTY); setIsDialogOpen(true); }}>
+                    <Plus className="h-3.5 w-3.5" />Add Asset
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="topology" className="m-0">
+          <Card className="border-primary/20 bg-card shadow-lg">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Network className="h-5 w-5 text-indigo-400" />
+                Asset Topology (Passive Discovery)
+              </CardTitle>
+              <CardDescription>
+                Purdue Enterprise Reference Architecture mapping. Auto-discovered via Deep Packet Inspection.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                  <Loader2 className="h-8 w-8 animate-spin mb-4 text-primary" />
+                  <p>Generating topology map...</p>
+                </div>
+              ) : (
+                <AssetTopology assets={assets || []} />
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

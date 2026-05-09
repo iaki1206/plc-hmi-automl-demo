@@ -25,7 +25,9 @@ import {
   FlaskConical,
   Network,
   Radio,
-  Fingerprint
+  Fingerprint,
+  Copy,
+  Globe
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -173,6 +175,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
           { href: "/traffic", icon: Activity, label: "Live Traffic" },
           { href: "/astraea-dpi", icon: Fingerprint, label: "Astraea DPI Engine", badge: "GLASS-BOX" },
+          { href: "/process-safety", icon: Activity, label: "Process Safety", badge: "HAZOP" },
         ],
       },
       {
@@ -181,6 +184,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/assets", icon: Package, label: "Asset Inventory" },
           { href: "/ot-topology", icon: Network, label: "OT Topology" },
+          { href: "/zero-trust", icon: Shield, label: "Zero Trust Policy" },
+          { href: "/autonomous-hardening", icon: Shield, label: "Autonomous Hardening", badge: "P2" },
           { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
           { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
         ],
@@ -211,6 +216,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         icon: ShieldAlert,
         items: [
           { href: "/incidents", icon: AlertTriangle, label: "Incidents", badge: activeThreats > 0 ? String(activeThreats) : undefined },
+          { href: "/cross-protocol", icon: Network, label: "Cross-Protocol Correlation", badge: "APT" },
+          { href: "/digital-twin", icon: Copy, label: "Digital Twin Sandbox", badge: "SAFE" },
           { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
           { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
           { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
@@ -225,11 +232,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
       {
-        title: "REGULATORY",
+        title: "REGULATORY & ECOSYSTEM",
         icon: Shield,
         items: [
           { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
           { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
+          { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
         ],
       },
 
