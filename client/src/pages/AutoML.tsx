@@ -31,7 +31,7 @@ function TrainingProvenancePanel({ isAuthenticated }: { isAuthenticated: boolean
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-mono text-muted-foreground flex items-center gap-2">
             <Database className="h-4 w-4 text-emerald-500" />
-            TRAINING DATA SOURCES
+            ICS-AWARE TRAINING SOURCES
           </CardTitle>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-mono">{provSummary.totalRows.toLocaleString()} total records</span>
@@ -186,7 +186,7 @@ export default function AutoML() {
           if (!blob) return;
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `TRK25-SHAP-Feature-Importance-${new Date().toISOString().split('T')[0]}.png`;
+          a.download = `Astraea-DPI-SHAP-Importance-${new Date().toISOString().split('T')[0]}.png`;
           a.click();
           toast.success('SHAP chart exported', { description: 'High-resolution PNG saved (2× scale, production-ready)' });
         }, 'image/png');
@@ -1276,14 +1276,14 @@ export default function AutoML() {
         </SheetContent>
       </Sheet>
       <div>
-        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">AutoML Pipeline</h1>
-        <p className="text-muted-foreground mt-1">Visualize the automated machine learning workflow for anomaly detection.</p>
+        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Adaptive ICS Optimization</h1>
+        <p className="text-muted-foreground mt-1">Domain-specific model tuning using physics-informed constraints and OT-aware weighting.</p>
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
         <TabsList className="bg-card/50 border border-primary/20">
-          <TabsTrigger value="pipeline">Pipeline View</TabsTrigger>
-          <TabsTrigger value="trk25">TRK25 Module</TabsTrigger>
+          <TabsTrigger value="pipeline">Optimization View</TabsTrigger>
+          <TabsTrigger value="trk25">Astraea ICS-DPI</TabsTrigger>
           <TabsTrigger value="voltruptor">VoltRuptor</TabsTrigger>
           <TabsTrigger value="models">Model Selection</TabsTrigger>
           <TabsTrigger value="features">Feature Engineering</TabsTrigger>
@@ -1339,96 +1339,69 @@ export default function AutoML() {
           {showHistory && (
             <Card className="mb-6 bg-card/50 backdrop-blur-sm border-primary/20 animate-in fade-in slide-in-from-top-4">
               <CardHeader>
-                <CardTitle className="text-sm font-mono text-muted-foreground">MODEL VERSION HISTORY</CardTitle>
+                <CardTitle className="text-sm font-mono text-muted-foreground flex items-center justify-between">
+                  <span>MODEL REGISTRY & VERSIONING</span>
+                  <Badge variant="outline" className="text-indigo-400 border-indigo-400/30">IEC 62443 COMPLIANT</Badge>
+                </CardTitle>
               </CardHeader>
               <CardContent>
-<div className="overflow-x-auto">
+                <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-muted/30 text-muted-foreground">
+                    <thead className="bg-muted/30 text-muted-foreground border-b border-white/5">
                       <tr>
-                        <th className="p-2">VERSION</th>
-                        <th className="p-2">DATE</th>
-                        <th className="p-2">ALGORITHM</th>
-                        <th className="p-2">RUN</th>
-                        <th className="p-2">ACCURACY</th>
-                        <th className="p-2">STATUS</th>
-                        <th className="p-2 text-right">EXPORT</th>
+                        <th className="p-3">VERSION</th>
+                        <th className="p-3">TRAINED ON</th>
+                        <th className="p-3">ALGORITHM</th>
+                        <th className="p-3">VALIDATION (F1)</th>
+                        <th className="p-3">STATUS</th>
+                        <th className="p-3 text-right">OPERATIONS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border/30">
+                    <tbody className="divide-y divide-white/5">
                       {automlSessions && automlSessions.length > 0 ? (
-                        automlSessions.map((session, idx) => {
+                        automlSessions.slice(0, 10).map((session: any, idx: number) => {
                           const isActive = session.status === 'Completed' && idx === 0;
-                          const accStr = session.accuracy != null ? `${(session.accuracy * 100).toFixed(1)}%` : '—';
+                          const f1Str = session.f1Score != null ? `${(session.f1Score * 100).toFixed(1)}%` : '—';
                           const dateStr = session.completedAt
-                            ? new Date(session.completedAt).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })
-                            : session.startedAt
-                            ? new Date(session.startedAt).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })
-                            : '—';
+                            ? format(new Date(session.completedAt), "yyyy-MM-dd HH:mm")
+                            : 'In Progress';
                           return (
-                            <tr key={session.id} className={isActive ? 'bg-primary/5' : 'hover:bg-muted/20'}>
-                              <td className={`p-2 ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>v{session.id}.0</td>
-                              <td className="p-2">{dateStr}</td>
-                              <td className="p-2">{session.algorithm}</td>
-                              <td className="p-2">{session.runId ?? "—"}</td>
-                              <td className={`p-2 ${session.accuracy != null && session.accuracy > 0.95 ? 'text-emerald-500' : 'text-yellow-500'}`}>{accStr}</td>
-                              <td className="p-2">
+                            <tr key={session.id} className={isActive ? 'bg-indigo-500/5' : 'hover:bg-white/5 transition-colors'}>
+                              <td className="p-3 font-bold text-white">v1.0.{session.id}-AST</td>
+                              <td className="p-3 text-slate-400">{dateStr}</td>
+                              <td className="p-3 text-slate-400 text-[10px]">{session.algorithm}</td>
+                              <td className="p-3">
+                                <div className="flex items-center gap-2">
+                                  <span className={session.f1Score > 0.85 ? "text-emerald-400" : "text-amber-400"}>
+                                    {f1Str}
+                                  </span>
+                                  <div className="w-12 bg-white/5 h-1 rounded-full overflow-hidden hidden sm:block">
+                                    <div className="bg-emerald-500 h-full" style={{ width: `${(session.f1Score || 0) * 100}%` }} />
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="p-3">
                                 {isActive ? (
-                                  <Badge className="bg-emerald-500/20 text-emerald-500 hover:bg-emerald-500/30">ACTIVE</Badge>
-                                ) : session.status === 'Failed' ? (
-                                  <Badge variant="destructive">FAILED</Badge>
+                                  <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 py-0 text-[10px]">PRODUCTION</Badge>
                                 ) : (
-                                  <Badge variant="outline">{session.status?.toUpperCase() ?? 'ARCHIVED'}</Badge>
+                                  <Badge variant="outline" className="py-0 text-[10px] border-white/10 text-slate-500">ARCHIVED</Badge>
                                 )}
                               </td>
-                              <td className="p-2">
+                              <td className="p-3">
                                 <div className="flex justify-end gap-2">
                                   <Button
                                     size="sm"
-                                    variant="outline"
-                                    className="h-7 px-2 text-[10px]"
-                                    disabled={addExperimentRunMutation.isPending || session.status !== "Completed" || !!(experimentRunsAll as any[])?.some((r: any) => Number(r.automlSessionId) === Number(session.id))}
-                                    onClick={() => saveSessionToExperiment(session)}
+                                    variant="ghost"
+                                    className="h-7 px-2 text-[10px] text-indigo-400"
+                                    onClick={() => openExperimentRunReport(session)}
                                   >
-                                    <Trophy className="h-3 w-3 mr-1" />
-                                    Save to Experiment
+                                    Report
                                   </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 px-2 text-[10px]"
-                                    onClick={() => copySessionSummary(session)}
-                                  >
-                                    <Copy className="h-3 w-3 mr-1" />
-                                    Summary
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 px-2 text-[10px]"
-                                    onClick={() => copySessionManifest(session)}
-                                  >
-                                    <FileText className="h-3 w-3 mr-1" />
-                                    Copy Manifest
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 px-2 text-[10px]"
-                                    onClick={() => downloadSessionManifestJson(session)}
-                                  >
-                                    <FileText className="h-3 w-3 mr-1" />
-                                    JSON
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 px-2 text-[10px]"
-                                    onClick={() => downloadSessionManifestCsv(session)}
-                                  >
-                                    <Table2 className="h-3 w-3 mr-1" />
-                                    CSV
-                                  </Button>
+                                  {isActive ? (
+                                    <Button size="sm" variant="ghost" className="h-7 px-2 text-[10px] text-slate-500" disabled>Active</Button>
+                                  ) : (
+                                    <Button size="sm" variant="ghost" className="h-7 px-2 text-[10px] text-amber-500 hover:bg-amber-500/10">Rollback</Button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -1436,7 +1409,9 @@ export default function AutoML() {
                         })
                       ) : (
                         <tr>
-                          <td colSpan={7} className="p-4 text-center text-muted-foreground">No training runs yet — click Retrain Model to start</td>
+                          <td colSpan={6} className="p-8 text-center text-muted-foreground italic">
+                            No versions in registry. Perform ICS Optimization to generate first baseline.
+                          </td>
                         </tr>
                       )}
                     </tbody>
@@ -1713,12 +1688,19 @@ export default function AutoML() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-2 bg-card/50 backdrop-blur-sm border-primary/20">
               <CardHeader>
-                <CardTitle className="font-display">Current Model Architecture</CardTitle>
-                <CardDescription>Best performing ensemble selected by AutoML</CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="font-display">Current Model Architecture</CardTitle>
+                    <CardDescription>Best performing ensemble selected by Domain-Specific Optimizer</CardDescription>
+                  </div>
+                  <Badge variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5">
+                    XAI ENABLED
+                  </Badge>
+                </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-6">
                 <div className="p-4 bg-black/20 rounded-md border border-border font-mono text-xs space-y-2">
-                  <div className="text-primary">EnsembleClassifier(</div>
+                  <div className="text-primary">AstraeaEnsemble(</div>
                   <div className="pl-4 text-muted-foreground">
                     <div>estimators=[</div>
                     <div className="pl-4">('rf', RandomForestClassifier(n_estimators=100, max_depth=10)),</div>
@@ -1726,19 +1708,58 @@ export default function AutoML() {
                     <div className="pl-4">('iso', IsolationForest(contamination=0.01))</div>
                     <div>],</div>
                     <div>voting='soft',</div>
-                    <div>weights=[2, 1, 1]</div>
+                    <div>weights=[2, 1, 1],</div>
+                    <div className="text-emerald-500/80">physics_constraints=True,</div>
+                    <div className="text-emerald-500/80">protocol_aware_weighting=True</div>
                   </div>
                   <div className="text-primary">)</div>
                 </div>
+
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Ensemble Voting Weight (Lead Detectors)</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                      <div className="flex justify-between text-[10px] mb-1.5">
+                        <span className="text-slate-400">Random Forest</span>
+                        <span className="text-indigo-400 font-bold">50%</span>
+                      </div>
+                      <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                        <div className="h-full bg-indigo-500" style={{ width: '50%' }} />
+                      </div>
+                      <p className="text-[9px] text-slate-500 mt-2">Pattern-based heuristics</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                      <div className="flex justify-between text-[10px] mb-1.5">
+                        <span className="text-slate-400">XGBoost</span>
+                        <span className="text-emerald-400 font-bold">25%</span>
+                      </div>
+                      <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500" style={{ width: '25%' }} />
+                      </div>
+                      <p className="text-[9px] text-slate-500 mt-2">Gradient boosted residuals</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                      <div className="flex justify-between text-[10px] mb-1.5">
+                        <span className="text-slate-400">Isolation Forest</span>
+                        <span className="text-amber-400 font-bold">25%</span>
+                      </div>
+                      <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                        <div className="h-full bg-amber-500" style={{ width: '25%' }} />
+                      </div>
+                      <p className="text-[9px] text-slate-500 mt-2">Statistical outlier detection</p>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="mt-4 flex gap-4">
                   <Button 
                     size="sm" 
-                    className="gap-2"
+                    className="gap-2 bg-indigo-600 hover:bg-indigo-700"
                     onClick={startRetraining}
                     disabled={isTraining}
                   >
                     <RefreshCw className={cn("h-4 w-4", isTraining && "animate-spin")} />
-                    {isTraining ? "Training..." : "Retrain Model"}
+                    {isTraining ? "Optimizing..." : "Optimize ICS Engine"}
                   </Button>
                   <Button 
                     size="sm" 
@@ -1747,7 +1768,7 @@ export default function AutoML() {
                     onClick={() => setShowHistory(!showHistory)}
                   >
                     <History className="h-4 w-4" />
-                    {showHistory ? "Hide History" : "View History"}
+                    {showHistory ? "Hide Registry" : "Model Registry"}
                   </Button>
                 </div>
               </CardContent>

@@ -190,14 +190,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
           { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
           { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
-          { href: "/automl", icon: FlaskConical, label: "ML Experiments" },
+          { href: "/features", icon: Layers, label: "Platform Features", badge: "NEW" },
         ],
       },
       {
-        title: "MODEL LAB",
+        title: "MODEL OPTIMIZATION",
         icon: Brain,
         items: [
-          { href: "/automl", icon: Server, label: "AutoML Pipeline" },
+          { href: "/automl", icon: Server, label: "Adaptive ICS Engine" },
           { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
           { href: "/explainability", icon: Brain, label: "Explainable AI" },
           { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
@@ -220,6 +220,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/reports", icon: FileText, label: "Forensic Reports" },
           ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
+        ],
+      },
+      {
+        title: "REGULATORY",
+        icon: Shield,
+        items: [
+          { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
+          { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
         ],
       },
 

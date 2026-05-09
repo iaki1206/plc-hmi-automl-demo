@@ -5,6 +5,7 @@
 import { logger } from "./logger";
 import { getDb } from "./db";
 import { sql } from "drizzle-orm";
+import { verifyAuditChain } from "./auditTrail";
 
 export type Standard = "IEC62443" | "NIST_CSF" | "ISO27001" | "NIS2" | "NERC_CIP";
 
@@ -155,6 +156,16 @@ async function checkMfaEnrollment(): Promise<ComplianceCheckResult> {
   return partial("NIS2-ART21-I", "MFA system available but no enrollments yet", "Require users to enroll MFA");
 }
 
+async function checkAuditIntegrity(): Promise<ComplianceCheckResult> {
+  const verification = await verifyAuditChain();
+  if (verification.valid && verification.checked > 0) {
+    return compliant("AUDIT-INTEGRITY", `Cryptographic integrity verified: ${verification.checked} entries intact (SHA-256 chain)`);
+  } else if (verification.checked === 0) {
+    return partial("AUDIT-INTEGRITY", "No audit entries to verify yet");
+  }
+  return nonCompliant("AUDIT-INTEGRITY", "INTEGRITY BREACH DETECTED", "Audit trail has been tampered with. Check IDs: " + verification.brokenAt.join(", "));
+}
+
 // ─── Score helpers ────────────────────────────────────────────────────────────
 
 function compliant(id: string, evidence: string): ComplianceCheckResult {
@@ -181,6 +192,7 @@ export async function runComplianceAssessment(standard: Standard): Promise<Compl
     results.push(
       await checkRbacImplemented(),
       await checkAuditTrail(),
+      await checkAuditIntegrity(),
       await checkAnomalyDetection(),
       manual("IEC62443-FR-3", "Verify TLS 1.2+ on all MQTT/OPC-UA connections"),
       manual("IEC62443-FR-4", "Verify AES-256 encryption at rest for DB"),
@@ -198,6 +210,7 @@ export async function runComplianceAssessment(standard: Standard): Promise<Compl
       await checkAnomalyDetection(),
       await checkIncidentHandling(),
       await checkAuditTrail(),
+      await checkAuditIntegrity(),
       await checkRbacImplemented(),
       manual("NIST-ID.AM-2", "Verify software bill of materials (SBOM) exists"),
       manual("NIST-PR.DS-1", "Verify DB encryption at rest (AES-256)"),
@@ -211,6 +224,7 @@ export async function runComplianceAssessment(standard: Standard): Promise<Compl
       await checkMfaEnrollment(),
       await checkIncidentHandling(),
       await checkAuditTrail(),
+      await checkAuditIntegrity(),
       await checkRbacImplemented(),
       manual("NIS2-ART21-A", "Risk assessment documentation available"),
       manual("NIS2-ART21-C", "Business continuity plan documented"),

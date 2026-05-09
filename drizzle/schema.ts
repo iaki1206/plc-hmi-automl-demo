@@ -33,6 +33,41 @@ export const assets = mysqlTable("assets", {
   name: varchar("name", { length: 255 }).notNull(),
   type: mysqlEnum("type", ["PLC", "HMI", "SCADA", "RTU", "IED", "Switch", "Router", "Firewall", "Gateway"]).notNull(),
   manufacturer: varchar("manufacturer", { length: 255 }),
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
+
+/**
+ * Core user table backing auth flow.
+ * Extend this file with additional tables as your product grows.
+ * Columns use camelCase to match both database fields and generated types.
+ */
+export const users = mysqlTable("users", {
+  /**
+   * Surrogate primary key. Auto-incremented numeric value managed by the database.
+   * Use this for relations between tables.
+   */
+  id: int("id").autoincrement().primaryKey(),
+  /** NeoFlame OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  openId: varchar("openId", { length: 64 }).notNull().unique(),
+  name: text("name"),
+  email: varchar("email", { length: 320 }),
+  loginMethod: varchar("loginMethod", { length: 64 }),
+  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+});
+
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
+
+/**
+ * Asset Inventory - Tracks all OT/ICS devices in the network
+ */
+export const assets = mysqlTable("assets", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["PLC", "HMI", "SCADA", "RTU", "IED", "Switch", "Router", "Firewall", "Gateway"]).notNull(),
+  manufacturer: varchar("manufacturer", { length: 255 }),
   model: varchar("model", { length: 255 }),
   firmwareVersion: varchar("firmwareVersion", { length: 100 }),
   ipAddress: varchar("ipAddress", { length: 45 }).notNull(), // IPv4 or IPv6
@@ -40,6 +75,8 @@ export const assets = mysqlTable("assets", {
   port: int("port"),
   protocol: varchar("protocol", { length: 50 }), // Modbus TCP, PROFINET, EtherNet/IP, etc.
   location: varchar("location", { length: 255 }),
+  securityZone: varchar("securityZone", { length: 100 }), // IEC 62443 Zone
+  conduit: varchar("conduit", { length: 100 }),      // IEC 62443 Conduit
   status: mysqlEnum("status", ["Online", "Offline", "Maintenance", "Unknown"]).default("Unknown").notNull(),
   criticality: mysqlEnum("criticality", ["Low", "Medium", "High", "Critical"]).default("Medium").notNull(),
   lastSeen: timestamp("lastSeen"),
@@ -721,6 +758,8 @@ export const otTopologyNodes = mysqlTable("ot_topology_nodes", {
   isActive: boolean("isActive").default(true).notNull(),
   firstSeen: timestamp("firstSeen").defaultNow().notNull(),
   lastSeen: timestamp("lastSeen").defaultNow().notNull(),
+  securityZone: varchar("securityZone", { length: 100 }),
+  conduit: varchar("conduit", { length: 100 }),
   riskScore: float("riskScore").default(0),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -728,3 +767,21 @@ export const otTopologyNodes = mysqlTable("ot_topology_nodes", {
 });
 export type OtTopologyNode = typeof otTopologyNodes.$inferSelect;
 export type InsertOtTopologyNode = typeof otTopologyNodes.$inferInsert;
+
+/**
+ * Compliance Reports - Stores periodic compliance assessments (IEC 62443, NIS2, etc.)
+ */
+export const complianceReports = mysqlTable("compliance_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  standard: varchar("standard", { length: 50 }).notNull(), // IEC62443, NIS2, NIST_CSF
+  overallScore: int("overallScore").notNull(),
+  tier: varchar("tier", { length: 50 }),
+  controlsJson: text("controlsJson"), // Detailed results of individual checks
+  summary: text("summary"),
+  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+}, (t) => ({
+  idx_standard_ts: uniqueIndex("compliance_standard_ts_idx").on(t.standard, t.generatedAt),
+}));
+
+export type ComplianceReport = typeof complianceReports.$inferSelect;
+export type InsertComplianceReport = typeof complianceReports.$inferInsert;

@@ -41,12 +41,12 @@ const RUNBOOKS: Runbook[] = [
     steps: [
       { id: "s1", title: "Isolate affected PLC from network",                critical: true,  standard: "IEC62443", description: "Immediately disconnect the affected PLC from the OT network to prevent lateral movement.", command: "# Via firewall API\nPOST /api/v1/acl/isolate\n{\"ip\": \"<PLC_IP>\", \"vlan\": \"999\"}", reference: "IEC 62443-2-1 §4.3.3" },
       { id: "s2", title: "Capture PLC memory snapshot",                      critical: true,  standard: "Siemens",  description: "Use TIA Portal or Siemens S7 diagnostic tool to capture current data block state.", command: "# TIA Portal → Online → Save Project (forensic copy)", reference: "Siemens Security Guidelines §3.2" },
-      { id: "s3", title: "Review function code audit trail",                  critical: false, standard: "IEC62443", description: "Check audit trail in SentinelGuard for the last 60 minutes of Modbus traffic to identify all FC08/FC16 calls.", reference: "IEC 62443-3-3 SR 6.1" },
+      { id: "s3", title: "Review function code audit trail",                  critical: false, standard: "IEC62443", description: "Check audit trail in NeoFlame for the last 60 minutes of Modbus traffic to identify all FC08/FC16 calls.", reference: "IEC 62443-3-3 SR 6.1" },
       { id: "s4", title: "Compare with authorized function code baseline",    critical: false, standard: "IEC62443", description: "Verify which function codes are in the authorized baseline. Reject any FC ≥ 8 if not in whitelist.", reference: "IEC 62443-3-3 SR 3.2" },
       { id: "s5", title: "Notify plant operations manager",                   critical: true,  standard: "IEC62443", description: "Inform plant manager and CISO about the incident. Document in incident log.", reference: "IEC 62443-2-1 §4.3.6" },
       { id: "s6", title: "Restore PLC from last verified snapshot",           critical: false, standard: "Siemens",  description: "If PLC configuration was modified, restore from pre-incident backup using TIA Portal.", command: "# TIA Portal → Restore → Select backup from BEFORE incident timestamp" },
       { id: "s7", title: "Re-enable network connection with monitoring",      critical: false, standard: "IEC62443", description: "Re-connect PLC after confirming clean state. Enable enhanced monitoring for 72h.", reference: "IEC 62443-3-3 SR 6.2" },
-      { id: "s8", title: "Submit false positive / true positive feedback",    critical: false, standard: "IEC62443", description: "Label event in SentinelGuard for model retraining. Include notes about context (e.g., maintenance window)." },
+      { id: "s8", title: "Submit false positive / true positive feedback",    critical: false, standard: "IEC62443", description: "Label event in NeoFlame for model retraining. Include notes about context (e.g., maintenance window)." },
     ],
   },
   {

@@ -22,6 +22,7 @@ import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { broadcastActiveThreats } from "./wsProgress";
 import { sendVerificationCode } from "./_core/emailService";
+import * as compliance from "./complianceEngine";
 import { sdk } from "./_core/sdk";
 
 // In-memory store for OTPs (email -> { code, expires })
@@ -40,6 +41,37 @@ async function emitActiveThreatsUpdate() {
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  audit: router({
+    list: protectedProcedure
+      .input(z.object({ 
+        limit: z.number().optional(), 
+        offset: z.number().optional(),
+        severity: z.string().optional()
+      }).optional())
+      .query(async ({ input }) => {
+        return await audit.queryAuditTrail({
+          limit: input?.limit,
+          offset: input?.offset,
+          severity: input?.severity as any
+        });
+      }),
+    verifyChain: protectedProcedure.query(async () => {
+      return await audit.verifyAuditChain();
+    }),
+    exportSigned: protectedProcedure.mutation(async () => {
+      return await audit.exportSignedAuditLog();
+    }),
+  }),
+  compliance: router({
+    latest: protectedProcedure.query(async () => {
+      return await compliance.getLatestComplianceReports();
+    }),
+    runAssessment: protectedProcedure
+      .input(z.object({ standard: z.string() }))
+      .mutation(async ({ input }) => {
+        return await compliance.runComplianceAssessment(input.standard as any);
+      }),
+  }),
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -135,6 +167,12 @@ export const appRouter = router({
       return await db.getDashboardTrk25LiveMetrics();
     }),
     
+    deepProtocolMetrics: protectedProcedure
+      .input(z.object({ hours: z.number().default(24) }).optional())
+      .query(async ({ input }) => {
+        return await db.getDeepProtocolMetrics(input?.hours ?? 24);
+      }),
+    
     // VoltRuptor recent alerts
     voltRuptorAlerts: protectedProcedure.query(async () => {
       return await db.getDashboardVoltRuptorAlerts();
@@ -226,6 +264,18 @@ export const appRouter = router({
           periodDays: 7,
         };
       }),
+
+    runDiscovery: protectedProcedure.mutation(async () => {
+      return await db.runAutomatedAssetDiscovery();
+    }),
+
+    offlineAssetContext: protectedProcedure.query(async () => {
+      return await db.getOfflineAssetContext();
+    }),
+
+    otIcsCorrelation: protectedProcedure.query(async () => {
+      return await db.getOtIcsCorrelationData();
+    }),
   }),
 
   // ==================== ASSETS ====================
@@ -292,6 +342,10 @@ export const appRouter = router({
         await db.deleteAsset(input.id);
         return { success: true };
       }),
+
+    vulnerabilities: protectedProcedure.query(async () => {
+      return await db.getAssetVulnerabilities();
+    }),
   }),
 
   // ==================== INCIDENTS ====================
@@ -2680,6 +2734,16 @@ export const appRouter = router({
           sqlTag`UPDATE ot_topology_nodes SET isAuthorized = 1, updatedAt = NOW() WHERE ipAddress = ${input.ipAddress}`
         );
         return { success: true };
+      }),
+  // ==================== COMPLIANCE ====================
+  compliance: router({
+    latest: protectedProcedure.query(async () => {
+      return await compliance.getLatestComplianceReports();
+    }),
+    runAssessment: protectedProcedure
+      .input(z.object({ standard: z.enum(["IEC62443", "NIST_CSF", "ISO27001", "NIS2", "NERC_CIP"]) }))
+      .mutation(async ({ input }) => {
+        return await compliance.runComplianceAssessment(input.standard);
       }),
   }),
 });

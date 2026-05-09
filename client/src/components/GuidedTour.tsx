@@ -35,24 +35,24 @@ interface Tour {
 const TOURS: Tour[] = [
   {
     id: "main",
-    title: "Welcome to SentinelGuard",
+    title: "Welcome to NeoFlame",
     description: "ICS/OT Security Platform — 5-minute guided tour",
     steps: [
-      { id: "welcome",    target: undefined,               position: "center",  icon: "🛡️", title: "Welcome to SentinelGuard Enterprise", content: "SentinelGuard monitors your OT/ICS network in real-time using AI-powered anomaly detection. This tour will show you the key features in 2 minutes." },
+      { id: "welcome",    target: undefined,               position: "center",  icon: "🛡️", title: "Welcome to NeoFlame Enterprise", content: "NeoFlame monitors your OT/ICS network in real-time using AI-powered anomaly detection. This tour will show you the key features in 2 minutes." },
       { id: "dashboard",  target: "[data-tour='home']",    position: "bottom",  icon: "🏠", title: "Security Dashboard", content: "The home dashboard shows your KPI metrics (MTTD, FPR, Sensor Status, Model Confidence) and real-time anomaly scores at a glance." },
       { id: "topology",   target: "[data-tour='topology']", position: "right",  icon: "🗺️", title: "OT Network Map", content: "The Visual Map shows your Purdue Model topology (Level 0-3). Anomalous devices pulse in red. Click any device to see details and risk score." },
       { id: "incidents",  target: "[data-tour='incidents']", position: "right", icon: "🚨", title: "Incident Timeline", content: "All detected anomalies become incidents. The Gantt timeline shows Detect → Investigate → Resolve phases. Filter by severity or attack type." },
-      { id: "automl",     target: "[data-tour='automl']",  position: "right",   icon: "🧠", title: "AutoML Pipeline", content: "The AutoML engine trains and evaluates models automatically. The Ensemble uses 3 detectors: Isolation Forest + Time-Series + ICS Signatures." },
+      { id: "automl",     target: "[data-tour='automl']",  position: "right",   icon: "🧠", title: "Astraea Engine", content: "The Astraea engine trains and evaluates models automatically. The Ensemble uses 3 detectors: Isolation Forest + Time-Series + ICS Signatures." },
       { id: "feedback",   target: "[data-tour='traffic']", position: "right",   icon: "👍", title: "Human Feedback Loop", content: "Mark detections as False Positive or Confirm Attack. Your labels feed the model retraining pipeline — improving accuracy over time." },
       { id: "compliance", target: "[data-tour='compliance']", position: "right",icon: "📋", title: "Compliance Dashboard", content: "Monitor your IEC 62443, NIST CSF, and NIS2 compliance scores. Automated gap analysis with remediation recommendations." },
       { id: "runbooks",   target: "[data-tour='runbooks']", position: "right",  icon: "📖", title: "Digital Runbooks", content: "For each attack type, step-by-step remediation runbooks aligned with IEC 62443, Siemens, Schneider, and Rockwell guidelines." },
-      { id: "finish",     target: undefined,               position: "center",  icon: "🎉", title: "You're Ready!", content: "SentinelGuard is now configured and monitoring your OT network. Remember: any anomaly above 60% triggers the ensemble detection pipeline. Good luck!" },
+      { id: "finish",     target: undefined,               position: "center",  icon: "🎉", title: "You're Ready!", content: "NeoFlame is now configured and monitoring your OT network. Remember: any anomaly above 60% triggers the ensemble detection pipeline. Good luck!" },
     ],
   },
   {
     id: "simulate-attack",
     title: "Simulate an Attack",
-    description: "Learn how SentinelGuard detects a simulated Modbus attack",
+    description: "Learn how NeoFlame detects a simulated Modbus attack",
     steps: [
       { id: "intro",    target: undefined,            position: "center",  icon: "⚔️", title: "Attack Simulation", content: "We'll simulate a Modbus FC08 Diagnostics attack — one of the most common ICS reconnaissance techniques." },
       { id: "traffic",  target: "[data-tour='traffic']", position: "right",icon: "📡", title: "Step 1: Traffic Monitoring", content: "Navigate to Traffic Monitor. You'll see live traffic logs. In a real scenario, the attacker sends FC08 packets to enumerate PLC capabilities." },
@@ -83,7 +83,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
 
   // Auto-start on first visit
   useEffect(() => {
-    const key = "sentinelguard_tour_completed";
+    const key = "neoflame_tour_completed";
     if (!localStorage.getItem(key)) {
       setTimeout(() => setActiveTour("main"), 1500);
       localStorage.setItem(key, "1");

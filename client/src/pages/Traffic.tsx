@@ -1232,6 +1232,45 @@ export default function Traffic() {
                   </div>
                 )}
                 
+                {/* ── DPI Deep Dive ── */}
+                <div className="border-t border-border/50 pt-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-mono text-indigo-400 flex items-center gap-2">
+                      <Scan className="h-4 w-4" />
+                      DPI DEEP DIVE ANALYSIS
+                    </Label>
+                    <Badge variant="outline" className="text-[10px] border-indigo-500/20 text-indigo-400 bg-indigo-500/5">
+                      REAL-TIME STREAM
+                    </Badge>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-3 rounded-lg bg-black/60 border border-border/30 space-y-2">
+                      <p className="text-[10px] text-slate-500 uppercase font-bold">Bit-Level Payload</p>
+                      <div className="font-mono text-[9px] text-indigo-300 break-all leading-tight">
+                        {selectedPacket.hexData.replace(/ /g, "")}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-black/60 border border-border/30 space-y-2">
+                      <p className="text-[10px] text-slate-500 uppercase font-bold">Field-Mapped Context</p>
+                      <div className="space-y-1 text-[10px] font-mono">
+                        <div className="flex justify-between border-b border-white/5 pb-1">
+                          <span className="text-slate-500">Trans_ID:</span>
+                          <span className="text-white">0x{selectedPacket.id.toString(16).padStart(4, "0")}</span>
+                        </div>
+                        <div className="flex justify-between border-b border-white/5 pb-1">
+                          <span className="text-slate-500">Proto_ID:</span>
+                          <span className="text-indigo-400">0x0000 (Modbus)</span>
+                        </div>
+                        <div className="flex justify-between border-b border-white/5 pb-1">
+                          <span className="text-slate-500">Unit_ID:</span>
+                          <span className="text-amber-400">0x{selectedPacket.destPort.toString(16).toUpperCase()}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* SHAP & Research Buttons */}
                 {selectedPacket.trk25Features && (
                   <div className="border-t border-border/50 pt-4 flex gap-2">

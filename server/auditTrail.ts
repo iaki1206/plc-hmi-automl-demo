@@ -442,6 +442,22 @@ export async function getAuditStats(): Promise<{
   return { totalEntries: total, last24h, criticalLast24h: critical, failedAuth, topUsers };
 }
 
+/**
+ * Export a cryptographically signed version of the audit trail.
+ * Compliant with forensic evidence preservation requirements.
+ */
+export async function exportSignedAuditLog(): Promise<{ filename: string; content: string; signature: string }> {
+  const { entries } = await queryAuditTrail({ limit: 1000 });
+  const content = JSON.stringify(entries, null, 2);
+  const signature = crypto.createHmac("sha256", AUDIT_SECRET).update(content).digest("hex");
+  
+  return {
+    filename: `neoflame_audit_signed_${new Date().toISOString().split('T')[0]}.json`,
+    content,
+    signature,
+  };
+}
+
 // ─── Convenience helpers ──────────────────────────────────────────────────────
 
 /** Log authentication events from middleware/routes */

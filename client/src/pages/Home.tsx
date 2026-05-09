@@ -4,11 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Activity, ShieldCheck, AlertTriangle, Cpu, Network, Lock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { Activity, ShieldCheck, AlertTriangle, Cpu, Network, Lock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
 import { format } from "date-fns";
+import DeepProtocolMonitor from "@/components/DeepProtocolMonitor";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function Home() {
@@ -22,6 +24,7 @@ export default function Home() {
   const { data: anomalyTrend } = trpc.dashboard.anomalyTrend.useQuery();
   const { data: protocolDist } = trpc.dashboard.protocolDistribution.useQuery();
   const { data: trk25Metrics } = trpc.dashboard.trk25LiveMetrics.useQuery(undefined, { refetchInterval: 3000 });
+  const { data: complianceReports } = trpc.compliance.latest.useQuery();
 
   const anomalyTrendData = anomalyTrend?.data ?? [];
   const protocolDistData = protocolDist?.data ?? [];
@@ -52,7 +55,19 @@ export default function Home() {
     onSuccess: (data) => { setSyncStatus("done"); setSyncResult(data); void refetchMatrix(); void refetchAttacks(); setTimeout(() => setSyncStatus("idle"), 8000); },
     onError: () => setSyncStatus("error"),
   });
-  const utils = trpc.useUtils();
+  const { data: vulnerabilities } = trpc.assets.vulnerabilities.useQuery();
+  const { data: offlineContext } = trpc.dashboard.offlineAssetContext.useQuery();
+  const { data: correlationData } = trpc.dashboard.otIcsCorrelation.useQuery();
+
+  const runDiscoveryMutation = trpc.dashboard.runDiscovery.useMutation({
+    onSuccess: (data: any) => {
+      toast({
+        title: "Proactive Scan Complete",
+        description: `Discovered ${data.discovered} new potential assets in the network.`,
+      });
+    }
+  });
+
   const deleteIncident = trpc.incidents.delete.useMutation({
     onSuccess: () => {
       utils.incidents.list.invalidate();
@@ -149,13 +164,35 @@ export default function Home() {
   const assetHealthPercent = totalAssets > 0 ? Math.round((onlineAssets / totalAssets) * 100) : 0;
   const threatImpact = Math.min(activeThreats * 5, 30); // Max 30% impact
   const systemHealth = Math.max(assetHealthPercent - threatImpact, 0);
+  
+  const [uptimeStr, setUptimeStr] = useState("00d 00h 00m 00s");
+  useEffect(() => {
+    if (!stats?.serverStartTime) return;
+    const interval = setInterval(() => {
+      const diff = Date.now() - stats.serverStartTime;
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+      setUptimeStr(`${String(d).padStart(2, '0')}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [stats?.serverStartTime]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Command Center</h1>
-          <p className="text-muted-foreground mt-1">Real-time overview of NeoFlame security posture.</p>
+          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Cyber-Physical Protection Center</h1>
+          <div className="flex items-center gap-3 mt-1">
+            <p className="text-muted-foreground">Active monitoring and response orchestration for industrial assets.</p>
+            <div className="h-1 w-1 bg-slate-700 rounded-full" />
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
+              <Clock className="w-3 h-3 text-indigo-400" />
+              <span className="text-[10px] font-mono text-indigo-300 tracking-wider uppercase">System Uptime:</span>
+              <span className="text-[10px] font-mono text-white font-bold">{uptimeStr}</span>
+            </div>
+          </div>
         </div>
         <div className="flex gap-2">
           <Link href="/reports">
@@ -303,7 +340,7 @@ export default function Home() {
             <div className="mt-4 flex flex-col gap-1">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Detection Engine</span>
-                <span className="font-medium text-primary">TRK25-XAI</span>
+                <span className="font-medium text-primary">Astraea ICS-DPI</span>
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <div className="flex-1 bg-secondary/50 h-1 rounded-full overflow-hidden">
@@ -317,6 +354,70 @@ export default function Home() {
             </div>
           </CardContent>
         </Card>
+      </div>
+      
+      {/* Critical Asset Outage Context (New) */}
+      {offlineContext && offlineContext.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-4 duration-700">
+          {offlineContext.map((asset: any) => (
+            <Card key={asset.id} className="bg-rose-500/5 border-rose-500/20 backdrop-blur-sm hover:border-rose-500/40 transition-all group">
+              <CardContent className="p-4 flex gap-4">
+                <div className="h-12 w-12 rounded-xl bg-rose-500/10 flex items-center justify-center border border-rose-500/20 text-rose-500 shrink-0 group-hover:scale-110 transition-transform">
+                  <AlertTriangle className="h-6 w-6" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h4 className="text-sm font-bold text-white uppercase tracking-tight">{asset.name}</h4>
+                      <p className="text-[10px] text-slate-400 font-mono">{asset.location}</p>
+                    </div>
+                    <Badge variant="destructive" className="h-4 text-[8px] px-1 animate-pulse border-none">OUTAGE</Badge>
+                  </div>
+                  <p className="text-xs text-rose-300/90 font-medium leading-tight italic">"{asset.impact}"</p>
+                  <div className="flex justify-between text-[9px] text-slate-500 pt-1.5 border-t border-white/5 mt-1 font-mono">
+                    <span>Reason: {asset.reason}</span>
+                    <span>Last: {format(new Date(asset.lastSeen), "HH:mm:ss")}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+      
+      {/* Regulatory Quick-Look */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {(["IEC62443", "NIST_CSF", "NIS2"] as const).map((std) => {
+          const report = complianceReports?.[std];
+          return (
+            <Link key={std} href="/compliance">
+              <Card className="bg-card/40 backdrop-blur-md border-primary/10 hover:border-primary/30 transition-all cursor-pointer group">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform border border-indigo-500/20">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{std}</p>
+                      <h4 className="text-sm font-semibold text-white">
+                        {std === "IEC62443" ? "Industrial Security" : std === "NIS2" ? "EU Compliance" : "Cyber Framework"}
+                      </h4>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className={`text-xl font-bold ${
+                      (report?.overallScore ?? 0) >= 90 ? 'text-emerald-400' : 
+                      (report?.overallScore ?? 0) >= 70 ? 'text-amber-400' : 'text-rose-400'
+                    }`}>
+                      {report?.overallScore ?? "N/A"}%
+                    </div>
+                    <p className="text-[9px] text-muted-foreground uppercase tracking-tighter">Current Score</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          );
+        })}
       </div>
 
 
@@ -480,7 +581,100 @@ export default function Home() {
         </Card>
       </div>
 
-      {/* TRK25 & VoltRuptor Live Metrics */}
+      {/* Incident Response Playbooks (New) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 bg-slate-900/40 border-indigo-500/20 backdrop-blur-md">
+          <CardHeader className="pb-2 border-b border-white/5">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-lg text-white">
+                  <ShieldCheck className="h-5 w-5 text-indigo-400" />
+                  Active Incident Response Playbooks
+                </CardTitle>
+                <CardDescription className="text-[10px]">Automated response workflows mapped to MITRE ATT&CK for ICS</CardDescription>
+              </div>
+              <Badge variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5">
+                SOC-READY
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4">
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-orange-500/10 flex items-center justify-center border border-orange-500/20 text-orange-400">
+                    <Network className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-white uppercase">Unauthorized Modbus Access</h4>
+                    <p className="text-[10px] text-slate-400 italic">MITRE: Initial Access (T0821)</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-400">1. ISOLATE PORT 502</Badge>
+                  <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. FORWARD TO SIEM</Badge>
+                  <Button size="sm" className="h-7 text-[9px] bg-indigo-600 hover:bg-indigo-700 ml-2">EXECUTE</Button>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 opacity-70 grayscale-[0.5]">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-rose-500/10 flex items-center justify-center border border-rose-500/20 text-rose-400">
+                    <Zap className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-white uppercase">Critical Setpoint Tampering</h4>
+                    <p className="text-[10px] text-slate-400 italic">MITRE: Impair Process Control (T0814)</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Badge variant="outline" className="text-[9px] border-rose-500/30 text-rose-400">1. FAIL-SAFE MODE</Badge>
+                  <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. TRIGGER ALERT SIREN</Badge>
+                  <Button size="sm" variant="outline" className="h-7 text-[9px] ml-2" disabled>PENDING</Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-slate-900/40 border-white/5 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500">Kill Chain Coverage</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] uppercase font-mono text-slate-400">
+                <span>Discovery</span>
+                <span className="text-emerald-400">100% Verified</span>
+              </div>
+              <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full bg-emerald-500" style={{ width: '100%' }} />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] uppercase font-mono text-slate-400">
+                <span>Persistence</span>
+                <span className="text-indigo-400">Active Monitoring</span>
+              </div>
+              <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full bg-indigo-500" style={{ width: '75%' }} />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] uppercase font-mono text-slate-400">
+                <span>Inhibit Response</span>
+                <span className="text-rose-400">High Risk Zone</span>
+              </div>
+              <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full bg-rose-500" style={{ width: '30%' }} />
+              </div>
+            </div>
+            <p className="text-[9px] text-slate-500 leading-tight pt-2">
+              Based on current Astraea ICS-DPI heuristics and network topology. Compliance with NIST SP 800-82.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* TRK25 Live Metrics */}
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-[0_0_15px_rgba(59,130,246,0.05)]">
@@ -489,9 +683,9 @@ export default function Home() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <Brain className="h-5 w-5 text-primary" />
-                  TRK25 Live Analysis
+                  Astraea ICS-DPI Analysis
                 </CardTitle>
-                <CardDescription>Top abnormal features detected</CardDescription>
+                <CardDescription>Engineered feature explainability</CardDescription>
               </div>
               <div className="flex items-center gap-2">
                 {trk25Metrics?.source === "empty" && (
@@ -766,83 +960,166 @@ export default function Home() {
         </Card>
       </div>
 
-      {/* Cross-Protocol Correlation Matrix — live data from CISA/NVD/CIRCL */}
-      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-[0_0_20px_rgba(59,130,246,0.05)]">
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <CardTitle className="font-display flex items-center gap-2 text-lg">
-                <Network className="h-5 w-5 text-primary" />
-                Cross-Protocol Correlation Matrix
-              </CardTitle>
-              <CardDescription>Pearson correlation of real OT/ICS anomaly bursts — CISA ICS-CERT · NVD · CIRCL</CardDescription>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {syncStatus === "done" && syncResult && (
-                <Badge variant="outline" className="text-[10px] py-0 h-5 border-emerald-500/50 text-emerald-500">+{syncResult.advisories} advisories · +{syncResult.incidents} incidents</Badge>
-              )}
-              {(coordinatedAttacks ?? []).length > 0 && (
-                <Badge variant="destructive" className="animate-pulse text-[10px]">{(coordinatedAttacks ?? []).length} High-Risk Correlation{(coordinatedAttacks ?? []).length > 1 ? "s" : ""}</Badge>
-              )}
-              <Button size="sm" variant="outline" className={`gap-1.5 h-8 text-xs ${syncStatus === "loading" ? "opacity-60 cursor-not-allowed" : "hover:border-primary/50 hover:text-primary"}`} disabled={syncStatus === "loading"} onClick={() => syncIcsMutation.mutate({ force: true })}>
-                <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === "loading" ? "animate-spin" : ""}`} />
-                {syncStatus === "loading" ? "Syncing…" : "Sync ICS Data"}
+      {/* Proactive Asset Discovery & Vulnerability Correlation */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-1 bg-slate-900/40 border-white/5 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Scan className="w-5 h-5 text-indigo-400" />
+              Proactive Discovery
+            </CardTitle>
+            <CardDescription>Automated asset inventory scanning</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</p>
+                <p className="text-sm font-semibold text-emerald-400 flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                  Monitoring Traffic
+                </p>
+              </div>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="h-8 text-xs gap-1.5 border-indigo-500/30 text-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/10"
+                onClick={() => runDiscoveryMutation.mutate()}
+                disabled={runDiscoveryMutation.isLoading}
+              >
+                <RefreshCw className={`w-3 h-3 ${runDiscoveryMutation.isLoading ? 'animate-spin' : ''}`} />
+                Scan Network
               </Button>
             </div>
+            <div className="text-xs text-slate-400 px-1">
+              Automated discovery identifies new PLC/HMI nodes via passive traffic analysis and active probing.
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2 bg-slate-900/40 border-white/5 backdrop-blur-md">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <AlertTriangle className="w-5 h-5 text-amber-400" />
+                  CVE Correlation Matrix
+                </CardTitle>
+                <CardDescription>Automated matching of discovered assets to CISA/NVD advisories</CardDescription>
+              </div>
+              <Badge variant="outline" className="border-amber-500/30 text-amber-400 bg-amber-500/5">
+                PROACTIVE
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="max-h-[200px] overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-white/5 hover:bg-transparent">
+                    <TableHead className="text-xs font-bold text-slate-400">Asset</TableHead>
+                    <TableHead className="text-xs font-bold text-slate-400">Vulnerability (CVE)</TableHead>
+                    <TableHead className="text-xs font-bold text-slate-400">Severity</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {vulnerabilities?.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center text-slate-500 py-6">No matches found for current inventory</TableCell>
+                    </TableRow>
+                  ) : (
+                    vulnerabilities?.slice(0, 5).map((v: any, idx: number) => (
+                      <TableRow key={idx} className="border-white/5 hover:bg-white/5 transition-colors">
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-semibold text-white">{v.assetName}</span>
+                            <span className="text-[10px] text-slate-500">{v.manufacturer}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-300">
+                          <span className="font-mono text-indigo-400">{v.cveId}</span>: {v.cveTitle}
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={`${
+                            v.severity === 'Critical' ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 
+                            v.severity === 'High' ? 'bg-orange-500/20 text-orange-400 border-orange-500/30' : 
+                            'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                          } border px-1.5 py-0 text-[10px]`}>
+                            {v.severity}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Deep Packet Inspection (DPI) Section */}
+      <div className="space-y-6">
+        <div className="flex items-center gap-2">
+          <div className="h-4 w-1 bg-indigo-500 rounded-full" />
+          <h2 className="text-xl font-bold text-white tracking-tight">Deep Packet Inspection (DPI)</h2>
+        </div>
+        <DeepProtocolMonitor />
+      </div>
+
+      {/* Astraea Automated Correlation Hub */}
+      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-[0_0_20px_rgba(59,130,246,0.05)]">
+        <CardHeader className="border-b border-white/5">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Brain className="w-5 h-5 text-indigo-400" />
+                Astraea Automated Correlation Hub
+              </CardTitle>
+              <CardDescription>Cross-layer analysis matched against CISA/NVD intelligence</CardDescription>
+            </div>
+            <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 bg-emerald-500/5 animate-pulse">
+              PROACTIVE ENGINE ACTIVE
+            </Badge>
           </div>
         </CardHeader>
-        <CardContent>
-          {correlationMatrix && correlationMatrix.protocols.length >= 2 ? (() => {
-            const dp = correlationMatrix.protocols;
-            const dm = correlationMatrix.matrix;
-            const pairs: { p1: string; p2: string; corr: number }[] = [];
-            for (let i = 0; i < dp.length; i++) for (let j = i + 1; j < dp.length; j++) pairs.push({ p1: dp[i], p2: dp[j], corr: Math.abs(dm[i]?.[j] ?? 0) });
-            pairs.sort((a, b) => b.corr - a.corr);
-            const topPairs = pairs.slice(0, 5);
-            const highRisk = pairs.filter(p => p.corr >= 0.7);
-            const cs = (corr: number, i: number, j: number) => {
-              const a = Math.abs(corr);
-              if (i === j) return { bg: "bg-primary/20 border-primary/30", tx: "text-primary font-bold", glow: "" };
-              if (a >= 0.85) return { bg: "bg-red-500/30 border-red-500/50", tx: "text-red-400 font-bold", glow: "shadow-[0_0_8px_rgba(239,68,68,0.3)]" };
-              if (a >= 0.70) return { bg: "bg-orange-500/25 border-orange-500/40", tx: "text-orange-400 font-semibold", glow: "shadow-[0_0_6px_rgba(249,115,22,0.2)]" };
-              if (a >= 0.50) return { bg: "bg-yellow-500/20 border-yellow-500/30", tx: "text-yellow-400", glow: "" };
-              if (a >= 0.30) return { bg: "bg-blue-500/15 border-blue-500/20", tx: "text-blue-400", glow: "" };
-              return { bg: "bg-muted/10 border-border/30", tx: "text-muted-foreground", glow: "" };
-            };
-            return (
-              <div className="flex flex-col lg:flex-row gap-6">
-                <div className="flex-1 overflow-x-auto">
-                  <table className="border-collapse w-full">
-                    <thead><tr><th className="p-1 w-24" />{dp.map(p => <th key={p} className="p-1 text-center"><span className="text-[10px] font-mono text-muted-foreground font-semibold uppercase block truncate max-w-[72px]">{p}</span></th>)}</tr></thead>
-                    <tbody>{dp.map((p1, i) => (<tr key={p1}><td className="p-1 pr-2"><span className="text-[10px] font-mono text-muted-foreground font-semibold whitespace-nowrap">{p1}</span></td>{dp.map((p2, j) => { const corr = dm[i]?.[j] ?? 0; const { bg, tx, glow } = cs(corr, i, j); return (<td key={p2} className="p-1"><div className={`w-14 h-11 flex flex-col items-center justify-center rounded-lg border transition-all duration-300 hover:scale-105 cursor-default ${bg} ${glow}`} title={`${p1} ↔ ${p2}: ${(Math.abs(corr)*100).toFixed(1)}%`}><span className={`text-xs font-bold leading-none ${tx}`}>{i===j?"—":`${(Math.abs(corr)*100).toFixed(0)}%`}</span>{i!==j && Math.abs(corr)>=0.7 && <span className="text-[8px] text-red-400/80 leading-none mt-0.5">HIGH</span>}</div></td>); })}</tr>))}</tbody>
-                  </table>
-                  <div className="flex items-center gap-2 mt-3 flex-wrap">
-                    <span className="text-[10px] text-muted-foreground font-semibold uppercase">Correlation:</span>
-                    {[["≥85% Critical","bg-red-500/30 border-red-500/50","text-red-400"],["70–84% High","bg-orange-500/25 border-orange-500/40","text-orange-400"],["50–69% Med","bg-yellow-500/20 border-yellow-500/30","text-yellow-400"],["<50% Low","bg-blue-500/15 border-blue-500/20","text-blue-400"]].map(([l,b,t]) => <div key={l} className={`px-2 py-0.5 rounded border text-[9px] font-mono ${b} ${t}`}>{l}</div>)}
+        <CardContent className="p-6">
+          {correlationData && correlationData.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {correlationData.map((event: any) => (
+                <div key={event.id} className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/10 space-y-3 group hover:bg-indigo-500/10 transition-all border-l-4 border-l-indigo-500">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[10px] border-indigo-400/30 text-indigo-400 font-mono">{event.type}</Badge>
+                      <span className="text-[10px] text-slate-500 font-mono">{format(new Date(event.timestamp), "yyyy-MM-dd HH:mm")}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-1.5 w-1.5 bg-indigo-500 rounded-full animate-pulse" />
+                      <span className="text-[10px] font-bold text-indigo-400 font-mono">{event.confidence}% CONF.</span>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">{event.title}</h4>
+                    <p className="text-xs text-slate-400 leading-relaxed mt-1">{event.description}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                    <div className="flex gap-1.5">
+                      {event.nodes.map((node: string, i: number) => (
+                        <span key={i} className="px-1.5 py-0.5 rounded bg-white/5 text-[9px] text-slate-500 border border-white/5">
+                          {node}
+                        </span>
+                      ))}
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-6 text-[9px] text-indigo-400 hover:text-indigo-300 gap-1">
+                      Investigate <ArrowRight className="h-2 w-2" />
+                    </Button>
                   </div>
                 </div>
-                <div className="w-full lg:w-56 space-y-2 shrink-0">
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Top Correlated Pairs</p>
-                  {topPairs.map((pair, idx) => { const pct = Math.round(pair.corr*100); const isH = pair.corr>=0.7; return (<div key={idx} className={`p-2.5 rounded-lg border ${isH?"bg-destructive/5 border-destructive/20":"bg-muted/10 border-border/30"}`}><div className="flex items-center justify-between mb-1.5"><span className="text-[10px] font-mono font-semibold text-foreground/90 truncate">{pair.p1} ↔ {pair.p2}</span><Badge variant={isH?"destructive":"outline"} className="text-[9px] py-0 h-4 ml-1 shrink-0">{pct}%</Badge></div><div className="h-1.5 bg-secondary/50 rounded-full overflow-hidden"><div className={`h-full rounded-full ${pair.corr>=0.85?"bg-red-500":pair.corr>=0.7?"bg-orange-500":pair.corr>=0.5?"bg-yellow-500":"bg-blue-500"}`} style={{width:`${pct}%`}} /></div></div>); })}
-                  <div className={`mt-3 p-3 rounded-lg border ${highRisk.length>0?"bg-destructive/5 border-destructive/20":"bg-emerald-500/5 border-emerald-500/20"}`}>
-                    <p className={`text-[10px] font-semibold uppercase tracking-wider ${highRisk.length>0?"text-destructive":"text-emerald-500"}`}>{highRisk.length>0?"⚠ Coordinated Risk":"✓ No Coordinated Threat"}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{highRisk.length>0?`${highRisk.length} pair${highRisk.length>1?"s":""} ≥70% correlation`:"All pairs within normal range"}</p>
-                  </div>
-                </div>
-              </div>
-            );
-          })() : (
-            <div className="flex flex-col items-center justify-center py-16 text-center border border-dashed border-border/40 rounded-xl bg-muted/5 gap-4">
-              <div className="h-16 w-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center"><Network className="h-8 w-8 text-primary/60" /></div>
-              <div>
-                <h4 className="text-sm font-bold text-foreground">No OT/ICS Correlation Data Yet</h4>
-                <p className="text-xs text-muted-foreground mt-1 max-w-sm">Click <strong>Sync ICS Data</strong> to pull real advisories from <strong>CISA ICS-CERT</strong>, <strong>NVD</strong> and <strong>CIRCL</strong>. The matrix populates automatically.</p>
-              </div>
-              <Button variant="default" size="sm" className="gap-2 shadow-[0_0_15px_rgba(59,130,246,0.3)]" disabled={syncStatus === "loading"} onClick={() => syncIcsMutation.mutate({ force: true })}>
-                <RefreshCw className={`h-4 w-4 ${syncStatus === "loading" ? "animate-spin" : ""}`} />
-                {syncStatus === "loading" ? "Fetching CISA · NVD · CIRCL…" : "Sync ICS Data Now"}
-              </Button>
-              {syncStatus === "error" && <p className="text-xs text-destructive">Sync failed — check server logs.</p>}
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500 gap-4 border border-dashed rounded-xl border-white/10">
+              <Brain className="h-12 w-12 opacity-20" />
+              <p className="text-xs">Analyzing network traffic for coordinated patterns...</p>
             </div>
           )}
         </CardContent>

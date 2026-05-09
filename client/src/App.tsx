@@ -1,6 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
+import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -28,10 +28,12 @@ import EdgePerformance from "./pages/EdgePerformance";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
 import Research from "./pages/Research";
 import OtTopology from "./pages/OtTopology";
-import ComplianceDashboard from "./pages/ComplianceDashboard";
 import RunbookViewer from "./pages/RunbookViewer";
 import Whitepaper from "./pages/Whitepaper";
 import AuthPage from "./pages/AuthPage";
+import Compliance from "./pages/Compliance";
+import Features from "./pages/Features";
+import Audit from "./pages/Audit";
 import { TourProvider } from "./components/GuidedTour";
 
 function Router() {
@@ -61,7 +63,9 @@ function Router() {
         <Route path="/threat-intel" component={ThreatIntelligence} />
         <Route path="/ot-topology" component={OtTopology} />
         <Route path="/edge-optimization" component={EdgePerformance} />
-        <Route path="/compliance" component={ComplianceDashboard} />
+        <Route path="/compliance" component={Compliance} />
+        <Route path="/features" component={Features} />
+        <Route path="/audit" component={Audit} />
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>
