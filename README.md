@@ -86,5 +86,8 @@ The platform is fully containerized and ready for VPS/Kubernetes orchestration. 
 
 ---
 
-*Securing the Cyber-Physical Convergence.*
-**© 2026 NeoFlame Security Systems**
+## 📜 License & Disclaimer
+
+**License:** Cristian Iacob.
+
+**Disclaimer:** NeoFlame is designed for security monitoring and incident response in OT environments. While it includes defensive playbooks, it should be deployed as part of a defense-in-depth strategy and validated in a sandbox environment before production roll-out.
