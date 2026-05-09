@@ -2735,6 +2735,7 @@ export const appRouter = router({
         );
         return { success: true };
       }),
+  }),
   // ==================== COMPLIANCE ====================
   compliance: router({
     latest: protectedProcedure.query(async () => {
