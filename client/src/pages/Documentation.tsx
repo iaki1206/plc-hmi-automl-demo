@@ -2,6 +2,7 @@ import React from "react";
 import { Book, Code, Terminal, Shield, Zap, Search, ChevronRight, FileText, Settings, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export default function Documentation() {
   return (
