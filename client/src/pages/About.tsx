@@ -12,8 +12,9 @@ export default function About() {
           <Card className="bg-slate-900/60 border-white/10 overflow-hidden">
             <div className="h-32 bg-gradient-to-br from-indigo-600 to-purple-700" />
             <div className="px-6 pb-6 relative">
-              <div className="w-24 h-24 rounded-full bg-slate-800 border-4 border-slate-900 absolute -top-12 flex items-center justify-center">
-                <User className="w-12 h-12 text-slate-400" />
+              <div className="w-24 h-24 rounded-full bg-slate-800 border-4 border-slate-900 absolute -top-12 flex items-center justify-center overflow-hidden">
+                <img src="/profile.jpg" alt="Cristian Iacob" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }} />
+                <User className="w-12 h-12 text-slate-400 hidden" />
               </div>
               <div className="pt-16 space-y-1">
                 <h2 className="text-xl font-bold text-white">Cristian Iacob</h2>
