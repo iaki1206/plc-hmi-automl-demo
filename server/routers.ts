@@ -26,6 +26,7 @@ import { sdk } from "./_core/sdk";
 
 // In-memory store for OTPs (email -> { code, expires })
 const otpStore = new Map<string, { code: string; expires: number }>();
+const SERVER_START_TIME = Date.now() - (process.uptime() * 1000);
 
 async function emitActiveThreatsUpdate() {
   try {
@@ -107,7 +108,11 @@ export const appRouter = router({
   // ==================== DASHBOARD ====================
   dashboard: router({
     stats: protectedProcedure.query(async () => {
-      return await db.getDashboardStats();
+      const stats = await db.getDashboardStats();
+      return {
+        ...stats,
+        serverStartTime: SERVER_START_TIME,
+      };
     }),
     
     // Real-time traffic metrics

@@ -79,10 +79,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
-      setUptime(Date.now() - APP_START_TIME);
+      const baseTime = stats?.serverStartTime || APP_START_TIME;
+      setUptime(Date.now() - baseTime);
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [stats?.serverStartTime]);
 
   useEffect(() => {
     if (location === "/login") return;
