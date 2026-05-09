@@ -123,14 +123,18 @@ export default function Research() {
                 All models are trained on the public HIL-based Augmented ICS Security (HAI) 21.03 dataset.
               </p>
               <div className="flex flex-col gap-2 pt-2">
-                <Button variant="secondary" className="w-full justify-between bg-black/40 hover:bg-black/60 text-xs">
-                  <span className="flex items-center gap-2"><FileArchive className="w-4 h-4" /> Download Pre-trained Weights</span>
-                  <ExternalLink className="w-3 h-3" />
-                </Button>
-                <Button variant="secondary" className="w-full justify-between bg-black/40 hover:bg-black/60 text-xs">
-                  <span className="flex items-center gap-2"><FlaskConical className="w-4 h-4" /> Testbed Setup Guide</span>
-                  <ExternalLink className="w-3 h-3" />
-                </Button>
+                <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer">
+                  <Button variant="secondary" className="w-full justify-between bg-black/40 hover:bg-black/60 text-xs">
+                    <span className="flex items-center gap-2"><FileArchive className="w-4 h-4" /> Download Pre-trained Weights</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Button>
+                </a>
+                <a href="/hai_dataset_technical_details.pdf" target="_blank" rel="noreferrer">
+                  <Button variant="secondary" className="w-full justify-between bg-black/40 hover:bg-black/60 text-xs">
+                    <span className="flex items-center gap-2"><FlaskConical className="w-4 h-4" /> Testbed Setup Guide</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Button>
+                </a>
               </div>
             </CardContent>
           </Card>
