@@ -145,7 +145,11 @@ export const trafficLogs = mysqlTable("traffic_logs", {
   anomalyScore: float("anomalyScore"),
   relatedIncidentId: int("relatedIncidentId").references(() => incidents.id),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (t) => ({
+  idx_traffic_timestamp: uniqueIndex("traffic_logs_timestamp_idx").on(t.timestamp, t.id),
+  idx_traffic_ips: uniqueIndex("traffic_logs_ips_idx").on(t.sourceIp, t.destinationIp, t.timestamp),
+  idx_traffic_anomaly: uniqueIndex("traffic_logs_anomaly_idx").on(t.isAnomaly, t.timestamp),
+}));
 
 export type TrafficLog = typeof trafficLogs.$inferSelect;
 export type InsertTrafficLog = typeof trafficLogs.$inferInsert;
@@ -228,7 +232,10 @@ export const trk25Features = mysqlTable("trk25_features", {
   anomalyType: varchar("anomalyType", { length: 100 }),
   confidence: float("confidence"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (t) => ({
+  idx_trk25_time: uniqueIndex("trk25_time_idx").on(t.timestamp, t.id),
+  idx_trk25_session: uniqueIndex("trk25_session_idx").on(t.sessionId, t.timestamp),
+}));
 
 export type Trk25Feature = typeof trk25Features.$inferSelect;
 export type InsertTrk25Feature = typeof trk25Features.$inferInsert;
@@ -692,7 +699,10 @@ export const otProbeReadings = mysqlTable("ot_probe_readings", {
   collectedAt: timestamp("collectedAt").notNull(),
   receivedAt: timestamp("receivedAt").defaultNow().notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (t) => ({
+  idx_probe_time: uniqueIndex("ot_probe_time_idx").on(t.collectedAt, t.id),
+  idx_probe_device: uniqueIndex("ot_probe_device_idx").on(t.device, t.collectedAt),
+}));
 export type OtProbeReading = typeof otProbeReadings.$inferSelect;
 export type InsertOtProbeReading = typeof otProbeReadings.$inferInsert;
 

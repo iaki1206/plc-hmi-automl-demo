@@ -156,20 +156,25 @@ export function runEnsemble(
     const weights = [IF_W, TS_W, SIG_W];
     finalScore = detectors.reduce((acc, d, i) => acc + d.score * weights[i], 0);
   } else {
-    // Consensus: majority vote then average triggered scores
+    // Consensus: majority vote (at least 2/3) or high-confidence signature
     const triggered = detectors.filter(d => d.triggered);
-    finalScore = triggered.length >= 2
-      ? triggered.reduce((a, d) => a + d.score, 0) / triggered.length
-      : detectors.reduce((a, d) => a + d.score, 0) / detectors.length * 0.7;
+    const hasCriticalSignature = detectors[2].score > 0.85;
+    
+    finalScore = (triggered.length >= 2 || hasCriticalSignature)
+      ? Math.max(...detectors.map(d => d.score))
+      : detectors.reduce((a, d) => a + d.score, 0) / detectors.length * 0.5;
   }
 
   finalScore = Math.min(1, Math.max(0, finalScore));
   const dominant = detectors.reduce((a, b) => a.score > b.score ? a : b);
 
   const triggered = detectors.filter(d => d.triggered);
-  const explanation = triggered.length === 0
+  let explanation = triggered.length === 0
     ? "All detectors report normal behavior."
-    : `${triggered.length}/3 detectors flagged anomaly. Primary: ${dominant.detector} (${(dominant.score * 100).toFixed(0)}%). ${dominant.reason}`;
+    : `${triggered.length}/3 detectors flagged anomaly. `;
+    
+  explanation += detectors.map(d => `${d.detector.replace('_', ' ')}: ${(d.score * 100).toFixed(0)}%`).join(" | ");
+  explanation += `. Primary: ${dominant.reason}`;
 
   return {
     finalScore,

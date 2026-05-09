@@ -124,11 +124,16 @@ const AUDIT_TABLE         = "audit_trail";
 const AUDIT_ARCHIVE_TABLE = "audit_trail_archive";
 
 // In-memory cache of last hash for performance (chain continuity)
-let lastAuditHash = "0".repeat(64); // genesis hash
+const AUDIT_SECRET = process.env.AUDIT_SECRET || process.env.JWT_SECRET || "default-audit-anchor-change-me";
+let lastAuditHash = crypto.createHash("sha256").update(`genesis|${AUDIT_SECRET}`).digest("hex");
 
 async function ensureAuditSchema() {
   const db = await getDb();
   if (!db) return;
+
+  if (AUDIT_SECRET === "default-audit-anchor-change-me" && process.env.NODE_ENV === "production") {
+    logger.error("[Audit Trail] CRITICAL SECURITY WARNING: Running with default AUDIT_SECRET. Audit integrity is at risk.");
+  }
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS ${sql.raw(AUDIT_TABLE)} (
@@ -216,6 +221,7 @@ export async function auditLog(entry: {
     // Compute hash chain
     const content = [
       lastAuditHash,
+      AUDIT_SECRET,
       now.toISOString(),
       String(entry.userId ?? ""),
       entry.action,
@@ -363,6 +369,7 @@ export async function verifyAuditChain(fromDate?: Date, toDate?: Date): Promise<
   for (const row of rows) {
     const content = [
       prevHash,
+      AUDIT_SECRET,
       new Date(row.timestamp).toISOString(),
       String(row.user_id ?? ""),
       String(row.action),

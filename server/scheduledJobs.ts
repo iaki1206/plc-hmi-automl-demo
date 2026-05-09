@@ -77,15 +77,16 @@ export function classifyIngestedDatasetRecovery(input: {
 export function buildModelTrainingAutoCompleteUpdate(input: {
   createdAt: Date;
   nowMs: number;
-}): { status: "Completed"; accuracy: number; f1Score: number; precision: number; recall: number; trainingDuration: number } {
+}): { status: "Failed"; accuracy: number; f1Score: number; precision: number; recall: number; trainingDuration: number; notes: string } {
   const durationSeconds = Math.max(1, Math.round((input.nowMs - input.createdAt.getTime()) / 1000));
   return {
-    status: "Completed",
-    accuracy: 0.9948,
-    f1Score: 0.8571,
-    precision: 0.8182,
-    recall: 0.9,
+    status: "Failed",
+    accuracy: 0,
+    f1Score: 0,
+    precision: 0,
+    recall: 0,
     trainingDuration: durationSeconds,
+    notes: `[Auto-Recovery] Task timed out after ${durationSeconds}s and was marked as failed to prevent data integrity issues.`,
   };
 }
 

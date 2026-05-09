@@ -448,17 +448,43 @@ function buildNetworkRecordFromPacket(params: {
       protocol = detectProtocol(srcPort, dstPort);
 
       const tcpDataOffset = (pkt[transportStart + 12] >> 4) * 4;
-      const modbusStart = transportStart + tcpDataOffset;
-      if ((srcPort === 502 || dstPort === 502) && pkt.length >= modbusStart + 8) {
-        modbusFunc = pkt[modbusStart + 7] & 0x7f;
-        if (pkt.length >= modbusStart + 10) {
-          modbusRegister = pkt.readUInt16BE(modbusStart + 8);
+      const dataStart = transportStart + tcpDataOffset;
+
+      // --- Modbus DPI ---
+      if ((srcPort === 502 || dstPort === 502) && pkt.length >= dataStart + 8) {
+        modbusFunc = pkt[dataStart + 7] & 0x7f;
+        if (pkt.length >= dataStart + 10) {
+          modbusRegister = pkt.readUInt16BE(dataStart + 8);
+        }
+      }
+      // --- S7Comm DPI (TPKT + COTP + S7) ---
+      else if ((srcPort === 102 || dstPort === 102) && pkt.length >= dataStart + 4) {
+        if (pkt[dataStart] === 0x03 && pkt[dataStart + 2] === 0x00) { // TPKT header
+          protocol = "S7Comm";
+          const s7HeaderStart = dataStart + 7; // simplified offset
+          if (pkt.length > s7HeaderStart && pkt[s7HeaderStart] === 0x32) {
+             // S7 PDU Type: 0x01 (Job), 0x07 (Userdata)
+             const pduType = pkt[s7HeaderStart + 1];
+             if (pduType === 0x01 && pkt.length > s7HeaderStart + 17) {
+                const func = pkt[s7HeaderStart + 17];
+                if (func === 0x05) attackType = "S7Comm: Force CPU Stop Attempt";
+                if (func === 0x04) attackType = "S7Comm: CPU Start Attempt";
+             }
+          }
         }
       }
     } else if (ipProto === 17 && pkt.length >= transportStart + 4) {
       srcPort = pkt.readUInt16BE(transportStart);
       dstPort = pkt.readUInt16BE(transportStart + 2);
       protocol = detectProtocol(srcPort, dstPort, "UDP");
+
+      const dataStart = transportStart + 8;
+      // --- DNP3 DPI ---
+      if ((srcPort === 20000 || dstPort === 20000) && pkt.length >= dataStart + 2) {
+        if (pkt[dataStart] === 0x05 && pkt[dataStart + 1] === 0x64) {
+          protocol = "DNP3";
+        }
+      }
     } else if (ipProto === 1) {
       protocol = "ICMP";
     }
@@ -472,33 +498,47 @@ function buildNetworkRecordFromPacket(params: {
 
   const payloadEntropy = computeEntropy(pkt.toString("binary"));
 
-  // ── Heuristic attack detection for PCAP packets ──────────────────────────
-  let isAttack = false;
-  let attackType: string | null = null;
+  // ── Advanced Heuristic attack detection ──────────────────────────
+  let isAttack = attackType != null; // already flagged by DPI
 
-  // Modbus: function code > 127 = exception, or uncommon codes
-  if (modbusFunc != null) {
-    if (modbusFunc > 127) { isAttack = true; attackType = `Modbus Exception (func 0x${modbusFunc.toString(16)})`; }
-    else if (![1,2,3,4,5,6,15,16,23].includes(modbusFunc)) { isAttack = true; attackType = `Modbus Unusual Function (${modbusFunc})`; }
-  }
-  // High payload entropy (>7.2) on small packets = possible encrypted C2
-  if (!isAttack && payloadEntropy > 7.2 && frameLength < 200) {
-    isAttack = true; attackType = "High Entropy Small Packet (possible C2)";
-  }
-  // Unusual port combinations on ICS-known ports
-  if (!isAttack && srcPort != null && dstPort != null) {
-    const icsDestPorts = [502, 20000, 44818, 102, 47808, 2222, 4840];
-    if (icsDestPorts.includes(dstPort) && srcPort < 1024 && srcPort !== dstPort) {
-      isAttack = true; attackType = `Suspicious ICS Port (${srcPort} → ${dstPort})`;
+  // Modbus: dangerous function codes (Write Single/Multiple Registers)
+  if (!isAttack && modbusFunc != null) {
+    if (modbusFunc > 127) { 
+      isAttack = true; 
+      attackType = `Modbus Exception (Error 0x${modbusFunc.toString(16)})`; 
+    } else if ([5, 6, 15, 16].includes(modbusFunc)) {
+      // In critical infra, unsolicited writes are suspicious
+      isAttack = true; 
+      attackType = `Modbus Critical Write (FC${modbusFunc}) at Register ${modbusRegister ?? 'unknown'}`;
+    } else if (![1,2,3,4,23].includes(modbusFunc)) {
+      isAttack = true; 
+      attackType = `Modbus Unusual Function (${modbusFunc})`;
     }
   }
 
-  // Deterministic anomaly score
+  // High payload entropy (>7.2) on small packets = possible encrypted C2 or binary exploit
+  if (!isAttack && payloadEntropy > 7.2 && frameLength < 300) {
+    isAttack = true; 
+    attackType = "High Entropy / Possible Encrypted Command";
+  }
+
+  // Port Scan / ICS Reconnaissance
+  if (!isAttack && srcPort != null && dstPort != null) {
+    const icsDestPorts = [502, 20000, 44818, 102, 47808, 2222, 4840];
+    if (icsDestPorts.includes(dstPort) && srcPort > 49152) { // Ephemeral to ICS
+       // Potential reconnaissance
+    } else if (icsDestPorts.includes(dstPort) && srcPort < 1024 && srcPort !== dstPort) {
+      isAttack = true; 
+      attackType = `Unauthorized ICS Management Port (${srcPort} → ${dstPort})`;
+    }
+  }
+
+  // Deterministic anomaly score based on DPI findings
   const featureSeed = `${srcIp ?? ""}:${dstIp ?? ""}:${srcPort ?? 0}:${dstPort ?? 0}:${protocol}:${frameLength}:${payloadEntropy.toFixed(4)}`;
-  const hashNoise = deterministicHash(featureSeed) * 0.1;
+  const hashNoise = deterministicHash(featureSeed) * 0.05;
   const anomalyScore = isAttack
-    ? Math.min(1, 0.80 + hashNoise + (payloadEntropy / 8) * 0.1)
-    : Math.min(1, (payloadEntropy / 8) * 0.5 + hashNoise * 0.2);
+    ? Math.min(1, 0.85 + hashNoise + (payloadEntropy / 8) * 0.05)
+    : Math.min(1, (payloadEntropy / 8) * 0.4 + hashNoise);
 
   return {
     datasetId,
@@ -521,6 +561,7 @@ function buildNetworkRecordFromPacket(params: {
     isAttack,
     attackType,
   };
+
 }
 
 export async function parsePCAPNG(
