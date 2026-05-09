@@ -34,6 +34,7 @@ import AuthPage from "./pages/AuthPage";
 import Compliance from "./pages/Compliance";
 import Features from "./pages/Features";
 import Audit from "./pages/Audit";
+import AstraeaDPI from "./pages/AstraeaDPI";
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -75,6 +76,7 @@ function Router() {
         <Route path="/compliance" component={Compliance} />
         <Route path="/features" component={Features} />
         <Route path="/audit" component={Audit} />
+        <Route path="/astraea-dpi" component={AstraeaDPI} />
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>

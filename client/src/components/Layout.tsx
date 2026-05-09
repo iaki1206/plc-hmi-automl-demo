@@ -24,7 +24,8 @@ import {
   Layers,
   FlaskConical,
   Network,
-  Radio
+  Radio,
+  Fingerprint
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -171,6 +172,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
           { href: "/traffic", icon: Activity, label: "Live Traffic" },
+          { href: "/astraea-dpi", icon: Fingerprint, label: "Astraea DPI Engine", badge: "GLASS-BOX" },
         ],
       },
       {
