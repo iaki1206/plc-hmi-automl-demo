@@ -452,6 +452,11 @@ export async function getDashboardTrafficMetrics() {
     .from(trafficLogs)
     .where(gte(trafficLogs.timestamp, lastDay));
 
+  const [lastHourTotal] = await drizzleDb
+    .select({ count: sql<number>`count(*)` })
+    .from(trafficLogs)
+    .where(gte(trafficLogs.timestamp, lastHour));
+
   const totalHour = Number(lastHourTotal?.count || 0);
 
   // Absolute honesty for NIST/IEC 62443 compliance. 

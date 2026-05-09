@@ -431,6 +431,7 @@ function buildNetworkRecordFromPacket(params: {
   const frameLength = pkt.length;
   let modbusFunc: number | undefined;
   let modbusRegister: number | undefined;
+  let attackType: string | null = null;
 
   if (etherType === 0x0800 && pkt.length >= 34) {
     const ipStart = 14;
