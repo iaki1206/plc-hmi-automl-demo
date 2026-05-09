@@ -18,7 +18,7 @@ export default function Research() {
               <Download className="w-4 h-4" /> Download Full Paper (PDF)
             </Button>
           </a>
-          <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer">
+          <a href="https://github.com/iaki1206/plc-hmi-automl-demo.git" target="_blank" rel="noreferrer">
             <Button variant="outline" className="border-slate-700 hover:bg-slate-800 gap-2">
               <Github className="w-4 h-4" /> View GitHub Repository
             </Button>
