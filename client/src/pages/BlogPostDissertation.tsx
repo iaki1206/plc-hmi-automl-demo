@@ -107,11 +107,11 @@ export default function BlogPostDissertation() {
           <p className="text-emerald-200/70 mb-6 text-sm">
             For a deep dive into the mathematical models, incremental learning algorithms, and IEC 61508 / 62443 compliance analysis, download the complete dissertation.
           </p>
-          <a href="/Dissertation_NeoFlame_Cristian%20Iacob.pdf" target="_blank" rel="noreferrer">
-            <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8">
-              <Download className="w-4 h-4 mr-2" /> Download Dissertation PDF
+          <div className="flex justify-center">
+            <Button disabled className="bg-emerald-600/50 text-white font-bold px-8 cursor-not-allowed">
+              <Download className="w-4 h-4 mr-2" /> Download PDF
             </Button>
-          </a>
+          </div>
         </div>
       </article>
     </div>
