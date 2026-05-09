@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Activity, Shield, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan } from "lucide-react";
+import { Activity, Shield, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan, FlaskConical } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
@@ -194,20 +194,20 @@ export default function Home() {
     <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-20 relative px-4">
       <div className="mx-auto max-w-7xl">
         {/* INTERACTIVE SANDBOX BANNER */}
-        <div className="mb-6 rounded-lg bg-indigo-500/10 border border-indigo-500/30 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mb-6 rounded-lg bg-rose-500/10 border-l-4 border-rose-500 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-bold text-indigo-400 flex items-center gap-2">
-              <Shield className="w-4 h-4" /> Welcome to NeoFlame Glass-Box Platform
+            <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
+              <FlaskConical className="w-4 h-4" /> Live Research Demo
             </h3>
             <p className="text-xs text-slate-300 mt-1">
-              Test incident response playbooks without risk in our isolated, high-fidelity replica of the OT environment.
+              This dashboard runs on a <strong>simulated ICS testbed</strong> for demonstration and research purposes.
             </p>
           </div>
-          <Link href="/digital-twin" className="shrink-0">
-            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
-              Launch Interactive Sandbox <ArrowRight className="w-4 h-4" />
-            </Button>
-          </Link>
+          <div className="flex gap-4 shrink-0 text-xs">
+            <Link href="/research" className="text-rose-400 hover:text-white transition-colors">→ Set up your own testbed</Link>
+            <span className="text-slate-600">|</span>
+            <Link href="/ecosystem" className="text-rose-400 hover:text-white transition-colors">→ Read documentation</Link>
+          </div>
         </div>
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

@@ -42,7 +42,7 @@ import CrossProtocol from "./pages/CrossProtocol";
 import DigitalTwin from "./pages/DigitalTwin";
 import Ecosystem from "./pages/Ecosystem";
 import Architecture from "./pages/Architecture";
-import Roadmap from "./pages/Roadmap";
+import Product from "./pages/Product";
 import About from "./pages/About";
 import Blog from "./pages/Blog";
 import { TourProvider } from "./components/GuidedTour";
@@ -94,7 +94,7 @@ function Router() {
         <Route path="/digital-twin" component={DigitalTwin} />
         <Route path="/ecosystem" component={Ecosystem} />
         <Route path="/architecture" component={Architecture} />
-        <Route path="/roadmap" component={Roadmap} />
+        <Route path="/product" component={Product} />
         <Route path="/research" component={Research} />
         <Route path="/about" component={About} />
         <Route path="/blog" component={Blog} />
