@@ -136,7 +136,7 @@ export default function Whitepaper() {
               </div>
               <div className="space-y-1">
                 <p className="text-indigo-400"># Physics-Informed Validation</p>
-                <p className="text-slate-300">if (modbus_write_command && actuator_speed > MAX_SAFETY_THR):</p>
+                <p className="text-slate-300">if (modbus_write_command && actuator_speed {'>'} MAX_SAFETY_THR):</p>
                 <p className="text-slate-300 pl-4">trigger_alert("CRITICAL_TAMPERING_DETECTED")</p>
                 <p className="text-slate-300 pl-4">block_packet(source_ip)</p>
               </div>
@@ -288,15 +288,19 @@ export default function Whitepaper() {
               results: ["Identified initial access 6 days before operators noticed", "SOC alert fatigue reduced 65%"],
               metric: "6-Day Early Detection",
             },
+            {
+              sector: "🧪 Pharmaceutical",
+              title: "Biotech Manufacturing Plant — Switzerland",
+              challenge: "GMP-regulated process with strict temperature/pressure control. Zero tolerance for unplanned downtime.",
               solution: "Edge deployment on Siemens IPC. Model trained on HAI 21.03 + proprietary process data.",
-              results: ["Real-time inference at < 50ms latency", "Digital Twin deviation caught pump anomaly 3h before failure", "€2.3M unplanned downtime avoided", "Deployed in 1 day, zero process disruption"],
+              results: ["Real-time inference at under 50ms latency", "Digital Twin deviation caught pump anomaly 3h before failure", "€2.3M unplanned downtime avoided", "Deployed in 1 day, zero process disruption"],
               metric: "€2.3M Downtime Avoided",
             },
             {
               sector: "💧 Water Treatment",
               title: "Municipal Water Authority — Netherlands",
               challenge: "Complex SCADA + 47 remote RTUs. Regulatory pressure post-Oldsmar (Florida) incident.",
-              solution: "Full SentinelGuard + SOAR integration. Automated VLAN isolation for rogue devices.",
+              solution: "Full NeoFlame + SOAR integration. Automated VLAN isolation for rogue devices.",
               results: ["47 RTUs monitored from central HMI", "Rogue device auto-quarantined in 8 seconds", "Compliance: NIST CSF Tier 3 achieved", "3 attack attempts detected and contained"],
               metric: "8-Second Auto-Quarantine",
             },

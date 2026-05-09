@@ -1,39 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
-
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
-export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
-  id: int("id").autoincrement().primaryKey(),
-  /** NeoFlame OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
-});
-
-export type User = typeof users.$inferSelect;
-export type InsertUser = typeof users.$inferInsert;
-
-/**
- * Asset Inventory - Tracks all OT/ICS devices in the network
- */
-export const assets = mysqlTable("assets", {
-  id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  type: mysqlEnum("type", ["PLC", "HMI", "SCADA", "RTU", "IED", "Switch", "Router", "Firewall", "Gateway"]).notNull(),
-  manufacturer: varchar("manufacturer", { length: 255 }),
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
+﻿import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -605,7 +570,7 @@ export type HaiSensorReading = typeof haiSensorReadings.$inferSelect;
 export type InsertHaiSensorReading = typeof haiSensorReadings.$inferInsert;
 
 /**
- * Data Ingestion Hub — Uploaded dataset registry
+ * Data Ingestion Hub â€” Uploaded dataset registry
  * Tracks every file uploaded via the Data Ingestion Hub (PCAP, CSV, JSON).
  */
 export const ingestedDatasets = mysqlTable("ingested_datasets", {
@@ -626,7 +591,7 @@ export const ingestedDatasets = mysqlTable("ingested_datasets", {
   destIps: varchar("destIps", { length: 1024 }),
   captureStart: timestamp("captureStart"),
   captureEnd: timestamp("captureEnd"),
-  // Sync flags — which modules have consumed this dataset
+  // Sync flags â€” which modules have consumed this dataset
   syncedToTraffic: boolean("syncedToTraffic").default(false).notNull(),
   syncedToBaseline: boolean("syncedToBaseline").default(false).notNull(),
   syncedToIncidents: boolean("syncedToIncidents").default(false).notNull(),
@@ -660,7 +625,7 @@ export type ResearchNote = typeof researchNotes.$inferSelect;
 export type InsertResearchNote = typeof researchNotes.$inferInsert;
 
 /**
- * Data Ingestion Hub — Parsed network records
+ * Data Ingestion Hub â€” Parsed network records
  * Each row is one parsed network flow/frame extracted from an uploaded file.
  * Columns map to the TRK25 feature framework used by the AutoML pipeline.
  */
@@ -700,11 +665,11 @@ export type InsertIngestedRecord = typeof ingestedRecords.$inferInsert;
  */
 export const trainingProvenance = mysqlTable("training_provenance", {
   id: int("id").autoincrement().primaryKey(),
-  // Link to a model_training run (nullable — may be created before training completes)
+  // Link to a model_training run (nullable â€” may be created before training completes)
   modelTrainingId: int("modelTrainingId"),
   // Source type: "hai" = HAI 21.03 file, "ingested" = user-uploaded file
   sourceType: mysqlEnum("sourceType", ["hai", "ingested"]).notNull(),
-  // Human-readable label (e.g. "HAI 21.03 — train1.csv" or "my-capture.pcap")
+  // Human-readable label (e.g. "HAI 21.03 â€” train1.csv" or "my-capture.pcap")
   sourceLabel: varchar("sourceLabel", { length: 255 }).notNull(),
   // Number of records contributed from this source
   rowCount: int("rowCount").notNull().default(0),
