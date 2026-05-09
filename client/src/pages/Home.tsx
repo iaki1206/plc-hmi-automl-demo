@@ -10,7 +10,8 @@ import { Link } from "wouter";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
 import { format } from "date-fns";
 import DeepProtocolMonitor from "@/components/DeepProtocolMonitor";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 
 export default function Home() {
@@ -18,6 +19,7 @@ export default function Home() {
   const { data: stats, isLoading: statsLoading } = trpc.dashboard.stats.useQuery();
   const { data: incidents } = trpc.incidents.list.useQuery();
   const { data: assets } = trpc.assets.list.useQuery();
+  const utils = trpc.useUtils();
   
   // Fetch new dashboard metrics
   const { data: trafficMetrics } = trpc.dashboard.trafficMetrics.useQuery(undefined, { refetchInterval: 3000 });
@@ -61,10 +63,7 @@ export default function Home() {
 
   const runDiscoveryMutation = trpc.dashboard.runDiscovery.useMutation({
     onSuccess: (data: any) => {
-      toast({
-        title: "Proactive Scan Complete",
-        description: `Discovered ${data.discovered} new potential assets in the network.`,
-      });
+      toast.success(`Proactive Scan Complete — Discovered ${data.discovered} new potential assets in the network.`);
     }
   });
 
@@ -984,9 +983,9 @@ export default function Home() {
                 variant="outline" 
                 className="h-8 text-xs gap-1.5 border-indigo-500/30 text-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/10"
                 onClick={() => runDiscoveryMutation.mutate()}
-                disabled={runDiscoveryMutation.isLoading}
+                disabled={runDiscoveryMutation.isPending}
               >
-                <RefreshCw className={`w-3 h-3 ${runDiscoveryMutation.isLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3 h-3 ${runDiscoveryMutation.isPending ? 'animate-spin' : ''}`} />
                 Scan Network
               </Button>
             </div>

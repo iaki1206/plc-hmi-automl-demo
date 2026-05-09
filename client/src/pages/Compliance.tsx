@@ -49,10 +49,10 @@ const CompliancePage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => runAssessment.mutate({ standard: activeStandard })}
-            disabled={runAssessment.isLoading}
+            disabled={runAssessment.isPending}
             className="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white rounded-lg transition-all flex items-center gap-2 font-medium shadow-lg shadow-indigo-500/20"
           >
-            <RefreshCw className={`w-4 h-4 ${runAssessment.isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${runAssessment.isPending ? 'animate-spin' : ''}`} />
             Force Re-Assessment
           </button>
         </div>

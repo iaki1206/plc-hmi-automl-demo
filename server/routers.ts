@@ -23,6 +23,7 @@ import { TRPCError } from "@trpc/server";
 import { broadcastActiveThreats } from "./wsProgress";
 import { sendVerificationCode } from "./_core/emailService";
 import * as compliance from "./complianceEngine";
+import * as audit from "./auditTrail";
 import { sdk } from "./_core/sdk";
 
 // In-memory store for OTPs (email -> { code, expires })
@@ -2736,16 +2737,6 @@ export const appRouter = router({
         return { success: true };
       }),
   }),
-  // ==================== COMPLIANCE ====================
-  compliance: router({
-    latest: protectedProcedure.query(async () => {
-      return await compliance.getLatestComplianceReports();
-    }),
-    runAssessment: protectedProcedure
-      .input(z.object({ standard: z.enum(["IEC62443", "NIST_CSF", "ISO27001", "NIS2", "NERC_CIP"]) }))
-      .mutation(async ({ input }) => {
-        return await compliance.runComplianceAssessment(input.standard);
-      }),
-  }),
 });
 export type AppRouter = typeof appRouter;
+

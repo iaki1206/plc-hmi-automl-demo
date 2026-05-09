@@ -36,6 +36,15 @@ import Features from "./pages/Features";
 import Audit from "./pages/Audit";
 import { TourProvider } from "./components/GuidedTour";
 
+function NotFound() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+      <h1 className="text-6xl font-bold text-white mb-4">404</h1>
+      <p className="text-muted-foreground text-lg">Page not found</p>
+    </div>
+  );
+}
+
 function Router() {
   // make sure to consider if you need authentication for certain routes
   const devFeaturesEnabled = import.meta.env.DEV || import.meta.env.VITE_DEV_FEATURES === "1";

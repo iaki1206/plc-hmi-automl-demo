@@ -22,7 +22,8 @@ import {
   FileSpreadsheet, 
   Sparkles,
   BookOpen,
-  Loader2
+  Loader2,
+  Scan
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";

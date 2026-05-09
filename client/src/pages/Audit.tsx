@@ -48,7 +48,7 @@ const AuditTrail: React.FC = () => {
     }
   };
 
-  const filteredLogs = auditLogs.filter(log => {
+  const filteredLogs = auditLogs.filter((log: any) => {
     const matchesSearch = log.action.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           log.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           log.user.toLowerCase().includes(searchQuery.toLowerCase());
@@ -87,9 +87,9 @@ const AuditTrail: React.FC = () => {
             variant="outline" 
             className="border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-wider h-11 px-6"
             onClick={handleExport}
-            disabled={exportMutation.isLoading}
+            disabled={exportMutation.isPending}
           >
-            {exportMutation.isLoading ? (
+            {exportMutation.isPending ? (
               <Activity className="w-4 h-4 mr-2 animate-spin" />
             ) : (
               <Download className="w-4 h-4 mr-2" />
@@ -172,7 +172,7 @@ const AuditTrail: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {filteredLogs.map((log) => (
+                {filteredLogs.map((log: any) => (
                   <tr key={log.id} className="hover:bg-white/[0.03] transition-colors group">
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
