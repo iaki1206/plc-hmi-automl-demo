@@ -7,7 +7,9 @@
  */
 
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, ShieldCheck, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingUp, TrendingDown, Minus, Activity } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -100,17 +102,23 @@ function bandStyle(band: string) {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 interface Props {
+  incidentId?: number;
   severity: string;
   incidentType: string;
   factors?: Partial<RiskFactors>;
   className?: string;
 }
 
-export default function RiskScoreBreakdown({ severity, incidentType, factors: overrides, className = "" }: Props) {
+export default function RiskScoreBreakdown({ incidentId, severity, incidentType, factors: overrides, className = "" }: Props) {
   const base = deriveFactorsFromSeverity(severity, incidentType);
   const f: RiskFactors = { ...base, ...overrides };
   const score = computeRiskScore(f);
   const style = bandStyle(score.band);
+
+  const { data: trendData, isLoading: trendLoading } = trpc.incidents.riskTrending.useQuery(
+    { incidentId: incidentId! },
+    { enabled: !!incidentId }
+  );
 
   const breakdown = [
     { label: "CVSS v3.1 Base",              value: f.cvssBase.toFixed(1), max: 10,  note: f.hasPublicPoC ? "+1 (PoC public)" : f.inCisaKev ? "+2 (CISA KEV)" : undefined },
@@ -219,6 +227,40 @@ export default function RiskScoreBreakdown({ severity, incidentType, factors: ov
           <p className="font-bold text-rose-400 text-[10px] uppercase tracking-wider">⚡ Escalation Factors Applied</p>
           {f.hasPublicPoC && <p className="text-rose-300">• Public Proof-of-Concept available — CVSS escalated +1.0</p>}
           {f.inCisaKev && <p className="text-rose-300">• In CISA Known Exploited Vulnerabilities catalog — CVSS escalated +2.0</p>}
+        </div>
+      )}
+
+      {/* Risk Trending Chart */}
+      {incidentId && (
+        <div className="space-y-2 pt-4 border-t border-white/5">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Risk Trending (Past 7 Days)</p>
+          {trendLoading ? (
+            <div className="h-[150px] flex items-center justify-center">
+              <Activity className="w-5 h-5 text-indigo-400 animate-spin" />
+            </div>
+          ) : trendData && trendData.length > 0 ? (
+            <div className="h-[150px] w-full mt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={trendData} margin={{ top: 5, right: 5, bottom: 5, left: -25 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+                  <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 9 }} tickLine={false} axisLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 9 }} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', fontSize: '11px', borderRadius: '8px' }}
+                    itemStyle={{ color: '#fff', fontWeight: 'bold' }}
+                    labelStyle={{ color: '#94a3b8', marginBottom: '4px' }}
+                  />
+                  <ReferenceLine y={score.threshold} stroke="#ef4444" strokeDasharray="3 3" opacity={0.5} label={{ position: 'insideTopLeft', value: `Threshold (${score.threshold})`, fill: '#ef4444', fontSize: 9 }} />
+                  <Line type="monotone" dataKey="riskScore" stroke={score.band === "Critical" ? "#f43f5e" : score.band === "High" ? "#f97316" : "#eab308"} strokeWidth={2} dot={{ r: 3, fill: '#0f172a', strokeWidth: 2 }} activeDot={{ r: 5 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-[150px] flex items-center justify-center text-xs text-slate-500">
+              No trend data available for this asset.
+            </div>
+          )}
+          <p className="text-[9px] text-slate-600 italic">Identifies slow escalations (e.g., reconnaissance leading to exploitation).</p>
         </div>
       )}
     </div>

@@ -727,6 +727,7 @@ export default function Incidents() {
 
                   <TabsContent value="risk" className="space-y-4">
                     <RiskScoreBreakdown
+                      incidentId={selectedIncident.id}
                       severity={selectedIncident.severity}
                       incidentType={selectedIncident.type}
                     />
