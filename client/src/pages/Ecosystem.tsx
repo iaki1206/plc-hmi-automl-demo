@@ -84,7 +84,7 @@ export default function Ecosystem() {
           <CardContent>
             <ul className="space-y-3 mb-6">
               <li className="flex items-center gap-2 text-sm text-slate-300">
-                <ChevronRight className="w-4 h-4 text-cyan-400" /> github.com/neoflame-security/splunk-app
+                <ChevronRight className="w-4 h-4 text-cyan-400" /> <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer" className="hover:text-cyan-400 hover:underline">github.com/iaki1206/plc-hmi-automl-demo</a>
               </li>
               <li className="flex items-center gap-2 text-sm text-slate-300">
                 <ChevronRight className="w-4 h-4 text-cyan-400" /> Technical Forums & Best Practices
@@ -93,9 +93,11 @@ export default function Ecosystem() {
                 <ChevronRight className="w-4 h-4 text-cyan-400" /> Public Issue Tracker & Feature Requests
               </li>
             </ul>
-            <Button variant="outline" className="w-full justify-between hover:bg-cyan-500/10 hover:text-cyan-400 border-white/10">
-              Join the Community <ExternalLink className="w-4 h-4" />
-            </Button>
+            <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer">
+              <Button variant="outline" className="w-full justify-between hover:bg-cyan-500/10 hover:text-cyan-400 border-white/10">
+                View on GitHub <ExternalLink className="w-4 h-4" />
+              </Button>
+            </a>
           </CardContent>
         </Card>
 
