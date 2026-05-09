@@ -41,6 +41,8 @@ import AutonomousHardening from "./pages/AutonomousHardening";
 import CrossProtocol from "./pages/CrossProtocol";
 import DigitalTwin from "./pages/DigitalTwin";
 import Ecosystem from "./pages/Ecosystem";
+import Architecture from "./pages/Architecture";
+import Roadmap from "./pages/Roadmap";
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -89,6 +91,8 @@ function Router() {
         <Route path="/cross-protocol" component={CrossProtocol} />
         <Route path="/digital-twin" component={DigitalTwin} />
         <Route path="/ecosystem" component={Ecosystem} />
+        <Route path="/architecture" component={Architecture} />
+        <Route path="/roadmap" component={Roadmap} />
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>

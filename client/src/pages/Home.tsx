@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Activity, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan } from "lucide-react";
+import { Activity, Shield, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
@@ -191,7 +191,25 @@ export default function Home() {
     : Math.max(0.1, basePPS).toFixed(1);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-20 relative px-4">
+      <div className="mx-auto max-w-7xl">
+        {/* INTERACTIVE SANDBOX BANNER */}
+        <div className="mb-6 rounded-lg bg-indigo-500/10 border border-indigo-500/30 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-bold text-indigo-400 flex items-center gap-2">
+              <Shield className="w-4 h-4" /> Welcome to NeoFlame Glass-Box Platform
+            </h3>
+            <p className="text-xs text-slate-300 mt-1">
+              Test incident response playbooks without risk in our isolated, high-fidelity replica of the OT environment.
+            </p>
+          </div>
+          <Link href="/digital-twin" className="shrink-0">
+            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
+              Launch Interactive Sandbox <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
+        </div>
+
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold text-white tracking-tight">Cyber-Physical Protection Center</h1>
@@ -1180,6 +1198,7 @@ export default function Home() {
             </CardHeader>
           </Card>
         </Link>
+      </div>
       </div>
     </div>
   );

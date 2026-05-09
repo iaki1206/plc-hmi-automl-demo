@@ -68,10 +68,10 @@ export default function AstraeaDPI() {
             SIMULATION MODE
           </Badge>
         </div>
-        <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-          <Cpu className="w-8 h-8 text-indigo-400" />
-          Astraea ICS-DPI Engine
-        </h1>
+        <div>
+          <h1 className="text-3xl font-display font-bold tracking-tight text-white">Astraea ICS-DPI Engine</h1>
+          <p className="text-muted-foreground mt-1">Deep Packet Inspection supporting <span className="text-emerald-400 font-bold">450+ industrial protocols</span> via eBPF/XDP kernel bypass.</p>
+        </div>
         <p className="text-slate-400 mt-1 max-w-3xl">
           Glass-box architecture documentation. Protocol coverage matrix, live performance metrics, and full technical datasheet for OT engineer evaluation.
         </p>

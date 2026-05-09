@@ -27,7 +27,8 @@ import {
   Radio,
   Fingerprint,
   Copy,
-  Globe
+  Globe,
+  GitBranch
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -236,8 +237,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         icon: Shield,
         items: [
           { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
-          { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
           { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
+          { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
+          { href: "/roadmap", icon: GitBranch, label: "Product Roadmap" },
+          { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
         ],
       },
 
