@@ -54,6 +54,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import RiskScoreBreakdown, { computeRiskScore, deriveFactorsFromSeverity } from "@/components/RiskScoreBreakdown";
 
 type IncidentFormData = {
   title: string;
@@ -576,6 +577,7 @@ export default function Incidents() {
                   <TableHead>Title</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Severity</TableHead>
+                  <TableHead>Risk Score</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Detected</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -593,6 +595,21 @@ export default function Incidents() {
                     </TableCell>
                     <TableCell>
                       <Badge className={getSeverityColor(incident.severity)}>{incident.severity}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const s = computeRiskScore(deriveFactorsFromSeverity(incident.severity, incident.type));
+                        const color = s.band === "Critical" ? "text-rose-400" : s.band === "High" ? "text-orange-400" : s.band === "Medium" ? "text-amber-400" : "text-emerald-400";
+                        const bar   = s.band === "Critical" ? "bg-rose-500" : s.band === "High" ? "bg-orange-500" : s.band === "Medium" ? "bg-amber-400" : "bg-emerald-500";
+                        return (
+                          <div className="flex items-center gap-2 min-w-[90px]">
+                            <span className={`font-mono font-bold text-sm ${color}`}>{s.raw.toFixed(0)}</span>
+                            <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full ${bar}`} style={{ width: `${s.raw}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>
                       <Badge className={getStatusColor(incident.status)}>{incident.status}</Badge>
@@ -668,8 +685,9 @@ export default function Incidents() {
                 </DialogHeader>
 
                 <Tabs defaultValue="details" className="w-full">
-                  <TabsList className="grid w-full grid-cols-3">
+                  <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="details">Details</TabsTrigger>
+                    <TabsTrigger value="risk">Risk Score</TabsTrigger>
                     <TabsTrigger value="timeline">Timeline</TabsTrigger>
                     <TabsTrigger value="actions">Actions</TabsTrigger>
                   </TabsList>
@@ -705,6 +723,13 @@ export default function Incidents() {
                       <Label className="text-muted-foreground">Description</Label>
                       <p className="mt-2 text-sm">{selectedIncident.description}</p>
                     </div>
+                  </TabsContent>
+
+                  <TabsContent value="risk" className="space-y-4">
+                    <RiskScoreBreakdown
+                      severity={selectedIncident.severity}
+                      incidentType={selectedIncident.type}
+                    />
                   </TabsContent>
 
                 <TabsContent value="timeline" className="space-y-4">
