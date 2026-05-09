@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { trpc } from "../utils/trpc";
+import { trpc } from "@/lib/trpc";
 import { Shield, CheckCircle, AlertTriangle, XCircle, RefreshCw, Lock, FileCheck, Search } from "lucide-react";
 import { format } from "date-fns";
 
