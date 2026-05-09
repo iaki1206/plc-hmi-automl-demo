@@ -45,6 +45,7 @@ import Architecture from "./pages/Architecture";
 import Product from "./pages/Product";
 import About from "./pages/About";
 import Blog from "./pages/Blog";
+import BlogPostDissertation from "./pages/BlogPostDissertation";
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -98,6 +99,7 @@ function Router() {
         <Route path="/research" component={Research} />
         <Route path="/about" component={About} />
         <Route path="/blog" component={Blog} />
+        <Route path="/blog/dissertation" component={BlogPostDissertation} />
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>
