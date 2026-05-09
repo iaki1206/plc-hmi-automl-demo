@@ -192,7 +192,7 @@ export default function Home() {
 
   return (
     <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-20 relative px-4">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-7xl space-y-6">
         {/* INTERACTIVE SANDBOX BANNER */}
         <div className="mb-6 rounded-lg bg-rose-500/10 border-l-4 border-rose-500 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
