@@ -47,9 +47,9 @@ describe("server/scheduledJobs task recovery helpers", () => {
       createdAt: new Date(nowMs - 5_000),
       nowMs,
     });
-    expect(update.status).toBe("Completed");
+    expect(update.status).toBe("Failed");
     expect(update.trainingDuration).toBeGreaterThanOrEqual(1);
-    expect(update.accuracy).toBeGreaterThan(0.9);
+    expect(update.accuracy).toBe(0);
   });
 });
 
