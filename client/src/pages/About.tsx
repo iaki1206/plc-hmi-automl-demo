@@ -1,0 +1,85 @@
+import React from "react";
+import { User, Mail, Linkedin, Github, GraduationCap, Building } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+export default function About() {
+  return (
+    <div className="p-6 space-y-8 max-w-4xl mx-auto">
+      <div className="flex flex-col md:flex-row gap-8 items-start">
+        {/* Profile Sidebar */}
+        <div className="w-full md:w-1/3 space-y-6">
+          <Card className="bg-slate-900/60 border-white/10 overflow-hidden">
+            <div className="h-32 bg-gradient-to-br from-indigo-600 to-purple-700" />
+            <div className="px-6 pb-6 relative">
+              <div className="w-24 h-24 rounded-full bg-slate-800 border-4 border-slate-900 absolute -top-12 flex items-center justify-center">
+                <User className="w-12 h-12 text-slate-400" />
+              </div>
+              <div className="pt-16 space-y-1">
+                <h2 className="text-xl font-bold text-white">Cristian Iacob</h2>
+                <p className="text-sm text-indigo-400 font-medium">Security Researcher & Developer</p>
+                <p className="text-xs text-slate-400 pt-2 flex items-center gap-2">
+                  <Building className="w-3 h-3" /> Romania
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 mt-6">
+                <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
+                  <Linkedin className="w-4 h-4 text-blue-400" /> LinkedIn
+                </Button>
+                <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
+                  <Github className="w-4 h-4" /> GitHub
+                </Button>
+                <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
+                  <Mail className="w-4 h-4 text-rose-400" /> Contact
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Main Content */}
+        <div className="w-full md:w-2/3 space-y-6">
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader>
+              <CardTitle>About The Project</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm text-slate-300 leading-relaxed">
+              <p>
+                NeoFlame began as a dedicated research project focused on bridging the gap between artificial intelligence and deterministic engineering safety. The core hypothesis was simple: <em>"Anomalies don't matter unless they can break physics."</em>
+              </p>
+              <p>
+                After months of development, testing against the HAI 21.03 dataset, and building the underlying eBPF/DPI parsers, the research evolved into the fully-fledged platform you see today.
+              </p>
+              <p>
+                Currently, NeoFlame operates as a "Dual Facet" project. It is both a rigorously tested academic research testbed and an actively developed product heading toward enterprise pilot programs. 
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-emerald-400" /> Academic Background
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="relative pl-6 border-l border-white/10 space-y-6">
+                <div className="relative">
+                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-slate-900" />
+                  <h4 className="text-white font-bold text-sm">Research: Process-Aware ICS Security</h4>
+                  <p className="text-xs text-slate-400 mt-1">2025 - 2026</p>
+                  <p className="text-sm text-slate-300 mt-2">Developing the NeoFlame framework, combining Isolation Forests with HAZOP/LOPA safety correlations to eliminate false positives in OT anomaly detection.</p>
+                </div>
+                <div className="relative">
+                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-slate-600 ring-4 ring-slate-900" />
+                  <h4 className="text-white font-bold text-sm">M.Sc. Cybersecurity</h4>
+                  <p className="text-xs text-slate-400 mt-1">Focus on Critical Infrastructure Protection and Applied Machine Learning.</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

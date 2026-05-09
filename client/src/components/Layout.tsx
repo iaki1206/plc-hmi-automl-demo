@@ -28,7 +28,9 @@ import {
   Fingerprint,
   Copy,
   Globe,
-  GitBranch
+  GitBranch,
+  BookOpen,
+  User
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -170,7 +172,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navGroups: NavGroup[] = useMemo(() => {
     return [
       {
-        title: "COMMAND CENTER",
+        title: "RESEARCH & ACADEMIA",
+        icon: FlaskConical,
+        items: [
+          { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
+          { href: "/about", icon: User, label: "About The Author" },
+          { href: "/blog", icon: FileText, label: "Development Blog" },
+        ],
+      },
+      {
+        title: "PRODUCT (COMMAND CENTER)",
         icon: LayoutDashboard,
         items: [
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
