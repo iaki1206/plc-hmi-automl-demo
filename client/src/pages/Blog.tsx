@@ -14,33 +14,6 @@ const BLOG_POSTS = [
     excerpt: "How we adapted principles from vertebrate immunology to build a resource-efficient, real-time threat recognition framework (LTR-MF) for Industrial Control Systems.",
     readTime: "10 min read",
     slug: "dissertation"
-  },
-  {
-    id: 2,
-    title: "Bridging the Gap: Why IT Security Fails in OT Environments",
-    date: "May 5, 2026",
-    tags: ["Cybersecurity", "Research", "OT/ICS"],
-    excerpt: "Traditional SOC tools generate massive amounts of alerts. In an industrial context, an alert for 'Port 502 scanned' is useless unless we know what physical process that PLC controls.",
-    readTime: "5 min read",
-    slug: "#"
-  },
-  {
-    id: 2,
-    title: "Implementing eBPF for Zero-Latency Deep Packet Inspection",
-    date: "April 22, 2026",
-    tags: ["Engineering", "eBPF", "Performance"],
-    excerpt: "How we bypassed the standard Linux networking stack to decode Modbus and DNP3 packets at 10Gbps line rate using XDP and eBPF in the NeoFlame collector.",
-    readTime: "8 min read",
-    slug: "#"
-  },
-  {
-    id: 4,
-    title: "The Genesis of NeoFlame: From Thesis to Platform",
-    date: "April 10, 2026",
-    tags: ["Product", "Journey", "Founding"],
-    excerpt: "What started as an academic inquiry into the HAI 21.03 dataset slowly evolved into a full-scale cyber-physical protection platform. Here is the story of the first lines of code.",
-    readTime: "4 min read",
-    slug: "#"
   }
 ];
 
