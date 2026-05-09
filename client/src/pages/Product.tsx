@@ -16,7 +16,7 @@ export default function Product() {
       </header>
 
       {/* Available Now */}
-      <section>
+      <section id="features" className="pt-4">
         <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-lg mb-6 flex items-center gap-3">
           <CheckCircle className="w-5 h-5 text-emerald-400" />
           <p className="m-0 text-emerald-400 font-bold text-sm">

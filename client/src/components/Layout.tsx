@@ -476,20 +476,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <div>
                 <h4 className="text-white font-bold text-sm mb-4">🔬 Research</h4>
                 <ul className="space-y-2 text-sm">
-                  <li><Link href="/research" className="text-slate-400 hover:text-white transition-colors">Paper & Abstract</Link></li>
+                  <li><a href="/research#paper" className="text-slate-400 hover:text-white transition-colors">Paper & Abstract</a></li>
                   <li><a href="https://github.com/iaki1206/plc-hmi-automl-demo" className="text-slate-400 hover:text-white transition-colors">GitHub Repository</a></li>
-                  <li><Link href="/research" className="text-slate-400 hover:text-white transition-colors">Datasets</Link></li>
-                  <li><Link href="/research" className="text-slate-400 hover:text-white transition-colors">Benchmarks</Link></li>
+                  <li><a href="/research#datasets" className="text-slate-400 hover:text-white transition-colors">Datasets</a></li>
+                  <li><a href="/research#benchmarks" className="text-slate-400 hover:text-white transition-colors">Benchmarks</a></li>
                 </ul>
               </div>
 
               <div>
                 <h4 className="text-white font-bold text-sm mb-4">🚀 Product</h4>
                 <ul className="space-y-2 text-sm">
-                  <li><Link href="/product" className="text-slate-400 hover:text-white transition-colors">Features Overview</Link></li>
-                  <li><Link href="/product" className="text-slate-400 hover:text-white transition-colors">Product Roadmap</Link></li>
-                  <li><Link href="/product" className="text-slate-400 hover:text-white transition-colors">Pilot Program</Link></li>
-                  <li><Link href="/ecosystem" className="text-slate-400 hover:text-white transition-colors">Documentation</Link></li>
+                  <li><a href="/product#features" className="text-slate-400 hover:text-white transition-colors">Features Overview</a></li>
+                  <li><a href="/product#roadmap" className="text-slate-400 hover:text-white transition-colors">Product Roadmap</a></li>
+                  <li><a href="/product#pilot" className="text-slate-400 hover:text-white transition-colors">Pilot Program</a></li>
+                  <li><a href="/ecosystem" className="text-slate-400 hover:text-white transition-colors">Documentation</a></li>
                 </ul>
               </div>
 

@@ -8,7 +8,7 @@ export default function Research() {
   return (
     <div className="p-6 space-y-8 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="text-center space-y-4 mb-8">
+      <div id="paper" className="text-center space-y-4 mb-8">
         <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">Academic Research</Badge>
         <h1 className="text-4xl font-display font-bold tracking-tight text-white">Process-Aware Cyber-Physical Protection</h1>
         <p className="text-xl text-muted-foreground">Bridging the gap between Machine Learning anomaly detection and deterministic safety engineering in ICS environments.</p>
@@ -74,7 +74,7 @@ export default function Research() {
 
         {/* Benchmarks & Datasets */}
         <div className="space-y-6">
-          <Card className="bg-slate-900/60 border-white/10">
+          <Card id="benchmarks" className="bg-slate-900/60 border-white/10 pt-4">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center gap-2">
                 <BarChart className="w-5 h-5 text-rose-400" /> Benchmarks vs State of the Art
@@ -112,7 +112,7 @@ export default function Research() {
             </CardContent>
           </Card>
 
-          <Card className="bg-slate-900/60 border-white/10">
+          <Card id="datasets" className="bg-slate-900/60 border-white/10 pt-4 mt-6">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Database className="w-5 h-5 text-amber-400" /> Reproducibility & Datasets
