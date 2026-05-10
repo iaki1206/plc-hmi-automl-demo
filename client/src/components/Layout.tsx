@@ -189,8 +189,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
           { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
-          { href: "/blog/dissertation", icon: Brain, label: "Dissertation Research" },
-          { href: "/blog/ai-paradox", icon: Scale, label: "AI Paradox Analysis" },
           { href: "/about", icon: User, label: "About The Author" },
           { href: "/blog", icon: FileText, label: "Development Blog" },
         ],
