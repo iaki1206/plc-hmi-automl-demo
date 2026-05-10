@@ -13,7 +13,7 @@ export default function Research() {
         <h1 className="text-4xl font-display font-bold tracking-tight text-white">Machine Learning-Driven Immunological Memory in Programmable Logic Controllers</h1>
         <p className="text-xl text-muted-foreground">Bridging the gap between Machine Learning anomaly detection and deterministic safety engineering in ICS environments.</p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-          <a href="/Dissertation_NeoFlame_Cristian Iacob.pdf" target="_blank" rel="noreferrer">
+          <a href="/NeoFlame_Cristian-Iacob.pdf" target="_blank" rel="noreferrer">
             <Button className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-8 shadow-lg shadow-emerald-900/20">
               <Download className="w-4 h-4 mr-2" /> Download PDF
             </Button>
