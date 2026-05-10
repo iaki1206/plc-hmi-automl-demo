@@ -5,7 +5,7 @@
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",
     "noEmit": true,
-    "module": "NodeNext",
+    "module": "ESNext",
     "strict": true,
     "downlevelIteration": true,
     "lib": ["esnext", "dom", "dom.iterable"],
@@ -14,7 +14,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "allowImportingTsExtensions": true,
-    "moduleResolution": "NodeNext",
+    "moduleResolution": "bundler",
     "ignoreDeprecations": "5.0",
     "baseUrl": ".",
     "paths": {
