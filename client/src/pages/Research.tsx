@@ -10,12 +10,14 @@ export default function Research() {
       {/* Header */}
       <div id="paper" className="text-center space-y-4 mb-8">
         <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">Academic Research</Badge>
-        <h1 className="text-4xl font-display font-bold tracking-tight text-white">Process-Aware Cyber-Physical Protection</h1>
+        <h1 className="text-4xl font-display font-bold tracking-tight text-white">Machine Learning-Driven Immunological Memory in Programmable Logic Controllers</h1>
         <p className="text-xl text-muted-foreground">Bridging the gap between Machine Learning anomaly detection and deterministic safety engineering in ICS environments.</p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-          <Button disabled className="bg-emerald-600/50 text-white font-bold px-8 cursor-not-allowed">
-            <Download className="w-4 h-4 mr-2" /> Download PDF
-          </Button>
+          <a href="/Dissertation_NeoFlame_Cristian Iacob.pdf" target="_blank" rel="noreferrer">
+            <Button className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-8 shadow-lg shadow-emerald-900/20">
+              <Download className="w-4 h-4 mr-2" /> Download PDF
+            </Button>
+          </a>
           <a href="https://github.com/iaki1206/plc-hmi-automl-demo.git" target="_blank" rel="noreferrer">
             <Button variant="outline" className="border-slate-700 hover:bg-slate-800 gap-2">
               <Github className="w-4 h-4" /> View GitHub Repository
