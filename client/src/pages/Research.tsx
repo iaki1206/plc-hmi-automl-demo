@@ -10,7 +10,7 @@ export default function Research() {
       {/* Header */}
       <div id="paper" className="text-center space-y-4 mb-8">
         <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">Academic Research</Badge>
-        <h1 className="text-4xl font-display font-bold tracking-tight text-white">Machine Learning-Driven Immunological Memory in Programmable Logic Controllers</h1>
+        <h1 className="text-4xl font-display font-bold tracking-tight text-white uppercase">Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning: Design, Implementation, and Critical Evaluation of the NeoFlame Framework</h1>
         <p className="text-xl text-muted-foreground">Bridging the gap between Machine Learning anomaly detection and deterministic safety engineering in ICS environments.</p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
           <a href="/NeoFlame_Cristian-Iacob.pdf" target="_blank" rel="noreferrer">
