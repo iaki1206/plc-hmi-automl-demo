@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -63,6 +65,14 @@ export const appRouter = router({
     }),
     exportSigned: protectedProcedure.mutation(async () => {
       return await audit.exportSignedAuditLog();
+    }),
+    downloadLoginLog: adminProcedure.mutation(async () => {
+      const filePath = path.join(process.cwd(), "logs", "user_logins.csv");
+      if (!fs.existsSync(filePath)) {
+        return { content: "Timestamp,Email\n", filename: "user_logins.csv" };
+      }
+      const content = fs.readFileSync(filePath, "utf-8");
+      return { content, filename: "user_logins.csv" };
     }),
   }),
   compliance: router({

@@ -19,6 +19,7 @@ const AuditTrail: React.FC = () => {
   const { data, isLoading } = trpc.audit.list.useQuery({ limit: 100 });
   const { data: integrity } = trpc.audit.verifyChain.useQuery();
   const exportMutation = trpc.audit.exportSigned.useMutation();
+  const loginLogMutation = trpc.audit.downloadLoginLog.useMutation();
 
   const auditLogs = useMemo(() => {
     if (!data?.entries) return [];
@@ -83,6 +84,28 @@ const AuditTrail: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Button 
+            variant="outline" 
+            className="border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-wider h-11 px-6"
+            onClick={async () => {
+              try {
+                const res = await loginLogMutation.mutateAsync();
+                const blob = new Blob([res.content], { type: "text/csv" });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = res.filename;
+                a.click();
+              } catch (e) {
+                console.error("Failed to download login log", e);
+              }
+            }}
+            disabled={loginLogMutation.isPending}
+          >
+            {loginLogMutation.isPending ? <Activity className="w-4 h-4 mr-2 animate-spin" /> : <Database className="w-4 h-4 mr-2" />}
+            Download Login Log
+          </Button>
+
           <Button 
             variant="outline" 
             className="border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-wider h-11 px-6"
