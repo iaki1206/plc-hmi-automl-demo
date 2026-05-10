@@ -31,7 +31,8 @@ import {
   GitBranch,
   BookOpen,
   User,
-  LogOut
+  LogOut,
+  Scale
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
