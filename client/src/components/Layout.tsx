@@ -426,16 +426,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* GLOBAL RESEARCH BANNER */}
-        <div className="w-full bg-gradient-to-r from-slate-900 to-slate-800 border-b border-rose-500/30 py-2 px-4 text-center text-xs flex flex-wrap justify-center items-center gap-2 z-50 shadow-md">
-          <span className="text-rose-400 font-bold flex items-center gap-2"><FlaskConical className="w-3 h-3" /> Master's Research Project in OT Cybersecurity</span>
-          <span className="text-slate-600 hidden sm:inline">|</span>
-          <Link href="/research" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">Read the Paper</Link>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">View Code</a>
-          <span className="text-slate-600 hidden sm:inline">•</span>
-          <Link href="/about" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">About the Researcher</Link>
-        </div>
+        {/* GLOBAL RESEARCH BANNER - Only show on Research & Academia pages */}
+        {(location === "/research" || location === "/whitepaper" || location === "/about" || location.startsWith("/blog")) && (
+          <div className="w-full bg-gradient-to-r from-slate-900 to-slate-800 border-b border-rose-500/30 py-2 px-4 text-center text-xs flex flex-wrap justify-center items-center gap-2 z-50 shadow-md">
+            <span className="text-rose-400 font-bold flex items-center gap-2"><FlaskConical className="w-3 h-3" /> Master's Research Project in OT Cybersecurity</span>
+            <span className="text-slate-600 hidden sm:inline">|</span>
+            <Link href="/research" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">Read the Paper</Link>
+            <span className="text-slate-600 hidden sm:inline">•</span>
+            <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">View Code</a>
+            <span className="text-slate-600 hidden sm:inline">•</span>
+            <Link href="/about" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">About the Researcher</Link>
+          </div>
+        )}
         
         {/* Header */}
         <header data-app-header className="h-16 border-b border-border bg-background/80 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-40">
@@ -483,58 +485,60 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {children}
           </div>
 
-          {/* GLOBAL FOOTER */}
-          <footer className="mt-20 border-t border-white/5 bg-slate-950/50 pt-12 pb-8 px-6 lg:px-12 w-full max-w-7xl mx-auto relative z-10">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-              <div>
-                <h4 className="text-rose-400 font-bold text-lg mb-4 flex items-center gap-2">🔥 NeoFlame</h4>
-                <p className="text-slate-400 text-sm leading-relaxed">
-                  Master's Research Project in OT Cybersecurity.<br/><br/>
-                  Building open tools for industrial security. From research to production.
-                </p>
+          {/* GLOBAL FOOTER - Only show on Research & Academia pages */}
+          {(location === "/research" || location === "/whitepaper" || location === "/about" || location.startsWith("/blog")) && (
+            <footer className="mt-20 border-t border-white/5 bg-slate-950/50 pt-12 pb-8 px-6 lg:px-12 w-full max-w-7xl mx-auto relative z-10">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                  <h4 className="text-rose-400 font-bold text-lg mb-4 flex items-center gap-2">🔥 NeoFlame</h4>
+                  <p className="text-slate-400 text-sm leading-relaxed">
+                    Master's Research Project in OT Cybersecurity.<br/><br/>
+                    Building open tools for industrial security. From research to production.
+                  </p>
+                </div>
+                
+                <div>
+                  <h4 className="text-white font-bold text-sm mb-4">🔬 Research</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li><a href="/research#paper" className="text-slate-400 hover:text-white transition-colors">Paper & Abstract</a></li>
+                    <li><a href="https://github.com/iaki1206/plc-hmi-automl-demo" className="text-slate-400 hover:text-white transition-colors">GitHub Repository</a></li>
+                    <li><a href="/research#datasets" className="text-slate-400 hover:text-white transition-colors">Datasets</a></li>
+                    <li><a href="/research#benchmarks" className="text-slate-400 hover:text-white transition-colors">Benchmarks</a></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="text-white font-bold text-sm mb-4">🚀 Product</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li><a href="/product#features" className="text-slate-400 hover:text-white transition-colors">Features Overview</a></li>
+                    <li><a href="/product#roadmap" className="text-slate-400 hover:text-white transition-colors">Product Roadmap</a></li>
+                    <li><a href="/product#pilot" className="text-slate-400 hover:text-white transition-colors">Pilot Program</a></li>
+                    <li><a href="/documentation" className="text-slate-400 hover:text-white transition-colors">Documentation</a></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="text-white font-bold text-sm mb-4">👤 Connect</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li><Link href="/about" className="text-slate-400 hover:text-white transition-colors">About Cristian Iacob</Link></li>
+                    <li><a href="https://www.linkedin.com/in/cristianiacob/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">LinkedIn</a></li>
+                    <li><a href="https://github.com/iaki1206" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">GitHub</a></li>
+                    <li><a href="mailto:cristian_iacob@rocketmail.com" className="text-slate-400 hover:text-white transition-colors">Email</a></li>
+                  </ul>
+                </div>
               </div>
               
-              <div>
-                <h4 className="text-white font-bold text-sm mb-4">🔬 Research</h4>
-                <ul className="space-y-2 text-sm">
-                  <li><a href="/research#paper" className="text-slate-400 hover:text-white transition-colors">Paper & Abstract</a></li>
-                  <li><a href="https://github.com/iaki1206/plc-hmi-automl-demo" className="text-slate-400 hover:text-white transition-colors">GitHub Repository</a></li>
-                  <li><a href="/research#datasets" className="text-slate-400 hover:text-white transition-colors">Datasets</a></li>
-                  <li><a href="/research#benchmarks" className="text-slate-400 hover:text-white transition-colors">Benchmarks</a></li>
-                </ul>
+              <div className="mt-12 pt-6 border-t border-white/5 text-center text-xs text-slate-500">
+                <p>
+                  © 2026 NeoFlame — Research Project by Cristian Iacob | 
+                  <Link href="/research" className="hover:text-slate-300 ml-2">Research</Link> • 
+                  <Link href="/product" className="hover:text-slate-300 mx-1">Product</Link> • 
+                  <Link href="/ecosystem" className="hover:text-slate-300 mx-1">Docs</Link> • 
+                  <Link href="/about" className="hover:text-slate-300 mx-1">About</Link>
+                </p>
               </div>
-
-              <div>
-                <h4 className="text-white font-bold text-sm mb-4">🚀 Product</h4>
-                <ul className="space-y-2 text-sm">
-                  <li><a href="/product#features" className="text-slate-400 hover:text-white transition-colors">Features Overview</a></li>
-                  <li><a href="/product#roadmap" className="text-slate-400 hover:text-white transition-colors">Product Roadmap</a></li>
-                  <li><a href="/product#pilot" className="text-slate-400 hover:text-white transition-colors">Pilot Program</a></li>
-                  <li><a href="/documentation" className="text-slate-400 hover:text-white transition-colors">Documentation</a></li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-white font-bold text-sm mb-4">👤 Connect</h4>
-                <ul className="space-y-2 text-sm">
-                  <li><Link href="/about" className="text-slate-400 hover:text-white transition-colors">About Cristian Iacob</Link></li>
-                  <li><a href="https://www.linkedin.com/in/cristianiacob/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">LinkedIn</a></li>
-                  <li><a href="https://github.com/iaki1206" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">GitHub</a></li>
-                  <li><a href="mailto:cristian_iacob@rocketmail.com" className="text-slate-400 hover:text-white transition-colors">Email</a></li>
-                </ul>
-              </div>
-            </div>
-            
-            <div className="mt-12 pt-6 border-t border-white/5 text-center text-xs text-slate-500">
-              <p>
-                © 2026 NeoFlame — Research Project by Cristian Iacob | 
-                <Link href="/research" className="hover:text-slate-300 ml-2">Research</Link> • 
-                <Link href="/product" className="hover:text-slate-300 mx-1">Product</Link> • 
-                <Link href="/ecosystem" className="hover:text-slate-300 mx-1">Docs</Link> • 
-                <Link href="/about" className="hover:text-slate-300 mx-1">About</Link>
-              </p>
-            </div>
-          </footer>
+            </footer>
+          )}
         </main>
       </div>
     </div>
