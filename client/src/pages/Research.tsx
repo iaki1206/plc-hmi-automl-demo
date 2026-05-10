@@ -127,7 +127,7 @@ export default function Research() {
                     <ExternalLink className="w-3 h-3" />
                   </Button>
                 </a>
-                <a href="/hai_dataset_technical_details.pdf" target="_blank" rel="noreferrer">
+                <a href="https://github.com/icsdataset/hai.git" target="_blank" rel="noreferrer">
                   <Button variant="secondary" className="w-full justify-between bg-black/40 hover:bg-black/60 text-xs">
                     <span className="flex items-center gap-2"><FlaskConical className="w-4 h-4" /> Testbed Setup Guide</span>
                     <ExternalLink className="w-3 h-3" />
