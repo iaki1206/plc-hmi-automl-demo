@@ -21,7 +21,7 @@ export default function BlogPostDissertation() {
         </div>
         
         <h1 className="text-3xl md:text-5xl font-display font-bold tracking-tight text-white mb-6 leading-tight">
-          Machine Learning-Driven Immunological Memory in Programmable Logic Controllers
+          Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning: Design, Implementation, and Critical Evaluation of the NeoFlame Framework
         </h1>
         
         <div className="flex items-center gap-4 text-sm text-slate-400 mb-8 border-b border-white/10 pb-8">

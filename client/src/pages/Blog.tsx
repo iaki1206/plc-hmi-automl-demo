@@ -8,7 +8,7 @@ import { Link } from "wouter";
 const BLOG_POSTS = [
   {
     id: 1,
-    title: "Machine Learning-Driven Immunological Memory in PLCs",
+    title: "Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning",
     date: "May 9, 2026",
     tags: ["Research", "Immunology", "Machine Learning"],
     excerpt: "How we adapted principles from vertebrate immunology to build a resource-efficient, real-time threat recognition framework (LTR-MF) for Industrial Control Systems.",
