@@ -364,7 +364,7 @@ export async function verifyAuditChain(fromDate?: Date, toDate?: Date): Promise<
   if (rows.length === 0) return { valid: true, checked: 0, brokenAt: [], message: "No entries to verify" };
 
   const brokenAt: number[] = [];
-  let prevHash = "0".repeat(64);
+  let prevHash = crypto.createHash("sha256").update(`genesis|${AUDIT_SECRET}`).digest("hex");
 
   for (const row of rows) {
     const content = [

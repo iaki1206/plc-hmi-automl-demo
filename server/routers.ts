@@ -74,6 +74,17 @@ export const appRouter = router({
       const content = fs.readFileSync(filePath, "utf-8");
       return { content, filename: "user_logins.csv" };
     }),
+    getLoginLogs: adminProcedure.query(async () => {
+      const filePath = path.join(process.cwd(), "logs", "user_logins.csv");
+      if (!fs.existsSync(filePath)) return [];
+      const content = fs.readFileSync(filePath, "utf-8");
+      const lines = content.split("\n").filter(l => l.trim() !== "");
+      // Skip header
+      return lines.slice(1).map(line => {
+        const parts = line.split(",").map(p => p.replace(/"/g, ""));
+        return { timestamp: parts[0], email: parts[1] };
+      });
+    }),
   }),
   compliance: router({
     latest: protectedProcedure.query(async () => {
