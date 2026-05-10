@@ -130,7 +130,7 @@ export const appRouter = router({
           event: "login",
           userId: user.id,
           userEmail: user.email || undefined,
-          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket.remoteAddress,
+          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket?.remoteAddress || "127.0.0.1",
           userAgent: ctx.req.headers["user-agent"],
         });
 
@@ -148,7 +148,7 @@ export const appRouter = router({
           event: "logout",
           userId: ctx.user.id,
           userEmail: ctx.user.email || undefined,
-          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket.remoteAddress,
+          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket?.remoteAddress || "127.0.0.1",
           userAgent: ctx.req.headers["user-agent"],
         });
       }
