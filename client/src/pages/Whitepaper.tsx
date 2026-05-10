@@ -87,7 +87,7 @@ export default function Whitepaper() {
         <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-indigo-400">Technical Whitepaper · 2026 Q1</p>
         <h1 className="text-4xl font-display font-bold text-white tracking-tight">NeoFlame Industrial Protection</h1>
         <p className="text-slate-500 max-w-2xl mx-auto text-sm">
-          Deep Packet Inspection & Adaptive ICS Optimization: A technical analysis on HAI 21.03 and competitive landscape.
+          Deep Packet Inspection & Adaptive ICS Optimisation: A technical analysis on HAI 21.03 and competitive landscape.
         </p>
       </div>
 
@@ -109,7 +109,7 @@ export default function Whitepaper() {
         <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold text-white">Multi-Layer Heuristic & Statistical Defense</h2>
+              <h2 className="text-2xl font-bold text-white">Multi-Layer Heuristic & Statistical Defence</h2>
               <p className="text-sm leading-relaxed text-slate-400">
                 Unlike generic IDS solutions that rely on single-model inference, NeoFlame utilizes the <strong>Astraea Ensemble</strong>. 
                 This architecture combines three distinct mathematical approaches to validate every network packet:
@@ -117,7 +117,7 @@ export default function Whitepaper() {
               <ul className="space-y-3">
                 <li className="flex gap-3 text-xs italic">
                   <div className="h-5 w-5 rounded bg-indigo-500/10 flex items-center justify-center text-indigo-400 shrink-0 font-bold">1</div>
-                  <span><strong>Random Forest:</strong> Pattern-based heuristics optimized for industrial protocol structures (Modbus/S7).</span>
+                  <span><strong>Random Forest:</strong> Pattern-based heuristics optimised for industrial protocol structures (Modbus/S7).</span>
                 </li>
                 <li className="flex gap-3 text-xs italic">
                   <div className="h-5 w-5 rounded bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0 font-bold">2</div>

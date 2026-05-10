@@ -1277,13 +1277,13 @@ export default function AutoML() {
         </SheetContent>
       </Sheet>
       <div>
-        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Adaptive ICS Optimization</h1>
+        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Adaptive ICS Optimisation</h1>
         <p className="text-muted-foreground mt-1">Domain-specific model tuning using physics-informed constraints and OT-aware weighting.</p>
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
         <TabsList className="bg-card/50 border border-primary/20">
-          <TabsTrigger value="pipeline">Optimization View</TabsTrigger>
+          <TabsTrigger value="pipeline">Optimisation View</TabsTrigger>
           <TabsTrigger value="trk25">Astraea ICS-DPI</TabsTrigger>
           <TabsTrigger value="voltruptor">VoltRuptor</TabsTrigger>
           <TabsTrigger value="models">Model Selection</TabsTrigger>
@@ -1300,7 +1300,7 @@ export default function AutoML() {
                 </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex justify-between text-sm font-medium">
-                    <span>AutoML Optimization in Progress...</span>
+                    <span>AutoML Optimisation in Progress...</span>
                     <span>{trainingProgress}%</span>
                   </div>
                   <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -1411,7 +1411,7 @@ export default function AutoML() {
                       ) : (
                         <tr>
                           <td colSpan={6} className="p-8 text-center text-muted-foreground italic">
-                            No versions in registry. Perform ICS Optimization to generate first baseline.
+                            No versions in registry. Perform ICS Optimisation to generate first baseline.
                           </td>
                         </tr>
                       )}

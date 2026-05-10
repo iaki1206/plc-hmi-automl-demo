@@ -14,6 +14,15 @@ const BLOG_POSTS = [
     excerpt: "How we adapted principles from vertebrate immunology to build a resource-efficient, real-time threat recognition framework (LTR-MF) for Industrial Control Systems.",
     readTime: "10 min read",
     slug: "dissertation"
+  },
+  {
+    id: 2,
+    title: "The AI Paradox: Balancing Advanced Defence with Offensive Threats",
+    date: "May 10, 2026",
+    tags: ["Security Management", "Cyber-Attack", "AI"],
+    excerpt: "A critical examination of the dual role of AI as both a formidable defensive mechanism and a potent offensive weapon in Information Security Management.",
+    readTime: "12 min read",
+    slug: "ai-paradox"
   }
 ];
 

@@ -212,7 +212,7 @@ export default function Home() {
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Cyber-Physical Protection Center</h1>
+          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Cyber-Physical Protection Centre</h1>
           <div className="flex items-center gap-3 mt-1">
             <p className="text-muted-foreground">Active monitoring and response orchestration for industrial assets.</p>
             <div className="h-1 w-1 bg-slate-700 rounded-full" />

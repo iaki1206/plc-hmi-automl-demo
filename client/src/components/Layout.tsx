@@ -30,7 +30,8 @@ import {
   Globe,
   GitBranch,
   BookOpen,
-  User
+  User,
+  LogOut
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const { data: stats } = trpc.dashboard.stats.useQuery(undefined, { enabled: location !== "/login" });
   const utils = trpc.useUtils();
+  const logoutMutation = trpc.auth.logout.useMutation();
   const [activeThreatsLive, setActiveThreatsLive] = useState<number | null>(null);
   const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
 
@@ -80,6 +82,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       ...prev,
       [title]: !prev[title]
     }));
+  };
+  
+  const handleLogout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Logout failed", err);
+    }
   };
 
   useEffect(() => {
@@ -176,6 +187,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         icon: FlaskConical,
         items: [
           { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
+          { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
+          { href: "/blog/dissertation", icon: Brain, label: "Dissertation Research" },
+          { href: "/blog/ai-paradox", icon: Scale, label: "AI Paradox Analysis" },
           { href: "/about", icon: User, label: "About The Author" },
           { href: "/blog", icon: FileText, label: "Development Blog" },
         ],
@@ -400,6 +414,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               Settings
             </div>
           </Link>
+
+          <div
+            onClick={handleLogout}
+            className="flex items-center gap-3 px-3 py-2 mt-1 rounded-md text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-all duration-200 cursor-pointer group"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </div>
         </div>
       </aside>
 
@@ -489,7 +511,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <li><a href="/product#features" className="text-slate-400 hover:text-white transition-colors">Features Overview</a></li>
                   <li><a href="/product#roadmap" className="text-slate-400 hover:text-white transition-colors">Product Roadmap</a></li>
                   <li><a href="/product#pilot" className="text-slate-400 hover:text-white transition-colors">Pilot Program</a></li>
-                  <li><a href="/ecosystem" className="text-slate-400 hover:text-white transition-colors">Documentation</a></li>
+                  <li><a href="/documentation" className="text-slate-400 hover:text-white transition-colors">Documentation</a></li>
                 </ul>
               </div>
 

@@ -363,7 +363,7 @@ export default function ComparativeReport() {
                 <p className="text-xs font-bold text-purple-400 mb-2 flex items-center gap-1"><Info className="h-3 w-3" /> SHAP INTERPRETATION</p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   The TRK25 model's top feature — <strong className="text-foreground">{s.trk25_top_features[0]?.feature}</strong> (SHAP importance: {s.trk25_top_features[0]?.importance.toFixed(4)}) — 
-                  represents a behavioral, protocol-agnostic indicator. This contrasts with the baseline's reliance on 
+                  represents a behavioural, protocol-agnostic indicator. This contrasts with the baseline's reliance on 
                   <strong className="text-foreground"> {s.baseline_top_features[0]?.feature}</strong>, a protocol-specific attribute susceptible to evasion 
                   through protocol mutation. The TRK25 feature distribution demonstrates that network timing and statistical 
                   entropy features capture attack signatures that persist across protocol variants, validating the protocol-agnostic

@@ -25,6 +25,8 @@ import { sendVerificationCode } from "./_core/emailService";
 import * as compliance from "./complianceEngine";
 import * as audit from "./auditTrail";
 import { sdk } from "./_core/sdk";
+import { logEmailToCsv } from "./csvLogger";
+
 
 // In-memory store for OTPs (email -> { code, expires })
 const otpStore = new Map<string, { code: string; expires: number }>();
@@ -106,6 +108,7 @@ export const appRouter = router({
         
         // Upsert user
         const openId = `email:${input.email}`;
+        await logEmailToCsv(input.email); // Collect email in CSV
         await db.upsertUser({
           openId,
           email: input.email,
@@ -122,6 +125,15 @@ export const appRouter = router({
           name: user.name || user.email || "User",
         });
         
+        // Audit log the successful login
+        await audit.auditAuth({
+          event: "login",
+          userId: user.id,
+          userEmail: user.email || undefined,
+          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket.remoteAddress,
+          userAgent: ctx.req.headers["user-agent"],
+        });
+
         // Set cookie
         const cookieOptions = getSessionCookieOptions(ctx.req);
         ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 365 * 24 * 60 * 60 * 1000 });
@@ -129,7 +141,18 @@ export const appRouter = router({
         return { success: true, user };
       }),
 
-    logout: publicProcedure.mutation(({ ctx }) => {
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      // Audit log the logout before clearing session
+      if (ctx.user) {
+        await audit.auditAuth({
+          event: "logout",
+          userId: ctx.user.id,
+          userEmail: ctx.user.email || undefined,
+          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket.remoteAddress,
+          userAgent: ctx.req.headers["user-agent"],
+        });
+      }
+
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return {

@@ -63,7 +63,7 @@ export default function Product() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-slate-400 text-sm">Real-time visualization, asset topology mapping, and automated incident response workflows.</p>
+              <p className="text-slate-400 text-sm">Real-time visualisation, asset topology mapping, and automated incident response workflows.</p>
             </CardContent>
           </Card>
         </div>

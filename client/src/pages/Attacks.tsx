@@ -299,10 +299,10 @@ export default function Attacks() {
               </CardContent>
             </Card>
 
-            {/* Defense Status */}
+            {/* Defence Status */}
             <Card className="bg-card/50 backdrop-blur-sm border-primary/20 h-full flex flex-col justify-center">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Defense Status</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Defence Status</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-4">
