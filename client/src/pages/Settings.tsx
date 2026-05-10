@@ -110,6 +110,7 @@ export default function Settings() {
   const isAdmin = user?.role === "admin";
 
   const [purgeValues, setPurgeValues] = useState<Record<PurgeDatasetType, { enabled: boolean; retentionDays: number; maxRecordsEnabled: boolean; maxRecords: number }>>({} as any);
+  const [overrideEditingDatasetId, setOverrideEditingDatasetId] = useState<number | null>(null);
   const [overrideRetentionDays, setOverrideRetentionDays] = useState<number>(30);
   const [overrideEnabled, setOverrideEnabled] = useState<boolean>(true);
 
