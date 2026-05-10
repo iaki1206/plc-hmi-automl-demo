@@ -17,7 +17,7 @@
     "moduleResolution": "bundler",
     "ignoreDeprecations": "5.0",
     "baseUrl": ".",
-    "types": ["node"],
+    "types": [],
     "paths": {
       "@/*": ["./client/src/*"],
       "@shared/*": ["./shared/*"]
