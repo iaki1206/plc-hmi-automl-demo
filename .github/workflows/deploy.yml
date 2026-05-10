@@ -84,7 +84,7 @@ jobs:
           echo "- **Branch:** \`main\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Author:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **URL:** https://netflame.tech" >> $GITHUB_STEP_SUMMARY
+          echo "- **URL:** https://neoflame.tech" >> $GITHUB_STEP_SUMMARY
 
       - name: Deploy failure alert
         if: failure()
