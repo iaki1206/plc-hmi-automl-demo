@@ -107,7 +107,8 @@ export default function Settings() {
   const [alertRuleEnabled, setAlertRuleEnabled] = useState(true);
   const [lastAlertFired, setLastAlertFired] = useState<number | null>(null);
   const { data: voltAttacks } = trpc.voltRuptor.getAttacks.useQuery({}, { refetchInterval: 15000 });
-  const isAdmin = user?.role === "admin";
+  // Fallback for Tailscale/Lab mode (insecure) to ensure the researcher has access to logs
+  const isAdmin = user?.role === "admin" || (import.meta.env.VITE_ALLOW_INSECURE_NOAUTH === "1");
 
   const [purgeValues, setPurgeValues] = useState<Record<PurgeDatasetType, { enabled: boolean; retentionDays: number; maxRecordsEnabled: boolean; maxRecords: number }>>({} as any);
   const [overrideEditingDatasetId, setOverrideEditingDatasetId] = useState<number | null>(null);
@@ -342,7 +343,7 @@ export default function Settings() {
       </div>
       
       <Tabs defaultValue="trk25" className="w-full">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="trk25" className="gap-2">
             <Brain className="h-4 w-4" />
             TRK25 Features
