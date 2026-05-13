@@ -307,7 +307,7 @@ export default function Reports() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div>
+      <div className="print:hidden">
         <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Forensic Reports</h1>
         <p className="text-muted-foreground mt-1">
           Detailed forensic analysis of detected security incidents — IOCs, packet analysis, AI detection, and chain of custody.
@@ -316,7 +316,7 @@ export default function Reports() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* ── Incident Sidebar ── */}
-        <Card className="bg-card/50 backdrop-blur-sm border-primary/20 h-fit">
+        <Card className="bg-card/50 backdrop-blur-sm border-primary/20 h-fit print:hidden">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Incident History</CardTitle>

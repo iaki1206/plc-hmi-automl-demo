@@ -28,13 +28,13 @@
   body.printing-forensic nav,
   body.printing-forensic header,
   body.printing-forensic aside,
-  body.printing-forensic .print\\:hidden,
+  body.printing-forensic .print\:hidden,
   body.printing-forensic [class*="Toaster"],
   body.printing-forensic [class*="sonner"] {
     display: none !important;
   }
 
-  /* Force dark background + colors to print exactly like screen */
+  /* Force white background and dark text for academic printing */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -42,8 +42,8 @@
   }
 
   body, html {
-    background: var(--background) !important;
-    color: var(--foreground) !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -61,41 +61,68 @@
     display: none !important;
   }
 
-  /* Make the report card look EXACTLY like the UI box */
+  /* Make the report card look like a formal document */
   #forensic-report-card {
     display: block !important;
     width: 100% !important;
-    max-width: 1000px !important;
-    margin: 20px auto !important;
-    border-radius: var(--radius) !important; /* Use app radius */
-    border: 1px solid var(--border) !important; /* Use app border */
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
-    background-color: var(--card) !important; /* Use app card color */
-    padding: 24px !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
     overflow: visible !important;
   }
 
-  /* Force background colors on all nested elements */
-  #forensic-report-card div, 
-  #forensic-report-card section, 
-  #forensic-report-card table {
-    background-color: inherit !important;
+  /* Adjust text and borders for white background */
+  #forensic-report-card * {
+    color: #1a1a1a !important;
+    border-color: #e2e8f0 !important;
+  }
+
+  #forensic-report-card .text-primary,
+  #forensic-report-card .text-destructive,
+  #forensic-report-card .text-orange-500,
+  #forensic-report-card .text-emerald-500 {
+    /* Keep some colors for status but ensure they are legible on white */
     -webkit-print-color-adjust: exact !important;
   }
 
-  /* Ensure the grid/flex layouts don't collapse */
-  .grid { display: grid !important; }
-  .flex { display: flex !important; }
+  #forensic-report-card .bg-card,
+  #forensic-report-card .bg-background,
+  #forensic-report-card .bg-muted/30 {
+    background-color: #ffffff !important;
+  }
 
-  /* Hide buttons inside report during print */
-  button, .print\\:hidden {
-    display: none !important;
+  #forensic-report-card .bg-primary\/10,
+  #forensic-report-card .bg-destructive\/10,
+  #forensic-report-card .bg-orange-500\/10,
+  #forensic-report-card .bg-yellow-500\/10,
+  #forensic-report-card .bg-blue-500\/10 {
+    background-color: rgba(0, 0, 0, 0.05) !important; /* Subtle grey for badges */
+  }
+
+  /* Table formatting for print */
+  #forensic-report-card table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  #forensic-report-card th, 
+  #forensic-report-card td {
+    border-bottom: 1px solid #e2e8f0 !important;
+    padding: 8px 4px !important;
   }
 
   /* Page setup */
   @page {
-    size: auto;
+    size: A4;
     margin: 15mm;
+  }
+
+  /* Hide buttons */
+  button, .print\:hidden {
+    display: none !important;
   }
 }
 
