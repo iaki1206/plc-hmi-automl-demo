@@ -212,6 +212,13 @@ export const appRouter = router({
       return await db.getDashboardTrk25LiveMetrics();
     }),
     
+    // Live HAI Dataset Simulator for Dashboard (Python equivalent script replacement)
+    liveHaiSimulation: protectedProcedure.query(async () => {
+      const { generateHAISamples } = await import("./haiService");
+      const sample = generateHAISamples(1, 0.05)[0]; // 1 sample, 5% anomaly chance
+      return sample;
+    }),
+    
     deepProtocolMetrics: protectedProcedure
       .input(z.object({ hours: z.number().default(24) }).optional())
       .query(async ({ input }) => {

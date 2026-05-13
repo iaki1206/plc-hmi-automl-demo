@@ -19,7 +19,6 @@
     font-family: var(--font-mono);
   }
 }
-@import "tw-animate-css";
 
 @media print {
   /* ── Hide everything except the forensic report card ── */
@@ -35,14 +34,32 @@
   }
 
   /* Force white background and dark text for academic printing */
+  :root, .dark {
+    --background: #ffffff !important;
+    --foreground: #1a1a1a !important;
+    --card: #ffffff !important;
+    --card-foreground: #1a1a1a !important;
+    --popover: #ffffff !important;
+    --popover-foreground: #1a1a1a !important;
+    --muted: #f1f5f9 !important;
+    --muted-foreground: #64748b !important;
+    --accent: #f1f5f9 !important;
+    --accent-foreground: #0f172a !important;
+    --border: #e2e8f0 !important;
+    --input: #e2e8f0 !important;
+    --primary: #1d4ed8 !important;
+    --primary-foreground: #eff6ff !important;
+    color-scheme: light !important;
+  }
+
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    color-adjust: exact !important;
   }
 
-  body, html {
-    background: #ffffff !important;
+  body, html, main, #root, [data-app-container] {
+    background-color: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -86,11 +103,12 @@
   #forensic-report-card .text-emerald-500 {
     /* Keep some colors for status but ensure they are legible on white */
     -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   #forensic-report-card .bg-card,
   #forensic-report-card .bg-background,
-  #forensic-report-card .bg-muted/30 {
+  #forensic-report-card .bg-muted\/30 {
     background-color: #ffffff !important;
   }
 
@@ -126,7 +144,6 @@
   }
 }
 
-@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
