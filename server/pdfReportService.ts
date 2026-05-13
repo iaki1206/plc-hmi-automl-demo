@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import * as db from "./db";
+import { logger } from "./logger";
 
 function seededRand(seed: number, min: number, max: number) {
   const x = Math.sin(seed) * 10000;
