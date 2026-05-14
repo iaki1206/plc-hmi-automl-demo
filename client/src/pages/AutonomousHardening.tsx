@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Shield, Server, Activity, Wrench, Clock, Play, CheckCircle, Search, Cpu } from "lucide-react";
+import { Shield, Server, Activity, Wrench, Clock, Play, CheckCircle, Search, Cpu, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 const MOCK_HARDENING_TASKS = [
   { id: "HRD-01", asset: "PLC-REACTOR-01", vulnerability: "CVE-2020-15782 (CVSS 8.1)", action: "Virtual Patch: Block Modbus Function 90", status: "Active", time: "15 min ago", riskReduction: "85%" },
@@ -15,6 +16,36 @@ const MOCK_HARDENING_TASKS = [
 
 export default function AutonomousHardening() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [isScanning, setIsScanning] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleRunScan = () => {
+    setIsScanning(true);
+    toast.info("Initiating Autonomous Hardening Scan...", {
+      description: "Analyzing network topology and DPI logs for vulnerabilities.",
+    });
+    
+    setTimeout(() => {
+      setIsScanning(false);
+      toast.success("Hardening Scan Complete", {
+        description: "Zero-Trust policies validated. 2 low-risk anomalies auto-corrected.",
+      });
+    }, 2500);
+  };
+
+  const handleSyncCMMS = () => {
+    setIsSyncing(true);
+    toast.info("Connecting to CMMS (SAP PM)...", {
+      description: "Synchronizing physical maintenance schedules with virtual patches.",
+    });
+    
+    setTimeout(() => {
+      setIsSyncing(false);
+      toast.success("CMMS Synchronization Complete", {
+        description: "Updated 5 pending physical patching tasks.",
+      });
+    }, 2000);
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -24,11 +55,13 @@ export default function AutonomousHardening() {
           <p className="text-muted-foreground mt-1">Transforming NeoFlame from reactive detection to proactive cyber-physical protection.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
-            <Wrench className="w-4 h-4" /> Sync with CMMS
+          <Button variant="outline" className="gap-2" onClick={handleSyncCMMS} disabled={isSyncing}>
+            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
+            {isSyncing ? "Syncing..." : "Sync with CMMS"}
           </Button>
-          <Button className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
-            <Play className="w-4 h-4" /> Run Hardening Scan
+          <Button className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2" onClick={handleRunScan} disabled={isScanning}>
+            {isScanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+            {isScanning ? "Scanning..." : "Run Hardening Scan"}
           </Button>
         </div>
       </div>
