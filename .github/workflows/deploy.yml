@@ -44,7 +44,7 @@ jobs:
             cd ~/plc-hmi-automl-demo
             
             # Use GITHUB_TOKEN for authentication
-            REPO_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/iaki1206/plc-hmi-automl-demo.git"
+            REPO_URL="https://oauth2:${{ secrets.GH_PAT }}@github.com/iaki1206/plc-hmi-automl-demo.git"
             
             if [ ! -d ".git" ]; then
               git init
