@@ -753,18 +753,18 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-3 opacity-70 grayscale-[0.5]">
-                <div className="flex items-center gap-3">
+              <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between gap-4 opacity-70 grayscale-[0.5]">
+                <div className="flex items-center gap-3 max-w-[60%]">
                   <div className="h-10 w-10 rounded-lg bg-rose-500/10 flex items-center justify-center border border-rose-500/20 text-rose-400 shrink-0">
                     <Zap className="h-5 w-5" />
                   </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-white uppercase flex items-center gap-2">Critical Setpoint Tampering <Badge variant="outline" className="text-[8px] border-indigo-500/30 text-indigo-400">ANOMALY (ML)</Badge></h4>
-                    <p className="text-[10px] text-slate-400 italic">MITRE: Impair Process Control (T0814) • Target: Pump Station 4</p>
-                    <p className="text-[10px] text-slate-400 italic">Impact: Process Manipulation</p>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-white uppercase flex items-center gap-2 truncate">Critical Setpoint Tampering <Badge variant="outline" className="text-[8px] border-indigo-500/30 text-indigo-400">ANOMALY (ML)</Badge></h4>
+                    <p className="text-[10px] text-slate-400 italic truncate">MITRE: Impair Process Control (T0814) • Target: Pump Station 4</p>
+                    <p className="text-[10px] text-slate-400 italic truncate">Impact: Process Manipulation</p>
                   </div>
                 </div>
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex gap-2 shrink-0">
                   <Badge variant="outline" className="text-[9px] border-rose-500/30 text-rose-400">1. FAIL-SAFE MODE</Badge>
                   <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. TRIGGER ALERT SIREN</Badge>
                   <Button size="sm" variant="outline" className="h-7 text-[9px] ml-2" onClick={() => toast.error("NIST 800-82 PR.AC-1: Human-in-the-loop required for FAIL-SAFE. Audit trail logged.")}>REQUIRE CONFIRM</Button>
