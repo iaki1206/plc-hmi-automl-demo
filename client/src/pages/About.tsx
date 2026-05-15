@@ -79,13 +79,7 @@ export default function About() {
                   <p className="text-xs text-slate-400 mt-1">Undergraduate degree — foundations in network security, cryptography, and digital forensics.</p>
                 </div>
 
-                {/* 2 — CCEP */}
-                <div className="relative">
-                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-blue-500 ring-4 ring-slate-900" />
-                  <h4 className="text-white font-bold text-sm">OT Cybersecurity Technician — CCEP</h4>
-                </div>
-
-                {/* 3 — MSc */}
+                {/* 2 — MSc */}
                 <div className="relative">
                   <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-slate-500 ring-4 ring-slate-900" />
                   <h4 className="text-white font-bold text-sm">M.Sc. Cybersecurity</h4>
