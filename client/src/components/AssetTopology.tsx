@@ -58,7 +58,7 @@ export default function AssetTopology({ assets }: AssetTopologyProps) {
 
   return (
     <div className="w-full bg-slate-950 border border-slate-800 rounded-xl p-6 overflow-x-auto relative">
-      <div className="min-w-[800px] flex flex-col gap-12 relative">
+      <div className="min-w-[800px] pl-12 flex flex-col gap-12 relative">
         
         {/* Connection Lines (Background) */}
         <div className="absolute inset-0 pointer-events-none z-0">
@@ -70,7 +70,7 @@ export default function AssetTopology({ assets }: AssetTopologyProps) {
 
         {/* Level 3: DMZ / Enterprise */}
         <div className="relative">
-          <div className="absolute -left-4 -top-2 px-2 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
+          <div className="absolute left-0 -top-2 px-2 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
             Level 3.5 (DMZ)
           </div>
           <div className="flex justify-center gap-6">
@@ -80,7 +80,7 @@ export default function AssetTopology({ assets }: AssetTopologyProps) {
 
         {/* Level 2: Supervisory */}
         <div className="relative">
-          <div className="absolute -left-4 -top-2 px-2 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
+          <div className="absolute left-0 -top-2 px-2 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
             Level 2 (Supervisory)
           </div>
           <div className="flex justify-center gap-6">
@@ -90,7 +90,7 @@ export default function AssetTopology({ assets }: AssetTopologyProps) {
 
         {/* Level 1: Control */}
         <div className="relative">
-          <div className="absolute -left-4 -top-2 px-2 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
+          <div className="absolute left-0 -top-2 px-2 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
             Level 1 (Control)
           </div>
           <div className="flex justify-center gap-6">
@@ -100,7 +100,7 @@ export default function AssetTopology({ assets }: AssetTopologyProps) {
 
         {/* Level 0: Field */}
         <div className="relative">
-          <div className="absolute -left-4 -top-2 px-2 py-1 bg-orange-500/10 border border-orange-500/20 text-orange-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
+          <div className="absolute left-0 -top-2 px-2 py-1 bg-orange-500/10 border border-orange-500/20 text-orange-400 text-[10px] font-bold uppercase rounded transform -rotate-90 origin-bottom-left">
             Level 0 (Field)
           </div>
           <div className="flex justify-center gap-6">
