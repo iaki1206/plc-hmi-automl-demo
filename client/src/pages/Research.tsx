@@ -53,8 +53,26 @@ export default function Research() {
           </CardContent>
         </Card>
 
-        {/* Methodology */}
-        <Card className="bg-slate-900/60 border-white/10">
+        {/* Core Hypothesis & Methodology */}
+        <div className="space-y-6">
+          {/* Core Hypothesis */}
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FlaskConical className="w-5 h-5 text-fuchsia-400" /> Core Hypothesis & Contributions
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm text-slate-300">
+              <ul className="list-disc pl-5 space-y-2">
+                <li><strong className="text-fuchsia-300">Process-Aware Correlation:</strong> Fusing network-level ML anomaly detection with physical process constraints (HAZOP/LOPA) drastically reduces false positives.</li>
+                <li><strong className="text-fuchsia-300">Cross-Protocol Analysis:</strong> Correlating lateral movement IT attacks with OT control commands bridges the IT-OT convergence security gap.</li>
+                <li><strong className="text-fuchsia-300">Automated Feature Engineering:</strong> The TRK25 module automatically extracts physical context from packets, enabling real-time classification without deep packet inspection latency.</li>
+              </ul>
+            </CardContent>
+          </Card>
+
+          {/* Methodology */}
+          <Card className="bg-slate-900/60 border-white/10">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <GitMerge className="w-5 h-5 text-cyan-400" /> Methodology
@@ -76,7 +94,8 @@ export default function Research() {
               </div>
             </div>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
 
         {/* Benchmarks & Datasets */}
         <div className="space-y-6">

@@ -1,4 +1,4 @@
-﻿import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -362,10 +362,19 @@ export const experiments = mysqlTable("experiments", {
   experimentId: varchar("experimentId", { length: 96 }).notNull(),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
+  datasetId: int("datasetId").references(() => ingestedDatasets.id),
+  datasetType: varchar("datasetType", { length: 50 }), // e.g. "hai", "kdd", "custom"
+  trk25Config: json("trk25Config"),
+  modelHyperparameters: json("modelHyperparameters"),
+  splitConfig: json("splitConfig"),
+  modelVersion: varchar("modelVersion", { length: 50 }),
+  trk25Version: varchar("trk25Version", { length: 50 }),
+  appVersion: varchar("appVersion", { length: 50 }),
   version: int("version").default(0).notNull(),
   createdBy: int("createdBy").references(() => users.id),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  lastRunAt: timestamp("lastRunAt"),
 });
 
 export type Experiment = typeof experiments.$inferSelect;
@@ -596,6 +605,8 @@ export const ingestedDatasets = mysqlTable("ingested_datasets", {
   syncedToBaseline: boolean("syncedToBaseline").default(false).notNull(),
   syncedToIncidents: boolean("syncedToIncidents").default(false).notNull(),
   syncedToAutoml: boolean("syncedToAutoml").default(false).notNull(),
+  isResearchDataset: boolean("isResearchDataset").default(false).notNull(), // Added for Research Dataset Hub
+  schemaTemplate: varchar("schemaTemplate", { length: 100 }), // e.g. 'hai-like', 'kdd-like'
   uploadedBy: int("uploadedBy").references(() => users.id),
   uploadedAt: timestamp("uploadedAt").defaultNow().notNull(),
   parsedAt: timestamp("parsedAt"),
