@@ -753,15 +753,14 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between gap-4 opacity-70 grayscale-[0.5]">
-                <div className="flex items-center gap-3 max-w-[60%]">
+              <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 opacity-70 grayscale-[0.5]">
+                <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-lg bg-rose-500/10 flex items-center justify-center border border-rose-500/20 text-rose-400 shrink-0">
                     <Zap className="h-5 w-5" />
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-bold text-white uppercase flex items-center gap-2 truncate">Critical Setpoint Tampering <Badge variant="outline" className="text-[8px] border-indigo-500/30 text-indigo-400">ANOMALY (ML)</Badge></h4>
-                    <p className="text-[10px] text-slate-400 italic truncate">MITRE: Impair Process Control (T0814) • Target: Pump Station 4</p>
-                    <p className="text-[10px] text-slate-400 italic truncate">Impact: Process Manipulation</p>
+                  <div>
+                    <h4 className="text-xs font-bold text-white uppercase flex items-center gap-2">Critical Setpoint Tampering <Badge variant="outline" className="text-[8px] border-indigo-500/30 text-indigo-400">ANOMALY (ML)</Badge></h4>
+                    <p className="text-[10px] text-slate-400 italic">MITRE: Impair Process Control (T0814) • Target: Pump Station 4 • Impact: Process Manipulation</p>
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
