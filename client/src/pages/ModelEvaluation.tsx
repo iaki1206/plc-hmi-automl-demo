@@ -84,18 +84,16 @@ const MODEL_COMPARISON = [
 ];
 
 export default function ModelEvaluation() {
-  const [datasetName, setDatasetName] = useState<'hai' | 'kddcup99' | 'nsl-kdd' | 'cicids2017' | 'swat'>('hai');
+  const [datasetType, setDatasetType] = useState<'binary' | 'multiclass'>('multiclass');
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Fetch sample data
   const { data: sampleData, isLoading: loadingSample } = trpc.evaluation.sampleData.useQuery({
-    dataset: datasetName,
+    type: datasetType,
     numSamples: 1000
   }, {
     refetchInterval: false
   });
-
-  const isBinary = sampleData?.numClasses === 2;
 
   // Fetch metrics based on dataset type
   const { data: binaryMetrics } = trpc.evaluation.binaryMetrics.useQuery(
@@ -104,7 +102,7 @@ export default function ModelEvaluation() {
       yPred: sampleData && 'yPred' in sampleData ? sampleData.yPred : []
     },
     {
-      enabled: isBinary && !!sampleData && 'yTrue' in sampleData
+      enabled: datasetType === 'binary' && !!sampleData && 'yTrue' in sampleData
     }
   );
 
@@ -115,7 +113,7 @@ export default function ModelEvaluation() {
       numClasses: sampleData && 'labels' in sampleData ? sampleData.labels.length : 5
     },
     {
-      enabled: !isBinary && !!sampleData && 'yTrue' in sampleData
+      enabled: datasetType === 'multiclass' && !!sampleData && 'yTrue' in sampleData
     }
   );
 
@@ -123,7 +121,7 @@ export default function ModelEvaluation() {
     {
       yTrue: sampleData && 'yTrue' in sampleData ? sampleData.yTrue : [],
       yPred: sampleData && 'yPred' in sampleData ? sampleData.yPred : [],
-      labels: isBinary ? ['Normal', 'Attack'] : 
+      labels: datasetType === 'binary' ? ['Normal', 'Attack'] : 
         (sampleData && 'labels' in sampleData ? sampleData.labels : [])
     },
     {
@@ -137,7 +135,7 @@ export default function ModelEvaluation() {
       yScore: sampleData && 'yScore' in sampleData ? (sampleData.yScore as number[]) : []
     },
     {
-      enabled: isBinary && !!sampleData && 'yScore' in sampleData && !Array.isArray((sampleData as any).yScore?.[0])
+      enabled: datasetType === 'binary' && !!sampleData && 'yScore' in sampleData && !Array.isArray((sampleData as any).yScore?.[0])
     }
   );
 
@@ -148,11 +146,11 @@ export default function ModelEvaluation() {
       labels: sampleData && 'labels' in sampleData ? sampleData.labels : []
     },
     {
-      enabled: !isBinary && !!sampleData && 'yScore' in sampleData && Array.isArray((sampleData as any).yScore?.[0])
+      enabled: datasetType === 'multiclass' && !!sampleData && 'yScore' in sampleData && Array.isArray((sampleData as any).yScore?.[0])
     }
   );
 
-  const metrics = isBinary ? binaryMetrics : multiClassMetrics;
+  const metrics = datasetType === 'binary' ? binaryMetrics : multiClassMetrics;
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
@@ -162,7 +160,7 @@ export default function ModelEvaluation() {
     if (!metrics) return;
     
     const exportData = {
-      dataset: datasetName,
+      datasetType,
       metrics,
       confusionMatrix,
       timestamp: new Date().toISOString()
@@ -172,7 +170,7 @@ export default function ModelEvaluation() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `evaluation_metrics_${datasetName}_${Date.now()}.json`;
+    a.download = `evaluation_metrics_${datasetType}_${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -196,7 +194,7 @@ export default function ModelEvaluation() {
   } : null;
 
   // ROC Curve Data
-  const rocChartData = isBinary && rocCurve ? {
+  const rocChartData = datasetType === 'binary' && rocCurve ? {
     labels: rocCurve.fpr.map(f => f.toFixed(3)),
     datasets: [
       {
@@ -219,7 +217,7 @@ export default function ModelEvaluation() {
   } : null;
 
   // Multi-class ROC Data
-  const multiROCChartData = !isBinary && multiClassROC ? {
+  const multiROCChartData = datasetType === 'multiclass' && multiClassROC ? {
     datasets: [
       ...Object.entries(multiClassROC.curves).map(([label, curve], idx) => ({
         label: `${label} (AUC = ${curve.auc.toFixed(3)})`,
@@ -265,16 +263,13 @@ export default function ModelEvaluation() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Select value={datasetName} onValueChange={(v: 'hai' | 'kddcup99' | 'nsl-kdd' | 'cicids2017' | 'swat') => setDatasetName(v)}>
+          <Select value={datasetType} onValueChange={(v: 'binary' | 'multiclass') => setDatasetType(v)}>
             <SelectTrigger className="w-[180px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="hai">HAI 21.03</SelectItem>
-              <SelectItem value="kddcup99">KDD Cup 99</SelectItem>
-              <SelectItem value="nsl-kdd">NSL-KDD</SelectItem>
-              <SelectItem value="cicids2017">CICIDS2017</SelectItem>
-              <SelectItem value="swat">SWaT</SelectItem>
+              <SelectItem value="binary">Binary Classification</SelectItem>
+              <SelectItem value="multiclass">Multi-Class (5 classes)</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" onClick={handleRefresh}>
@@ -294,9 +289,9 @@ export default function ModelEvaluation() {
           <CardContent className="p-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
-                <p className="text-sm text-muted-foreground">Dataset</p>
+                <p className="text-sm text-muted-foreground">Dataset Type</p>
                 <p className="text-lg font-semibold text-foreground">
-                  {datasetName.toUpperCase()}
+                  {datasetType === 'binary' ? 'Binary' : 'Multi-Class'}
                 </p>
               </div>
               <div>
@@ -308,8 +303,8 @@ export default function ModelEvaluation() {
               <div>
                 <p className="text-sm text-muted-foreground">Classes</p>
                 <p className="text-lg font-semibold text-foreground">
-                  {isBinary ? '2 (Normal, Attack)' : 
-                    ('labels' in sampleData && sampleData.labels ? `${sampleData.labels.length} (${sampleData.labels.join(', ')})` : '5')}
+                  {datasetType === 'binary' ? '2 (Normal, Attack)' : 
+                    ('labels' in sampleData ? `${sampleData.labels.length} (${sampleData.labels.join(', ')})` : '5')}
                 </p>
               </div>
               <div>
@@ -687,12 +682,12 @@ export default function ModelEvaluation() {
         )}
 
         {/* ROC Curve */}
-        {((isBinary && rocChartData) || (!isBinary && multiROCChartData)) && (
+        {((datasetType === 'binary' && rocChartData) || (datasetType === 'multiclass' && multiROCChartData)) && (
           <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
             <CardHeader>
               <CardTitle>ROC Curve</CardTitle>
               <CardDescription>
-                {isBinary 
+                {datasetType === 'binary' 
                   ? `Receiver Operating Characteristic (AUC = ${rocCurve?.auc.toFixed(3)})`
                   : 'Multi-Class ROC Curves (One-vs-Rest)'}
               </CardDescription>
@@ -700,7 +695,7 @@ export default function ModelEvaluation() {
             <CardContent>
               <div className="h-[400px]">
                 <Line
-                  data={isBinary ? rocChartData! : multiROCChartData!}
+                  data={datasetType === 'binary' ? rocChartData! : multiROCChartData!}
                   options={{
                     responsive: true,
                     maintainAspectRatio: false,
@@ -753,7 +748,7 @@ export default function ModelEvaluation() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>
-            <strong className="text-foreground">Dataset:</strong> Evaluation performed on {datasetName.toUpperCase()} {isBinary ? 'binary' : 'multi-class'} classification 
+            <strong className="text-foreground">Dataset:</strong> Evaluation performed on {datasetType === 'binary' ? 'binary' : 'multi-class'} classification 
             with {sampleData && 'yTrue' in sampleData ? sampleData.yTrue.length.toLocaleString() : 0} samples using 80/20 train-test split.
           </p>
           <p>
@@ -761,7 +756,7 @@ export default function ModelEvaluation() {
             Multi-class metrics use macro-averaging for balanced evaluation across classes.
           </p>
           <p>
-            <strong className="text-foreground">ROC Analysis:</strong> {isBinary 
+            <strong className="text-foreground">ROC Analysis:</strong> {datasetType === 'binary' 
               ? 'Binary ROC curve shows trade-off between true positive rate and false positive rate at various threshold settings.'
               : 'Multi-class ROC uses one-vs-rest strategy with micro-average (global) and macro-average (per-class mean) curves.'}
           </p>
