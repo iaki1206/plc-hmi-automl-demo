@@ -28,18 +28,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # ── Copy files to VPS ───────────────────────────────────────
-      - name: Copy files to VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: 22
-          source: "."
-          target: "~/plc-hmi-automl-demo"
-
-      # ── Deploy via SSH ──────────────────────────────────────────
+      # ── Deploy via SSH (Git Pull Method) ────────────────────────
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -51,12 +40,15 @@ jobs:
           command_timeout: 10m
           script: |
             set -euo pipefail
+            mkdir -p ~/plc-hmi-automl-demo
             cd ~/plc-hmi-automl-demo
-
-            echo "==> Building app container (db remains running)..."
+            if [ ! -d ".git" ]; then
+              git init
+              git remote add origin https://github.com/iaki1206/plc-hmi-automl-demo.git
+            fi
+            git fetch origin main
+            git reset --hard origin/main
             docker compose -f docker-compose.prod.yml build app
-
-            echo "==> Restarting app (zero-downtime for db and caddy)..."
             docker compose -f docker-compose.prod.yml up -d app
 
             echo "==> Cleaning old images..."
