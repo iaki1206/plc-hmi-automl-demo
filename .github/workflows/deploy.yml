@@ -42,10 +42,17 @@ jobs:
             set -euo pipefail
             mkdir -p ~/plc-hmi-automl-demo
             cd ~/plc-hmi-automl-demo
+            
+            # Use GITHUB_TOKEN for authentication
+            REPO_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/iaki1206/plc-hmi-automl-demo.git"
+            
             if [ ! -d ".git" ]; then
               git init
-              git remote add origin https://github.com/iaki1206/plc-hmi-automl-demo.git
+              git remote add origin "$REPO_URL"
+            else
+              git remote set-url origin "$REPO_URL"
             fi
+            
             git fetch origin main
             git reset --hard origin/main
             docker compose -f docker-compose.prod.yml build app
