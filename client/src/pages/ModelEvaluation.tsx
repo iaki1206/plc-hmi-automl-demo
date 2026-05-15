@@ -89,7 +89,7 @@ export default function ModelEvaluation() {
 
   // Fetch sample data
   const { data: sampleData, isLoading: loadingSample } = trpc.evaluation.sampleData.useQuery({
-    type: datasetType,
+    dataset: datasetType === 'binary' ? 'hai' : 'kddcup99',
     numSamples: 1000
   }, {
     refetchInterval: false
