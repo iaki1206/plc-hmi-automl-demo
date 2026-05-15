@@ -23,8 +23,6 @@ import AdversarialRobustness from "./pages/AdversarialRobustness";
 import ComparativeReport from "./pages/ComparativeReport";
 import AttackTaxonomy from "./pages/AttackTaxonomy";
 import HaiDatasetExplorer from "./pages/HaiDatasetExplorer";
-import ExperimentsList from "./pages/ExperimentsList";
-import ExperimentDetail from "./pages/ExperimentDetail";
 import DataIngestion from "./pages/DataIngestion";
 import EdgePerformance from "./pages/EdgePerformance";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
@@ -82,8 +80,6 @@ function Router() {
         <Route path="/evaluation" component={ModelEvaluation} />
         <Route path="/explainability" component={Explainability} />
         <Route path="/dataset-loader" component={DatasetLoader} />
-        <Route path="/experiments" component={ExperimentsList} />
-        <Route path="/experiments/:id" component={ExperimentDetail} />
         <Route path="/adversarial" component={AdversarialRobustness} />
         <Route path="/attack-taxonomy" component={AttackTaxonomy} />
         <Route path="/hai-dataset" component={HaiDatasetExplorer} />

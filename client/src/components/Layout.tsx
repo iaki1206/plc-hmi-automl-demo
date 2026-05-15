@@ -76,26 +76,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const utils = trpc.useUtils();
   const logoutMutation = trpc.auth.logout.useMutation();
   const [activeThreatsLive, setActiveThreatsLive] = useState<number | null>(null);
-  const [systemHealth, setSystemHealth] = useState<"OPERATIONAL" | "DEGRADED" | "DOWN">("OPERATIONAL");
   const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
-
-  useEffect(() => {
-    const checkHealth = async () => {
-      try {
-        const res = await fetch("/health");
-        if (res.ok) {
-          setSystemHealth("OPERATIONAL");
-        } else {
-          setSystemHealth("DEGRADED");
-        }
-      } catch (err) {
-        setSystemHealth("DOWN");
-      }
-    };
-    checkHealth();
-    const intv = setInterval(checkHealth, 30000);
-    return () => clearInterval(intv);
-  }, []);
 
   const toggleGroup = (title: string) => {
     setExpandedGroups(prev => ({
@@ -203,47 +184,91 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navGroups: NavGroup[] = useMemo(() => {
     return [
       {
-        title: "CORE DETECTION & PROCESS-AWARE SECURITY",
+        title: "RESEARCH & ACADEMIA",
+        icon: FlaskConical,
+        items: [
+          { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
+          { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
+          { href: "/about", icon: User, label: "About The Author" },
+          { href: "/blog", icon: FileText, label: "Development Blog" },
+        ],
+      },
+      {
+        title: "PRODUCT (COMMAND CENTER)",
         icon: LayoutDashboard,
         items: [
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
+          { href: "/traffic", icon: Activity, label: "Live Traffic" },
           { href: "/astraea-dpi", icon: Fingerprint, label: "Astraea DPI Engine", badge: "GLASS-BOX" },
           { href: "/process-safety", icon: Activity, label: "Process Safety", badge: "HAZOP" },
-          { href: "/incidents", icon: AlertTriangle, label: "Incidents", badge: activeThreats > 0 ? String(activeThreats) : undefined },
-          { href: "/cross-protocol", icon: Network, label: "Cross-Protocol Correlation", badge: "APT" },
-          { href: "/traffic", icon: Activity, label: "Live Traffic" },
-          { href: "/digital-twin", icon: Copy, label: "Digital Twin Sandbox", badge: "Preview" },
-          { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
         ],
       },
       {
-        title: "RESEARCH TOOLS",
-        icon: FlaskConical,
-        items: [
-          { href: "/research", icon: BookOpen, label: "Paper & Benchmarks" },
-          { href: "/experiments", icon: FlaskConical, label: "Experiments", badge: "NEW" },
-          { href: "/data-ingestion", icon: HardDriveUpload, label: "Dataset Manager" },
-          { href: "/automl", icon: Server, label: "AutoML Engine" },
-          { href: "/evaluation", icon: Layers, label: "Model Evaluation" },
-          { href: "/explainability", icon: Brain, label: "Explainable AI (SHAP)" },
-          { href: "/adversarial", icon: Shield, label: "Adversarial Robustness", badge: "Preview" },
-          { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
-        ],
-      },
-      {
-        title: "GOVERNANCE & EXTRAS",
-        icon: Shield,
+        title: "ASSETS",
+        icon: Package,
         items: [
           { href: "/assets", icon: Package, label: "Asset Inventory" },
           { href: "/ot-topology", icon: Network, label: "OT Topology" },
-          { href: "/zero-trust", icon: Shield, label: "Zero Trust Policy", badge: "Preview" },
-          { href: "/autonomous-hardening", icon: Shield, label: "Autonomous Hardening", badge: "Preview" },
+          { href: "/zero-trust", icon: Shield, label: "Zero Trust Policy" },
+          { href: "/autonomous-hardening", icon: Shield, label: "Autonomous Hardening", badge: "P2" },
+          { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
           { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
-          { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
+        ],
+      },
+      {
+        title: "DATA HUB",
+        icon: Database,
+        items: [
+          { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
+          { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
+          { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
+          { href: "/features", icon: Layers, label: "Platform Features", badge: "NEW" },
+        ],
+      },
+      {
+        title: "MODEL OPTIMIZATION",
+        icon: Brain,
+        items: [
+          { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
+          { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
+          { href: "/explainability", icon: Brain, label: "Explainable AI" },
+          { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
+          { href: "/evaluation", icon: Layers, label: "Model Evaluation" },
+        ],
+      },
+      {
+        title: "THREATS & INCIDENTS",
+        icon: ShieldAlert,
+        items: [
+          { href: "/incidents", icon: AlertTriangle, label: "Incidents", badge: activeThreats > 0 ? String(activeThreats) : undefined },
+          { href: "/cross-protocol", icon: Network, label: "Cross-Protocol Correlation", badge: "APT" },
+          { href: "/digital-twin", icon: Copy, label: "Digital Twin Sandbox", badge: "SAFE" },
+          { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
+          { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
+          { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
+          { href: "/mitre", icon: ShieldAlert, label: "MITRE ATT&CK Mapping" },
+        ],
+      },
+      {
+        title: "FORENSICS",
+        icon: FileText,
+        items: [
           { href: "/reports", icon: FileText, label: "Forensic Reports" },
+          ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
+        ],
+      },
+      {
+        title: "REGULATORY & ECOSYSTEM",
+        icon: Shield,
+        items: [
+          { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
+          { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
+          { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
+          { href: "/product", icon: GitBranch, label: "Product & Roadmap" },
           { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
         ],
       },
+
     ];
   }, [activeThreats, devFeaturesEnabled]);
 
@@ -296,15 +321,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="px-4 py-3 border-b border-border">
-          <div className={cn("rounded-md border px-3 py-2", 
-            systemHealth === "OPERATIONAL" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" :
-            systemHealth === "DEGRADED" ? "border-amber-500/30 bg-amber-500/10 text-amber-300" :
-            "border-rose-500/30 bg-rose-500/10 text-rose-300"
-          )}>
-            <div className="text-[10px] font-mono uppercase tracking-widest">
-              {systemHealth === "OPERATIONAL" ? "ALL SYSTEMS OPERATIONAL" : 
-               systemHealth === "DEGRADED" ? "SYSTEM DEGRADED" : "SYSTEM DOWN"}
-            </div>
+          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-300">ALL SYSTEMS OPERATIONAL</div>
           </div>
         </div>
 

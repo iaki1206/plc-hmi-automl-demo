@@ -23,7 +23,6 @@ import { logger } from "./logger";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { broadcastActiveThreats } from "./wsProgress";
-import { experiments } from "../drizzle/schema";
 import { sendVerificationCode } from "./_core/emailService";
 import * as compliance from "./complianceEngine";
 import * as audit from "./auditTrail";
@@ -965,38 +964,6 @@ export const appRouter = router({
     list: protectedProcedure.query(async () => {
       return await db.getAllExperiments();
     }),
-
-    get: protectedProcedure.input(z.string()).query(async ({ input }) => {
-      const dbInstance = await db.getDb();
-      if (!dbInstance) return null;
-      const res = await dbInstance.select().from(experiments).where(sql`${experiments.experimentId} = ${input}`).limit(1);
-      return res.length > 0 ? res[0] : null;
-    }),
-
-    create: protectedProcedure
-      .input(z.object({
-        experimentId: z.string(),
-        title: z.string(),
-        description: z.string().optional(),
-        datasetId: z.number().optional(),
-        datasetType: z.string().optional(),
-        trk25Config: z.any().optional(),
-        modelHyperparameters: z.any().optional(),
-        splitConfig: z.any().optional(),
-        modelVersion: z.string().optional(),
-        trk25Version: z.string().optional(),
-        appVersion: z.string().optional(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        const dbInstance = await db.getDb();
-        if (!dbInstance) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB not ready" });
-        await dbInstance.insert(experiments).values({
-          ...input,
-          createdBy: ctx.user?.id,
-          version: 1,
-        });
-        return { success: true };
-      }),
 
     listRuns: protectedProcedure
       .input(z.object({ experimentId: z.string() }))

@@ -312,9 +312,9 @@ export default function DataIngestion() {
       {/* ── Header ── */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Dataset Manager</h1>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Data Ingestion Hub</h1>
           <p className="text-muted-foreground mt-1">
-            Manage generic raw logs and validated research datasets for AutoML experiments.
+            Upload PCAP, CSV, or JSON network captures to train the AutoML model and sync with all modules.
           </p>
         </div>
         <div className="flex gap-2">
@@ -430,7 +430,7 @@ export default function DataIngestion() {
                   <FileJson className="h-8 w-8 text-yellow-400 opacity-80" />
                 </div>
                 <p className="text-lg font-semibold">
-                  {isDragging ? "Drop files here" : "Upload Raw Logs or Research Datasets"}
+                  {isDragging ? "Drop files here" : "Drag & drop files or folder"}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {["PCAP", "PCAPNG", "CSV", "JSON", "IPYNB"].map(fmt => (
@@ -442,12 +442,12 @@ export default function DataIngestion() {
                   <Button size="sm" variant="outline" className="gap-2"
                     onClick={e => { e.stopPropagation(); fileInputRef.current?.click(); }}>
                     <Upload className="h-4 w-4" />
-                    Upload Raw Logs
+                    Select Files
                   </Button>
-                  <Button size="sm" variant="outline" className="gap-2 border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/10"
-                    onClick={e => { e.stopPropagation(); toast("Research Dataset upload flow activated. Validation requires CSV with specific schema."); fileInputRef.current?.click(); }}>
+                  <Button size="sm" variant="outline" className="gap-2 border-primary/40 text-primary hover:bg-primary/10"
+                    onClick={e => { e.stopPropagation(); folderInputRef.current?.click(); }}>
                     <Database className="h-4 w-4" />
-                    Upload Research Dataset
+                    Select Folder
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">Multiple files are uploaded sequentially · Max 200 MB per file</p>
@@ -460,17 +460,15 @@ export default function DataIngestion() {
       {/* ── Dataset Library ── */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <CardTitle className="flex items-center gap-2">
-              <Database className="h-5 w-5 text-primary" />
-              Dataset Library
-              {datasets && (
-                <Badge variant="outline" className="ml-2 text-xs">{(datasets as Dataset[]).length} files</Badge>
-              )}
-            </CardTitle>
-          </div>
+          <CardTitle className="flex items-center gap-2">
+            <Database className="h-5 w-5 text-primary" />
+            Dataset Library
+            {datasets && (
+              <Badge variant="outline" className="ml-2 text-xs">{(datasets as Dataset[]).length} files</Badge>
+            )}
+          </CardTitle>
           <CardDescription>
-            Manage uploaded datasets. Research datasets are validated against schemas and can be used in Experiments.
+            Manage uploaded datasets. Use "Sync to Modules" to push parsed data into Live Traffic, Incidents, and Baseline Analytics.
           </CardDescription>
         </CardHeader>
         <CardContent>
