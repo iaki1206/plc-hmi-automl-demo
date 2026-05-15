@@ -10,6 +10,8 @@ import Home from "./pages/Home";
 import Traffic from "./pages/Traffic";
 import Attacks from "./pages/Attacks";
 import AutoML from "./pages/AutoML";
+import Experiments from "./pages/Experiments";
+import ExperimentDetail from "./pages/ExperimentDetail";
 import Metrics from "./pages/Metrics";
 import Reports from "./pages/Reports";
 import Assets from "./pages/Assets";
@@ -71,6 +73,8 @@ function Router() {
         <Route path="/traffic" component={Traffic} />
         <Route path="/attacks" component={Attacks} />
         <Route path="/automl" component={AutoML} />
+        <Route path="/experiments" component={Experiments} />
+        <Route path="/experiments/:id" component={ExperimentDetail} />
         <Route path="/performance" component={Metrics} />
         <Route path="/reports" component={Reports} />
         <Route path="/assets" component={Assets} />

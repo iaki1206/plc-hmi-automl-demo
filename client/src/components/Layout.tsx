@@ -229,6 +229,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         title: "MODEL OPTIMIZATION",
         icon: Brain,
         items: [
+          { href: "/experiments", icon: FlaskConical, label: "Research Experiments", badge: "NEW" },
           { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
           { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
           { href: "/explainability", icon: Brain, label: "Explainable AI" },

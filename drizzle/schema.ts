@@ -359,10 +359,17 @@ export type InsertAutomlSession = typeof automlSessions.$inferInsert;
 
 export const experiments = mysqlTable("experiments", {
   id: int("id").autoincrement().primaryKey(),
-  experimentId: varchar("experimentId", { length: 96 }).notNull(),
+  experimentId: varchar("experimentId", { length: 96 }).notNull().unique(),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
-  version: int("version").default(0).notNull(),
+  datasetId: int("datasetId").references(() => datasets.id),
+  trk25Config: text("trk25Config"), // JSON string
+  hyperparameters: text("hyperparameters"), // JSON string
+  splitData: text("splitData"), // JSON string (e.g., { train: 0.8, test: 0.2 })
+  modelVersion: varchar("modelVersion", { length: 50 }),
+  trk25Version: varchar("trk25Version", { length: 50 }),
+  appVersion: varchar("appVersion", { length: 50 }),
+  lastRunAt: timestamp("lastRunAt"),
   createdBy: int("createdBy").references(() => users.id),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

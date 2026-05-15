@@ -159,6 +159,11 @@ export default function AutoML() {
   const [showHistory, setShowHistory] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [attackMode, setAttackMode] = useState<false | 'attack1' | 'attack7'>(false); // Normal vs Attack toggle
+  
+  const searchParams = new URLSearchParams(window.location.search);
+  const initialExperiment = searchParams.get("experiment") || "auto";
+  const [selectedTargetExperimentId, setSelectedTargetExperimentId] = useState<string>(initialExperiment);
+
   const shapChartRef = useRef<HTMLDivElement>(null);
 
   const downloadShapChartAsPNG = async () => {
@@ -888,7 +893,9 @@ export default function AutoML() {
     if (isAuthenticated) {
       try {
         const runId = crypto.randomUUID();
-        const experimentId = `exp-${new Date().toISOString().slice(0, 10)}-${algo.replace(/ /g, "")}`;
+        const experimentId = selectedTargetExperimentId === "auto" 
+          ? `exp-${new Date().toISOString().slice(0, 10)}-${algo.replace(/ /g, "")}`
+          : selectedTargetExperimentId;
         const configJson = JSON.stringify({
           moduleType: "TRK25",
           algorithm: algo,
@@ -1752,10 +1759,27 @@ export default function AutoML() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex gap-4">
-                  <Button 
-                    size="sm" 
-                    className="gap-2 bg-indigo-600 hover:bg-indigo-700"
+                <div className="mt-4 flex flex-col sm:flex-row gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-muted-foreground uppercase">Target Experiment:</span>
+                    <Select value={selectedTargetExperimentId} onValueChange={setSelectedTargetExperimentId}>
+                      <SelectTrigger className="h-9 w-[220px] bg-slate-900/50 border-slate-700">
+                        <SelectValue placeholder="Auto-generate new" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="auto">Auto-generate new</SelectItem>
+                        {experimentsList?.map((e: any) => (
+                          <SelectItem key={e.experimentId} value={e.experimentId}>
+                            {e.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex gap-4">
+                    <Button 
+                      size="sm" 
+                      className="gap-2 bg-indigo-600 hover:bg-indigo-700"
                     onClick={startRetraining}
                     disabled={isTraining}
                   >

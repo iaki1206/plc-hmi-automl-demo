@@ -96,7 +96,6 @@ export const appRouter = router({
         return await compliance.runComplianceAssessment(input.standard as any);
       }),
   }),
-
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     list: protectedProcedure.query(async () => {
