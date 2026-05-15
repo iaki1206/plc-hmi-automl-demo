@@ -7,9 +7,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch: # allows manual trigger from GitHub UI
-  # Declares secrets so the GitHub Actions linter can validate them (suppresses IDE warnings).
-  # This trigger is never activated unless explicitly called by another workflow.
+  workflow_dispatch:
   workflow_call:
     secrets:
       SSH_HOST:
@@ -28,51 +26,56 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # ── Deploy via SSH (Git Pull Method) ────────────────────────
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: 22
-          timeout: 120s
-          command_timeout: 10m
-          script: |
-            set -euo pipefail
-            mkdir -p ~/plc-hmi-automl-demo
-            cd ~/plc-hmi-automl-demo
-            
-            # Use GITHUB_TOKEN for authentication
-            REPO_URL="https://oauth2:${{ secrets.GH_PAT }}@github.com/iaki1206/plc-hmi-automl-demo.git"
-            
-            if [ ! -d ".git" ]; then
-              git init
-              git remote add origin "$REPO_URL"
-            else
-              git remote set-url origin "$REPO_URL"
+      # ── Setup SSH ────────────────────────────────────────────────
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      # ── Rsync files to VPS ──────────────────────────────────────
+      - name: Rsync files to VPS
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=30" \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='.env' \
+            . ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/plc-hmi-automl-demo/
+
+      # ── Deploy via SSH ──────────────────────────────────────────
+      - name: Deploy on server
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o ConnectTimeout=30 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} bash << 'ENDSSH'
+          set -euo pipefail
+          cd ~/plc-hmi-automl-demo
+
+          echo "==> Building app container..."
+          docker compose -f docker-compose.prod.yml build app
+
+          echo "==> Restarting app..."
+          docker compose -f docker-compose.prod.yml up -d app
+
+          echo "==> Cleaning old images..."
+          docker image prune -f
+
+          echo "==> Waiting for health check (max 60s)..."
+          for i in $(seq 1 12); do
+            if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
+              echo "✅ App healthy after ${i}x5s!"
+              break
             fi
-            
-            git fetch origin main
-            git reset --hard origin/main
-            docker compose -f docker-compose.prod.yml build app
-            docker compose -f docker-compose.prod.yml up -d app
+            echo "... waiting (${i}/12)"
+            sleep 5
+          done
 
-            echo "==> Cleaning old images..."
-            docker image prune -f
-
-            echo "==> Waiting for health check (max 60s)..."
-            for i in $(seq 1 12); do
-              if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
-                echo "✅ App healthy after ${i}x5s!"
-                break
-              fi
-              echo "... waiting (${i}/12)"
-              sleep 5
-            done
-
-            echo "==> Deployment complete!"
-            docker compose -f docker-compose.prod.yml ps
+          echo "==> Deployment complete!"
+          docker compose -f docker-compose.prod.yml ps
+          ENDSSH
 
       # ── Status Notification ───────────────────────────────────────
       - name: Deploy success summary
