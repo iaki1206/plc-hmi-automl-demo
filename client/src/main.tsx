@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
-import "./index.css";
+import "./index.pcss";
 
 const isJsonParseResponseError = (error: unknown): boolean => {
   const anyErr = error as any;

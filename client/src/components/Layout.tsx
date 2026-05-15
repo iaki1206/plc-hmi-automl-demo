@@ -246,6 +246,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
           { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
           { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
+          { href: "/mitre", icon: ShieldAlert, label: "MITRE ATT&CK Mapping" },
         ],
       },
       {
