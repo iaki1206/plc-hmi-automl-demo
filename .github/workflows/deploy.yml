@@ -34,15 +34,18 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
 
-      # ── Rsync files to VPS ──────────────────────────────────────
-      - name: Rsync files to VPS
+      # ── Transfer files via tar pipe over SSH ────────────────────
+      - name: Transfer files to VPS
         run: |
-          rsync -az --delete \
-            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=30" \
+          tar czf - \
             --exclude='.git' \
             --exclude='node_modules' \
             --exclude='.env' \
-            . ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/plc-hmi-automl-demo/
+            . | ssh -i ~/.ssh/deploy_key \
+                -o StrictHostKeyChecking=no \
+                -o ConnectTimeout=30 \
+                ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+                "mkdir -p ~/plc-hmi-automl-demo && cd ~/plc-hmi-automl-demo && tar xzf -"
 
       # ── Deploy via SSH ──────────────────────────────────────────
       - name: Deploy on server
