@@ -71,17 +71,45 @@ export default function About() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="relative pl-6 border-l border-white/10 space-y-6">
+
+                {/* 1 — BSc */}
                 <div className="relative">
-                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-slate-900" />
-                  <h4 className="text-white font-bold text-sm">Research: Process-Aware ICS Security</h4>
-                  <p className="text-xs text-slate-400 mt-1">2025 - 2026</p>
-                  <p className="text-sm text-slate-300 mt-2">Developing the NeoFlame framework, combining Isolation Forests with HAZOP/LOPA safety correlations to eliminate false positives in OT anomaly detection.</p>
+                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-slate-500 ring-4 ring-slate-900" />
+                  <h4 className="text-white font-bold text-sm">BSc in Cybersecurity</h4>
+                  <p className="text-xs text-slate-400 mt-1">Undergraduate degree — foundations in network security, cryptography, and digital forensics.</p>
                 </div>
+
+                {/* 2 — CCEP */}
                 <div className="relative">
-                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-slate-600 ring-4 ring-slate-900" />
+                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-blue-500 ring-4 ring-slate-900" />
+                  <h4 className="text-white font-bold text-sm">OT Cybersecurity Technician — CCEP</h4>
+                </div>
+
+                {/* 3 — MSc */}
+                <div className="relative">
+                  <div className="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-slate-500 ring-4 ring-slate-900" />
                   <h4 className="text-white font-bold text-sm">M.Sc. Cybersecurity</h4>
-                  <p className="text-xs text-slate-400 mt-1">Focus on Critical Infrastructure Protection and Applied Machine Learning.</p>
+
+                  {/* Sub-point — Research */}
+                  <div className="mt-4 ml-4 pl-4 border-l border-emerald-500/30 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <h5 className="text-emerald-400 font-bold text-xs">Research: Process-Aware ICS Security</h5>
+                    </div>
+                    <p className="text-[11px] text-slate-500">2025 – 2026</p>
+                    <ul className="space-y-1.5 mt-1">
+                      <li className="flex gap-2 text-sm text-slate-300 leading-relaxed">
+                        <span className="text-emerald-500/60 shrink-0 mt-0.5">–</span>
+                        Focus on Critical Infrastructure Protection &amp; Applied Machine Learning.
+                      </li>
+                      <li className="flex gap-2 text-sm text-slate-300 leading-relaxed">
+                        <span className="text-emerald-500/60 shrink-0 mt-0.5">–</span>
+                        Developing the NeoFlame framework, combining Isolation Forests with HAZOP/LOPA safety correlations to eliminate false positives in OT anomaly detection.
+                      </li>
+                    </ul>
+                  </div>
                 </div>
+
               </div>
             </CardContent>
           </Card>
