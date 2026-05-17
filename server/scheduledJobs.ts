@@ -26,6 +26,7 @@ let osintRetryTimeout: NodeJS.Timeout | null = null;
 let purgeInterval: NodeJS.Timeout | null = null;
 let taskRecoveryInterval: NodeJS.Timeout | null = null;
 let neoNotifierInterval: NodeJS.Timeout | null = null;
+let neoNotifierTimeout: NodeJS.Timeout | null = null;
 let nmapScheduleInterval: NodeJS.Timeout | null = null;
 // ─── New: MLOps jobs ────────────────────────────────────────────────────────
 let driftDetectionInterval: NodeJS.Timeout | null = null;
@@ -619,19 +620,35 @@ async function runInitialAiScan() {
 }
 
 // ─── Neo Notifier Job ─────────────────────────────────────────────────────────
-// Pushes new Critical/High incidents to Neo via Telegram every 5 minutes
+// Pushes new Critical/High incidents to Neo via Telegram daily at 7 AM
 
 function startNeoNotifierJob() {
-  // Push immediately, then every 5 min
-  setTimeout(() => { void pushNewIncidentsToNeo(); }, 15000);
-  neoNotifierInterval = setInterval(() => {
-    void pushNewIncidentsToNeo();
-  }, 5 * 60 * 1000);
-  logger.info("[Neo Notifier] Started — pushing incidents to Neo every 5 minutes");
+  if (neoNotifierTimeout) return;
+
+  const scheduleNextRun = () => {
+    const now = new Date();
+    let nextRun = new Date(now);
+    nextRun.setHours(7, 0, 0, 0);
+    
+    if (now.getTime() >= nextRun.getTime()) {
+      nextRun.setDate(nextRun.getDate() + 1);
+    }
+    
+    const delay = nextRun.getTime() - now.getTime();
+    
+    neoNotifierTimeout = setTimeout(() => {
+      void pushNewIncidentsToNeo();
+      scheduleNextRun();
+    }, delay);
+  };
+
+  scheduleNextRun();
+  logger.info("[Neo Notifier] Started — pushing incidents to Neo daily at 7 AM");
 }
 
 function stopNeoNotifierJob() {
   if (neoNotifierInterval) { clearInterval(neoNotifierInterval); neoNotifierInterval = null; }
+  if (neoNotifierTimeout) { clearTimeout(neoNotifierTimeout); neoNotifierTimeout = null; }
 }
 
 // ─── NMAP Auto-Scan Job ───────────────────────────────────────────────────────

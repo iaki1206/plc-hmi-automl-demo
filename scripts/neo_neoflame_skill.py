@@ -176,19 +176,39 @@ class NeoFlameSkill:
 
     def _monitor_loop(self):
         log.info(f"Monitor started. Poll interval: {POLL_INTERVAL}s")
-        last_status_check = 0
+        last_status_date = None
+        last_incident_count = -1
+        last_critical_count = -1
 
         while self._running:
             now = time.time()
+            now_dt = datetime.now()
 
-            # Health check every 5 minutes
-            if now - last_status_check > 300:
+            # Health check daily at 7 AM
+            if now_dt.hour >= 7 and last_status_date != now_dt.date():
                 status = self.get_status()
                 if not status.get("ok"):
                     self.notify("🔴 *NeoFlame OFFLINE!* Cannot reach API. Check Tailscale connection.")
                 elif status.get("system_status") == "CRITICAL":
-                    self.notify(f"🚨 *NeoFlame CRITICAL!*\n{status.get('critical',0)} critical incidents active!")
-                last_status_check = now
+                    current_total = status.get('open_incidents', 0)
+                    current_critical = status.get('critical', 0)
+                    current_high = status.get('high', 0)
+                    
+                    # Notify only if there is a change in the number of open/critical incidents
+                    if current_total != last_incident_count or current_critical != last_critical_count:
+                        uptime_h = status.get('uptime_seconds', 0) // 3600
+                        uptime_m = (status.get('uptime_seconds', 0) % 3600) // 60
+                        self.notify(
+                            f"🚨 NeoFlame Monitor\n\n"
+                            f"Sistem CRITICAL (status persistent)\n"
+                            f"📊 {current_total} incidente deschise ({current_critical} Critical, {current_high} High)\n"
+                            f"Uptime: {uptime_h}h {uptime_m}m | {now_dt.strftime('%H:%M:%S')}\n\n"
+                            f"{now_dt.strftime('%d.%m.%Y, %H:%M:%S')}"
+                        )
+                        last_incident_count = current_total
+                        last_critical_count = current_critical
+                
+                last_status_date = now_dt.date()
 
             # Check for new alerts
             new_alerts = self.check_alerts()
