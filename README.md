@@ -203,6 +203,45 @@ The `pdfReportService.ts` module generates structured forensic reports containin
 
 ---
 
+### 11. NeoSentinel Autonomous Co-Processor & Telegram Agent
+
+To ensure uninterrupted, high-availability monitoring and autonomous threat analysis in low-resource environments (such as Hostinger VPS), NeoFlame integrates the **NeoSentinel Agent**. This component operates as a standalone co-processor service in the background, communicating with the core NeoFlame platform and an administrative Telegram channel.
+
+```mermaid
+graph TD
+    subgraph NeoFlame Web App ["NeoFlame Web App"]
+        A["NeoFlame Web Server"] -->|SQL Insert| B[("MySQL Database")]
+        C["Visitor Action Tracker"] -->|HTTP Post| D["Query Explainer Engine"]
+    end
+    subgraph Watchdog & Launcher Environment ["Watchdog & Launcher Environment"]
+        E["neo-watchdog.ps1"] -->|Heartbeat Monitor| F["start-neosentinel.ps1"]
+        F -->|Spawns / Recovers| G["neosentinel-bot.js"]
+    end
+    subgraph Autonomous Analysis Engine ["Autonomous Analysis Engine"]
+        G -->|API Poll every 5m| B
+        G -->|Identifies Fresh Alerts| H{"Serial Sweep Queue"}
+        H -->|1. Awaits Analysis| I["Ollama (qwen2.5-coder:1.5b)"]
+        I -->|Inference on VPS CPU| J["Forensic Summary & OT Impact"]
+        J -->|2. Awaits spacing delay| H
+        G -->|3. Alert Push| K(("Telegram Channels"))
+        D -->|AI Query Explanation| K
+    end
+```
+
+#### Key Capabilities & Architectural Features:
+* **Background Monitoring & Triage**: The bot polls the NeoFlame API every five minutes. If the platform status shifts to `DEGRADED` or `CRITICAL`, it instantly captures the state, counts the open incidents, and pushes real-time alerts to the administrator's Telegram.
+* **Low-Resource VPS CPU Optimisation**: 
+  * **Serialised Threat Queueing**: To prevent CPU thrashing and Out-Of-Memory (OOM) kernel crashes on CPU-only Hostinger VPS servers (e.g. 2vCPU / 4GB RAM setups), the bot processes multiple simultaneous alerts *serially* (`await`) rather than concurrently.
+  * **Paced Sleep Spacing**: Inserts a three-second delay between consecutive threat analyses, keeping CPU usage spikes flat and maintaining system responsiveness.
+  * **Robust Extended Timeouts**: ollama requests are configured with a five-minute (`300000ms`) network timeout to ensure comprehensive Layer-7 forensic processing completes without connection drops during heavy CPU-only inference.
+* **Real-time Query Explainer & Visitor Audit Trail**:
+  * Integrates a visitor tracking hook that logs external user actions and queries on the NeoFlame platform.
+  * Automatically intercepts administrative database interactions, prompting the local AI to **explain the query in natural language** (e.g., detailing exactly what tables were accessed, what records were retrieved, and why).
+  * Immediately relays the query explanation and visitor IP/User-Agent to the Telegram administration channel to guarantee total transparency and deter malicious insider threat actions.
+* **Resilient Watchdog Architecture**: A dedicated PowerShell-based watchdog daemon (`neo-watchdog.ps1`) continuously monitors the bot process. If the node process stops or is terminated, the watchdog automatically recovers it, ensuring high-availability operational security.
+
+---
+
 ## Technology Stack
 
 | Layer | Technology |
