@@ -48,7 +48,7 @@ plc-hmi-automl-demo/
 ├── client/                   # React 18 + TypeScript frontend (Vite)
 │   └── src/
 │       ├── pages/            # Dashboard, Assets, Incidents, Reports,
-│       │                     # Model Evaluation, Research, About
+│       │                     # Experiments, Model Evaluation, Research, About
 │       ├── components/       # Reusable UI components (AssetTopology,
 │       │                     # DeepProtocolMonitor, charts, etc.)
 │       └── lib/              # tRPC client, auth hooks, utilities
@@ -179,7 +179,19 @@ NeoFlame provides a **Glass Box** compliance posture with continuous gap analysi
 
 ---
 
-### 9. Forensic Reporting
+### 9. Research Experiment Management
+
+NeoFlame includes a first-class experiment tracking system that transforms isolated training runs into structured research projects. This is critical for academic reproducibility and provenance:
+
+- **Experiment Projects**: Group multiple AutoML runs by research hypothesis, dataset version, or hyperparameter strategy.
+- **Reproducibility Exports**: One-click export of experiment configurations (JSON), performance metrics (CSV), and publication-ready artefacts:
+    - **LaTeX Table Generator**: Automatically generates `\begin{table}` snippets for direct inclusion in dissertation documents.
+    - **Trend Visualisations**: High-resolution PNG exports of F1-Score and ROC-AUC evolution across multiple training iterations.
+- **Provenance Tracking**: Every deployed model is linked back to the exact dataset, split ratio, feature engineering configuration, and TRK25 version used during its creation, satisfying strict audit requirements for academic research.
+
+---
+
+### 10. Forensic Reporting
 
 The `pdfReportService.ts` module generates structured forensic reports containing:
 

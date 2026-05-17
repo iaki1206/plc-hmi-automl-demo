@@ -18,6 +18,8 @@ import { registerIngestionRoutes } from "../ingestionRoutes";
 import { initWebSocketServer } from "../wsProgress";
 import { ENV } from "./env";
 import { neoRouter } from "../neoRoutes";
+import { visitorTrackingMiddleware } from "../neoNotifier";
+
 
 function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise(resolve => {
@@ -224,6 +226,10 @@ async function startServer() {
   // Neo Bot Integration API
   app.use("/api/neo", neoRouter);
   logger.info("[Neo] Bot integration API mounted at /api/neo");
+  // Visitor Tracking — alerteaza Neo pe Telegram cand cineva acceseaza platforma
+  app.use(visitorTrackingMiddleware);
+  logger.info("[Neo] Visitor tracking middleware active");
+
   // WebSocket progress server for real-time parsing/training updates
   initWebSocketServer(server);
   // tRPC API

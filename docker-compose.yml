@@ -13,10 +13,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    ports:
+      - "3000:3000"
     volumes:
       - ./logs:/app/logs
     networks:
       - neoflame-net
+
     command: ["sh", "-lc", "npm run db:push && node dist/index.js"]
 
   db:
@@ -67,6 +70,9 @@ services:
     image: caddy:latest
     container_name: neoflame-proxy
     restart: always
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+      - EMAIL=${EMAIL:-admin@neoflame.internal}
     ports:
       - "80:80"
       - "443:443"
@@ -78,6 +84,7 @@ services:
       - app
     networks:
       - neoflame-net
+
 
   tailscale:
     image: tailscale/tailscale:latest

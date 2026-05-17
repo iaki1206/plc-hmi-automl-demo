@@ -1795,6 +1795,7 @@ export default function AutoML() {
                     <History className="h-4 w-4" />
                     {showHistory ? "Hide Registry" : "Model Registry"}
                   </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>

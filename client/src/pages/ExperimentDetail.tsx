@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import {
   FlaskConical, ArrowLeft, Calendar, Database, Activity, 
   Settings2, ChevronRight, PlayCircle, BarChart3, Fingerprint, ShieldAlert,
   Download, Code, Table2
