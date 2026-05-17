@@ -94,6 +94,17 @@ export default function BlogPostDissertation() {
           </li>
         </ul>
 
+        <h2 className="text-2xl font-bold text-white mt-12 mb-4 border-l-4 border-indigo-500 pl-4">Limitations & Future Work</h2>
+        <p>
+          Although the NeoFlame LTR-MF framework has been rigorously evaluated using Siemens PLCSIM Advanced under realistic attack scenarios on emulated S7-1500-class CPUs, all experiments were conducted in a high-fidelity simulation environment rather than on physical PLC hardware. As a result, the reported detection rates, response latencies, and resource overhead may not fully capture platform-specific effects such as I/O jitter, operating system scheduling, and interactions with real field devices that occur in production installations. These results should therefore be interpreted as evidence of technical feasibility under simulated conditions, with future work explicitly targeting hardware-in-the-loop and on-site trials to validate and refine the framework under real industrial operating conditions.
+        </p>
+        <p>
+          The experimental evaluation presented in this work has been conducted exclusively in a high-fidelity simulation environment (Siemens PLCSIM Advanced) emulating S7-1500-class programmable logic controllers under representative industrial workloads and attack scenarios. While this approach enables fine-grained instrumentation and cycle-accurate timing, it does not capture the full spectrum of non-idealities inherent to physical deployments, including I/O jitter, field-device interaction effects, vendor-specific operating system scheduling artefacts, and plant-specific network conditions. Consequently, the reported detection rates, response latencies, and resource overhead should be interpreted as evidence of technical feasibility under controlled simulated conditions rather than as definitive guarantees of in-situ performance across diverse industrial environments. Bridging this external-validity gap constitutes an explicit objective of future work, which will focus on hardware-in-the-loop validation and on-site trials in operational industrial control systems.
+        </p>
+        <p>
+          Beyond the constraints imposed by the exclusive use of a high-fidelity simulation environment, this study is also subject to several methodological and formal limitations. First, the timing and schedulability analysis remains empirical: worst-case execution-time bounds and safety-oriented schedulability guarantees have not yet been derived using formal methods, which precludes any claim of certified compliance with IEC 61508 in its current form. Second, the comparative results with state-of-the-art intrusion-detection approaches are based on heterogeneous experimental conditions reported in the literature, and should therefore be interpreted as indicative rather than as outcomes of a strictly controlled benchmarking campaign. Third, the present work focuses on a representative mid-range PLC platform; extrapolation to highly resource-constrained devices and to diverse vendor ecosystems will require additional tailoring and empirical validation.
+        </p>
+
         <h2 className="text-2xl font-bold text-white mt-12 mb-4">Conclusion</h2>
         <p>
           The application of biological principles to cybersecurity is both promising and challenging. While we cannot perfectly replicate millions of years of evolutionary stochasticity inside a deterministic safety-critical PLC, the immunological metaphor provides a profound blueprint.
@@ -108,9 +119,11 @@ export default function BlogPostDissertation() {
             For a deep dive into the mathematical models, incremental learning algorithms, and IEC 61508 / 62443 compliance analysis, download the complete dissertation.
           </p>
           <div className="flex justify-center">
-            <Button disabled className="bg-emerald-600/50 text-white font-bold px-8 cursor-not-allowed">
-              <Download className="w-4 h-4 mr-2" /> Download PDF
-            </Button>
+            <a href="/NeoFlame_Framework_IEEE.pdf" target="_blank" rel="noopener noreferrer">
+              <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8">
+                <Download className="w-4 h-4 mr-2" /> Download PDF
+              </Button>
+            </a>
           </div>
         </div>
       </article>
