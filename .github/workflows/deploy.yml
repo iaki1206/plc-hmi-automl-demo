@@ -64,7 +64,7 @@ jobs:
           docker compose -f docker-compose.prod.yml build app
 
           echo "==> Restarting app..."
-          docker compose -f docker-compose.prod.yml up -d app
+          docker compose -f docker-compose.prod.yml up -d
 
           echo "==> Cleaning old images..."
           docker image prune -f
