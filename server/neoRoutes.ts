@@ -370,8 +370,8 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
     return;
   }
 
-  if (!/^[0-9./,\-]+$/.test(target)) {
-    res.status(400).json({ ok: false, error: "Invalid target — accepted: IP/CIDR" });
+  if (!/^[0-9a-zA-Z./,\-]+$/.test(target)) {
+    res.status(400).json({ ok: false, error: "Invalid target — accepted: IP/CIDR/Hostname" });
     return;
   }
 

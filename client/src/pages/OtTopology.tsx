@@ -164,7 +164,22 @@ export default function OtTopology() {
   const removeTarget = (t: string) => setScanTargets(prev => prev.filter(x => x !== t));
 
   const runScan = async () => {
-    if (scanTargets.length === 0) { toast.error("Add at least one target"); return; }
+    let targetsToScan = [...scanTargets];
+    const inputVal = scanTargetInput.trim().replace(/\s+/g, "");
+    if (inputVal) {
+      if (/^[0-9a-zA-Z./,\-:]+$/.test(inputVal)) {
+        if (!targetsToScan.includes(inputVal)) {
+          targetsToScan.push(inputVal);
+          setScanTargets(prev => [...prev, inputVal]);
+        }
+        setScanTargetInput("");
+      } else {
+        toast.error("Invalid target format in input");
+        if (targetsToScan.length === 0) return;
+      }
+    }
+
+    if (targetsToScan.length === 0) { toast.error("Add at least one target"); return; }
     setScanError(null);
     setScanResult(null);
     setScanning(true);
@@ -175,7 +190,7 @@ export default function OtTopology() {
     let scannerPath = "";
     let totalMs = 0;
 
-    for (const t of scanTargets) {
+    for (const t of targetsToScan) {
       try {
         const t0 = Date.now();
         const res = await fetch(`${API}/scan`, {
@@ -203,7 +218,7 @@ export default function OtTopology() {
     } else {
       setScanResult({
         ok: true,
-        scan_target: scanTargets.join(", "),
+        scan_target: targetsToScan.join(", "),
         hosts_found: allHosts.length,
         assets_imported: totalImported,
         assets_updated: totalUpdated,
@@ -639,10 +654,14 @@ export default function OtTopology() {
               </div>
             </div>
 
-            <Button onClick={runScan} disabled={scanning || scanTargets.length === 0} className="gap-2 w-full md:w-auto">
+            <Button 
+              onClick={runScan} 
+              disabled={scanning || (scanTargets.length === 0 && !scanTargetInput.trim())} 
+              className="gap-2 w-full md:w-auto"
+            >
               {scanning
-                ? <><RefreshCw className="h-4 w-4 animate-spin" /> Scanning {scanTargets.length} target{scanTargets.length > 1 ? "s" : ""}…</>
-                : <><Scan className="h-4 w-4" /> Launch OT-Safe Scan ({scanTargets.length} target{scanTargets.length !== 1 ? "s" : ""})</>}
+                ? <><RefreshCw className="h-4 w-4 animate-spin" /> Scanning {scanTargets.length + (scanTargetInput.trim() ? 1 : 0)} target{(scanTargets.length + (scanTargetInput.trim() ? 1 : 0)) > 1 ? "s" : ""}…</>
+                : <><Scan className="h-4 w-4" /> Launch OT-Safe Scan ({scanTargets.length + (scanTargetInput.trim() ? 1 : 0)} target{(scanTargets.length + (scanTargetInput.trim() ? 1 : 0)) !== 1 ? "s" : ""})</>}
             </Button>
 
             {/* Error */}
