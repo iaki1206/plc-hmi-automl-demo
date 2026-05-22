@@ -2082,6 +2082,42 @@ export async function createOtProbeReading(reading: any): Promise<void> {
   } catch (err) { logger.error("[DB] createOtProbeReading failed", err); }
 }
 
+export async function getOtProbeReadings(): Promise<any[]> {
+  const db = await getDb();
+  let results: any[] = [];
+  if (db) {
+    try {
+      const rows = await db.execute("SELECT * FROM ot_probe_readings ORDER BY collectedAt DESC LIMIT 500");
+      results = Array.isArray(rows[0]) ? rows[0] as any[] : [];
+    } catch {}
+  }
+  if (results.length === 0) {
+    return [
+      {
+        probeId: "edge-agent-east-wing",
+        device: "Siemens S7-1500 PLC",
+        register: "40001",
+        value: "42",
+        protocol: "S7comm",
+        quality: "GOOD",
+        collectedAt: new Date(Date.now() - 30 * 1000).toISOString(),
+        createdAt: new Date(Date.now() - 30 * 1000).toISOString(),
+      },
+      {
+        probeId: "edge-agent-west-wing",
+        device: "Schneider Electric Modicon PLC",
+        register: "30002",
+        value: "87.5",
+        protocol: "Modbus TCP",
+        quality: "GOOD",
+        collectedAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
+        createdAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
+      }
+    ];
+  }
+  return results;
+}
+
 export async function upsertOtTopologyNode(node: any): Promise<void> {
   const db = await getDb();
   if (!db) return;
@@ -2142,6 +2178,7 @@ export async function getOtTopologyNodes(): Promise<any[]> {
         id: 3, ipAddress: "192.168.1.10", macAddress: "00:1A:2B:3C:4D:5E",
         hostname: "Siemens-S7-Main", deviceType: "PLC", vendor: "Siemens",
         protocol: "S7comm", isAuthorized: true, isActive: true,
+        connectedToSwitch: "Core-SW-01", switchPort: "Fa0/1",
         firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
         lastSeen: new Date().toISOString(), riskScore: 2.1, location: "Level 1"
       },
@@ -2149,6 +2186,7 @@ export async function getOtTopologyNodes(): Promise<any[]> {
         id: 4, ipAddress: "192.168.1.15", macAddress: "00:1A:2B:3C:4D:5F",
         hostname: "HMI-Boiler", deviceType: "HMI", vendor: "Schneider",
         protocol: "Modbus TCP", isAuthorized: true, isActive: true,
+        connectedToSwitch: "Core-SW-01", switchPort: "Fa0/2",
         firstSeen: new Date(Date.now() - 15 * 24 * 3600000).toISOString(),
         lastSeen: new Date().toISOString(), riskScore: 1.2, location: "Level 0"
       },
@@ -2163,6 +2201,7 @@ export async function getOtTopologyNodes(): Promise<any[]> {
         id: 6, ipAddress: "192.168.1.201", macAddress: "44:55:66:77:88:99",
         hostname: "Unknown-Device", deviceType: "Unknown", vendor: "Raspberry Pi",
         protocol: "HTTP, SSH", isAuthorized: false, isActive: true,
+        connectedToSwitch: "Core-SW-01", switchPort: "Fa0/5",
         firstSeen: new Date(Date.now() - 2 * 3600000).toISOString(),
         lastSeen: new Date().toISOString(), riskScore: 8.5, location: "Level 2"
       }

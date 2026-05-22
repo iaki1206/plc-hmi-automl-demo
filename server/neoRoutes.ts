@@ -309,6 +309,33 @@ neoRouter.get("/topology", async (req: Request, res: Response) => {
   }
 });
 
+// ─── GET /api/neo/agents ─────────────────────────────────────────────────────
+// Returns distinct Edge Agents that have reported telemetry, with last-seen
+// timestamp and reading count — used by the Connected Agents status panel.
+neoRouter.get("/agents", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+  try {
+    const readings = await db.getOtProbeReadings?.() ?? [];
+    // Group by probeId
+    const agentMap = new Map<string, { probeId: string; lastSeen: Date; count: number }>();
+    for (const r of readings as any[]) {
+      const id = r.probeId ?? r.device ?? "unknown";
+      const ts = new Date(r.collectedAt ?? r.createdAt ?? Date.now());
+      const existing = agentMap.get(id);
+      if (!existing || ts > existing.lastSeen) {
+        agentMap.set(id, { probeId: id, lastSeen: ts, count: (existing?.count ?? 0) + 1 });
+      } else {
+        existing.count++;
+      }
+    }
+    const agents = Array.from(agentMap.values())
+      .sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime());
+    res.json({ ok: true, count: agents.length, agents });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message });
+  }
+});
+
 // ─── GET /probe/neoflame-probe.py ────────────────────────────────────────────
 // Serves the probe script for direct download (no auth — public)
 neoRouter.get("/download/probe", (_req: Request, res: Response) => {
@@ -807,10 +834,16 @@ neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
       "ot_topology_nodes",
     ];
 
+    const conn = await db.getDb();
+    if (!conn) {
+      res.status(503).json({ ok: false, error: "Database connection not available" });
+      return;
+    }
+
     for (const table of tables) {
       try {
-        const r = await (db as any).execute?.(`DELETE FROM ${table}`) ??
-                  await (db as any).run?.(`DELETE FROM ${table}`);
+        const r = await (conn as any).execute?.(`DELETE FROM ${table}`) ??
+                  await (conn as any).run?.(`DELETE FROM ${table}`);
         results[table] = r?.rowsAffected ?? r?.[0]?.affectedRows ?? 0;
         logger.info(`[Neo] Cleared ${table}: ${results[table]} rows`);
       } catch (e: any) {

@@ -10,7 +10,7 @@ import {
 import {
   Network, Wifi, WifiOff, Shield, ShieldAlert, Download,
   RefreshCw, Search, Activity, Eye, Scan, X, Map,
-  Terminal, CheckCircle2, FolderOpen, Copy, Info,
+  Terminal, CheckCircle2, FolderOpen, Copy, Info, AlertTriangle, Zap, Radio,
 } from "lucide-react";
 import { toast } from "sonner";
 import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
@@ -120,18 +120,24 @@ export default function OtTopology() {
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [agentOs, setAgentOs] = useState<"linux" | "windows">("linux");
+  // Edge Agent confirmation gate
+  const [confirmAgentInstall, setConfirmAgentInstall] = useState(false);
+  // Connected agents (probe IDs that have reported in)
+  const [connectedAgents, setConnectedAgents] = useState<any[]>([]);
 
   const paths = getInstallPaths();
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [topologyRes, statusRes] = await Promise.all([
+      const [topologyRes, statusRes, agentsRes] = await Promise.all([
         neoFetch("/topology"),
         fetch(`${API}/status`).then(r => r.json()),
+        neoFetch("/agents").catch(() => ({ ok: false, agents: [] })),
       ]);
       if (topologyRes.ok) setNodes(topologyRes.nodes ?? []);
       if (statusRes.ok) setStatus(statusRes);
+      if (agentsRes.ok) setConnectedAgents(agentsRes.agents ?? []);
       setLastRefresh(new Date());
     } catch (e) {
       console.error("OT Topology fetch failed:", e);
@@ -363,19 +369,32 @@ export default function OtTopology() {
           <Network className="h-4 w-4 inline mr-2" />
           Network Nodes ({nodes.length})
         </button>
+        {/* Agentless Scan — nothing installed on devices */}
         <button onClick={() => setActiveTab("scan")}
-          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "scan"
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "scan"
             ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
             : "text-muted-foreground hover:text-foreground"}`}>
-          <Scan className="h-4 w-4 inline mr-2" />
-          OT-Safe Discovery Scan
+          <Scan className="h-4 w-4" />
+          Agentless Scan
+          <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            No install
+          </span>
         </button>
+        {/* Edge Agent — requires installation on OT host */}
         <button onClick={() => setActiveTab("agent")}
-          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "agent"
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "agent"
             ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
             : "text-muted-foreground hover:text-foreground"}`}>
-          <Terminal className="h-4 w-4 inline mr-2" />
-          Edge Agent Deploy
+          <Radio className="h-4 w-4" />
+          Edge Agent Monitoring
+          {connectedAgents.length > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30">
+              {connectedAgents.length} online
+            </span>
+          )}
+          <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            Requires install
+          </span>
         </button>
       </div>
 
@@ -492,13 +511,16 @@ export default function OtTopology() {
         </Card>
       )}
 
-      {/* ── OT-Safe Discovery Scan Tab ─────────────────────────────────── */}
+      {/* ── Agentless Scan Tab ──────────────────────────────────────────── */}
       {activeTab === "scan" && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Scan className="h-5 w-5 text-primary" />
-              OT-Safe Discovery Scan
+              Agentless Discovery Scan
+              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                ✓ No installation required
+              </span>
             </CardTitle>
             <CardDescription>
               Full TCP connect scan — no SYN half-open packets. Targets probed one at a time with 20–50 ms
@@ -507,6 +529,25 @@ export default function OtTopology() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+
+            {/* ── How this works callout ─── */}
+            <div className="flex items-start gap-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
+                <Zap className="h-4 w-4 text-emerald-400" />
+              </div>
+              <div className="text-sm">
+                <p className="font-semibold text-emerald-400">Nothing is installed on your devices</p>
+                <p className="mt-1 text-muted-foreground">
+                  This scan runs entirely from the <strong className="text-foreground">NeoFlame server</strong>.
+                  It connects to target IPs over your existing network using standard TCP — exactly like a browser
+                  opening a webpage. No agent, no script, no changes are made to any device on your OT network.
+                </p>
+                <p className="mt-2 text-muted-foreground/70 text-xs">
+                  Use this for one-time discovery, periodic audits, or detecting new unauthorized devices.
+                  For continuous 24/7 monitoring without repeated scans, see the <button onClick={() => setActiveTab("agent")} className="text-primary underline underline-offset-2">Edge Agent Monitoring</button> tab.
+                </p>
+              </div>
+            </div>
 
             {/* ── Target Manager ─────────────────────────────── */}
             <div className="space-y-3">
@@ -713,20 +754,114 @@ export default function OtTopology() {
         </Card>
       )}
 
-      {/* ── Edge Agent Deploy Tab ──────────────────────────────────────── */}
+      {/* ── Edge Agent Monitoring Tab ──────────────────────────────────── */}
       {activeTab === "agent" && (
         <div className="space-y-4">
+
+          {/* ── Connected Agents panel ────────────────────────────────── */}
+          <Card className="border-blue-500/20 bg-blue-500/5">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Radio className="h-4 w-4 text-blue-400" />
+                Connected Edge Agents
+                {connectedAgents.length > 0 && (
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                    {connectedAgents.length} reporting
+                  </span>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {connectedAgents.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No Edge Agents have reported in yet. Follow the installation steps below to deploy your first agent.
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Probe ID / Hostname</TableHead>
+                      <TableHead>Last Seen</TableHead>
+                      <TableHead>Readings</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {connectedAgents.map((a: any) => {
+                      const lastSeen = new Date(a.lastSeen);
+                      const minsAgo = Math.floor((Date.now() - lastSeen.getTime()) / 60000);
+                      const online = minsAgo < 5;
+                      return (
+                        <TableRow key={a.probeId}>
+                          <TableCell className="font-mono text-sm text-primary">{a.probeId}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{lastSeen.toLocaleString("en-GB")}</TableCell>
+                          <TableCell className="text-sm">{a.count ?? "—"}</TableCell>
+                          <TableCell>
+                            <Badge className={online
+                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                              : "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"}>
+                              {online ? "● Online" : `${minsAgo}m ago`}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* ── Installation requires confirmation gate ────────────────── */}
+          {!confirmAgentInstall ? (
+            <Card className="border-amber-500/30 bg-amber-500/5">
+              <CardContent className="pt-6 pb-6">
+                <div className="flex flex-col items-center text-center gap-4 max-w-lg mx-auto">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/15">
+                    <AlertTriangle className="h-6 w-6 text-amber-400" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-amber-400 text-lg">This action installs software on an OT host</p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      The Edge Agent is a Python script that runs <strong className="text-foreground">permanently in the background</strong> on
+                      a machine inside your OT network. Unlike the Agentless Scan, this requires you to copy and
+                      execute commands on a device you choose.
+                    </p>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      Only proceed if you have <strong className="text-foreground">explicit authorization</strong> to install
+                      software on the target host and have completed a change-management request for your OT segment.
+                    </p>
+                  </div>
+                  <div className="flex gap-3 mt-2">
+                    <Button variant="outline" onClick={() => setActiveTab("scan")} className="gap-2">
+                      <Scan className="h-4 w-4" />
+                      Use Agentless Scan instead
+                    </Button>
+                    <Button onClick={() => setConfirmAgentInstall(true)}
+                      className="gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold">
+                      <CheckCircle2 className="h-4 w-4" />
+                      I understand — show install steps
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+          <>
           {/* OS selector */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Terminal className="h-5 w-5 text-primary" />
-                Edge Agent — On-Premise Deployment
+                Edge Agent — Permanent Monitoring
+                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                  ⚠ Requires installation on OT host
+                </span>
               </CardTitle>
               <CardDescription>
                 The NeoFlame Edge Agent is a zero-dependency Python script you install directly on a machine
                 inside the OT network segment. It passively monitors ARP tables, probes OT protocols, and
-                performs SNMP topology walks — then reports results back to NeoFlame over HTTPS.
+                performs SNMP topology walks — then reports results back to NeoFlame over HTTPS every 30 seconds.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -954,6 +1089,8 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
               </div>
             </CardContent>
           </Card>
+          </>
+          )}
         </div>
       )}
     </div>

@@ -12,6 +12,8 @@ interface TopologyNode {
   isActive: boolean;
   isAuthorized: boolean;
   riskScore?: number;
+  connectedToSwitch?: string;
+  switchPort?: string;
 }
 
 interface CanvasNode {
@@ -24,6 +26,8 @@ interface CanvasNode {
   riskScore: number;
   isActive: boolean;
   isAuthorized: boolean;
+  connectedToSwitch?: string;
+  switchPort?: string;
 }
 
 const LEVEL_CONFIG = [
@@ -89,6 +93,8 @@ function layoutNodes(rawNodes: TopologyNode[], canvasW: number): CanvasNode[] {
       sublabel: n.ipAddress,
       type, level, riskScore: n.riskScore ?? 0,
       isActive: n.isActive, isAuthorized: n.isAuthorized,
+      connectedToSwitch: n.connectedToSwitch,
+      switchPort: n.switchPort,
     });
   });
 
@@ -153,14 +159,37 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
 
   const displayNodes = filterLevel !== null ? nodes.filter(n => n.level === filterLevel) : nodes;
 
-  // Draw edges between levels
-  const edges: [CanvasNode, CanvasNode][] = [];
-  for (let lvl = 0; lvl < 3; lvl++) {
-    const upper = displayNodes.filter(n => n.level === lvl + 1);
-    const lower = displayNodes.filter(n => n.level === lvl);
-    upper.forEach(u => lower.forEach(l => {
-      if (edges.length < 20) edges.push([u, l]);
-    }));
+  // Draw edges based on physical switch-port connections if available, otherwise draw hierarchy fallback
+  const edges: [CanvasNode, CanvasNode, string?][] = [];
+  const switchConnectionsMap = new Set<string>();
+
+  // Try physical connections first
+  displayNodes.forEach(node => {
+    if (node.connectedToSwitch) {
+      const swNode = displayNodes.find(n => 
+        n.label.toLowerCase() === node.connectedToSwitch?.toLowerCase() ||
+        n.sublabel === node.connectedToSwitch
+      );
+      if (swNode) {
+        edges.push([node, swNode, node.switchPort]);
+        const key = [node.id, swNode.id].sort().join("-");
+        switchConnectionsMap.add(key);
+      }
+    }
+  });
+
+  // Fallback connections for nodes that don't have switch connectivity (or if we have very few edges)
+  if (edges.length === 0) {
+    for (let lvl = 0; lvl < 3; lvl++) {
+      const upper = displayNodes.filter(n => n.level === lvl + 1);
+      const lower = displayNodes.filter(n => n.level === lvl);
+      upper.forEach(u => lower.forEach(l => {
+        const key = [u.id, l.id].sort().join("-");
+        if (edges.length < 25 && !switchConnectionsMap.has(key)) {
+          edges.push([u, l, undefined]);
+        }
+      }));
+    }
   }
 
   return (
@@ -215,12 +244,44 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
               ))}
 
               {/* Edges */}
-              {edges.map(([a, b], i) => (
-                <line key={i}
-                  x1={a.x} y1={a.y - 20} x2={b.x} y2={b.y + 20}
-                  stroke="rgba(255,255,255,0.06)" strokeWidth={1} strokeDasharray="3,3"
-                />
-              ))}
+              {edges.map(([a, b, port], i) => {
+                const isPhysical = !!port;
+                return (
+                  <g key={i}>
+                    <line
+                      x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                      stroke={isPhysical ? "rgba(59,130,246,0.3)" : "rgba(255,255,255,0.06)"}
+                      strokeWidth={isPhysical ? 1.5 : 1}
+                      strokeDasharray={isPhysical ? undefined : "3,3"}
+                    />
+                    {isPhysical && (
+                      <g>
+                        <rect
+                          x={(a.x * 2 + b.x) / 3 - 13}
+                          y={(a.y * 2 + b.y) / 3 - 6}
+                          width={26}
+                          height={10}
+                          rx={3}
+                          fill="#060d1a"
+                          stroke="rgba(59,130,246,0.5)"
+                          strokeWidth={0.5}
+                        />
+                        <text
+                          x={(a.x * 2 + b.x) / 3}
+                          y={(a.y * 2 + b.y) / 3 + 1.5}
+                          fill="#60a5fa"
+                          fontSize={6}
+                          fontWeight={700}
+                          textAnchor="middle"
+                          style={{ userSelect: "none" }}
+                        >
+                          {port}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
 
               {/* Nodes */}
               {displayNodes.map(node => {
@@ -300,6 +361,9 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
               { label: "Status",     value: selected.isActive ? "Active" : "Offline", color: selected.isActive ? "#10b981" : "#6b7280" },
               { label: "Authorized", value: selected.isAuthorized ? "Yes" : "⚠️ No", color: selected.isAuthorized ? "#10b981" : "#ef4444" },
               { label: "Risk Score", value: selected.riskScore.toFixed(1) + " / 10", color: RISK_COLOR(selected.riskScore) },
+              ...(selected.connectedToSwitch ? [
+                { label: "Switch Connection", value: `${selected.connectedToSwitch}${selected.switchPort ? ` [Port ${selected.switchPort}]` : ""}`, color: "#60a5fa" }
+              ] : [])
             ].map(({ label, value, color }) => (
               <div key={label} style={{ marginBottom: 8 }}>
                 <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginBottom: 2 }}>{label}</div>
