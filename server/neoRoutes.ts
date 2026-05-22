@@ -11,7 +11,7 @@ import { logger } from "./logger";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
-import { execFile, execFileSync } from "child_process";
+import { execFile } from "child_process";
 import { ENV } from "./_core/env";
 
 export const neoRouter = Router();
@@ -323,14 +323,12 @@ neoRouter.get("/download/probe", (_req: Request, res: Response) => {
 });
 
 // ─── POST /api/neo/scan ───────────────────────────────────────────────────────
-// Full Kali Linux nmap integration:
-//   -sS  SYN stealth scan (half-open)
-//   -sV  Service + version detection (Kali nmap has all service fingerprints)
-//   -O   OS detection (requires root — standard on Kali)
-//   -Pn  Skip host discovery
-//   -n   No DNS resolution
-//   --script  NSE OT/ICS scripts bundled in Kali nmap
-//   -oX  XML output for structured parsing
+// OT-Safe Network Discovery Scanner:
+//   Full TCP connect scan — no SYN half-open packets generated.
+//   Targets probed one IP at a time, one port at a time.
+//   20–50 ms inter-host delay to protect legacy PLC/RTU/HMI devices.
+//   Protocol probes: S7comm, EtherNet/IP, Modbus TCP, FTP banner, HTTP/HTTPS header.
+//   Results upserted into ot_topology_nodes and asset inventory.
 neoRouter.post("/scan", async (req: Request, res: Response) => {
   if (!requireNeoKey(req, res)) return;
 
@@ -350,64 +348,44 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
     return;
   }
 
-  // ── Auto-detect nmap + check root ──────────────────────────────────────────
-  let nmapBin = "nmap";
-  try {
-    const which = execFileSync("which", ["nmap"], { encoding: "utf8" }).trim();
-    if (which) nmapBin = which;
-  } catch { /* fall back to PATH */ }
+  // ── Locate the OT Scanner Python agent ────────────────────────────────────
+  const isWindows = process.platform === "win32";
+  const pythonBin = isWindows
+    ? "C:\\Users\\iaki\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe"
+    : (process.env.PYTHON_BIN ?? "python3");
 
-  // Verify nmap is actually callable before starting
-  try {
-    execFileSync(nmapBin, ["--version"], { encoding: "utf8", timeout: 5000 });
-  } catch (e: any) {
+  // Resolve scanner script path relative to project root
+  const scannerScript = path.resolve(process.cwd(), "neoagent", "ot_scanner.py");
+
+  // Verify scanner script exists
+  if (!fs.existsSync(scannerScript)) {
     res.status(500).json({
       ok: false,
-      error: "nmap not found on this server",
-      fix: "Run on VPS: sudo apt update && sudo apt install -y nmap",
-      hint: `Tried binary: '${nmapBin}' — ${e?.message?.slice(0,100) ?? ""}`,
+      error: "OT Scanner agent script not found",
+      scanner_path: scannerScript,
+      fix: `Expected file at: ${scannerScript} — ensure neoagent/ot_scanner.py is deployed`,
     });
     return;
   }
 
-  // Check if running as root (needed for SYN -sS scan)
-  let isRoot = false;
-  try { isRoot = execFileSync("id", ["-u"], { encoding: "utf8" }).trim() === "0"; } catch { }
-
-  const scanPorts = ports ?? "21,22,23,80,102,443,502,2404,4840,8080,20000,34962,44818,47808";
-  const scanTiming = ["T0","T1","T2","T3","T4"].includes(timing) ? timing : "T2";
-  const fullMode = mode === "full";
-  const otScripts = "modbus-discover,s7-info,enip-info,bacnet-info";
-
-  const nmapArgs: string[] = [
-    isRoot ? "-sS" : "-sT",   // SYN if root, TCP-connect if not
-    `-${scanTiming}`,
-    "-Pn",
-    "-n",
-    "--open",
-    "--max-retries", "1",
-    "--host-timeout", "8m",
-    "-p", scanPorts,
+  const scanPorts = ports ?? "21,80,102,443,502,2404,4840,20000,44818,47808";
+  const scannerArgs: string[] = [
+    scannerScript,
+    "--target", target,
+    "--ports", scanPorts,
+    "--delay", "30",   // 30 ms inter-host delay (OT safe)
+    "--timeout", "1500", // 1.5 s per connection
+    "--output", "json",
   ];
 
-  if (fullMode) {
-    nmapArgs.push("-sV", "--version-intensity", "5");
-    if (isRoot) nmapArgs.push("-O");      // OS detection needs root
-    nmapArgs.push("--script", otScripts, "--script-timeout", "30s");
-  } else {
-    nmapArgs.push("-sV", "--version-intensity", "2");
-  }
-
-  nmapArgs.push("-oX", "-", target);
-
-  logger.info(`[Kali Scan] ${isRoot ? "root" : "user"} | ${nmapBin} ${nmapArgs.slice(0,6).join(" ")} ... ${target}`);
+  logger.info(`[OT Scanner] ${pythonBin} ${scannerScript} --target ${target} --ports ${scanPorts.slice(0,40)}`);
   const t0 = Date.now();
 
   try {
-    const xmlOutput = await new Promise<string>((resolve, reject) => {
-      execFile(nmapBin, nmapArgs, { timeout: 12 * 60 * 1000, maxBuffer: 20 * 1024 * 1024 }, (err, stdout, stderr) => {
+    const jsonOutput = await new Promise<string>((resolve, reject) => {
+      execFile(pythonBin, scannerArgs, { timeout: 15 * 60 * 1000, maxBuffer: 20 * 1024 * 1024 }, (err, stdout, stderr) => {
         if (err && !stdout) {
-          reject(new Error(`nmap failed: ${err.message}${stderr ? " | " + stderr.slice(0,300) : ""}`));
+          reject(new Error(`OT Scanner failed: ${err.message}${stderr ? " | " + stderr.slice(0,300) : ""}`));
         } else {
           resolve(stdout);
         }
@@ -415,8 +393,10 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
     });
 
     const durationMs = Date.now() - t0;
-    const hosts = parseNmapXml(xmlOutput);
-    logger.info(`[Kali Scan] ${hosts.length} hosts found in ${(durationMs/1000).toFixed(1)}s`);
+    // Parse JSON output — fall back gracefully if the agent returns parse errors
+    let hosts: any[] = [];
+    try { hosts = JSON.parse(jsonOutput); } catch { hosts = []; }
+    logger.info(`[OT Scanner] ${hosts.length} hosts found in ${(durationMs/1000).toFixed(1)}s`);
 
     let imported = 0;
     let updated  = 0;
@@ -427,9 +407,9 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
         ipAddress:  host.ip,
         macAddress: host.mac ?? null,
         hostname:   host.hostname ?? null,
-        deviceType: classifyDevice(host.ports),
-        vendor:     host.vendor ?? host.osVendor ?? null,
-        protocol:   host.ports.map((p: any) => p.service ?? p.port).join(","),
+        deviceType: classifyDevice(host.ports ?? []),
+        vendor:     host.vendor ?? null,
+        protocol:   (host.ports ?? []).map((p: any) => p.service ?? p.port).join(","),
         isActive:   true,
         lastSeen:   new Date(),
       }).catch(() => {});
@@ -438,13 +418,13 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
       try {
         const allAssets = await db.getAllAssets?.() ?? [];
         const existing  = (allAssets as any[]).find((a: any) => a.ipAddress === host.ip);
-        const isCritical = host.ports.some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port)));
-        const protocol   = host.ports.map((p: any) => p.service ?? p.port).join(",") || "unknown";
+        const isCritical = (host.ports ?? []).some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port)));
+        const protocol   = (host.ports ?? []).map((p: any) => p.service ?? p.port).join(",") || "unknown";
         const notes = [
-          `Kali nmap scan (${scanTiming}${fullMode?" full":" light"}) — ${new Date().toISOString()}`,
+          `OT-Safe discovery scan — ${new Date().toISOString()}`,
           host.osName ? `OS: ${host.osName}` : "",
-          host.ports.map((p: any) => p.version ? `${p.service}@${p.version}` : "").filter(Boolean).join(", "),
-          host.scripts?.length ? `Scripts: ${host.scripts.map((s: any) => s.id).join(", ")}` : "",
+          (host.ports ?? []).map((p: any) => p.version ? `${p.service}@${p.version}` : "").filter(Boolean).join(", "),
+          host.protocols?.length ? `Protocols: ${host.protocols.map((pr: any) => pr.name).join(", ")}` : "",
         ].filter(Boolean).join(" | ");
 
         if (existing) {
@@ -465,16 +445,15 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
           imported++;
         }
       } catch (e: any) {
-        logger.warn(`[Kali Scan] Asset import failed for ${host.ip}: ${e?.message}`);
+        logger.warn(`[OT Scanner] Asset import failed for ${host.ip}: ${e?.message}`);
       }
     }
 
     res.json({
       ok: true,
       scan_target:     target,
-      timing:          scanTiming,
-      mode:            fullMode ? "full (sV+O+NSE)" : "light (sV)",
-      nmap_binary:     nmapBin,
+      scanner:         "ot_scanner.py",
+      scanner_path:    scannerScript,
       duration_ms:     durationMs,
       hosts_found:     hosts.length,
       assets_imported: imported,
@@ -482,16 +461,17 @@ neoRouter.post("/scan", async (req: Request, res: Response) => {
       hosts,
     });
   } catch (err: any) {
-    logger.error(`[Kali Scan] nmap error: ${err?.message}`);
+    logger.error(`[OT Scanner] error: ${err?.message}`);
     res.status(500).json({
       ok: false,
       error: err?.message,
-      hint: `nmap binary: ${nmapBin} — on Kali run: sudo apt update && sudo apt install -y nmap`,
+      scanner_path: scannerScript,
+      hint: `Ensure neoagent/ot_scanner.py exists and Python is available at: ${pythonBin}`,
     });
   }
 });
 
-// ─── Helpers: Kali nmap XML parsing ──────────────────────────────────────────
+// ─── Helpers: XML / legacy compatibility (kept for reference) ──────────────────
 function parseNmapXml(xml: string): any[] {
   const hosts: any[] = [];
   const hostBlocks = xml.match(/<host[\s>][\s\S]*?<\/host>/g) ?? [];
@@ -532,7 +512,7 @@ function parseNmapXml(xml: string): any[] {
       const product      = svcMatch ? svcMatch[2].trim() : undefined;
       const version      = svcMatch ? svcMatch[3].trim() : undefined;
 
-      // NSE script output for this port
+      // ICS protocol script output for this port
       const scripts: any[] = [];
       const scriptRegex = /<script id="([^"]+)" output="([^"]*)"/g;
       let sm: RegExpExecArray | null;
@@ -550,7 +530,7 @@ function parseNmapXml(xml: string): any[] {
       });
     }
 
-    // Host-level NSE scripts (e.g. s7-info, bacnet-info run at host level)
+      // Host-level ICS protocol scripts (e.g. s7-info, bacnet-info run at host level)
     const hostScripts: any[] = [];
     const hScriptRegex = /<script id="([^"]+)" output="([^"]*)"/g;
     // Only match host-level scripts block
@@ -809,7 +789,7 @@ neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
 
 // ─── POST /api/neo/clear-demo-data ───────────────────────────────────────────
 // Removes ALL synthetic/seed data. Keeps only real ICS threat intel (CISA/NVD).
-// Real data is added exclusively via: nmap scan, OT ingest probe, ICS sync.
+// Real data is added exclusively via: OT-Safe scan, OT ingest probe, ICS sync.
 neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
   if (!requireNeoKey(req, res)) return;
 
@@ -844,7 +824,7 @@ neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
       message: "Synthetic seed data cleared. Real data (CISA/NVD/MITRE advisories) preserved.",
       cleared: results,
       next_steps: [
-        "Run an NMAP scan from OT Topology to discover real devices",
+        "Run an OT-Safe Discovery Scan from OT Topology to discover real devices",
         "Deploy the probe script on OT devices for passive monitoring",
         "Click Sync Now on Threat Intelligence to fetch latest advisories",
       ],
@@ -868,7 +848,7 @@ neoRouter.get("/capabilities", (_req: Request, res: Response) => {
       { method: "POST", path: "/api/neo/approve/:id",      auth: true,  description: "Approve/reject correction" },
       { method: "POST", path: "/api/neo/ot-ingest",        auth: true,  description: "Ingest passive OT values" },
       { method: "GET",  path: "/api/neo/baseline/:device", auth: true,  description: "ML Baseline per device/protocol" },
-      { method: "POST", path: "/api/neo/scan",             auth: true,  description: "Stealth NMAP scan → import into Asset Inventory" },
+      { method: "POST", path: "/api/neo/scan",             auth: true,  description: "OT-Safe TCP connect scan → import into Asset Inventory" },
       { method: "GET",  path: "/api/neo/topology",         auth: true,  description: "OT map discovered by probes" },
       { method: "GET",  path: "/api/neo/download/probe",   auth: false, description: "Download Python probe script" },
       { method: "POST", path: "/api/neo/ask",              auth: true,  description: "Chat with Neo (Ollama phi4) — ICS security Q&A" },

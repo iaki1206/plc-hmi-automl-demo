@@ -2770,7 +2770,7 @@ export const appRouter = router({
 
   // ==================== NEO / EDGE AGENTS ====================
   neo: router({
-    // All known topology nodes (agents + NMAP-discovered devices)
+    // All known topology nodes (agents + OT-Safe discovery scan devices)
     topologyNodes: protectedProcedure.query(async () => {
       return await db.getOtTopologyNodes();
     }),
@@ -2783,9 +2783,9 @@ export const appRouter = router({
         configured: hasToken && hasChatId,
         hasBotToken:  hasToken,
         hasChatId:    hasChatId,
-        nmapScheduled: true,
+        otScanScheduled: true,
         pushIntervalMin: 5,
-        nmapIntervalHours: 6,
+        otScanIntervalHours: 6,
       };
     }),
 

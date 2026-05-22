@@ -27,7 +27,7 @@ let purgeInterval: NodeJS.Timeout | null = null;
 let taskRecoveryInterval: NodeJS.Timeout | null = null;
 let neoNotifierInterval: NodeJS.Timeout | null = null;
 let neoNotifierTimeout: NodeJS.Timeout | null = null;
-let nmapScheduleInterval: NodeJS.Timeout | null = null;
+let otScanScheduleInterval: NodeJS.Timeout | null = null;
 // ─── New: MLOps jobs ────────────────────────────────────────────────────────
 let driftDetectionInterval: NodeJS.Timeout | null = null;
 let featureMaterializeInterval: NodeJS.Timeout | null = null;
@@ -651,29 +651,29 @@ function stopNeoNotifierJob() {
   if (neoNotifierTimeout) { clearTimeout(neoNotifierTimeout); neoNotifierTimeout = null; }
 }
 
-// ─── NMAP Auto-Scan Job ───────────────────────────────────────────────────────
-// Runs a stealth scan every 6 hours, compares with previous scan, notifies Neo of diffs
+// ─── OT Network Monitor Job ──────────────────────────────────────────────────
+// Runs an OT-Safe discovery scan every 6 hours, compares with previous scan, notifies Neo of diffs
 
-let lastNmapIps: Set<string> = new Set();
+let lastDiscoveredIps: Set<string> = new Set();
 
-async function runScheduledNmapScan() {
+async function runScheduledOtScan() {
   try {
     const { execFile } = await import("child_process");
     const { promisify } = await import("util");
     const execFileAsync = promisify(execFile);
 
-    // Check if nmap is available
-    try {
-      await execFileAsync("nmap", ["--version"]);
-    } catch {
-      logger.debug("[NMAP Scheduler] nmap not available, skipping");
+    // Check if Python OT scanner is available
+    const { existsSync } = await import("fs");
+    const scannerScript = process.cwd() + "/neoagent/ot_scanner.py";
+    if (!existsSync(scannerScript)) {
+      logger.debug("[OT Monitor] ot_scanner.py not found, skipping scheduled scan");
       return;
     }
 
     // Determine target from existing topology nodes
     const nodes = await db.getOtTopologyNodes();
     if (nodes.length === 0) {
-      logger.debug("[NMAP Scheduler] No topology nodes to guide scan");
+      logger.debug("[OT Monitor] No topology nodes to guide scan");
       return;
     }
 
@@ -681,23 +681,28 @@ async function runScheduledNmapScan() {
     const firstIp = nodes[0]?.ipAddress ?? "192.168.1.1";
     const subnet = firstIp.split(".").slice(0, 3).join(".") + ".0/24";
 
-    logger.info(`[NMAP Scheduler] Starting stealth scan on ${subnet}`);
-    const { stdout } = await execFileAsync("nmap", ["-sS", "-Pn", "-n", "--open",
-      "-oG", "-", subnet], { timeout: 120000 });
+    logger.info(`[OT Monitor] Starting scheduled OT-Safe scan on ${subnet}`);
+    const isWindows = process.platform === "win32";
+    const pythonBin = isWindows
+      ? "C:\\Users\\iaki\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe"
+      : (process.env.PYTHON_BIN ?? "python3");
+    const { stdout } = await execFileAsync(pythonBin, [
+      scannerScript, "--target", subnet, "--output", "json", "--delay", "30"
+    ], { timeout: 180000 });
 
-    // Parse discovered IPs
+    // Parse discovered IPs from JSON output
     const discovered: Set<string> = new Set();
-    for (const line of stdout.split("\n")) {
-      const m = line.match(/Host: (\d+\.\d+\.\d+\.\d+)/);
-      if (m) discovered.add(m[1]);
-    }
+    try {
+      const hosts = JSON.parse(stdout);
+      for (const h of hosts) if (h.ip) discovered.add(h.ip);
+    } catch { /* non-critical */ }
 
     // Diff with previous scan
-    const added   = [...discovered].filter(ip => !lastNmapIps.has(ip));
-    const removed = [...lastNmapIps].filter(ip => !discovered.has(ip));
+    const added   = [...discovered].filter(ip => !lastDiscoveredIps.has(ip));
+    const removed = [...lastDiscoveredIps].filter(ip => !discovered.has(ip));
 
     if (added.length > 0 || removed.length > 0) {
-      logger.info(`[NMAP Scheduler] Diff: +${added.length} -${removed.length} devices`);
+      logger.info(`[OT Monitor] Diff: +${added.length} -${removed.length} devices`);
       await notifyNeoScanDiff(added, removed);
     }
 
@@ -706,25 +711,25 @@ async function runScheduledNmapScan() {
       await db.upsertOtTopologyNode({ ipAddress: ip, isActive: true, lastSeen: new Date() });
     }
 
-    lastNmapIps = discovered;
-    logger.info(`[NMAP Scheduler] Scan complete: ${discovered.size} hosts found`);
+    lastDiscoveredIps = discovered;
+    logger.info(`[OT Monitor] Scheduled scan complete: ${discovered.size} hosts found`);
   } catch (e: any) {
-    logger.warn("[NMAP Scheduler] Scan failed (non-critical): " + (e?.message ?? e));
+    logger.warn("[OT Monitor] Scheduled scan failed (non-critical): " + (e?.message ?? e));
   }
 }
 
-function startNmapScheduleJob() {
-  // First scan 2 minutes after startup (nmap needs system to be fully up)
-  setTimeout(() => { void runScheduledNmapScan(); }, 2 * 60 * 1000);
+function startOtScanScheduleJob() {
+  // First scan 2 minutes after startup
+  setTimeout(() => { void runScheduledOtScan(); }, 2 * 60 * 1000);
   // Then every 6 hours
-  nmapScheduleInterval = setInterval(() => {
-    void runScheduledNmapScan();
+  otScanScheduleInterval = setInterval(() => {
+    void runScheduledOtScan();
   }, 6 * 60 * 60 * 1000);
-  logger.info("[NMAP Scheduler] Started — scanning every 6 hours");
+  logger.info("[OT Monitor] Started — OT-Safe discovery scan every 6 hours");
 }
 
-function stopNmapScheduleJob() {
-  if (nmapScheduleInterval) { clearInterval(nmapScheduleInterval); nmapScheduleInterval = null; }
+function stopOtScanScheduleJob() {
+  if (otScanScheduleInterval) { clearInterval(otScanScheduleInterval); otScanScheduleInterval = null; }
 }
 
 // ─── Drift Detection Job ──────────────────────────────────────────────────────
@@ -771,7 +776,7 @@ export function initializeScheduledJobs() {
   startTaskRecoveryJob();
   startTrafficGeneratorJob();
   startNeoNotifierJob();
-  startNmapScheduleJob();
+  startOtScanScheduleJob();
   // MLOps: drift detection + feature store
   startDriftDetectionJob();
   startFeatureMaterializeJob();
@@ -812,7 +817,7 @@ export function cleanupScheduledJobs() {
   stopTaskRecoveryJob();
   stopTrafficGeneratorJob();
   stopNeoNotifierJob();
-  stopNmapScheduleJob();
+  stopOtScanScheduleJob();
   // MLOps
   stopDriftDetectionJob();
   stopFeatureMaterializeJob();

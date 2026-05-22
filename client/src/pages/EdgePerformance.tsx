@@ -195,7 +195,7 @@ export default function EdgePerformance() {
             <Badge variant="outline" className="ml-2 text-xs">{allNodes.length} total</Badge>
           </CardTitle>
           <CardDescription>
-            Nodes reported by NeoAgent probes and NMAP scans. Auto-refreshes every 15s.
+            Nodes reported by NeoAgent probes and OT-Safe discovery scans. Auto-refreshes every 15s.
           </CardDescription>
         </CardHeader>
         <CardContent>

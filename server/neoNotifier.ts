@@ -123,7 +123,7 @@ export async function notifyNeoNewDevice(ip: string, mac: string, probeId: strin
 }
 
 /**
- * Notifies Neo about a baseline change (NMAP scan diff).
+ * Notifies Neo about an OT network topology change (discovery scan diff).
  */
 export async function notifyNeoScanDiff(added: string[], removed: string[]): Promise<void> {
   if (added.length === 0 && removed.length === 0) return;
@@ -135,8 +135,8 @@ export async function notifyNeoScanDiff(added: string[], removed: string[]): Pro
   const addedStr  = added.length  ? `\n➕ New: ${added.join(", ")}`   : "";
   const removedStr = removed.length ? `\n➖ Gone: ${removed.join(", ")}` : "";
 
-  const msg = `📡 <b>NMAP Scan Diff</b>${addedStr}${removedStr}\n\n` +
-              `<i>Investigate unauthorized changes.</i>`;
+  const msg = `📡 <b>OT Network Diff</b>${addedStr}${removedStr}\n\n` +
+              `<i>Investigate unauthorized topology changes.</i>`;
 
   await sendToNeo(msg);
 }

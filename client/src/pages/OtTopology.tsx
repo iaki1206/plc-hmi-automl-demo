@@ -9,11 +9,11 @@ import {
 } from "@/components/ui/table";
 import {
   Network, Wifi, WifiOff, Shield, ShieldAlert, Download,
-  RefreshCw, Search, Activity, Radio, Eye, Scan, X, Map
+  RefreshCw, Search, Activity, Eye, Scan, X, Map,
+  Terminal, CheckCircle2, FolderOpen, Copy, Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
-
 
 const NEO_KEY = "neo-neoflame-secret-key-2026";
 const API = "/api/neo";
@@ -31,15 +31,21 @@ interface TopologyNode {
   firstSeen: string;
   lastSeen: string;
   riskScore?: number;
+  operatingSystem?: string;
+  connectedToSwitch?: string;
+  switchPort?: string;
+  segmentationRiskLevel?: "LOW" | "MEDIUM" | "HIGH";
 }
 
 interface ScanResult {
   ok: boolean;
   scan_target: string;
-  timing: string;
   hosts_found: number;
   assets_imported: number;
   assets_updated: number;
+  duration_ms?: number;
+  scanner_binary?: string;
+  scanner_path?: string;
   hosts: any[];
 }
 
@@ -59,24 +65,63 @@ async function neoFetch(path: string) {
   return r.json();
 }
 
+// Determine probe install path suggestions based on OS detection
+function getInstallPaths() {
+  return {
+    linux: {
+      installDir: "/opt/neoflame",
+      scriptPath: "/opt/neoflame/ot_scanner.py",
+      serviceFile: "/etc/systemd/system/neoflame-probe.service",
+      logFile: "/var/log/neoflame/probe.log",
+    },
+    windows: {
+      installDir: "C:\\ProgramData\\NeoFlame",
+      scriptPath: "C:\\ProgramData\\NeoFlame\\ot_scanner.py",
+      serviceKey: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NeoFlameProbe",
+      logFile: "C:\\ProgramData\\NeoFlame\\logs\\probe.log",
+    },
+  };
+}
+
+function CopyBox({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center gap-2 bg-muted/40 rounded-md px-3 py-2 group">
+      <code className="text-xs font-mono text-foreground/80 flex-1 truncate">{value}</code>
+      <button
+        onClick={() => {
+          navigator.clipboard.writeText(value);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1800);
+          toast.success(`${label} copied`);
+        }}
+        className="text-muted-foreground hover:text-primary transition-colors shrink-0"
+        title={`Copy ${label}`}
+      >
+        {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
+    </div>
+  );
+}
+
 export default function OtTopology() {
   const [nodes, setNodes] = useState<TopologyNode[]>([]);
   const [status, setStatus] = useState<StatusData | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
-  const [activeTab, setActiveTab] = useState<"topology" | "canvas" | "scan">("canvas");
+  const [activeTab, setActiveTab] = useState<"topology" | "canvas" | "scan" | "agent">("canvas");
 
   // Scan state
-  const [scanTarget, setScanTarget] = useState("192.168.1.0/24");
   const [scanTargets, setScanTargets] = useState<string[]>([]);
   const [scanTargetInput, setScanTargetInput] = useState("");
-  const [scanTiming, setScanTiming] = useState("T2");
-  const [scanPorts, setScanPorts] = useState("102,502,2404,4840,20000,44818,47808");
-  const [scanMode, setScanMode] = useState<"light"|"full">("light");
+  const [scanPorts, setScanPorts] = useState("21,80,102,443,502,2404,4840,20000,44818,47808");
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [agentOs, setAgentOs] = useState<"linux" | "windows">("linux");
+
+  const paths = getInstallPaths();
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -101,11 +146,9 @@ export default function OtTopology() {
     return () => clearInterval(interval);
   }, [refresh]);
 
-  // Validate and add a target to the list
   const addTarget = (raw: string) => {
     const val = raw.trim().replace(/\s+/g, "");
     if (!val) return;
-    // Accept: single IP, CIDR, IP range (192.168.1.1-254), hostname
     if (!/^[0-9a-zA-Z./,\-:]+$/.test(val)) { toast.error("Invalid target format"); return; }
     if (scanTargets.includes(val)) { toast.info("Already in list"); return; }
     setScanTargets(prev => [...prev, val]);
@@ -119,23 +162,28 @@ export default function OtTopology() {
     setScanError(null);
     setScanResult(null);
     setScanning(true);
-    // Run scans sequentially for each target and merge results
     const allHosts: any[] = [];
     let totalImported = 0;
-    let totalUpdated  = 0;
+    let totalUpdated = 0;
     let lastErr: string | null = null;
+    let scannerPath = "";
+    let totalMs = 0;
+
     for (const t of scanTargets) {
       try {
+        const t0 = Date.now();
         const res = await fetch(`${API}/scan`, {
           method: "POST",
           headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({ target: t, timing: scanTiming, ports: scanPorts, mode: scanMode }),
+          body: JSON.stringify({ target: t, ports: scanPorts, mode: "ot-safe" }),
         });
         const data = await res.json();
+        totalMs += Date.now() - t0;
         if (data.ok) {
           allHosts.push(...(data.hosts ?? []));
           totalImported += data.assets_imported ?? 0;
-          totalUpdated  += data.assets_updated  ?? 0;
+          totalUpdated += data.assets_updated ?? 0;
+          if (data.scanner_path) scannerPath = data.scanner_path;
         } else {
           lastErr = `${t}: ${data.error ?? "failed"}`;
         }
@@ -147,7 +195,16 @@ export default function OtTopology() {
     if (lastErr && allHosts.length === 0) {
       setScanError(lastErr);
     } else {
-      setScanResult({ ok: true, scan_target: scanTargets.join(", "), timing: scanTiming, hosts_found: allHosts.length, assets_imported: totalImported, assets_updated: totalUpdated, hosts: allHosts } as any);
+      setScanResult({
+        ok: true,
+        scan_target: scanTargets.join(", "),
+        hosts_found: allHosts.length,
+        assets_imported: totalImported,
+        assets_updated: totalUpdated,
+        duration_ms: totalMs,
+        scanner_path: scannerPath,
+        hosts: allHosts,
+      });
       if (lastErr) toast.warning(`Some targets failed: ${lastErr}`);
       refresh();
     }
@@ -171,9 +228,17 @@ export default function OtTopology() {
     return "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
   };
 
+  const getSegmentRiskColor = (level?: string) => {
+    if (level === "HIGH") return "bg-red-500/10 text-red-400 border-red-500/30";
+    if (level === "MEDIUM") return "bg-orange-500/10 text-orange-400 border-orange-500/30";
+    return "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+  };
+
   const formatDate = (iso: string) => {
     try { return new Date(iso).toLocaleString("en-GB"); } catch { return iso; }
   };
+
+  const currentPaths = agentOs === "linux" ? paths.linux : paths.windows;
 
   return (
     <div className="space-y-6 p-6">
@@ -185,7 +250,7 @@ export default function OtTopology() {
             OT Network Topology
           </h1>
           <p className="text-muted-foreground mt-1">
-            Live map of the industrial network — data collected by micro-agents via Tailscale
+            Live map of the industrial network — data collected by Edge Agents deployed on-premise
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -196,10 +261,10 @@ export default function OtTopology() {
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <a href="/api/neo/download/probe" download="neoflame-probe.py">
+          <a href="/api/neo/download/probe" download="neoflame-agent.py">
             <Button variant="outline" size="sm" className="gap-2">
               <Download className="h-4 w-4" />
-              Download Probe
+              Download Agent
             </Button>
           </a>
           <Button size="sm" className="gap-2" onClick={() => setActiveTab("scan")}>
@@ -283,7 +348,7 @@ export default function OtTopology() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-border/40">
+      <div className="flex gap-2 border-b border-border/40 flex-wrap">
         <button onClick={() => setActiveTab("canvas")}
           className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "canvas"
             ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
@@ -303,11 +368,18 @@ export default function OtTopology() {
             ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
             : "text-muted-foreground hover:text-foreground"}`}>
           <Scan className="h-4 w-4 inline mr-2" />
-          Stealth NMAP Scan
+          OT-Safe Discovery Scan
+        </button>
+        <button onClick={() => setActiveTab("agent")}
+          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "agent"
+            ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
+            : "text-muted-foreground hover:text-foreground"}`}>
+          <Terminal className="h-4 w-4 inline mr-2" />
+          Edge Agent Deploy
         </button>
       </div>
 
-      {/* Visual Canvas Tab */}
+      {/* ── Visual Canvas Tab ──────────────────────────────────────────── */}
       {activeTab === "canvas" && (
         <Card>
           <CardHeader>
@@ -320,7 +392,7 @@ export default function OtTopology() {
         </Card>
       )}
 
-      {/* Topology Tab */}
+      {/* ── Network Nodes Tab ──────────────────────────────────────────── */}
       {activeTab === "topology" && (
         <Card>
           <CardHeader>
@@ -328,7 +400,7 @@ export default function OtTopology() {
               <div>
                 <CardTitle>Device Map — OT Network</CardTitle>
                 <CardDescription>
-                  Nodes auto-discovered by micro-agents via passive ARP table monitoring
+                  Nodes auto-discovered by Edge Agents via passive ARP table monitoring and protocol probing
                 </CardDescription>
               </div>
               <div className="relative w-64">
@@ -348,12 +420,13 @@ export default function OtTopology() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>IP Address</TableHead>
-                    <TableHead>MAC Address</TableHead>
+                    <TableHead>MAC / Vendor</TableHead>
                     <TableHead>Hostname</TableHead>
                     <TableHead>Device Type</TableHead>
                     <TableHead>Protocol</TableHead>
+                    <TableHead>Connected Switch</TableHead>
+                    <TableHead>Seg. Risk</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Authorized</TableHead>
                     <TableHead>Risk Score</TableHead>
                     <TableHead>Last Seen</TableHead>
                   </TableRow>
@@ -362,7 +435,10 @@ export default function OtTopology() {
                   {filteredNodes.map(node => (
                     <TableRow key={node.id}>
                       <TableCell className="font-mono text-sm text-primary">{node.ipAddress}</TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">{node.macAddress ?? "—"}</TableCell>
+                      <TableCell className="text-xs">
+                        <span className="font-mono">{node.macAddress ?? "—"}</span>
+                        {node.vendor && <span className="text-muted-foreground ml-1 block text-[10px]">{node.vendor}</span>}
+                      </TableCell>
                       <TableCell className="text-sm">{node.hostname ?? "—"}</TableCell>
                       <TableCell>
                         {node.deviceType
@@ -370,15 +446,20 @@ export default function OtTopology() {
                           : <span className="text-muted-foreground text-xs">Unknown</span>}
                       </TableCell>
                       <TableCell className="text-sm">{node.protocol ?? "—"}</TableCell>
+                      <TableCell className="text-xs font-mono text-muted-foreground">
+                        {node.connectedToSwitch
+                          ? <span>{node.connectedToSwitch}{node.switchPort && <span className="text-primary ml-1">:{node.switchPort}</span>}</span>
+                          : <span className="text-muted-foreground/40">—</span>}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getSegmentRiskColor(node.segmentationRiskLevel)}>
+                          {node.segmentationRiskLevel ?? "LOW"}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         {node.isActive
                           ? <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 gap-1"><Wifi className="h-3 w-3" /> Active</Badge>
                           : <Badge className="bg-gray-500/10 text-gray-400 border-gray-500/30 gap-1"><WifiOff className="h-3 w-3" /> Offline</Badge>}
-                      </TableCell>
-                      <TableCell>
-                        {node.isAuthorized
-                          ? <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/30 gap-1"><Shield className="h-3 w-3" /> Yes</Badge>
-                          : <Badge className="bg-orange-500/10 text-orange-400 border-orange-500/30 gap-1"><ShieldAlert className="h-3 w-3" /> No</Badge>}
                       </TableCell>
                       <TableCell>
                         <Badge className={getRiskColor(node.riskScore)}>{(node.riskScore ?? 0).toFixed(1)}</Badge>
@@ -394,25 +475,15 @@ export default function OtTopology() {
                 <div>
                   <p className="text-muted-foreground font-medium">No topology discovered yet</p>
                   <p className="text-muted-foreground/60 text-sm mt-1">
-                    Install the probe on an OT system — it will send data automatically. Or run a Stealth NMAP Scan.
+                    Deploy an Edge Agent on an OT system, or run an OT-Safe Discovery Scan.
                   </p>
                 </div>
-                <div className="bg-muted/30 rounded-lg p-4 text-left max-w-lg mx-auto">
-                  <p className="text-xs font-mono text-muted-foreground mb-2">Quick start:</p>
-                  <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap">{`# Download probe
-curl -o probe.py http://localhost/api/neo/download/probe
-
-# Configure and run
-NEOFLAME_BASE_URL=http://localhost \\
-NEO_API_KEY=neo-neoflame-secret-key-2026 \\
-python probe.py`}</pre>
-                </div>
                 <div className="flex gap-3 justify-center">
-                  <a href="/api/neo/download/probe" download="neoflame-probe.py">
-                    <Button variant="outline" className="gap-2"><Download className="h-4 w-4" />Download Probe Script</Button>
-                  </a>
+                  <Button variant="outline" className="gap-2" onClick={() => setActiveTab("agent")}>
+                    <Terminal className="h-4 w-4" />Deploy Edge Agent
+                  </Button>
                   <Button className="gap-2" onClick={() => setActiveTab("scan")}>
-                    <Scan className="h-4 w-4" />Run Stealth Scan
+                    <Scan className="h-4 w-4" />Run Discovery Scan
                   </Button>
                 </div>
               </div>
@@ -421,28 +492,28 @@ python probe.py`}</pre>
         </Card>
       )}
 
-      {/* Scan Tab */}
+      {/* ── OT-Safe Discovery Scan Tab ─────────────────────────────────── */}
       {activeTab === "scan" && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Scan className="h-5 w-5 text-primary" />
-              Stealth NMAP Scan
+              OT-Safe Discovery Scan
             </CardTitle>
             <CardDescription>
-              SYN scan (-sS), no ping (-Pn), no DNS (-n), slow timing to avoid IDS detection.
-              Results are automatically imported into Asset Inventory.
+              Full TCP connect scan — no SYN half-open packets. Targets probed one at a time with 20–50 ms
+              inter-host delay to protect legacy PLC and RTU devices. Results are automatically
+              imported into Asset Inventory and the Physical Topology map.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* ── Target Manager ─────────────────────────────────── */}
+
+            {/* ── Target Manager ─────────────────────────────── */}
             <div className="space-y-3">
               <label className="text-sm font-semibold">Scan Targets</label>
-
-              {/* Tag chips */}
               <div className="min-h-[52px] flex flex-wrap gap-2 p-3 rounded-lg border border-border/60 bg-muted/10 focus-within:border-primary/40 transition-colors">
                 {scanTargets.length === 0 && !scanTargetInput && (
-                  <span className="text-sm text-muted-foreground/40 self-center">Add the IPs or subnets you want to scan…</span>
+                  <span className="text-sm text-muted-foreground/40 self-center">Add IPs or subnets to scan…</span>
                 )}
                 {scanTargets.map(t => (
                   <span key={t} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-primary/10 border border-primary/25 text-primary">
@@ -464,16 +535,14 @@ python probe.py`}</pre>
                   onBlur={() => { if (scanTargetInput.trim()) addTarget(scanTargetInput); }}
                 />
               </div>
-
-              {/* Quick presets */}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] text-muted-foreground font-medium">Quick add:</span>
                 {[
-                  { label: "192.168.1.0/24",  tip: "Home / small office" },
-                  { label: "192.168.0.0/24",  tip: "Alt home subnet" },
-                  { label: "10.0.0.0/24",     tip: "Corporate subnet" },
-                  { label: "10.10.10.0/24",   tip: "OT/ICS zone" },
-                  { label: "172.16.0.0/24",   tip: "DMZ / SCADA segment" },
+                  { label: "192.168.1.0/24", tip: "Home / small office" },
+                  { label: "192.168.0.0/24", tip: "Alt home subnet" },
+                  { label: "10.0.0.0/24",    tip: "Corporate subnet" },
+                  { label: "10.10.10.0/24",  tip: "OT/ICS zone" },
+                  { label: "172.16.0.0/24",  tip: "DMZ / SCADA segment" },
                 ].map(({ label, tip }) => (
                   <button key={label} title={tip}
                     onClick={() => addTarget(label)}
@@ -488,61 +557,43 @@ python probe.py`}</pre>
                   </button>
                 )}
               </div>
-
               <p className="text-[11px] text-muted-foreground">
                 Accepted: single IP · CIDR (192.168.1.0/24) · range (10.0.0.1-50) · hostname
                 &nbsp;·&nbsp; Multiple targets scanned sequentially.
               </p>
             </div>
 
-            {/* ── Ports + Timing ─────────────────────────────────── */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">OT/ICS Ports</label>
-                <Input value={scanPorts} onChange={e => setScanPorts(e.target.value)}
-                  placeholder="102,502,2404,4840,20000,44818,47808" />
-                <p className="text-xs text-muted-foreground">S7(102) · Modbus(502) · IEC104(2404) · OPC-UA(4840) · DNP3(20000) · EtherNet/IP(44818)</p>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Timing (IDS evasion)</label>
-                <div className="flex gap-2">
-                  {[["T0","Paranoid"],["T1","Sneaky"],["T2","Polite ✓"],["T3","Normal"],["T4","Aggressive"]].map(([t, tip]) => (
-                    <button key={t} onClick={() => setScanTiming(t)} title={tip}
-                      className={`flex-1 py-2 text-xs font-mono rounded border transition-colors ${scanTiming === t
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "border-border text-muted-foreground hover:border-primary/50"}`}>{t}</button>
-                  ))}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {({T0:"Paranoid — extremely slow, no IDS",T1:"Sneaky — very slow",T2:"Polite — slow, OT-safe ✓",T3:"Normal",T4:"Aggressive — faster, may trigger IDS"})[scanTiming]}
+            {/* ── OT Ports ───────────────────────────────────── */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">OT/ICS Target Ports</label>
+              <Input value={scanPorts} onChange={e => setScanPorts(e.target.value)}
+                placeholder="21,80,102,443,502,2404,4840,20000,44818,47808" />
+              <p className="text-xs text-muted-foreground">
+                FTP(21) · HTTP(80/443) · S7comm(102) · Modbus(502) · IEC 60870(2404) · OPC-UA(4840) · DNP3(20000) · EtherNet/IP(44818)
+              </p>
+            </div>
+
+            {/* OT Safety Notice */}
+            <div className="flex items-start gap-3 bg-blue-500/5 border border-blue-500/20 rounded-lg p-4">
+              <Info className="h-5 w-5 text-blue-400 mt-0.5 shrink-0" />
+              <div className="text-sm">
+                <p className="font-medium text-blue-400">OT Safety — Full TCP Connect Mode</p>
+                <p className="text-muted-foreground mt-1">
+                  This scanner uses only full TCP handshakes (connect + FIN). No SYN-only half-open packets are sent.
+                  Targets are probed strictly one port at a time per IP, with a configurable inter-host delay (default 30 ms)
+                  to avoid overwhelming legacy PLCs, RTUs, and HMIs.
                 </p>
               </div>
             </div>
 
-            {/* Kali scan mode */}
-            <div className="flex items-center gap-3 p-3 rounded-lg border border-border/40 bg-muted/10">
-              <span className="text-sm font-medium shrink-0">Kali Scan Mode:</span>
-              <div className="flex gap-2">
-                <button onClick={() => setScanMode("light")}
-                  className={`px-3 py-1.5 text-xs rounded border transition-colors ${scanMode === "light" ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
-                  ⚡ Light — <span className="font-mono">-sS -sV</span>
-                </button>
-                <button onClick={() => setScanMode("full")}
-                  className={`px-3 py-1.5 text-xs rounded border transition-colors ${scanMode === "full" ? "bg-orange-500 text-white border-orange-500" : "border-border text-muted-foreground hover:border-orange-500/50"}`}>
-                  🔥 Full — <span className="font-mono">-sS -sV -O --script modbus-discover,s7-info,enip-info,bacnet-info</span>
-                </button>
-              </div>
-              {scanMode === "full" && <span className="text-[10px] text-orange-400 ml-auto">Requires root · slower · full OT fingerprint</span>}
-            </div>
-
-            {/* Warning */}
+            {/* Operational Security Warning */}
             <div className="flex items-start gap-3 bg-yellow-500/5 border border-yellow-500/20 rounded-lg p-4">
               <ShieldAlert className="h-5 w-5 text-yellow-400 mt-0.5 shrink-0" />
               <div className="text-sm">
                 <p className="font-medium text-yellow-400">Operational Security Notice</p>
                 <p className="text-muted-foreground mt-1">
-                  Even stealth scans generate network traffic. Use only on networks you own or have explicit authorization to scan.
-                  T2 timing minimizes detection risk on OT networks.
+                  Even passive TCP connect scans generate network traffic. Only scan networks you own or have
+                  explicit written authorization to test. Scan during maintenance windows for sensitive production OT segments.
                 </p>
               </div>
             </div>
@@ -550,7 +601,7 @@ python probe.py`}</pre>
             <Button onClick={runScan} disabled={scanning || scanTargets.length === 0} className="gap-2 w-full md:w-auto">
               {scanning
                 ? <><RefreshCw className="h-4 w-4 animate-spin" /> Scanning {scanTargets.length} target{scanTargets.length > 1 ? "s" : ""}…</>
-                : <><Scan className="h-4 w-4" /> Launch Stealth Scan ({scanTargets.length} target{scanTargets.length !== 1 ? "s" : ""})</>}
+                : <><Scan className="h-4 w-4" /> Launch OT-Safe Scan ({scanTargets.length} target{scanTargets.length !== 1 ? "s" : ""})</>}
             </Button>
 
             {/* Error */}
@@ -560,7 +611,9 @@ python probe.py`}</pre>
                 <div>
                   <p className="font-medium text-red-400">Scan Failed</p>
                   <p className="text-sm text-muted-foreground mt-1">{scanError}</p>
-                  <p className="text-xs text-muted-foreground mt-2">Ensure nmap is installed in the container and the target is reachable.</p>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Make sure the OT Scanner Agent is deployed and reachable, and the target subnet is accessible from this server.
+                  </p>
                 </div>
               </div>
             )}
@@ -568,13 +621,23 @@ python probe.py`}</pre>
             {/* Scan stats */}
             {scanResult && (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                {/* Scanner path display */}
+                {scanResult.scanner_path && (
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-emerald-400 mb-1">Agent Executed From</p>
+                      <code className="text-xs font-mono text-foreground/80 truncate block">{scanResult.scanner_path}</code>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {[
                     { label: "Hosts Found",     value: scanResult.hosts_found,     color: "text-primary" },
                     { label: "Assets Imported", value: scanResult.assets_imported, color: "text-emerald-400" },
                     { label: "Assets Updated",  value: scanResult.assets_updated,  color: "text-blue-400" },
-                    { label: "Timing",          value: scanResult.timing,           color: "text-yellow-400" },
-                    { label: "Mode",            value: (scanResult as any).mode ?? "light", color: "text-orange-400" },
+                    { label: "Duration",        value: scanResult.duration_ms ? `${(scanResult.duration_ms / 1000).toFixed(1)}s` : "—", color: "text-yellow-400" },
                   ].map(({ label, value, color }) => (
                     <div key={label} className="bg-muted/30 rounded-lg p-3 text-center">
                       <p className="text-xs text-muted-foreground">{label}</p>
@@ -582,9 +645,6 @@ python probe.py`}</pre>
                     </div>
                   ))}
                 </div>
-                {(scanResult as any).nmap_binary && (
-                  <p className="text-[11px] text-muted-foreground font-mono">nmap binary: {(scanResult as any).nmap_binary} · duration: {((scanResult as any).duration_ms/1000).toFixed(1)}s</p>
-                )}
 
                 {scanResult.hosts.length > 0 && (
                   <Table>
@@ -592,10 +652,11 @@ python probe.py`}</pre>
                       <TableRow>
                         <TableHead>IP Address</TableHead>
                         <TableHead>MAC / Vendor</TableHead>
-                        <TableHead>OS</TableHead>
-                        <TableHead>Open Ports + Version</TableHead>
-                        <TableHead>NSE Scripts</TableHead>
-                        <TableHead>Classified As</TableHead>
+                        <TableHead>Operating System</TableHead>
+                        <TableHead>Open Ports &amp; Services</TableHead>
+                        <TableHead>Protocol Discovery</TableHead>
+                        <TableHead>Device Class</TableHead>
+                        <TableHead>Seg. Risk</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -620,19 +681,26 @@ python probe.py`}</pre>
                             </div>
                           </TableCell>
                           <TableCell className="text-xs">
-                            {h.scripts?.length ? (
+                            {h.protocols?.length ? (
                               <div className="space-y-0.5">
-                                {h.scripts.map((s: any) => (
-                                  <div key={s.id}>
-                                    <span className="font-mono text-[10px] text-primary">{s.id}:</span>
-                                    <span className="text-[10px] text-muted-foreground ml-1 truncate max-w-[200px] inline-block align-bottom">{s.output}</span>
+                                {h.protocols.map((pr: any) => (
+                                  <div key={pr.name}>
+                                    <span className="font-mono text-[10px] text-primary">{pr.name}:</span>
+                                    <span className="text-[10px] text-muted-foreground ml-1 truncate max-w-[200px] inline-block align-bottom">{pr.detail}</span>
                                   </div>
                                 ))}
                               </div>
                             ) : <span className="text-muted-foreground">—</span>}
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline">{h.ports?.some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port))) ? "PLC / RTU" : "Network"}</Badge>
+                            <Badge variant="outline">
+                              {h.ports?.some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port))) ? "PLC / RTU" : "Network"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={getSegmentRiskColor(h.segmentationRiskLevel)}>
+                              {h.segmentationRiskLevel ?? "LOW"}
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -641,28 +709,252 @@ python probe.py`}</pre>
                 )}
               </div>
             )}
-
-            {/* Quick install */}
-            <div className="border-t border-border/40 pt-4">
-              <p className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
-                <Eye className="h-4 w-4" /> Passive Monitoring (no traffic generated)
-              </p>
-              <div className="bg-muted/30 rounded-lg p-4 space-y-2">
-                <p className="text-xs font-mono text-muted-foreground">Deploy probe on any OT device — replace URL with your NeoFlame address:</p>
-                <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap select-all">{`# Download probe script
-curl -o probe.py https://neoflame.tech/api/neo/download/probe
-
-# Run with your actual server URL
-NEOFLAME_BASE_URL=https://neoflame.tech \\
-NEO_API_KEY=neo-neoflame-secret-key-2026 \\
-python3 probe.py
-
-# Or local (development)
-NEOFLAME_BASE_URL=http://localhost:3000 python3 probe.py`}</pre>
-              </div>
-            </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* ── Edge Agent Deploy Tab ──────────────────────────────────────── */}
+      {activeTab === "agent" && (
+        <div className="space-y-4">
+          {/* OS selector */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Terminal className="h-5 w-5 text-primary" />
+                Edge Agent — On-Premise Deployment
+              </CardTitle>
+              <CardDescription>
+                The NeoFlame Edge Agent is a zero-dependency Python script you install directly on a machine
+                inside the OT network segment. It passively monitors ARP tables, probes OT protocols, and
+                performs SNMP topology walks — then reports results back to NeoFlame over HTTPS.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* OS Tab buttons */}
+              <div className="flex gap-2">
+                <button onClick={() => setAgentOs("linux")}
+                  className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${agentOs === "linux" ? "bg-primary/10 text-primary border-primary/40" : "border-border/40 text-muted-foreground hover:text-foreground"}`}>
+                  🐧 Linux / Raspberry Pi
+                </button>
+                <button onClick={() => setAgentOs("windows")}
+                  className={`px-4 py-2 text-sm font-medium rounded-md border transition-colors ${agentOs === "windows" ? "bg-primary/10 text-primary border-primary/40" : "border-border/40 text-muted-foreground hover:text-foreground"}`}>
+                  🪟 Windows
+                </button>
+              </div>
+
+              {/* Install Paths Info Box */}
+              <div className="rounded-lg border border-border/40 bg-muted/10 divide-y divide-border/30">
+                <div className="px-4 py-3 flex items-center gap-2">
+                  <FolderOpen className="h-4 w-4 text-primary shrink-0" />
+                  <span className="text-sm font-semibold">Installation Paths ({agentOs === "linux" ? "Linux" : "Windows"})</span>
+                </div>
+                <div className="px-4 py-3 space-y-2">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground mb-1 uppercase tracking-wide font-medium">Install Directory</p>
+                    <CopyBox value={currentPaths.installDir} label="Install Directory" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground mb-1 uppercase tracking-wide font-medium">Agent Script Path</p>
+                    <CopyBox value={currentPaths.scriptPath} label="Script Path" />
+                  </div>
+                  {"serviceFile" in currentPaths && (
+                    <div>
+                      <p className="text-[11px] text-muted-foreground mb-1 uppercase tracking-wide font-medium">Systemd Service File</p>
+                      <CopyBox value={currentPaths.serviceFile} label="Service File" />
+                    </div>
+                  )}
+                  {"serviceKey" in currentPaths && (
+                    <div>
+                      <p className="text-[11px] text-muted-foreground mb-1 uppercase tracking-wide font-medium">Windows Service Registry Key</p>
+                      <CopyBox value={currentPaths.serviceKey} label="Registry Key" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-[11px] text-muted-foreground mb-1 uppercase tracking-wide font-medium">Log File</p>
+                    <CopyBox value={currentPaths.logFile} label="Log File" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Step-by-step install */}
+              {agentOs === "linux" ? (
+                <div className="space-y-4">
+                  <p className="text-sm font-semibold">Quick Install — Linux</p>
+                  <div className="space-y-3">
+                    {[
+                      {
+                        step: "1",
+                        label: "Create install directory and download agent",
+                        code: `sudo mkdir -p /opt/neoflame
+sudo curl -o /opt/neoflame/ot_scanner.py https://neoflame.tech/api/neo/download/probe
+sudo chmod +x /opt/neoflame/ot_scanner.py`,
+                      },
+                      {
+                        step: "2",
+                        label: "Configure environment variables",
+                        code: `sudo tee /opt/neoflame/.env > /dev/null <<EOF
+NEO_SERVER=https://neoflame.tech
+NEO_KEY=neo-neoflame-secret-key-2026
+PROBE_ID=$(hostname)
+NEO_IFACE=eth0
+INTERVAL=30
+EOF`,
+                      },
+                      {
+                        step: "3",
+                        label: "Create systemd service for auto-start",
+                        code: `sudo tee /etc/systemd/system/neoflame-probe.service > /dev/null <<EOF
+[Unit]
+Description=NeoFlame Edge Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/neoflame
+EnvironmentFile=/opt/neoflame/.env
+ExecStart=/usr/bin/python3 /opt/neoflame/ot_scanner.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now neoflame-probe`,
+                      },
+                      {
+                        step: "4",
+                        label: "Verify the agent is running and sending data",
+                        code: `# Check service status
+sudo systemctl status neoflame-probe
+
+# Tail live logs
+sudo journalctl -u neoflame-probe -f
+
+# Log file location
+tail -f /var/log/neoflame/probe.log`,
+                      },
+                    ].map(({ step, label, code }) => (
+                      <div key={step} className="rounded-lg border border-border/40 bg-muted/5 overflow-hidden">
+                        <div className="flex items-center gap-3 px-4 py-2 bg-muted/20 border-b border-border/30">
+                          <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">{step}</span>
+                          <span className="text-sm font-medium">{label}</span>
+                        </div>
+                        <div className="relative">
+                          <pre className="text-xs font-mono text-foreground/80 p-4 overflow-x-auto whitespace-pre">{code}</pre>
+                          <button
+                            onClick={() => { navigator.clipboard.writeText(code); toast.success("Command copied"); }}
+                            className="absolute top-2 right-2 p-1.5 rounded text-muted-foreground hover:text-primary hover:bg-muted/40 transition-colors"
+                            title="Copy command"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-sm font-semibold">Quick Install — Windows (PowerShell as Administrator)</p>
+                  <div className="space-y-3">
+                    {[
+                      {
+                        step: "1",
+                        label: "Create install directory and download agent",
+                        code: `New-Item -ItemType Directory -Force -Path "C:\\ProgramData\\NeoFlame"
+Invoke-WebRequest -Uri "https://neoflame.tech/api/neo/download/probe" \`
+  -OutFile "C:\\ProgramData\\NeoFlame\\ot_scanner.py"`,
+                      },
+                      {
+                        step: "2",
+                        label: "Create configuration file",
+                        code: `@"
+NEO_SERVER=https://neoflame.tech
+NEO_KEY=neo-neoflame-secret-key-2026
+PROBE_ID=$env:COMPUTERNAME
+INTERVAL=30
+"@ | Out-File -FilePath "C:\\ProgramData\\NeoFlame\\.env" -Encoding UTF8`,
+                      },
+                      {
+                        step: "3",
+                        label: "Register as a Windows Service (NSSM recommended)",
+                        code: `# Download NSSM (Non-Sucking Service Manager)
+Invoke-WebRequest -Uri "https://nssm.cc/release/nssm-2.24.zip" -OutFile "$env:TEMP\\nssm.zip"
+Expand-Archive "$env:TEMP\\nssm.zip" -DestinationPath "$env:TEMP\\nssm"
+Copy-Item "$env:TEMP\\nssm\\nssm-2.24\\win64\\nssm.exe" "C:\\ProgramData\\NeoFlame\\"
+
+# Install service
+C:\\ProgramData\\NeoFlame\\nssm.exe install NeoFlameProbe python.exe \`
+  "C:\\ProgramData\\NeoFlame\\ot_scanner.py"
+C:\\ProgramData\\NeoFlame\\nssm.exe start NeoFlameProbe`,
+                      },
+                      {
+                        step: "4",
+                        label: "Verify the agent is running",
+                        code: `# Check service status
+Get-Service -Name NeoFlameProbe
+
+# View live log
+Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
+                      },
+                    ].map(({ step, label, code }) => (
+                      <div key={step} className="rounded-lg border border-border/40 bg-muted/5 overflow-hidden">
+                        <div className="flex items-center gap-3 px-4 py-2 bg-muted/20 border-b border-border/30">
+                          <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">{step}</span>
+                          <span className="text-sm font-medium">{label}</span>
+                        </div>
+                        <div className="relative">
+                          <pre className="text-xs font-mono text-foreground/80 p-4 overflow-x-auto whitespace-pre">{code}</pre>
+                          <button
+                            onClick={() => { navigator.clipboard.writeText(code); toast.success("Command copied"); }}
+                            className="absolute top-2 right-2 p-1.5 rounded text-muted-foreground hover:text-primary hover:bg-muted/40 transition-colors"
+                            title="Copy command"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Download button */}
+              <div className="flex items-center gap-4 pt-2 border-t border-border/40">
+                <a href="/api/neo/download/probe" download="neoflame-agent.py">
+                  <Button className="gap-2">
+                    <Download className="h-4 w-4" />
+                    Download Agent Script
+                  </Button>
+                </a>
+                <div className="text-xs text-muted-foreground">
+                  <p>Requires Python 3.8+ · Zero external package dependencies</p>
+                  <p className="text-muted-foreground/60 mt-0.5">Works on Raspberry Pi, Ubuntu, Debian, Windows Server, Windows 10/11</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Passive monitoring info */}
+          <Card className="border-emerald-500/20 bg-emerald-500/5">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-start gap-3">
+                <Eye className="h-5 w-5 text-emerald-400 mt-0.5 shrink-0" />
+                <div className="text-sm">
+                  <p className="font-medium text-emerald-400">Passive Monitoring Mode</p>
+                  <p className="text-muted-foreground mt-1">
+                    Once installed, the Edge Agent runs continuously in the background. It passively reads the local ARP table,
+                    listens to LLDP/CDP announcements, and performs lightweight SNMP topology walks on managed switches — without
+                    generating any harmful traffic toward field devices. Data is reported to NeoFlame via HTTPS every 30 seconds.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
