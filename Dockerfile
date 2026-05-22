@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y \
 
 COPY package.json pnpm-lock.yaml ./
 COPY patches ./patches
-RUN corepack enable pnpm && pnpm install --frozen-lockfile
+RUN corepack enable pnpm && pnpm install
 
 COPY . .
 RUN corepack enable pnpm && pnpm run build
