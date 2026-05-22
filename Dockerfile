@@ -27,14 +27,15 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/drizzle.config.ts ./
 COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/neoagent ./neoagent
 
-# Create directory for datasets
+# Create directory for datasets and install system dependencies
 RUN apt-get update && apt-get install -y \
     iproute2 \
+    python3 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /app/datasets
-
 
 EXPOSE 3000
 
@@ -42,3 +43,4 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 CMD ["node", "dist/index.js"]
+
