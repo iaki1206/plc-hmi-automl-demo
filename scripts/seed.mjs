@@ -193,6 +193,85 @@ for (const session of sessions) {
 }
 console.log(`   ✅  Inserted ${sessions.length} training sessions`);
 
+// ── Seeding Experiments & Runs matching the sessions ─────────────────────────
+console.log("🌱  Seeding experiments and experiment runs...");
+await connection.execute(
+  `INSERT IGNORE INTO experiments 
+    (experimentId, title, description, createdAt, updatedAt)
+   VALUES (?, ?, ?, ?, ?)`,
+  [
+    "swat-baseline",
+    "SWaT Baseline Experiments",
+    "Baseline ML experiments trained on the secure water treatment (SWaT) dataset.",
+    now,
+    now
+  ]
+);
+
+const [[experimentRow]] = await connection.execute(
+  `SELECT id FROM experiments WHERE experimentId = ? LIMIT 1`,
+  ["swat-baseline"]
+);
+const experimentDbId = experimentRow?.id;
+
+const [sessionRows] = await connection.execute(
+  `SELECT id, sessionName FROM automl_sessions`
+);
+const sessionNameToId = new Map(sessionRows.map(r => [r.sessionName, r.id]));
+
+for (const session of sessions) {
+  const sessionId = sessionNameToId.get(session.sessionName);
+  if (!sessionId) continue;
+
+  const [[existingRun]] = await connection.execute(
+    `SELECT id FROM experiment_runs WHERE experimentDbId = ? AND automlSessionId = ? LIMIT 1`,
+    [experimentDbId, sessionId]
+  );
+
+  if (!existingRun) {
+    await connection.execute(
+      `INSERT INTO experiment_runs
+        (experimentDbId, sourceType, automlSessionId, runId, runName, moduleType, algorithm,
+         totalSamples, accuracy, \`precision\`, recall, f1Score, rocAuc, falsePositiveRate,
+         metricsJson, configJson, artifactsJson, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        experimentDbId,
+        "automl_session",
+        sessionId,
+        `RUN-${session.sessionName}`,
+        session.notes || "Seeded training run",
+        session.moduleType,
+        session.algorithm,
+        session.totalSamples || 0,
+        session.accuracy || null,
+        session.precision || null,
+        session.recall || null,
+        session.f1Score || null,
+        session.auc || null,
+        session.falsePositiveRate || null,
+        JSON.stringify({
+          accuracy: session.accuracy,
+          precision: session.precision,
+          recall: session.recall,
+          f1Score: session.f1Score,
+          rocAuc: session.auc,
+          falsePositiveRate: session.falsePositiveRate,
+        }),
+        JSON.stringify({
+          learningRate: session.learningRate,
+          epochs: session.epochs,
+          batchSize: session.batchSize,
+          trainTestSplit: session.trainTestSplit,
+        }),
+        JSON.stringify({ modelPath: "models/checkpoint.bin" }),
+        session.createdAt || now,
+      ]
+    );
+  }
+}
+console.log(`   ✅  Seeded experiments and runs matching the training sessions`);
+
 // ── 2. VoltRuptor Attack Events ───────────────────────────────────────────────
 console.log("🌱  Seeding VoltRuptor attack events...");
 

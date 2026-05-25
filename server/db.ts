@@ -1564,6 +1564,8 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     await db.delete(voltRuptorEvents);
     await db.delete(incidentLogs);
     await db.delete(incidents);
+    await db.delete(experimentRuns);
+    await db.delete(experiments);
     await db.delete(automlSessions);
     await db.delete(assets);
   }
@@ -1946,6 +1948,59 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     },
   ];
   await db.insert(automlSessions).values(automlSeed);
+
+  // Seed default experiment and experiment runs for the Lab Scenario
+  const insertedSessions = await db
+    .select()
+    .from(automlSessions)
+    .where(inArray(automlSessions.sessionName, automlSeed.map(s => s.sessionName)));
+  const sessionsByName = new Map(insertedSessions.map(s => [s.sessionName, s]));
+
+  let experimentDbId: number;
+  const existingExp = await db.select().from(experiments).where(eq(experiments.experimentId, "lab-scenario")).limit(1);
+  if (existingExp.length > 0) {
+    experimentDbId = existingExp[0].id;
+  } else {
+    await db.insert(experiments).values({
+      experimentId: "lab-scenario",
+      title: "Lab Scenario Baseline",
+      description: "Baseline ML models trained on the simulated Lab Scenario datasets.",
+      createdBy: input.initiatedByUserId,
+    });
+    const [newExp] = await db.select().from(experiments).where(eq(experiments.experimentId, "lab-scenario")).limit(1);
+    experimentDbId = newExp.id;
+  }
+
+  const experimentRunSeed: InsertExperimentRun[] = automlSeed.map(session => {
+    const matchingSession = sessionsByName.get(session.sessionName);
+    return {
+      experimentDbId,
+      sourceType: "automl_session",
+      automlSessionId: matchingSession?.id ?? null,
+      runId: session.runId ?? null,
+      runName: session.runName ?? null,
+      moduleType: session.moduleType ?? null,
+      algorithm: session.algorithm ?? null,
+      datasetName: session.datasetName ?? null,
+      datasetHash: session.datasetHash ?? null,
+      totalSamples: session.totalSamples ?? 0,
+      normalSamples: session.normalSamples ?? 0,
+      anomalySamples: session.anomalySamples ?? 0,
+      accuracy: session.accuracy ?? null,
+      precision: session.precision ?? null,
+      recall: session.recall ?? null,
+      f1Score: session.f1Score ?? null,
+      rocAuc: session.rocAuc ?? null,
+      falsePositiveRate: session.falsePositiveRate ?? null,
+      metricsJson: session.metricsJson ?? null,
+      configJson: session.configJson ?? null,
+      artifactsJson: JSON.stringify({ modelPath: "models/checkpoint.bin" }),
+      createdBy: input.initiatedByUserId,
+      createdAt: session.completedAt ?? new Date(),
+    };
+  });
+
+  await db.insert(experimentRuns).values(experimentRunSeed);
 
   const trafficSeed: InsertTrafficLog[] = [];
   const trkSeed: InsertTrk25Feature[] = [];
