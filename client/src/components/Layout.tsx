@@ -199,9 +199,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── I · MONITORIZARE & TOPOLOGIE ────────────────────────────────────
+      // ── MONITORIZARE & TOPOLOGIE ────────────────────────────────────
       {
-        title: "I · MONITORIZARE & TOPOLOGIE",
+        title: "MONITORIZARE & TOPOLOGIE",
         icon: LayoutDashboard,
         borderAccent: "border-emerald-500/40",
         dotAccent: "bg-emerald-400",
@@ -216,9 +216,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── II · INTELLIGENCE & AutoML ───────────────────────────────────────
+      // ── INTELLIGENCE & AutoML ───────────────────────────────────────
       {
-        title: "II · INTELLIGENCE & AutoML",
+        title: "INTELLIGENCE & AutoML",
         icon: Brain,
         borderAccent: "border-indigo-500/40",
         dotAccent: "bg-indigo-400",
@@ -236,9 +236,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── III · THREATS & SOAR ─────────────────────────────────────────────
+      // ── THREATS & SOAR ─────────────────────────────────────────────
       {
-        title: "III · THREATS & SOAR",
+        title: "THREATS & SOAR",
         icon: ShieldAlert,
         borderAccent: "border-rose-500/40",
         dotAccent: "bg-rose-500",
@@ -256,9 +256,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── IV · GUVERNANȚĂ & ECOSISTEM ──────────────────────────────────────
+      // ── GUVERNANȚĂ & ECOSISTEM ──────────────────────────────────────
       {
-        title: "IV · GUVERNANȚĂ & ECOSISTEM",
+        title: "GUVERNANȚĂ & ECOSISTEM",
         icon: Scale,
         borderAccent: "border-amber-500/40",
         dotAccent: "bg-amber-400",

@@ -50,37 +50,44 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
   };
 
   const globalStats: Record<string, { mean: number; std: number }> = {};
+  const globalIqrBounds: Record<string, { lo: number; hi: number }> = {};
   for (const ch of CHANNELS) {
     const vals = readings.map((r) => Number(r[ch]) || 0);
     const m = vals.reduce((s, v) => s + v, 0) / vals.length;
     const s = Math.sqrt(vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length) || 1;
     globalStats[ch] = { mean: m, std: s };
+
+    const sortedVals = vals.slice().sort((a, b) => a - b);
+    const q1 = sortedVals[Math.floor(sortedVals.length * 0.25)];
+    const q3 = sortedVals[Math.floor(sortedVals.length * 0.75)];
+    const iqr = q3 - q1 || 1;
+    globalIqrBounds[ch] = {
+      lo: q1 - 1.5 * iqr,
+      hi: q3 + 1.5 * iqr,
+    };
   }
 
   const rfScore = (win: any[]): number => {
-    let totalZ = 0;
+    let maxZ = 0;
     for (const ch of CHANNELS) {
       const vals = win.map((r: any) => Number(r[ch]) || 0);
       const { mean } = stats(vals);
       const z = Math.abs((mean - globalStats[ch].mean) / (globalStats[ch].std || 1));
-      totalZ += z;
+      if (z > maxZ) maxZ = z;
     }
-    return 1 / (1 + Math.exp(-(totalZ / CHANNELS.length - 1.5)));
+    return 1 / (1 + Math.exp(-(maxZ - 3.0)));
   };
 
   const ifScore = (win: any[]): number => {
-    let outlierCount = 0;
+    let maxOutlierRatio = 0;
     for (const ch of CHANNELS) {
-      const vals = win.map((r: any) => Number(r[ch]) || 0).sort((a: number, b: number) => a - b);
-      const q1 = vals[Math.floor(vals.length * 0.25)];
-      const q3 = vals[Math.floor(vals.length * 0.75)];
-      const iqr = q3 - q1;
-      const lo = q1 - 1.5 * iqr;
-      const hi = q3 + 1.5 * iqr;
-      const outliers = vals.filter((v: number) => v < lo || v > hi).length;
-      outlierCount += outliers / vals.length;
+      const vals = win.map((r: any) => Number(r[ch]) || 0);
+      const bounds = globalIqrBounds[ch];
+      const outliers = vals.filter((v: number) => v < bounds.lo || v > bounds.hi).length;
+      const ratio = outliers / vals.length;
+      if (ratio > maxOutlierRatio) maxOutlierRatio = ratio;
     }
-    return Math.min(1, outlierCount / CHANNELS.length);
+    return maxOutlierRatio;
   };
 
   const ENSEMBLE_THRESHOLD = 0.5;
@@ -151,6 +158,14 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
     window: { size: WINDOW, step: STEP, threshold: ENSEMBLE_THRESHOLD },
     readings: { total: readings.length },
     metrics,
+    tp: metrics.tp,
+    fp: metrics.fp,
+    tn: metrics.tn,
+    fn: metrics.fn,
+    accuracy: metrics.accuracy,
+    precision: metrics.precision,
+    recall: metrics.recall,
+    f1Score: metrics.f1,
     generatedAt: new Date().toISOString(),
   };
 

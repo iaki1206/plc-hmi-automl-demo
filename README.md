@@ -120,7 +120,7 @@ The academic context of the research project. This group surfaces the theoretica
 
 ---
 
-### 🟢 I · Monitorizare & Topologie *(Pillar One — Operational Monitoring)*
+### 🟢 Monitorizare & Topologie *(Pillar One — Operational Monitoring)*
 
 Real-time visibility layer. This pillar provides operators with a live operational picture of the entire ICS network — from raw packet-level telemetry to asset topology and protocol health.
 
@@ -136,7 +136,7 @@ Real-time visibility layer. This pillar provides operators with a live operation
 
 ---
 
-### 🔵 II · Intelligence & AutoML *(Pillar Two — Machine Learning Engine)*
+### 🔵 Intelligence & AutoML *(Pillar Two — Machine Learning Engine)*
 
 The machine learning layer of the platform. This pillar provides full lifecycle management of anomaly detection models — from data ingestion and feature engineering through to model training, evaluation, and explainability.
 
@@ -155,7 +155,7 @@ The machine learning layer of the platform. This pillar provides full lifecycle 
 
 ---
 
-### 🔴 III · Threats & SOAR *(Pillar Three — Incident Response)*
+### 🔴 Threats & SOAR *(Pillar Three — Incident Response)*
 
 The threat management and automated response layer. This pillar maps detected anomalies to MITRE ATT&CK for ICS techniques and orchestrates automated playbook responses with human-in-the-loop confirmation gates.
 
@@ -174,7 +174,7 @@ The threat management and automated response layer. This pillar maps detected an
 
 ---
 
-### 🟡 IV · Governance & Ecosystem *(Pillar Four — Compliance & Administration)*
+### 🟡 Governance & Ecosystem *(Pillar Four — Compliance & Administration)*
 
 The regulatory compliance, forensic reporting, and platform administration layer. This pillar provides compliance officers, security architects, and platform administrators with all governance tooling.
 
@@ -415,7 +415,7 @@ Security vulnerabilities should be reported privately via the contact informatio
 
 ---
 
-## Academic References
+## Academic & Project References
 
 This platform implements concepts derived from, or evaluated against, the following international standards and academic sources:
 
@@ -433,6 +433,15 @@ This platform implements concepts derived from, or evaluated against, the follow
 | **Purdue Reference Model** | Network segmentation and OT topology classification |
 | **DSRM** (Hevner et al., 2004) | Design Science Research Methodology governing the dissertation |
 
+### Project Monographs & Internal Citations
+
+For academic and operational auditing, reference the internal project documentation files using the corrected citations below:
+
+*   **NeoFlame (2026a)** *Drizzle ORM Schemas: Database Structure*. Internal documentation. Available at: [`docs/database-schemas.md`](./docs/database-schemas.md) (Accessed: 25 May 2026).
+*   **NeoFlame (2026b)** *Technical Monograph: LTR-MF and Core Modules*. Internal documentation. Available at: [`docs/technical-monograph.md`](./docs/technical-monograph.md) (Accessed: 25 May 2026).
+*   **NeoFlame (2026c)** *Evaluation Report: Test Set Results*. Internal documentation. Available at: [`docs/evaluation-report.md`](./docs/evaluation-report.md) (Accessed: 25 May 2026).
+*   **NeoFlame (2026d)** *Performance Comparison with State-of-the-Art Systems*. Internal documentation. Available at: [`docs/performance-comparison.md`](./docs/performance-comparison.md) (Accessed: 25 May 2026).
+
 ---
 
 ## Documentation Index
@@ -446,6 +455,10 @@ This platform implements concepts derived from, or evaluated against, the follow
 | [`AUDIT_RAPORT_FINAL.md`](./AUDIT_RAPORT_FINAL.md) | Final security audit report |
 | [`ideas.md`](./ideas.md) | Research roadmap and future development directions |
 | [`docs/`](./docs/) | Dissertation chapters, architecture diagrams, and supporting documentation |
+| [`docs/database-schemas.md`](./docs/database-schemas.md) | Database Structure (Drizzle ORM Schemas) (NeoFlame 2026a) |
+| [`docs/technical-monograph.md`](./docs/technical-monograph.md) | Technical Monograph: LTR-MF and Core Modules (NeoFlame 2026b) |
+| [`docs/evaluation-report.md`](./docs/evaluation-report.md) | Evaluation Report: Test Set Results (NeoFlame 2026c) |
+| [`docs/performance-comparison.md`](./docs/performance-comparison.md) | Performance Comparison with State-of-the-Art (NeoFlame 2026d) |
 | [`.env.example`](./.env.example) | Full environment variable reference with descriptions |
 
 ---

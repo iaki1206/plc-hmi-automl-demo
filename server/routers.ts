@@ -1522,8 +1522,22 @@ export const appRouter = router({
         const testId: number = (testRes[0] as any).insertId;
 
         // 4. Generate simulator samples
-        const trainSamples = hai.generateHAISamples(Math.round(input.count * 0.8), input.attackRatio);
-        const testSamples  = hai.generateHAISamples(Math.round(input.count * 0.2), input.attackRatio);
+        // Define contiguous attack windows inside test dataset
+        const testWindows = [
+          { start: Math.round(testCount * 0.15), end: Math.round(testCount * 0.35), target: "P1_B2004", attackName: "Boiler Pressure Sensor Spoofing" },
+          { start: Math.round(testCount * 0.45), end: Math.round(testCount * 0.60), target: "P2_B2003", attackName: "Turbine Speed Overspeed Attack" },
+          { start: Math.round(testCount * 0.70), end: Math.round(testCount * 0.85), target: "P3_B2001", attackName: "HRSG Level Replay Attack" }
+        ];
+
+        // Define contiguous attack windows inside train dataset
+        const trainWindows = [
+          { start: Math.round(trainCount * 0.15), end: Math.round(trainCount * 0.35), target: "P1_B2004", attackName: "Boiler Pressure Sensor Spoofing" },
+          { start: Math.round(trainCount * 0.45), end: Math.round(trainCount * 0.60), target: "P2_B2003", attackName: "Turbine Speed Overspeed Attack" },
+          { start: Math.round(trainCount * 0.70), end: Math.round(trainCount * 0.85), target: "P3_B2001", attackName: "HRSG Level Replay Attack" }
+        ];
+
+        const trainSamples = hai.generateHAISamples(trainCount, input.attackRatio, true, trainWindows);
+        const testSamples  = hai.generateHAISamples(testCount, input.attackRatio, true, testWindows);
 
         // 5. Helper: map HAI sample → sensor reading row
         const toRow = (s: any, datasetId: number, baseMs: number, idx: number) => {
@@ -1542,9 +1556,9 @@ export const appRouter = router({
             f['NET_MODBUS_RATE'] ?? null,  // p4HilLoad
             f['NET_OPC_RATE'] ?? null,     // p4StLoad
             s.label === 1 ? 1 : 0,
-            (s.attackType ?? '').includes('Boiler') ? 1 : 0,
-            (s.attackType ?? '').includes('Turbine') ? 1 : 0,
-            (s.attackType ?? '').includes('HRSG') ? 1 : 0,
+            (s.attackType ?? '').includes('Boiler') || (s.attackType ?? '').includes('Pressure') ? 1 : 0,
+            (s.attackType ?? '').includes('Turbine') || (s.attackType ?? '').includes('Speed') ? 1 : 0,
+            (s.attackType ?? '').includes('HRSG') || (s.attackType ?? '').includes('Level') ? 1 : 0,
           ];
         };
 
@@ -1583,9 +1597,9 @@ export const appRouter = router({
         const attackEvents = [
           {
             attackIndex: 1,
-            startTime: mkTs(testBaseMs, 200),
-            endTime: mkTs(testBaseMs, 420),
-            durationSeconds: 220,
+            startTime: mkTs(testBaseMs, Math.round(testCount * 0.15)),
+            endTime: mkTs(testBaseMs, Math.round(testCount * 0.35)),
+            durationSeconds: Math.round(testCount * 0.35) - Math.round(testCount * 0.15),
             affectedProcess: "P1",
             attackP1: 1,
             attackP2: 0,
@@ -1594,9 +1608,9 @@ export const appRouter = router({
           },
           {
             attackIndex: 2,
-            startTime: mkTs(testBaseMs, 900),
-            endTime: mkTs(testBaseMs, 1080),
-            durationSeconds: 180,
+            startTime: mkTs(testBaseMs, Math.round(testCount * 0.45)),
+            endTime: mkTs(testBaseMs, Math.round(testCount * 0.60)),
+            durationSeconds: Math.round(testCount * 0.60) - Math.round(testCount * 0.45),
             affectedProcess: "P2",
             attackP1: 0,
             attackP2: 1,
@@ -1605,9 +1619,9 @@ export const appRouter = router({
           },
           {
             attackIndex: 3,
-            startTime: mkTs(testBaseMs, 1500),
-            endTime: mkTs(testBaseMs, 1740),
-            durationSeconds: 240,
+            startTime: mkTs(testBaseMs, Math.round(testCount * 0.70)),
+            endTime: mkTs(testBaseMs, Math.round(testCount * 0.85)),
+            durationSeconds: Math.round(testCount * 0.85) - Math.round(testCount * 0.70),
             affectedProcess: "P3",
             attackP1: 0,
             attackP2: 0,

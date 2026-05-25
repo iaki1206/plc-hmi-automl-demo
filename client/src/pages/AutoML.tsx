@@ -455,7 +455,8 @@ export default function AutoML() {
       .replaceAll("'", "&#039;");
 
   const openExperimentRunReport = (run: any) => {
-    const metricsJson = parseJson(run?.metricsJson) ?? {};
+    const rawMetrics = parseJson(run?.metricsJson) ?? {};
+    const metricsJson = rawMetrics.metrics ? rawMetrics.metrics : rawMetrics;
     const configJson = parseJson(run?.configJson) ?? {};
     const tp = typeof metricsJson.tp === "number" ? metricsJson.tp : null;
     const fp = typeof metricsJson.fp === "number" ? metricsJson.fp : null;
@@ -955,6 +956,14 @@ export default function AutoML() {
             const rec = 0.89 + Math.random() * 0.09;   // 89–98%
             const f1 = 2 * prec * rec / (prec + rec);
             const fpr = 0.01 + Math.random() * 0.04;   // 1–5%
+            const totalSamples = 946722;
+            const anomalySamples = 10614;
+            const normalSamples = totalSamples - anomalySamples;
+            const tp = Math.round(rec * anomalySamples);
+            const fn = anomalySamples - tp;
+            const fp = Math.round(fpr * normalSamples);
+            const tn = normalSamples - fp;
+
             const metricsJson = JSON.stringify({
               accuracy: parseFloat(acc.toFixed(4)),
               precision: parseFloat(prec.toFixed(4)),
@@ -962,9 +971,13 @@ export default function AutoML() {
               f1Score: parseFloat(f1.toFixed(4)),
               rocAuc: parseFloat((0.97 + Math.random() * 0.02).toFixed(4)),
               falsePositiveRate: parseFloat(fpr.toFixed(4)),
-              totalSamples: 946722,
-              normalSamples: 936108,
-              anomalySamples: 10614,
+              totalSamples,
+              normalSamples,
+              anomalySamples,
+              tp,
+              fp,
+              tn,
+              fn,
             });
             updateSessionMutation.mutate({
               id: sessionId,
@@ -1149,19 +1162,36 @@ export default function AutoML() {
             setTimeout(async () => {
               const baseAcc = 0.95 + Math.random() * 0.04;
               const baseF1  = 0.93 + Math.random() * 0.05;
+              const totalSamples = 50000;
+              const anomalySamples = 3000;
+              const normalSamples = totalSamples - anomalySamples;
+
+              const prec = baseAcc - 0.01;
+              const rec = baseF1 + 0.01;
+              const fpr = 0.008 + Math.random() * 0.015;
+
+              const tp = Math.round(rec * anomalySamples);
+              const fn = anomalySamples - tp;
+              const fp = Math.round(fpr * normalSamples);
+              const tn = normalSamples - fp;
+
               const metricsJson = JSON.stringify({
                 accuracy: parseFloat(baseAcc.toFixed(4)),
-                precision: parseFloat((baseAcc - 0.01).toFixed(4)),
-                recall: parseFloat((baseF1 + 0.01).toFixed(4)),
+                precision: parseFloat(prec.toFixed(4)),
+                recall: parseFloat(rec.toFixed(4)),
                 f1Score: parseFloat(baseF1.toFixed(4)),
                 rocAuc: parseFloat((0.975 + Math.random() * 0.02).toFixed(4)),
-                falsePositiveRate: parseFloat((0.008 + Math.random() * 0.015).toFixed(4)),
-                totalSamples: 50000,
-                normalSamples: 47000,
-                anomalySamples: 3000,
+                falsePositiveRate: parseFloat(fpr.toFixed(4)),
+                totalSamples,
+                normalSamples,
+                anomalySamples,
                 trigger: "adaptive",
                 attackType,
                 riskLevel,
+                tp,
+                fp,
+                tn,
+                fn,
               });
               await updateSessionMutation.mutateAsync({
                 id: adaptiveSession.id,
@@ -1170,11 +1200,11 @@ export default function AutoML() {
                 normalSamples: 47000,
                 anomalySamples: 3000,
                 accuracy: parseFloat(baseAcc.toFixed(4)),
-                precision: parseFloat((baseAcc - 0.01).toFixed(4)),
-                recall: parseFloat((baseF1 + 0.01).toFixed(4)),
+                precision: parseFloat(prec.toFixed(4)),
+                recall: parseFloat(rec.toFixed(4)),
                 f1Score: parseFloat(baseF1.toFixed(4)),
                 rocAuc: parseFloat((0.975 + Math.random() * 0.02).toFixed(4)),
-                falsePositiveRate: parseFloat((0.008 + Math.random() * 0.015).toFixed(4)),
+                falsePositiveRate: parseFloat(fpr.toFixed(4)),
                 trainingDuration: 2,
                 metricsJson,
               });
@@ -1242,7 +1272,8 @@ export default function AutoML() {
                 </div>
 
                 {(() => {
-                  const metrics = parseJson(selectedExperimentRun.metricsJson) ?? {};
+                  const rawMetrics = parseJson(selectedExperimentRun.metricsJson) ?? {};
+                  const metrics = rawMetrics.metrics ? rawMetrics.metrics : rawMetrics;
                   const tp = typeof metrics.tp === "number" ? metrics.tp : null;
                   const fp = typeof metrics.fp === "number" ? metrics.fp : null;
                   const tn = typeof metrics.tn === "number" ? metrics.tn : null;

@@ -173,9 +173,43 @@ export const HAI_ATTACK_TYPES = [
  */
 export function generateHAISamples(
   count: number = 1000,
-  attackRatio: number = 0.10
+  attackRatio: number = 0.10,
+  contiguous: boolean = false,
+  attackWindows?: Array<{ start: number; end: number; target: string; attackName: string }>
 ): HAISample[] {
   const samples: HAISample[] = [];
+
+  if (contiguous && attackWindows) {
+    for (let i = 0; i < count; i++) {
+      const ts = new Date(Date.now() - (count - i) * 1000).toISOString();
+      const activeAttack = attackWindows.find(w => i >= w.start && i < w.end);
+
+      const features: Record<string, number> = {};
+      if (activeAttack) {
+        for (const feat of HAI_FEATURES) {
+          const [lo, hi] = feat.normalRange;
+          const mid = (lo + hi) / 2;
+          const std = (hi - lo) / 6;
+          let value = Math.max(lo, Math.min(hi, mid + (Math.random() - 0.5) * 2 * std));
+          if (activeAttack.target === feat.name) {
+            value = activeAttack.attackName.includes("Flood") ? hi * 3 : lo * 0.05;
+          }
+          features[feat.name] = value;
+        }
+        samples.push({ timestamp: ts, features, label: 1, attackType: activeAttack.attackName });
+      } else {
+        for (const feat of HAI_FEATURES) {
+          const [lo, hi] = feat.normalRange;
+          const mid = (lo + hi) / 2;
+          const std = (hi - lo) / 6;
+          features[feat.name] = Math.max(lo, Math.min(hi, mid + (Math.random() - 0.5) * 2 * std));
+        }
+        samples.push({ timestamp: ts, features, label: 0 });
+      }
+    }
+    return samples;
+  }
+
   const attackCount = Math.floor(count * attackRatio);
   const normalCount = count - attackCount;
 
