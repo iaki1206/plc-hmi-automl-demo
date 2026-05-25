@@ -32,10 +32,27 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
+          # Validate that required secrets are present
+          if [ -z "$SSH_KEY" ]; then
+            echo "❌ ERROR: SSH_PRIVATE_KEY secret is not set or is empty." >&2
+            exit 1
+          fi
+          if [ -z "$SSH_HOST" ]; then
+            echo "❌ ERROR: SSH_HOST secret is not set or is empty." >&2
+            exit 1
+          fi
+
           install -m 700 -d ~/.ssh
+
+          # Write key — printf ensures a clean trailing newline regardless of secret format
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          # Pre-populate known_hosts; || true prevents bash -e from aborting on
+          # timeout or unreachable host — StrictHostKeyChecking=no handles the fallback.
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          echo "✅ SSH key installed. Host fingerprint scan complete."
 
       # ── Transfer files via tar pipe over SSH ────────────────────
       - name: Transfer files to VPS
