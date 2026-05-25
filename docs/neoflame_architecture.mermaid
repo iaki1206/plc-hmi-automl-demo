@@ -1,0 +1,66 @@
+graph TB
+    %% Styling
+    classDef plc fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc;
+    classDef layer fill:#1e293b,stroke:#0ea5e9,stroke-width:2px,color:#f8fafc;
+    classDef component fill:#334155,stroke:#94a3b8,stroke-width:1px,color:#cbd5e1;
+    classDef hmi fill:#0f172a,stroke:#a855f7,stroke-width:2px,color:#f8fafc;
+    classDef data fill:#1e1b4b,stroke:#818cf8,stroke-width:1.5px,color:#e0e7ff;
+    classDef channel fill:#1c1917,stroke:#f59e0b,stroke-width:1.5px,stroke-dasharray: 5 5,color:#fef3c7;
+
+    %% Subgraphs
+    subgraph PLC_Runtime["Siemens S7-1500 PLC Runtime Environment"]
+        subgraph Innate_Layer["Innate Layer (Deterministic, <1ms)"]
+            ExecMon["Execution Monitor<br/>(Scan Cycle Latency Timing)"]:::component
+            MemVer["Memory Integrity Verifier<br/>(Truncated SHA-256 Block Hashes)"]:::component
+            DFAProt["Protocol State DFA<br/>(Modbus TCP Transaction Check)"]:::component
+        end
+
+        subgraph Adaptive_Layer["Adaptive Layer (Background Incremental ML)"]
+            HT["Hoeffding Trees Ensemble<br/>(5 Decision Trees, Max Depth 8)"]:::component
+            NB["Incremental Naive Bayes<br/>(Welford's Online Stats)"]:::component
+            Fusion["Weighted Fusion & Adaptive Thresholding<br/>(S = 0.6*HT + 0.4*NB)"]:::component
+        end
+
+        subgraph Memory_System["Immunological Memory & Self-Registry"]
+            SigDB[("Threat Signature Database<br/>(77-byte compressed records)")]:::data
+            L1["L1 Cache (RAM)<br/>(128 active signatures)"]:::data
+            L2["L2 Store (Retentive)<br/>(Up to 3,404 records)"]:::data
+            SelfReg["Dynamic Self-Registry<br/>(Online GMM, K <= 8)"]:::data
+            QuarBuf["Quarantine Buffer<br/>(Suspicious Events Log)"]:::data
+        end
+    end
+
+    subgraph Web_Console["NeoFlame Web Console (neoflame.tech)"]
+        Dashboard["Monitoring Dashboard<br/>(Telemetry & Performance)"]:::component
+        AutoML["AutoML Pipeline Portal<br/>(Isolation Forest & Autoencoder)"]:::component
+        Incidents["Incident Registry<br/>(Supervised Adaptation Interface)"]:::component
+        Hazop["HAZOP / LOPA Portal<br/>(Risk & Hazard Correlation)"]:::component
+        Topology["OT Asset Topology Map<br/>(S7 Connection States)"]:::component
+    end
+
+    %% Connections
+    DFAProt -->|Anomalous Modbus Register| QuarBuf
+    ExecMon -->|Scan Cycle Timing Anomaly| QuarBuf
+    MemVer -->|Hash Mismatch| QuarBuf
+
+    ExecMon -->|State Feature Vector x_i| HT
+    ExecMon -->|State Feature Vector x_i| NB
+    HT --> Fusion
+    NB --> Fusion
+    Fusion -->|Anomaly Score S > Theta| QuarBuf
+
+    QuarBuf -->|Matched Signature| L1
+    L1 -->|LRU Replacement| L2
+    SigDB --- L1
+    SigDB --- L2
+
+    QuarBuf -->|Secure channel: S7 Communication| Incidents
+    SelfReg -->|Export Normal Profiles| AutoML
+    
+    Incidents -->|Operator Validation: Legitimate State| SelfReg
+    Incidents -->|Operator Validation: Confirmed Threat| SigDB
+    
+    class PLC_Runtime plc;
+    class Innate_Layer,Adaptive_Layer layer;
+    class Memory_System,SigDB,L1,L2,SelfReg,QuarBuf data;
+    class Web_Console hmi;

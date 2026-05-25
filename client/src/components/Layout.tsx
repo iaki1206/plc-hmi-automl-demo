@@ -63,6 +63,8 @@ type NavGroup = {
   title: string;
   icon: any;
   items: NavItem[];
+  borderAccent?: string; // Tailwind class for the expanded children border-l color
+  dotAccent?: string;   // Tailwind class for the colored dot in the group header
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -183,9 +185,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const navGroups: NavGroup[] = useMemo(() => {
     return [
+      // ── 0 · RESEARCH & ACADEMIA (grup academic separat) ─────────────────
       {
         title: "RESEARCH & ACADEMIA",
         icon: FlaskConical,
+        borderAccent: "border-rose-500/20",
+        dotAccent: "bg-rose-400",
         items: [
           { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
           { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
@@ -193,53 +198,50 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/blog", icon: FileText, label: "Development Blog" },
         ],
       },
+
+      // ── I · MONITORIZARE & TOPOLOGIE ────────────────────────────────────
       {
-        title: "PRODUCT (COMMAND CENTER)",
+        title: "I · MONITORIZARE & TOPOLOGIE",
         icon: LayoutDashboard,
+        borderAccent: "border-emerald-500/40",
+        dotAccent: "bg-emerald-400",
         items: [
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
           { href: "/traffic", icon: Activity, label: "Live Traffic" },
-          { href: "/astraea-dpi", icon: Fingerprint, label: "Astraea DPI Engine", badge: "GLASS-BOX" },
+          { href: "/astraea-dpi", icon: Fingerprint, label: "Astraea DPI Engine", badge: "DPI" },
           { href: "/process-safety", icon: Activity, label: "Process Safety", badge: "HAZOP" },
-        ],
-      },
-      {
-        title: "ASSETS",
-        icon: Package,
-        items: [
           { href: "/assets", icon: Package, label: "Asset Inventory" },
           { href: "/ot-topology", icon: Network, label: "OT Topology" },
-          { href: "/zero-trust", icon: Shield, label: "Zero Trust Policy" },
-          { href: "/autonomous-hardening", icon: Shield, label: "Autonomous Hardening", badge: "P2" },
-          { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
           { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
         ],
       },
+
+      // ── II · INTELLIGENCE & AutoML ───────────────────────────────────────
       {
-        title: "DATA HUB",
-        icon: Database,
-        items: [
-          { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
-          { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
-          { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
-          { href: "/features", icon: Layers, label: "Platform Features", badge: "NEW" },
-        ],
-      },
-      {
-        title: "MODEL OPTIMIZATION",
+        title: "II · INTELLIGENCE & AutoML",
         icon: Brain,
+        borderAccent: "border-indigo-500/40",
+        dotAccent: "bg-indigo-400",
         items: [
-          { href: "/experiments", icon: FlaskConical, label: "Research Experiments", badge: "NEW" },
           { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
+          { href: "/experiments", icon: FlaskConical, label: "Research Experiments" },
           { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
           { href: "/explainability", icon: Brain, label: "Explainable AI" },
           { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
           { href: "/evaluation", icon: Layers, label: "Model Evaluation" },
+          { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
+          { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
+          { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
+          { href: "/features", icon: Layers, label: "Platform Features" },
         ],
       },
+
+      // ── III · THREATS & SOAR ─────────────────────────────────────────────
       {
-        title: "THREATS & INCIDENTS",
+        title: "III · THREATS & SOAR",
         icon: ShieldAlert,
+        borderAccent: "border-rose-500/40",
+        dotAccent: "bg-rose-500",
         items: [
           { href: "/incidents", icon: AlertTriangle, label: "Incidents", badge: activeThreats > 0 ? String(activeThreats) : undefined },
           { href: "/cross-protocol", icon: Network, label: "Cross-Protocol Correlation", badge: "APT" },
@@ -248,28 +250,29 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
           { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
           { href: "/mitre", icon: ShieldAlert, label: "MITRE ATT&CK Mapping" },
-        ],
-      },
-      {
-        title: "FORENSICS",
-        icon: FileText,
-        items: [
-          { href: "/reports", icon: FileText, label: "Forensic Reports" },
-          ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
-        ],
-      },
-      {
-        title: "REGULATORY & ECOSYSTEM",
-        icon: Shield,
-        items: [
-          { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
-          { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
-          { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
-          { href: "/product", icon: GitBranch, label: "Product & Roadmap" },
-          { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
+          { href: "/zero-trust", icon: Shield, label: "Zero Trust Policy" },
+          { href: "/autonomous-hardening", icon: Shield, label: "Autonomous Hardening" },
+          { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
         ],
       },
 
+      // ── IV · GUVERNANȚĂ & ECOSISTEM ──────────────────────────────────────
+      {
+        title: "IV · GUVERNANȚĂ & ECOSISTEM",
+        icon: Scale,
+        borderAccent: "border-amber-500/40",
+        dotAccent: "bg-amber-400",
+        items: [
+          { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
+          { href: "/reports", icon: FileText, label: "Forensic Reports" },
+          { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
+          ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
+          { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
+          { href: "/product", icon: GitBranch, label: "Product & Roadmap" },
+          { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
+          { href: "/runbooks", icon: FileText, label: "SOAR Runbooks" },
+        ],
+      },
     ];
   }, [activeThreats, devFeaturesEnabled]);
 
@@ -343,19 +346,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       : "text-foreground hover:bg-muted"
                   )}
                 >
-                  <div className="flex items-center gap-3">
-                    <group.icon className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
+                  <div className="flex items-center gap-2.5">
+                    {group.dotAccent && (
+                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", group.dotAccent)} />
+                    )}
+                    <group.icon className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground" />
                     {group.title}
                   </div>
                   {isExpanded ? (
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                   ) : (
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                   )}
                 </button>
                 
                 {isExpanded && (
-                  <div className="ml-4 mt-1 pl-2 border-l border-border space-y-1">
+                  <div className={cn("ml-4 mt-1 pl-2 border-l space-y-1", group.borderAccent ?? "border-border")}>
                     {group.items.map((item) => {
                       const isActive = location === item.href;
                       const key = `${item.href}-${item.label}`;
@@ -373,10 +379,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                           {item.badge && (
                             <span
                               className={cn(
-                                "ml-auto text-[10px] font-mono px-2 py-0.5 rounded border",
-                                item.badge === "EXT"
-                                  ? "border-amber-500/30 text-amber-300 bg-amber-500/10"
-                                  : "border-primary/20 text-primary/80 bg-primary/5"
+                                "ml-auto text-[9px] font-mono px-1.5 py-0 leading-5 rounded-sm border",
+                                // Threat count badge — remains prominent
+                                !isNaN(Number(item.badge)) && Number(item.badge) > 0
+                                  ? "bg-destructive/15 text-destructive border-destructive/30 animate-pulse"
+                                  // All other badges — unified minimal style
+                                  : "bg-white/5 text-white/35 border-white/10"
                               )}
                             >
                               {item.badge}

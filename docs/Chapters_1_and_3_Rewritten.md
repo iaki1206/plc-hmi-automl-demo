@@ -12,9 +12,13 @@ Traditional IT-derived cybersecurity solutions are fundamentally incompatible wi
 
 These limitations demonstrate the need for a paradigm shift in embedded OT security. The vertebrate adaptive immune system provides a compelling biological blueprint for addressing these challenges. It operates as a distributed, resource-efficient, and self-learning system that utilizes a dual-layer defense mechanism: an immediate, deterministic response to known pathogens (innate immunity) and a slower, adaptive learning process to recognize and remember novel pathogens (adaptive immunity). 
 
-This research proposes the design, implementation, and empirical evaluation of the **NeoFlame LTR-MF (Learning-based Threat Recognition and Memory Framework)**. The framework is implemented as a co-resident security module executing directly within the Siemens S7-1500 PLC runtime environment, eliminating the latency and security vulnerabilities associated with external, web-based monitoring agents.
+This research proposes the design, implementation, and empirical evaluation of the **NeoFlame LTR-MF (Learning-based Threat Recognition and Memory Framework)**. To reconcile the biological design concepts with practical industrial deployment, a clear distinction must be made between the runtime security model and the supervisory visual interface:
+1. **The Biological Metaphor (PLC Runtime)**: The vertebrate immunology principles serve strictly as an architectural metaphor for the co-resident engine running within the Siemens S7-1500 PLC runtime. The Innate Layer represents immediate, deterministic execution checkups (scan cycle timing metrics, DFA state validation, and cryptographic memory hashes), while the Adaptive Layer represents background, resource-efficient incremental learning (Hoeffding Trees and Gaussian Naive Bayes), and the Threat Signature Database represents immunological memory.
+2. **The Engineering Implementation (Supervisory Web Application)**: Conversely, the operator-facing interface (accessible via the NeoFlame Web Console at `neoflame.tech`) translates these biological abstractions into standard, industry-recognized OT security parameters. The interface does not expose immunological terminology; instead, it is structured around **AutoML** (Isolation Forest, Autoencoders, and GMM models), **Astraea DPI** (Deep Packet Inspection for protocol anomaly parsing), and **HAZOP/LOPA** safety correlation matrices to map cyber alerts directly to physical process safety hazards.
 
-[INSEREAZĂ AICI CAPTURĂ: Diagrama conceptuală a mediului industrial protejat, evidențiind modulul co-rezident NeoFlame LTR-MF rulând în interiorul runtime-ului PLC-ului Siemens S7-1500, interconectat cu HMI-ul prin canalul securizat de carantină GMM]
+The framework is implemented as a co-resident security module executing directly within the Siemens S7-1500 PLC runtime environment, eliminating the latency and security vulnerabilities associated with external, web-based monitoring agents.
+
+![Figure 1.1: Conceptual architecture of the protected industrial environment, showing the co-resident NeoFlame LTR-MF module running within the Siemens S7-1500 PLC runtime, interfaced with the HMI/web application for GMM-based supervised adaptation quarantine.](screenshots/neoflame_architecture.png)
 
 ---
 
@@ -53,10 +57,26 @@ This study adopts the Design Science Research Methodology (DSRM) as the primary 
 The implementation of the DSRM in this research is structured into four distinct, sequential phases:
 1.  **Requirements Analysis**: This phase derives the functional and non-functional constraints of the security system. It establishes the limits of CPU cycle consumption (targeting less than 10% of the overall scan cycle), memory footprint limits (allocating under 512 KB of PLC RAM and retentive memory), and functional safety timing boundaries (IEC 61508 compatibility).
 2.  **System Design**: This phase models the dual-layer architecture (Innate and Adaptive Layers), defines the mathematical equations for timing anomalies, and designs the data structures for the 77-byte threat signature database and the Gaussian Mixture Model (GMM) self-registry.
-3.  **Implementation**: The LTR-MF co-resident security module is implemented as a specialized organizational block (OB) within the PLC execution runtime. The HMI/UI dashboard is developed to interface with the PLC runtime strictly for the *Supervised Adaptation Protocol*, serving as the validation and configuration portal for quarantined events.
+3.  **Implementation**: The LTR-MF co-resident security module is implemented as a specialized organizational block (OB) within the PLC execution runtime. The supervisory HMI/UI dashboard (the NeoFlame Web Console) is developed to interface with the PLC runtime strictly for configuration, threat reporting, and the *Supervised Adaptation Protocol*, serving as the validation portal for quarantined events.
 4.  **Evaluation**: The complete artifact is deployed within a cycle-accurate virtual PLC environment. Performance is validated using simulated operational workloads and structured attack scenarios, measuring metrics such as True Positive Rate (TPR), False Positive Rate (FPR), detection latency, and CPU overhead.
 
-[INSEREAZĂ AICI CAPTURĂ: Schema metodologică DSRM adaptată pentru NeoFlame LTR-MF, reprezentând cele patru faze și fluxul de feedback de la evaluarea în PLCSIM Advanced V4.0 la optimizarea codului PLC]
+```mermaid
+graph TD
+    classDef phase fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#f8fafc;
+    classDef feedback fill:#0f172a,stroke:#e2e8f0,stroke-dasharray: 5 5,color:#cbd5e1;
+
+    P1["Phase 1: Requirements Analysis<br/>• Establish CPU latency budgets<br/>• Memory limit constraints<br/>• IEC 61508 functional safety bounds"]:::phase
+    P2["Phase 2: System Design<br/>• Dual-layer runtime architecture<br/>• 77-byte threat signature structure<br/>• GMM self-registry formulation"]:::phase
+    P3["Phase 3: System Implementation<br/>• S7-1500 co-resident OB block<br/>• AutoML model development<br/>• HAZOP/LOPA hazard mapping"]:::phase
+    P4["Phase 4: Empirical Evaluation<br/>• PLCSIM Advanced V4.0 emulation<br/>• Payload injection testing<br/>• Accuracy vs latency validation"]:::phase
+
+    P1 --> P2
+    P2 --> P3
+    P3 --> P4
+    P4 -->|Feedback loop: Optimize code overhead| P3
+    P4 -->|Feedback loop: Refine threat boundaries| P2
+```
+*Figure 3.1: Design Science Research Methodology (DSRM) flow adapted for the NeoFlame LTR-MF, illustrating the incremental development phases and the feedback paths between PLCSIM evaluation and code optimization.*
 
 ---
 
@@ -83,7 +103,7 @@ To evaluate the resilience of the framework, a suite of 18 distinct attack varia
 | **Logic Injection** | 6 | Ladder logic parameter tampering, setpoint manipulation of analog dosing thresholds, and safety interlock bypass configurations. |
 | **Zero-Day Attacks** | 3 | Synthesized protocol anomalies, out-of-sequence S7 packets, and multi-stage exploit chains not documented in existing signature bases. |
 
-[INSEREAZĂ AICI CAPTURĂ: Configurația stației de inginerie din Siemens TIA Portal V18, ilustrând structura blocurilor de program (OB1, OB35, și blocul co-rezident NeoFlame LTR-MF OB) asociate proiectului PLCSIM Advanced]
+![Figure 3.2: Siemens TIA Portal V18 engineering station configuration, illustrating the program block structure (OB1 main loop, OB30 cyclic interrupt, and the co-resident NeoFlame LTR-MF organizational block) deployed to the PLCSIM Advanced environment.](screenshots/tia_portal_config.png)
 
 ---
 
@@ -178,7 +198,7 @@ $$N_{\text{max}} = \frac{262,144 \text{ bytes}}{77 \text{ bytes/signature}} \app
 
 This database is managed using a two-tier cache structure. A high-speed L1 cache containing the 128 most recently matched signatures is maintained in PLC RAM. The complete signature database (L2 store) resides in non-volatile retentive memory. Signature replacement is governed by a Least Recently Used (LRU) policy, with priority adjustments based on threat severity.
 
-[INSEREAZĂ AICI CAPTURĂ: Vizualizarea tabelei de diagnostic din HMI-ul NeoFlame, afișând înregistrările active din baza de date de semnături imunologice cu hash-urile FEATURE_HASH asociate și numărul de detecții înregistrate direct în memoria retentivă a PLC-ului]
+![Figure 3.3: NeoFlame Web Console diagnostic interface, showcasing the Active Threat Signature Registry with associated feature hashes, severity classifications, and real-time detection counts retrieved from the PLC's retentive memory.](screenshots/neoflame_quarantine.png)
 
 ### 3.5.2 Dynamic Self-Registry
 To prevent false alarms caused by legitimate process modifications (such as code updates or maintenance routines), the framework maintains a Dynamic Self-Registry representing normal system behavior. The self-registry models normal operations using a Gaussian Mixture Model (GMM):
@@ -193,6 +213,30 @@ When an anomaly score exceeds the threshold ($S > \theta_{\text{adaptive}}$), th
 To prevent the accumulation of outdated states, the self-registry applies an exponential decay to the mixture weights:
 $$\pi_j(t) = \pi_j(0) e^{-\lambda t}$$
 where $\lambda = \frac{\ln 2}{30 \times 86400}$, corresponding to a half-life of 30 days. Components whose weights fall below $\pi_{\text{min}} = 0.01$ are pruned.
+
+### 3.5.3 Supervisory HMI and AutoML Web Console (neoflame.tech)
+To provide security engineers with a comprehensive overview of the OT network state, the co-resident PLC engine integrates with a centralized, web-based management panel (implemented as the NeoFlame Web Console and hosted at `neoflame.tech`). This console acts as the human-in-the-loop validation endpoint for the GMM quarantine protocol and provides supervisory configuration capabilities.
+
+The Web Console contains five primary operational views:
+1.  **Security Monitoring Dashboard (`dashboard.png`)**: Displays aggregated threat alerts, scan cycle time fluctuations, CPU load metrics, and active protocol warnings.
+2.  **AutoML Pipeline Panel (`automl.png`)**: Provides configuration controls for offline deep learning baseline modeling. It displays model training runs (e.g., Isolation Forest, Autoencoder, PCA) on industrial benchmark datasets such as HAI 21.03.
+3.  **Incident Registry (`incidents.png`)**: Serves as the quarantine interface where pending anomalies are displayed with their feature profiles and decision trees, allowing engineers to execute the Supervised Adaptation Protocol.
+4.  **HAZOP/LOPA Risk Assessment Portal (`reports.png`)**: Correlates network alerts with specific industrial hazards (e.g., tank overflow, chemical over-dosing) by mapping anomalies to functional safety matrices, providing process safety context to cybersecurity events.
+5.  **OT Asset Topology (`assets.png`)**: Represents the physical layout of the network, tracking active PLC IP addresses, communication partners, and S7 connection states.
+
+These views provide an engineering interface that translates embedded runtime anomaly statistics into actionable threat mitigation and process safety parameters.
+
+````carousel
+![Figure 3.4: Central security monitoring dashboard of the NeoFlame Web Console, showing execution latency, CPU overhead, and active alarm trends.](screenshots/dashboard.png)
+<!-- slide -->
+![Figure 3.5: AutoML pipeline interface, demonstrating Isolation Forest and Autoencoder parameter tuning on the HAI 21.03 dataset.](screenshots/automl.png)
+<!-- slide -->
+![Figure 3.6: Incident log and threat analysis dashboard, displaying historical and pending security alerts.](screenshots/incidents.png)
+<!-- slide -->
+![Figure 3.7: Process safety and risk assessment report view, mapping system anomalies to HAZOP/LOPA hazard matrices.](screenshots/reports.png)
+<!-- slide -->
+![Figure 3.8: Industrial asset topology and communication network registry.](screenshots/assets.png)
+````
 
 ---
 
