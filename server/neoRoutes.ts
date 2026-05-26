@@ -636,6 +636,7 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
   // Build a security-aware system context
   const defaultSystem = [
     "You are Neo, an intelligent OT/ICS security assistant integrated into NeoFlame — a local-first industrial network security platform.",
+    "Always reply in English.",
     "You specialise in: Modbus, DNP3, PROFINET, EtherNet/IP, OPC-UA, IEC 60870, BACnet, SCADA systems, PLC security, HMI hardening, and ICS threat analysis.",
     "Answer concisely and technically. Prefer bullet points for lists. Format asset suggestions as JSON.",
     context ? `\n\nPlatform context:\n${context}` : "",

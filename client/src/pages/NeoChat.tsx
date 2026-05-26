@@ -87,7 +87,7 @@ export default function NeoChat() {
         },
         body: JSON.stringify({
           prompt: trimmed,
-          context: "The user is using the NeoFlame web app, Neo Copilot Chat section. The current target device configured in the system is a Siemens S7-1500.",
+          context: "The user is using the NeoFlame web app, Neo Copilot Chat section. The current target device configured in the system is a Siemens S7-1500. Respond in English only.",
         }),
       });
 
