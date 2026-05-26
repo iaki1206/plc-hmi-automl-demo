@@ -251,46 +251,70 @@ export const appRouter = router({
         const baselineResult = await db.getLatestBaselineForComparison(input.metricType);
         const baselineAvg = baselineResult?.avgValue ?? 0;
 
+        const rangeStart = new Date(now - input.hours * 60 * 60_000);
+        rangeStart.setMinutes(0, 0, 0);
+        const rangeEnd = new Date(now + 60 * 60_000);
+
+        let rows: any[] = [];
+        try {
+          if (input.metricType === "Anomaly Score") {
+            const [result] = await drizzleDb.execute(
+              sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, AVG(anomalyScore) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
+            ) as any;
+            rows = Array.isArray(result) ? result : [result];
+          } else if (input.metricType === "Throughput") {
+            const [result] = await drizzleDb.execute(
+              sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, SUM(packetSize) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
+            ) as any;
+            rows = Array.isArray(result) ? result : [result];
+          } else if (input.metricType === "Packet Rate") {
+            const [result] = await drizzleDb.execute(
+              sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, COUNT(*) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
+            ) as any;
+            rows = Array.isArray(result) ? result : [result];
+          } else if (input.metricType === "Latency") {
+            const [result] = await drizzleDb.execute(
+              sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, AVG(interArrivalTime) as val FROM trk25_features WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
+            ) as any;
+            rows = Array.isArray(result) ? result : [result];
+          } else {
+            const [result] = await drizzleDb.execute(
+              sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, COUNT(DISTINCT protocol) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
+            ) as any;
+            rows = Array.isArray(result) ? result : [result];
+          }
+        } catch (err: any) {
+          logger.error(`Error in baselineComparison query: ${err?.message}`);
+        }
+
+        // Put DB results in a map
+        const metricMap = new Map<number, number>();
+        for (const r of rows) {
+          if (r && r.hourKey !== undefined) {
+            metricMap.set(Number(r.hourKey), Number(r.val ?? 0));
+          }
+        }
+
         // Query real hourly traffic data
         for (let i = input.hours; i >= 0; i--) {
           const hourStart = new Date(now - i * 60 * 60_000);
           hourStart.setMinutes(0, 0, 0);
-          const hourEnd = new Date(hourStart.getTime() + 60 * 60_000);
+
+          const hourKey = Math.floor(hourStart.getTime() / 3600_000);
+          const rawValue = metricMap.get(hourKey) ?? 0;
 
           let currentValue = 0;
-          try {
-            if (input.metricType === "Anomaly Score") {
-              const [row] = await drizzleDb.execute(
-                sql`SELECT AVG(anomalyScore) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
-              ) as any;
-              const rows = Array.isArray(row) ? row : [row];
-              currentValue = Number(rows[0]?.val ?? 0) * 100;
-            } else if (input.metricType === "Throughput") {
-              const [row] = await drizzleDb.execute(
-                sql`SELECT COALESCE(SUM(packetSize), 0) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
-              ) as any;
-              const rows = Array.isArray(row) ? row : [row];
-              currentValue = (Number(rows[0]?.val ?? 0) * 8) / (3600 * 1_000_000); // Mbps
-            } else if (input.metricType === "Packet Rate") {
-              const [row] = await drizzleDb.execute(
-                sql`SELECT COUNT(*) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
-              ) as any;
-              const rows = Array.isArray(row) ? row : [row];
-              currentValue = Number(rows[0]?.val ?? 0) / 3600; // packets/sec
-            } else if (input.metricType === "Latency") {
-              const [row] = await drizzleDb.execute(
-                sql`SELECT AVG(interArrivalTime) as val FROM trk25_features WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
-              ) as any;
-              const rows = Array.isArray(row) ? row : [row];
-              currentValue = Number(rows[0]?.val ?? 0) * 1000; // ms
-            } else {
-              const [row] = await drizzleDb.execute(
-                sql`SELECT COUNT(DISTINCT protocol) as val FROM traffic_logs WHERE timestamp >= ${hourStart} AND timestamp < ${hourEnd}`
-              ) as any;
-              const rows = Array.isArray(row) ? row : [row];
-              currentValue = Number(rows[0]?.val ?? 0);
-            }
-          } catch { currentValue = 0; }
+          if (input.metricType === "Anomaly Score") {
+            currentValue = rawValue * 100;
+          } else if (input.metricType === "Throughput") {
+            currentValue = (rawValue * 8) / (3600 * 1_000_000); // Mbps
+          } else if (input.metricType === "Packet Rate") {
+            currentValue = rawValue / 3600; // packets/sec
+          } else if (input.metricType === "Latency") {
+            currentValue = rawValue * 1000; // ms
+          } else {
+            currentValue = rawValue;
+          }
 
           data.push({
             time: hourStart.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
