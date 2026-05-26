@@ -173,7 +173,7 @@ export default function Experiments() {
                 {expandedExpId === exp.id.toString() && exp.runs.length > 0 && (
                   <div className="p-4 border-t border-border/50">
                     <div className="space-y-2">
-                      {exp.runs.map(run => (
+                      {exp.runs.map((run: any) => (
                         <Link key={run.id} href={`/experiments/${exp.experimentId}`}>
                           <div className="flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20 hover:bg-muted/40 hover:border-blue-500/30 cursor-pointer transition-all">
                             <div className="flex items-center gap-3">

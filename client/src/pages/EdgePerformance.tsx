@@ -151,7 +151,6 @@ export default function EdgePerformance() {
             </table>
           </div>
         </CardContent>
-        </CardContent>
       </Card>
 
       {/* Stress Test & Recommendations Card */}
