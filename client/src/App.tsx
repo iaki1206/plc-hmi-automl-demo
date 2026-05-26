@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import Traffic from "./pages/Traffic";
 import Attacks from "./pages/Attacks";
 import AutoML from "./pages/AutoML";
+import NeoChat from "./pages/NeoChat";
 import Experiments from "./pages/Experiments";
 import ExperimentDetail from "./pages/ExperimentDetail";
 import Metrics from "./pages/Metrics";
@@ -73,6 +74,7 @@ function Router() {
         <Route path="/traffic" component={Traffic} />
         <Route path="/attacks" component={Attacks} />
         <Route path="/automl" component={AutoML} />
+        <Route path="/neo-chat" component={NeoChat} />
         <Route path="/experiments" component={Experiments} />
         <Route path="/experiments/:id" component={ExperimentDetail} />
         <Route path="/performance" component={Metrics} />
