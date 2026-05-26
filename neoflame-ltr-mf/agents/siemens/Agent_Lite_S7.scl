@@ -1,0 +1,89 @@
+FUNCTION_BLOCK "Agent_Lite_S7"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT 
+      Enable : Bool;
+      Gateway_IP : Array[1..4] of Byte := [192, 168, 1, 100];
+      Gateway_Port : UInt := 8080;
+      Critical_DB_No : DInt;
+   END_VAR
+
+   VAR_OUTPUT 
+      Error : Bool;
+      Status : Word;
+   END_VAR
+
+   VAR 
+      instTsend : TSEND_C;
+      connParams : TCON_IP_v4;
+      SendBuffer : Array[0..1023] of Byte;
+      DataStr : String[1024];
+      State : Int;
+      Timer : TON;
+      ProcessVar1 : Real;
+      ProcessVar2 : Real;
+   END_VAR
+
+BEGIN
+   // NeoFlame LTR-MF - Siemens S7-1500 Telemetry Agent
+   // Transmits cyclic JSON payload asynchronously
+   
+   IF NOT #Enable THEN
+      #State := 0;
+      #instTsend(REQ := FALSE, CONT := FALSE);
+      RETURN;
+   END_IF;
+   
+   CASE #State OF
+      0: // Init Connection Params
+         #connParams.InterfaceId := 64; // Local PROFINET Interface
+         #connParams.ID := 16#1001;
+         #connParams.ConnectionType := 11; // TCP
+         #connParams.ActiveEstablished := TRUE;
+         #connParams.RemoteAddress[1] := #Gateway_IP[1];
+         #connParams.RemoteAddress[2] := #Gateway_IP[2];
+         #connParams.RemoteAddress[3] := #Gateway_IP[3];
+         #connParams.RemoteAddress[4] := #Gateway_IP[4];
+         #connParams.RemotePort := #Gateway_Port;
+         #State := 1;
+         
+      1: // Read Critical Data and Build JSON
+         // Mock read from specified critical DB
+         #ProcessVar1 := 25.4; // Replace with actual PEEK/POKE or DB read
+         #ProcessVar2 := 12.1;
+         
+         #DataStr := CONCAT(IN1:='{"agent":"S7-1500","v1":', IN2:=REAL_TO_STRING(#ProcessVar1));
+         #DataStr := CONCAT(IN1:=#DataStr, IN2:=',"v2":');
+         #DataStr := CONCAT(IN1:=#DataStr, IN2:=REAL_TO_STRING(#ProcessVar2));
+         #DataStr := CONCAT(IN1:=#DataStr, IN2:='}');
+         
+         // String to Byte Array
+         Strg_TO_Chars(Strg:=#DataStr, pChars:=0, Cnt=>_, Chars:=#SendBuffer);
+         #State := 2;
+         
+      2: // Send Data
+         #instTsend(REQ := TRUE,
+                    CONT := TRUE,
+                    LEN := INT_TO_UINT(LEN(#DataStr)),
+                    CONNECT := #connParams,
+                    DATA := #SendBuffer);
+                    
+         IF #instTsend.DONE THEN
+            #instTsend(REQ := FALSE, CONT := TRUE);
+            #Error := FALSE;
+            #State := 3;
+         ELSIF #instTsend.ERROR THEN
+            #instTsend(REQ := FALSE, CONT := FALSE); // Drop connection on err
+            #Error := TRUE;
+            #Status := #instTsend.STATUS;
+            #State := 0; // Re-init
+         END_IF;
+         
+      3: // Delay before next transmission (e.g. 500ms)
+         #Timer(IN := TRUE, PT := T#500ms);
+         IF #Timer.Q THEN
+            #Timer(IN := FALSE, PT := T#500ms);
+            #State := 1;
+         END_IF;
+   END_CASE;
+END_FUNCTION_BLOCK

@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  edge-gateway:
+    build: 
+      context: ./gateway
+    container_name: neoflame-edge
+    ports:
+      - "8080:8080"
+    environment:
+      - REDIS_URL=redis://redis-db:6379
+      - LOG_LEVEL=INFO
+    depends_on:
+      - redis-db
+    restart: unless-stopped
+
+  redis-db:
+    image: redis:7-alpine
+    container_name: neoflame-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  digital-twin:
+    image: honeycore/conpot:latest
+    container_name: neoflame-honeypot
+    ports:
+      - "102:102" # Siemens S7 port
+      - "502:502" # Modbus port
+    environment:
+      - CONPOT_TEMPLATE=default
+    restart: unless-stopped
+
+volumes:
+  redis_data:
