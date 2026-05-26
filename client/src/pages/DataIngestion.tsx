@@ -12,11 +12,12 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {
   Upload, FileText, Database, Trash2, RefreshCw, Loader2,
   CheckCircle2, AlertTriangle, Clock, Network, ShieldAlert,
   BarChart3, FileJson, Activity, Zap, Eye, Brain,
-  DatabaseZap,
+  DatabaseZap, FlaskConical,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -90,6 +91,11 @@ export default function DataIngestion() {
   const wsRef = useRef<WebSocket | null>(null);
   const [wsProgress, setWsProgress] = useState<Record<number, { progress: number; message: string }>>({});
 
+  const [automlSyncDialogOpen, setAutomlSyncDialogOpen] = useState(false);
+  const [automlSyncDataset, setAutomlSyncDataset] = useState<Dataset | null>(null);
+  const [experimentName, setExperimentName] = useState("");
+  const [experimentNotes, setExperimentNotes] = useState("");
+
   const utils = trpc.useUtils();
   const { data: datasets, isLoading, refetch } = trpc.ingestion.list.useQuery(undefined, {
     refetchInterval: () => (document.visibilityState === "visible" && navigator.onLine ? 3000 : false),
@@ -126,6 +132,27 @@ export default function DataIngestion() {
     },
     onError: (e) => toast.error(`Sync to AutoML failed: ${e.message}`),
   });
+
+  const handleOpenAutomlSync = (ds: Dataset) => {
+    setAutomlSyncDataset(ds);
+    const filenameWithoutExt = ds.filename.substring(0, ds.filename.lastIndexOf('.')) || ds.filename;
+    setExperimentName(`Cyber4OT — ${filenameWithoutExt}`);
+    setExperimentNotes("");
+    setAutomlSyncDialogOpen(true);
+  };
+
+  const handleAutomlSyncSubmit = () => {
+    if (!automlSyncDataset || !experimentName.trim()) return;
+    syncToAutomlMutation.mutate({
+      datasetId: automlSyncDataset.id,
+      experimentName: experimentName.trim(),
+      notes: experimentNotes.trim() || undefined,
+    }, {
+      onSuccess: () => {
+        setAutomlSyncDialogOpen(false);
+      }
+    });
+  };
 
   const syncMutation = trpc.ingestion.syncToModules.useMutation({
     onSuccess: (data) => {
@@ -584,12 +611,12 @@ export default function DataIngestion() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-violet-400 hover:text-violet-300"
-                                title={ds.syncedToAutoml ? "Already synced to AutoML (Experiments)" : "Sync to AutoML (Experiments)"}
-                                onClick={() => syncToAutomlMutation.mutate({ datasetId: ds.id })}
+                                className="h-7 w-7 text-pink-400 hover:text-pink-300"
+                                title={ds.syncedToAutoml ? "Already synced to AutoML (Experiments)" : "Sync Cyber4OT Capture to ML Experiments"}
+                                onClick={() => handleOpenAutomlSync(ds)}
                                 disabled={syncToAutomlMutation.isPending || ds.syncedToAutoml}
                               >
-                                <DatabaseZap className="h-3.5 w-3.5" />
+                                <FlaskConical className="h-3.5 w-3.5" />
                               </Button>
                               <Button
                                 variant="ghost"
@@ -683,6 +710,73 @@ export default function DataIngestion() {
                 >
                   {syncMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
                   Sync Now
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Sync to Experiments (Cyber4OT) Dialog ── */}
+      <Dialog open={automlSyncDialogOpen} onOpenChange={setAutomlSyncDialogOpen}>
+        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-white">
+              <FlaskConical className="h-5 w-5 text-pink-400" />
+              Sync Cyber4OT Capture to ML Experiments
+            </DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Correlate this network capture with validation Baselines in the ML Experiments dashboard.
+            </DialogDescription>
+          </DialogHeader>
+
+          {automlSyncDataset && (
+            <div className="space-y-4 pt-2">
+              <div className="space-y-2">
+                <Label htmlFor="exp-name" className="text-sm font-medium text-slate-300">
+                  Experiment Name
+                </Label>
+                <Input
+                  id="exp-name"
+                  value={experimentName}
+                  onChange={(e) => setExperimentName(e.target.value)}
+                  className="bg-slate-950 border-slate-800 text-white focus:border-pink-500/50"
+                  placeholder="Enter experiment name"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="exp-notes" className="text-sm font-medium text-slate-300">
+                  Notes (optional)
+                </Label>
+                <textarea
+                  id="exp-notes"
+                  value={experimentNotes}
+                  onChange={(e) => setExperimentNotes(e.target.value)}
+                  className="w-full min-h-[80px] p-2.5 rounded-md border border-slate-800 bg-slate-950 text-sm text-white focus:outline-none focus:border-pink-500/50"
+                  placeholder="Describe context, attack pattern simulations, or playbook validations..."
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-300"
+                  onClick={() => setAutomlSyncDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="flex-1 bg-pink-600 hover:bg-pink-700 text-white gap-2"
+                  onClick={handleAutomlSyncSubmit}
+                  disabled={syncToAutomlMutation.isPending || !experimentName.trim()}
+                >
+                  {syncToAutomlMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FlaskConical className="h-4 w-4" />
+                  )}
+                  Sync to Experiments
                 </Button>
               </div>
             </div>

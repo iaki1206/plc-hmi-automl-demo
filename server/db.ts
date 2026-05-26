@@ -95,6 +95,14 @@ export async function getDb() {
       const candidate = drizzle(process.env.DATABASE_URL);
       // Validate connectivity once so callers can safely fallback when DB is down.
       await candidate.execute(sql`select 1`);
+      
+      // Alter column on startup to support custom source types like "Cyber4OT"
+      try {
+        await candidate.execute(sql`ALTER TABLE experiment_runs MODIFY COLUMN sourceType VARCHAR(50) NOT NULL`);
+      } catch (alterError) {
+        logger.info("[Database] Non-blocking schema adjustment check: experiment_runs.sourceType already VARCHAR(50) or table not created yet.");
+      }
+      
       _db = candidate;
     } catch (error) {
       logger.warn("[Database] Failed to connect:", { error });

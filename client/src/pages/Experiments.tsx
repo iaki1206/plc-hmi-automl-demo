@@ -70,22 +70,27 @@ export default function Experiments() {
                 <Link key={exp.id} href={`/experiments/${exp.experimentId}`}>
                   <Card className="border-slate-800 bg-slate-900/80 hover:bg-slate-800 hover:border-indigo-500/50 transition-all cursor-pointer h-full flex flex-col group relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                      <FlaskConical className="w-24 h-24 text-indigo-400 -mr-6 -mt-6 transform rotate-12" />
+                      <FlaskConical className={`w-24 h-24 ${exp.title.toLowerCase().includes("cyber4ot") ? "text-pink-400" : "text-indigo-400"} -mr-6 -mt-6 transform rotate-12`} />
                     </div>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-start">
-                        <Badge variant="outline" className="bg-slate-800/50 text-slate-400 border-slate-700 font-mono text-[10px] mb-2">{exp.experimentId.substring(0, 16)}...</Badge>
+                        <Badge variant="outline" className={`bg-slate-800/50 ${exp.title.toLowerCase().includes("cyber4ot") ? "text-pink-400 border-pink-500/20" : "text-slate-400 border-slate-700"} font-mono text-[10px] mb-2`}>{exp.experimentId.substring(0, 16)}...</Badge>
                         <ArrowRight className="w-4 h-4 text-slate-600 group-hover:text-indigo-400 transition-colors" />
                       </div>
-                      <CardTitle className="text-xl group-hover:text-indigo-300 transition-colors">{exp.title}</CardTitle>
+                      <CardTitle className="text-xl group-hover:text-indigo-300 transition-colors flex items-center gap-2">
+                        {exp.title}
+                        {exp.title.toLowerCase().includes("cyber4ot") && (
+                          <Badge className="bg-pink-500/10 text-pink-400 border border-pink-500/20 text-[10px] py-0">Cyber4OT</Badge>
+                        )}
+                      </CardTitle>
                       {exp.description && <CardDescription className="line-clamp-2">{exp.description}</CardDescription>}
                     </CardHeader>
                     <CardContent className="mt-auto pt-4 flex flex-col gap-3">
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="flex items-center gap-2 text-slate-400 bg-slate-950/50 p-2 rounded-md border border-slate-800">
-                          <Database className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="truncate" title={exp.datasetId ? `Dataset ID: ${exp.datasetId}` : "Live Telemetry"}>
-                            {exp.datasetId ? "Custom Dataset" : "Live Baseline"}
+                          <Database className={`w-3.5 h-3.5 ${exp.title.toLowerCase().includes("cyber4ot") ? "text-pink-400" : "text-emerald-400"}`} />
+                          <span className="truncate" title={exp.title.toLowerCase().includes("cyber4ot") ? "Cyber4OT Capture" : (exp.datasetId ? `Dataset ID: ${exp.datasetId}` : "Live Telemetry")}>
+                            {exp.title.toLowerCase().includes("cyber4ot") ? "Cyber4OT Capture" : (exp.datasetId ? "Custom Dataset" : "Live Baseline")}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-slate-400 bg-slate-950/50 p-2 rounded-md border border-slate-800">

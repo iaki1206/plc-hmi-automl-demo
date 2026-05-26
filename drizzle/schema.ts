@@ -381,7 +381,7 @@ export type InsertExperiment = typeof experiments.$inferInsert;
 export const experimentRuns = mysqlTable("experiment_runs", {
   id: int("id").autoincrement().primaryKey(),
   experimentDbId: int("experimentDbId").notNull().references(() => experiments.id, { onDelete: "cascade" }),
-  sourceType: mysqlEnum("sourceType", ["automl_session", "ingested_dataset", "hai"]).notNull(),
+  sourceType: varchar("sourceType", { length: 50 }).notNull(),
   automlSessionId: int("automlSessionId").references(() => automlSessions.id),
   ingestedDatasetId: int("ingestedDatasetId").references(() => ingestedDatasets.id),
   runId: varchar("runId", { length: 96 }),
