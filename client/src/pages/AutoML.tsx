@@ -310,7 +310,7 @@ export default function AutoML() {
         setHermesInsight(json.insight);
         toast.success("Hermes analysis ready", { description: `Model: ${json.model} · ${json.durationMs}ms` });
       } else {
-        setHermesInsight(json.error ?? "Hermes is not available. Ensure Ollama is running with 'hermes3:8b' pulled.");
+        setHermesInsight(json.error ?? "Hermes is not available. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled.");
       }
     } catch (e: any) {
       setHermesInsight("Could not reach Hermes Agent (check Ollama is running on localhost:11434).");
@@ -1497,7 +1497,7 @@ export default function AutoML() {
                   {hermesLoading ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <RefreshCw className="h-3 w-3 animate-spin" />
-                      Analyzing metrics with hermes3:8b…
+                      Analyzing metrics with qwen2.5-coder:1.5b…
                     </div>
                   ) : (
                     <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans">

@@ -171,7 +171,7 @@ export default function Traffic() {
         setHermesPatterns(json.patterns);
         toast.success(`Hermes analysed ${json.samplesAnalyzed} anomalies`, { description: `${json.model} · ${json.durationMs}ms` });
       } else {
-        setHermesPatterns(json.error ?? "Hermes unavailable. Ensure Ollama is running with 'hermes3:8b' pulled.");
+        setHermesPatterns(json.error ?? "Hermes unavailable. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled.");
       }
     } catch (e: any) {
       setHermesPatterns("Could not reach Hermes Agent (check Ollama is running on localhost:11434).");
@@ -1119,7 +1119,7 @@ export default function Traffic() {
                   {hermesPatternLoading ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Analysing {packets.filter(p => p.isAnomaly).length} anomalies with hermes3:8b…
+                      Analysing {packets.filter(p => p.isAnomaly).length} anomalies with qwen2.5-coder:1.5b…
                     </div>
                   ) : (
                     <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans max-h-64 overflow-y-auto">

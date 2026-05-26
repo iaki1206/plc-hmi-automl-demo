@@ -48,7 +48,7 @@ export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hello! I am Neo, your local industrial security (OT/ICS) assistant. Powered by the Hermes 3 model, I can help you analyze anomalies, write detection rules, secure protocols (Modbus, DNP3, OPC-UA), or interpret data from the NeoFlame platform. What shall we start with?",
+      content: "Hello! I am Neo, your local industrial security (OT/ICS) assistant. Powered by the Qwen2.5 Coder model, I can help you analyze anomalies, write detection rules, secure protocols (Modbus, DNP3, OPC-UA), or interpret data from the NeoFlame platform. What shall we start with?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -107,7 +107,7 @@ export default function NeoChat() {
       toast.error("Assistant communication error", { description: error.message });
       const errorMsg: Message = {
         role: "assistant",
-        content: `Sorry, an error occurred while connecting to the local Hermes model. Make sure the Ollama service is running on port 11434 and that the 'hermes3:8b' model is pulled.\n\nError details: ${error.message}`,
+        content: `Sorry, an error occurred while connecting to the local model. Make sure the Ollama service is running on port 11434 and that the 'qwen2.5-coder:1.5b' model is pulled.\n\nError details: ${error.message}`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -144,7 +144,7 @@ export default function NeoChat() {
           <h1 className="text-3xl font-display font-bold tracking-tight flex items-center gap-2">
             <Brain className="h-8 w-8 text-primary" /> Neo Copilot Chat
           </h1>
-          <p className="text-muted-foreground mt-1">Chat freely with the local industrial security assistant powered by the Hermes 3 model</p>
+          <p className="text-muted-foreground mt-1">Chat freely with the local industrial security assistant powered by the Qwen2.5 Coder model</p>
         </div>
         <Button 
           variant="outline" 
@@ -168,7 +168,7 @@ export default function NeoChat() {
               </CardTitle>
             </div>
             <Badge variant="outline" className="bg-violet-500/10 text-violet-400 border-violet-500/30 font-mono text-[10px] gap-1 shrink-0">
-              <Sparkles className="h-3 w-3" /> HERMES 3 (8B)
+              <Sparkles className="h-3 w-3" /> QWEN2.5 CODER (1.5B)
             </Badge>
           </CardHeader>
           
@@ -272,7 +272,7 @@ export default function NeoChat() {
                 <p>NeoPrime uses system baseline data (such as current model configuration, active PLC states, and traffic events) to provide personalized contextual responses.</p>
               </div>
               <div>
-                <p className="font-semibold text-foreground mb-1">Hermes 3 (8B) Model</p>
+                <p className="font-semibold text-foreground mb-1">Qwen2.5 Coder (1.5B)</p>
                 <p>A specialized local model, ideal for reasoning, protocol analysis, and decision logic. Running locally on Ollama protects sensitive sensor data from the industrial infrastructure.</p>
               </div>
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-slate-300">
