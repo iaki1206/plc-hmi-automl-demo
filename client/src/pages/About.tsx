@@ -52,13 +52,13 @@ export default function About() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-300 leading-relaxed">
               <p>
-                NeoFlame began as a dedicated research project focused on bridging the gap between artificial intelligence and deterministic engineering safety. The core hypothesis was simple: <em>"Anomalies don't matter unless they can break physics."</em>
+                NeoFlame started out as my MSc research project — basically an attempt to bridge AI and old-school engineering safety without overcomplicating things. The idea we kept coming back to was pretty straightforward: anomalies only matter if they can actually break physics. Everything else is just noise.
               </p>
               <p>
-                After months of development, testing against the HAI 21.03 dataset, and building the underlying eBPF/DPI parsers, the research evolved into the fully-fledged platform you see today.
+                We spent months building the core tech from scratch — writing eBPF probes and DPI parsers, then running everything against the HAI 21.03 dataset to see if the theory held up in practice. What began as a narrow research experiment gradually evolved into the full platform we’re working with now.
               </p>
               <p>
-                Currently, NeoFlame operates as a "Dual Facet" project. It is both a rigorously tested academic research testbed and an actively developed product heading toward enterprise pilot programs. 
+                Right now, NeoFlame sits in two worlds at once. It’s still a rigorously tested academic testbed that underpins our research, but it’s also becoming a real product that we’re preparing to pilot with industrial partners.
               </p>
             </CardContent>
           </Card>

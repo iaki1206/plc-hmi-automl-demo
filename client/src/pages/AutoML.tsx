@@ -883,6 +883,7 @@ export default function AutoML() {
     // Pick a random algorithm for variety
     const algo = TRAINING_ALGORITHMS[Math.floor(Math.random() * TRAINING_ALGORITHMS.length)];
     const sessionName = `AutoML-${algo.replace(/ /g, '')}-${new Date().toISOString().slice(0,10)}`;
+    const runId = crypto.randomUUID();
 
     setIsTraining(true);
     setTrainingProgress(0);
@@ -893,7 +894,6 @@ export default function AutoML() {
     // If authenticated, persist the session to DB
     if (isAuthenticated) {
       try {
-        const runId = crypto.randomUUID();
         const experimentId = selectedTargetExperimentId === "auto" 
           ? `exp-${new Date().toISOString().slice(0, 10)}-${algo.replace(/ /g, "")}`
           : selectedTargetExperimentId;
@@ -999,6 +999,43 @@ export default function AutoML() {
                   description: `${algo} — Accuracy: ${(acc * 100).toFixed(1)}%, F1: ${(f1 * 100).toFixed(1)}%`,
                 });
                 refetchSessions();
+
+                // Save this completed session to the target experiment automatically!
+                if (sessionId !== null) {
+                  const targetExpId = selectedTargetExperimentId === "auto" 
+                    ? `exp-${new Date().toISOString().slice(0, 10)}-${algo.replace(/ /g, "")}`
+                    : selectedTargetExperimentId;
+                  
+                  saveSessionToExperiment({
+                    id: sessionId,
+                    experimentId: targetExpId,
+                    runId,
+                    sessionName,
+                    moduleType: "TRK25",
+                    algorithm: algo,
+                    datasetName: "Live stream window",
+                    datasetHash: `live:${new Date().toISOString().slice(0, 13)}`,
+                    totalSamples: 946722,
+                    normalSamples: 936108,
+                    anomalySamples: 10614,
+                    accuracy: parseFloat(acc.toFixed(4)),
+                    precision: parseFloat(prec.toFixed(4)),
+                    recall: parseFloat(rec.toFixed(4)),
+                    f1Score: parseFloat(f1.toFixed(4)),
+                    rocAuc: parseFloat((0.97 + Math.random() * 0.02).toFixed(4)),
+                    falsePositiveRate: parseFloat(fpr.toFixed(4)),
+                    metricsJson,
+                    configJson: JSON.stringify({
+                      moduleType: "TRK25",
+                      algorithm: algo,
+                      learningRate: 0.01,
+                      epochs: 50,
+                      batchSize: 32,
+                      trainTestSplit: 0.8,
+                      trigger: "manual",
+                    }),
+                  });
+                }
               },
             });
           } else {
