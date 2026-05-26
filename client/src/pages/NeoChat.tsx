@@ -25,20 +25,20 @@ interface Message {
 
 const QUICK_PROMPTS = [
   {
-    label: "Atacuri Modbus 502",
-    prompt: "Ce tipuri de atacuri cibernetice pot viza portul 502 (Modbus TCP) și cum le detectăm?",
+    label: "Modbus 502 Attacks",
+    prompt: "What types of cyber attacks target port 502 (Modbus TCP) and how do we detect them?",
   },
   {
-    label: "Concept Model Drift",
-    prompt: "Explică conceptul de model drift în contextul algoritmilor de machine learning pentru detecția anomaliilor industriale.",
+    label: "Model Drift Concept",
+    prompt: "Explain the concept of model drift in the context of machine learning algorithms for industrial anomaly detection.",
   },
   {
-    label: "Regulă Suricata Siemens",
-    prompt: "Sugerează o regulă de detecție Suricata/Snort pentru a bloca scrierile neautorizate (Function Code 6 sau 16) către un PLC Siemens S7-1500.",
+    label: "Siemens Suricata Rule",
+    prompt: "Suggest a Suricata/Snort detection rule to block unauthorized writes (Function Code 6 or 16) to a Siemens S7-1500 PLC.",
   },
   {
-    label: "Monitorizare HAZOP",
-    prompt: "Cum funcționează monitorizarea bazată pe reguli de siguranță fizică (Process Safety / HAZOP) în NeoFlame?",
+    label: "HAZOP Monitoring",
+    prompt: "How does physics-informed safety rule monitoring (Process Safety / HAZOP) work in NeoFlame?",
   }
 ];
 
@@ -48,7 +48,7 @@ export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Salut! Sunt Neo, asistentul tău local de securitate industrială (OT/ICS). Rulând pe modelul Hermes 3, te pot ajuta cu analiza anomaliilor, reguli de detecție, securizarea protocoalelor (Modbus, DNP3, OPC-UA) sau interpretarea datelor din platforma NeoFlame. Cu ce începem?",
+      content: "Hello! I am Neo, your local industrial security (OT/ICS) assistant. Powered by the Hermes 3 model, I can help you analyze anomalies, write detection rules, secure protocols (Modbus, DNP3, OPC-UA), or interpret data from the NeoFlame platform. What shall we start with?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -87,7 +87,7 @@ export default function NeoChat() {
         },
         body: JSON.stringify({
           prompt: trimmed,
-          context: "Utilizatorul folosește interfața grafică NeoFlame, secțiunea Neo Copilot Chat. Echipamentul țintă curent configurat în sistem este Siemens S7-1500.",
+          context: "The user is using the NeoFlame web app, Neo Copilot Chat section. The current target device configured in the system is a Siemens S7-1500.",
         }),
       });
 
@@ -104,10 +104,10 @@ export default function NeoChat() {
         throw new Error(data.error || "Model response empty or invalid");
       }
     } catch (error: any) {
-      toast.error("Eroare comunicare asistent", { description: error.message });
+      toast.error("Assistant communication error", { description: error.message });
       const errorMsg: Message = {
         role: "assistant",
-        content: `Ne pare rău, a apărut o eroare la conectarea cu modelul local Hermes. Asigură-te că serviciul Ollama rulează pe portul 11434 și că modelul 'hermes3:8b' este descărcat.\n\nDetalii eroare: ${error.message}`,
+        content: `Sorry, an error occurred while connecting to the local Hermes model. Make sure the Ollama service is running on port 11434 and that the 'hermes3:8b' model is pulled.\n\nError details: ${error.message}`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -124,15 +124,15 @@ export default function NeoChat() {
   };
 
   const clearChat = () => {
-    if (confirm("Sigur dorești să ștergi istoricul conversației?")) {
+    if (confirm("Are you sure you want to clear the conversation history?")) {
       setMessages([
         {
           role: "assistant",
-          content: "Conversație resetată. Cu ce te pot ajuta în continuare?",
+          content: "Conversation history reset. How can I help you next?",
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         }
       ]);
-      toast.info("Istoric conversație șters");
+      toast.info("Conversation history cleared");
     }
   };
 
@@ -144,7 +144,7 @@ export default function NeoChat() {
           <h1 className="text-3xl font-display font-bold tracking-tight flex items-center gap-2">
             <Brain className="h-8 w-8 text-primary" /> Neo Copilot Chat
           </h1>
-          <p className="text-muted-foreground mt-1">Discută liber cu asistentul local de securitate industrială bazat pe modelul Hermes 3</p>
+          <p className="text-muted-foreground mt-1">Chat freely with the local industrial security assistant powered by the Hermes 3 model</p>
         </div>
         <Button 
           variant="outline" 
@@ -152,7 +152,7 @@ export default function NeoChat() {
           onClick={clearChat}
           className="border-red-500/20 text-red-400 hover:bg-red-500/10 hover:border-red-500/40 gap-1.5"
         >
-          <Trash2 className="h-4 w-4" /> Șterge Chat
+          <Trash2 className="h-4 w-4" /> Clear Chat
         </Button>
       </div>
 
@@ -209,7 +209,7 @@ export default function NeoChat() {
                 </div>
                 <div className="p-3 rounded-lg border bg-slate-900/40 border-slate-800/80 text-sm text-muted-foreground flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  Neo se gândește...
+                  Neo is thinking...
                 </div>
               </div>
             )}
@@ -221,7 +221,7 @@ export default function NeoChat() {
           <div className="p-4 border-t border-border/50 bg-slate-950/30 shrink-0 space-y-3">
             {messages.length === 1 && (
               <div className="hidden sm:block">
-                <p className="text-xs font-mono text-muted-foreground mb-2 uppercase tracking-wider">Sugestii de întrebări:</p>
+                <p className="text-xs font-mono text-muted-foreground mb-2 uppercase tracking-wider">Suggested questions:</p>
                 <div className="grid grid-cols-2 gap-2">
                   {QUICK_PROMPTS.map((item, idx) => (
                     <button
@@ -239,7 +239,7 @@ export default function NeoChat() {
 
             <div className="flex gap-2">
               <Textarea
-                placeholder="Întreabă-l pe Neo ceva legat de securitatea industrială, vulnerabilități, protocoale..."
+                placeholder="Ask Neo anything about industrial security, vulnerabilities, protocols..."
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -252,7 +252,7 @@ export default function NeoChat() {
                 className="h-auto px-4 shrink-0 gap-1.5"
               >
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                Trimite
+                Send
               </Button>
             </div>
           </div>
@@ -268,16 +268,16 @@ export default function NeoChat() {
             </CardHeader>
             <CardContent className="p-4 space-y-4 text-xs leading-relaxed text-muted-foreground">
               <div>
-                <p className="font-semibold text-foreground mb-1">Informații contextuale</p>
-                <p>NeoPrime utilizează datele de bază din sistem (cum ar fi configurația modelului curent, starea PLC-urilor active și evenimentele de trafic) pentru a oferi răspunsuri personalizate pe baza contextului local.</p>
+                <p className="font-semibold text-foreground mb-1">Contextual Information</p>
+                <p>NeoPrime uses system baseline data (such as current model configuration, active PLC states, and traffic events) to provide personalized contextual responses.</p>
               </div>
               <div>
-                <p className="font-semibold text-foreground mb-1">Modelul Hermes 3 (8B)</p>
-                <p>Un model local specializat, ideal pentru sarcini de raționament, analiză de protocoale și logică de decizie. Rularea locală pe Ollama protejează datele de senzori sensibile ale infrastructurii industriale.</p>
+                <p className="font-semibold text-foreground mb-1">Hermes 3 (8B) Model</p>
+                <p>A specialized local model, ideal for reasoning, protocol analysis, and decision logic. Running locally on Ollama protects sensitive sensor data from the industrial infrastructure.</p>
               </div>
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-slate-300">
                 <p className="font-mono text-[10px] text-primary uppercase font-bold mb-1">ICS/OT Expert Prompting</p>
-                <p>Îi poți cere reguli Snort, explicarea atacurilor (e.g. Modbus function code abuse), sau comenzi CLI pentru depanarea agenților locali.</p>
+                <p>You can ask for Snort rules, explanation of attacks (e.g. Modbus function code abuse), or CLI commands to debug local agents.</p>
               </div>
             </CardContent>
           </Card>
