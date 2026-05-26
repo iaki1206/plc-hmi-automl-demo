@@ -82,13 +82,15 @@ export default function BaselineAnalytics() {
     URL.revokeObjectURL(url);
   };
   
-  if (loading || isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  const renderContent = () => {
+    if (loading || isLoading) {
+      return (
+        <div className="flex flex-col gap-4 py-8">
+          <div className="h-[200px] bg-card/20 animate-pulse rounded-xl border border-border/50"></div>
+          <div className="h-[400px] bg-card/20 animate-pulse rounded-xl border border-border/50"></div>
+        </div>
+      );
+    }
   
   return (
     <div className="space-y-6 p-6">
@@ -147,7 +149,11 @@ export default function BaselineAnalytics() {
         </CardContent>
       </Card>
       
-      {/* 49-Baseline Matrix Heatmap */}
+      {renderContent()}
+      
+      {!loading && !isLoading && (
+        <>
+          {/* 49-Baseline Matrix Heatmap */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
           <CardTitle>Baseline Matrix Heatmap</CardTitle>
@@ -267,6 +273,8 @@ export default function BaselineAnalytics() {
             </div>
           </CardContent>
         </Card>
+      )}
+        </>
       )}
     </div>
   );

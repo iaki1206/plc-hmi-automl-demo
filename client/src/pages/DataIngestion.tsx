@@ -719,55 +719,70 @@ export default function DataIngestion() {
 
       {/* ── Sync to Experiments (Cyber4OT) Dialog ── */}
       <Dialog open={automlSyncDialogOpen} onOpenChange={setAutomlSyncDialogOpen}>
-        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-white">
+        <DialogContent className="max-w-md bg-[#161618] border-border text-foreground">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-white">
-              <FlaskConical className="h-5 w-5 text-pink-400" />
+            <DialogTitle className="flex items-center gap-2 text-foreground font-semibold">
+              <FlaskConical className="h-5 w-5 text-[#c084fc]" />
               Sync Cyber4OT Capture to ML Experiments
             </DialogTitle>
-            <DialogDescription className="text-slate-400">
-              Correlate this network capture with validation Baselines in the ML Experiments dashboard.
+            <DialogDescription className="text-muted-foreground text-sm leading-relaxed pt-1">
+              Creates an experiment entry in <strong>ML Experiments</strong> with the capture statistics as a reference run. This allows side-by-side comparison with HAI 21.03 and AutoML Pipeline results.
             </DialogDescription>
           </DialogHeader>
 
           {automlSyncDataset && (
             <div className="space-y-4 pt-2">
+              <div className="rounded-xl bg-[#1e1e20] border border-border/50 p-4 space-y-2">
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">File</span>
+                  <span className="font-mono text-foreground">{automlSyncDataset.filename}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">Total records</span>
+                  <span className="font-mono text-foreground">{automlSyncDataset.totalRows.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">Attack records</span>
+                  <span className="font-mono text-destructive">{automlSyncDataset.attackRows.toLocaleString()}</span>
+                </div>
+              </div>
+
               <div className="space-y-2">
-                <Label htmlFor="exp-name" className="text-sm font-medium text-slate-300">
-                  Experiment Name
+                <Label htmlFor="exp-name" className="text-sm font-semibold text-foreground">
+                  Experiment name
                 </Label>
                 <Input
                   id="exp-name"
                   value={experimentName}
                   onChange={(e) => setExperimentName(e.target.value)}
-                  className="bg-slate-950 border-slate-800 text-white focus:border-pink-500/50"
+                  className="bg-transparent border-border focus-visible:ring-blue-500 rounded-lg"
                   placeholder="Enter experiment name"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="exp-notes" className="text-sm font-medium text-slate-300">
+                <Label htmlFor="exp-notes" className="text-sm font-semibold text-foreground">
                   Notes (optional)
                 </Label>
                 <textarea
                   id="exp-notes"
                   value={experimentNotes}
                   onChange={(e) => setExperimentNotes(e.target.value)}
-                  className="w-full min-h-[80px] p-2.5 rounded-md border border-slate-800 bg-slate-950 text-sm text-white focus:outline-none focus:border-pink-500/50"
-                  placeholder="Describe context, attack pattern simulations, or playbook validations..."
+                  className="w-full min-h-[80px] p-3 rounded-lg border border-border bg-transparent text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Capture context, network segment, attack scenario..."
                 />
               </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-2">
                 <Button
-                  variant="outline"
-                  className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-300"
+                  variant="ghost"
+                  className="hover:bg-muted/50 text-foreground px-6"
                   onClick={() => setAutomlSyncDialogOpen(false)}
                 >
                   Cancel
                 </Button>
                 <Button
-                  className="flex-1 bg-pink-600 hover:bg-pink-700 text-white gap-2"
+                  className="bg-blue-600 hover:bg-blue-700 text-white gap-2 px-6 rounded-lg font-medium"
                   onClick={handleAutomlSyncSubmit}
                   disabled={syncToAutomlMutation.isPending || !experimentName.trim()}
                 >
