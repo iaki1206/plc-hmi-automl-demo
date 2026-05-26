@@ -91,6 +91,8 @@ export default function BaselineAnalytics() {
         </div>
       );
     }
+    return null;
+  };
   
   return (
     <div className="space-y-6 p-6">
