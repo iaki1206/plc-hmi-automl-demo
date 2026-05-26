@@ -99,6 +99,12 @@ export default function Traffic() {
   const [shapExplanation, setShapExplanation] = useState<any>(null);
   const [limeExplanation, setLimeExplanation] = useState<any>(null);
   const [isCalculatingSHAP, setIsCalculatingSHAP] = useState(false);
+
+  // Hermes Pattern Suggestion state
+  const [hermesPatterns, setHermesPatterns] = useState<string | null>(null);
+  const [hermesPatternLoading, setHermesPatternLoading] = useState(false);
+  const [showPatternsPanel, setShowPatternsPanel] = useState(false);
+  const NEO_API_KEY = "neo-neoflame-secret-key-2026";
   
   const calculateShap = trpc.shap.calculateValues.useMutation();
   const explainLime = trpc.lime.explainLocal.useMutation();
@@ -124,6 +130,55 @@ export default function Traffic() {
       },
       tags: `traffic,${packet.protocol.toLowerCase()},${packet.isAnomaly ? 'anomaly' : 'normal'}`,
     });
+  };
+
+  /** Send anomalous packets to Hermes Agent for pattern + rule generation */
+  const askHermesPatterns = async () => {
+    if (hermesPatternLoading) return;
+    const anomalies = packets
+      .filter(p => p.isAnomaly)
+      .slice(0, 30)
+      .map(p => ({
+        sourceIp: p.sourceIp,
+        destPort: p.destPort,
+        functionCode: p.functionCode ? parseInt(p.functionCode, 16) : null,
+        anomalyScore: parseFloat((p.trk25Score ?? 0).toFixed(3)),
+        packetSize: p.length,
+        protocol: p.protocol,
+      }));
+
+    if (anomalies.length === 0) {
+      toast.warning("No anomalies captured yet", { description: "Start capture and wait for anomalous packets to appear" });
+      return;
+    }
+
+    setHermesPatternLoading(true);
+    setHermesPatterns(null);
+    setShowPatternsPanel(true);
+
+    try {
+      const res = await fetch("/api/neo/pattern-suggest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Neo-Key": NEO_API_KEY },
+        body: JSON.stringify({
+          anomalies,
+          protocol: protocol.toUpperCase(),
+          deviceType: "PLC",
+        }),
+      });
+      const json = await res.json();
+      if (json.ok && json.patterns) {
+        setHermesPatterns(json.patterns);
+        toast.success(`Hermes analysed ${json.samplesAnalyzed} anomalies`, { description: `${json.model} · ${json.durationMs}ms` });
+      } else {
+        setHermesPatterns(json.error ?? "Hermes unavailable. Ensure Ollama is running with 'hermes3:8b' pulled.");
+      }
+    } catch (e: any) {
+      setHermesPatterns("Could not reach Hermes Agent (check Ollama is running on localhost:11434).");
+      toast.error("Hermes unreachable", { description: e?.message });
+    } finally {
+      setHermesPatternLoading(false);
+    }
   };
 
   // SHAP Explanation Handler
@@ -1015,12 +1070,64 @@ export default function Traffic() {
           {/* Packet Capture Table */}
           <Card className="bg-black/40 border-primary/20">
             <CardHeader className="pb-2 border-b border-border/50">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center gap-2">
                 <CardTitle className="text-sm font-mono text-muted-foreground">PACKET CAPTURE</CardTitle>
-                <Badge variant="outline" className="font-mono text-[10px]">
-                  {packets.length} packets
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="font-mono text-[10px]">
+                    {packets.length} packets
+                  </Badge>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2 gap-1.5 text-[10px] border-violet-500/40 text-violet-400 hover:bg-violet-500/10"
+                    disabled={hermesPatternLoading || packets.filter(p => p.isAnomaly).length === 0}
+                    onClick={() => {
+                      if (hermesPatterns) { setShowPatternsPanel(v => !v); }
+                      else { askHermesPatterns(); }
+                    }}
+                  >
+                    {hermesPatternLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3 w-3" />
+                    )}
+                    {hermesPatternLoading
+                      ? "Hermes thinking…"
+                      : hermesPatterns
+                      ? (showPatternsPanel ? "Hide Patterns" : "Show Patterns")
+                      : `Suggest Patterns (${packets.filter(p => p.isAnomaly).length})`}
+                  </Button>
+                </div>
               </div>
+              {/* Hermes pattern suggestion panel */}
+              {showPatternsPanel && (
+                <div className="mt-3 rounded-lg border border-violet-500/20 bg-violet-950/20 p-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles className="h-3 w-3 text-violet-400" />
+                    <span className="text-[10px] font-mono text-violet-400 uppercase tracking-widest">Hermes Agent — ICS Detection Rules</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-auto h-5 px-1 text-[10px] text-violet-400 hover:bg-violet-500/10"
+                      onClick={askHermesPatterns}
+                      disabled={hermesPatternLoading}
+                    >
+                      {hermesPatternLoading ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Brain className="h-2.5 w-2.5" />}
+                      Re-analyse
+                    </Button>
+                  </div>
+                  {hermesPatternLoading ? (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Analysing {packets.filter(p => p.isAnomaly).length} anomalies with hermes3:8b…
+                    </div>
+                  ) : (
+                    <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans max-h-64 overflow-y-auto">
+                      {hermesPatterns}
+                    </pre>
+                  )}
+                </div>
+              )}
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto max-h-[300px] overflow-y-auto">

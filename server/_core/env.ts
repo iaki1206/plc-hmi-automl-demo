@@ -25,6 +25,9 @@ export const ENV = {
     return process.env.NODE_ENV === "production";
   })(),
   // Neo Agent (Ollama local LLM)
+  // Default: hermes3:8b — single model for all AI tasks (Q&A, asset classification,
+  // drift narration, AutoML insights, pattern suggestion). ~5 GB RAM.
+  // Override: NEO_MODEL=qwen2.5-coder:7b (structured output only, ~4.5 GB RAM)
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
-  neoModel: process.env.NEO_MODEL ?? "phi4",
+  neoModel: process.env.NEO_MODEL ?? "hermes3:8b",
 };

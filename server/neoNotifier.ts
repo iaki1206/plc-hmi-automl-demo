@@ -13,6 +13,7 @@
 
 import { logger } from "./logger";
 import * as db from "./db";
+import { ENV } from "./_core/env";
 import type { Request, Response, NextFunction } from "express";
 
 
@@ -246,8 +247,8 @@ async function geoLookup(ip: string): Promise<{
 async function explainRequestWithOllama(
   method: string, path: string, query: string, ua: string
 ): Promise<string> {
-  const ollamaUrl = process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434";
-  const model     = process.env.NEO_MODEL       ?? "qwen3.5:9b";
+  const ollamaUrl = ENV.ollamaBaseUrl;
+  const model     = ENV.neoModel;
 
   const prompt = [
     `Un vizitator a accesat platforma NeoFlame ICS Security.`,

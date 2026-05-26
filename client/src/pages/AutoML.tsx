@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Database, BrainCircuit, GitBranch, CheckCircle2, ArrowRight, Layers, Cpu, Settings, RefreshCw, History, Trophy, BarChart3, Zap, Shield, AlertTriangle, Target, Square, Clock, Activity, Network, Gauge, Radio, Wifi, ImageDown, TrendingUp, HardDriveUpload, FileText, Copy, Table2 } from "lucide-react";
+import { Database, BrainCircuit, GitBranch, CheckCircle2, ArrowRight, Layers, Cpu, Settings, RefreshCw, History, Trophy, BarChart3, Zap, Shield, AlertTriangle, Target, Square, Clock, Activity, Network, Gauge, Radio, Wifi, ImageDown, TrendingUp, HardDriveUpload, FileText, Copy, Table2, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, LineChart, Line } from 'recharts';
 import { trpc } from "@/lib/trpc";
@@ -159,6 +159,14 @@ export default function AutoML() {
   const [showHistory, setShowHistory] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [attackMode, setAttackMode] = useState<false | 'attack1' | 'attack7'>(false); // Normal vs Attack toggle
+
+  // Hermes AI Insight state
+  const [hermesInsight, setHermesInsight] = useState<string | null>(null);
+  const [hermesLoading, setHermesLoading] = useState(false);
+  const [hermesSessionId, setHermesSessionId] = useState<number | null>(null);
+  const [showHermesPanel, setShowHermesPanel] = useState(false);
+
+  const NEO_API_KEY = "neo-neoflame-secret-key-2026";
   
   const searchParams = new URLSearchParams(window.location.search);
   const initialExperiment = searchParams.get("experiment") || "auto";
@@ -265,6 +273,51 @@ export default function AutoML() {
       configJson: session.configJson ?? undefined,
       artifactsJson: session.artifactsJson ?? undefined,
     });
+  };
+
+  /** Ask Hermes Agent to interpret this AutoML session result */
+  const askHermesInsight = async (session: any) => {
+    if (hermesLoading) return;
+    setHermesLoading(true);
+    setHermesInsight(null);
+    setHermesSessionId(Number(session.id));
+    setShowHermesPanel(true);
+
+    try {
+      const config = (() => {
+        try { return session.configJson ? JSON.parse(session.configJson) : {}; } catch { return {}; }
+      })();
+
+      const res = await fetch("/api/neo/automl-insight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Neo-Key": NEO_API_KEY },
+        body: JSON.stringify({
+          algorithm: session.algorithm,
+          hyperparameters: config,
+          metrics: {
+            f1Score:   session.f1Score   ?? null,
+            accuracy:  session.accuracy  ?? null,
+            precision: session.precision ?? null,
+            recall:    session.recall    ?? null,
+            auc:       session.rocAuc    ?? null,
+          },
+          datasetSize:       session.totalSamples     ?? null,
+          trainingDurationMs: session.trainingDuration ? session.trainingDuration * 1000 : null,
+        }),
+      });
+      const json = await res.json();
+      if (json.ok && json.insight) {
+        setHermesInsight(json.insight);
+        toast.success("Hermes analysis ready", { description: `Model: ${json.model} · ${json.durationMs}ms` });
+      } else {
+        setHermesInsight(json.error ?? "Hermes is not available. Ensure Ollama is running with 'hermes3:8b' pulled.");
+      }
+    } catch (e: any) {
+      setHermesInsight("Could not reach Hermes Agent (check Ollama is running on localhost:11434).");
+      toast.error("Hermes unreachable", { description: e?.message });
+    } finally {
+      setHermesLoading(false);
+    }
   };
 
   const copyText = async (text: string, successLabel: string) => {
@@ -1398,16 +1451,61 @@ export default function AutoML() {
                     Latest run: {latestCompletedSession.runName ?? latestCompletedSession.sessionName ?? `AutoML Session ${latestCompletedSession.id}`} • {typeof latestCompletedSession.f1Score === "number" ? `F1 ${(latestCompletedSession.f1Score * 100).toFixed(2)}%` : "F1 —"}
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  className="gap-2"
-                  disabled={addExperimentRunMutation.isPending}
-                  onClick={() => saveSessionToExperiment(latestCompletedSession)}
-                >
-                  <Trophy className="h-4 w-4" />
-                  Save to Experiment
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2 border-violet-500/40 text-violet-400 hover:bg-violet-500/10"
+                    disabled={hermesLoading && hermesSessionId === Number(latestCompletedSession.id)}
+                    onClick={() => {
+                      if (hermesSessionId === Number(latestCompletedSession.id) && hermesInsight) {
+                        setShowHermesPanel(v => !v);
+                      } else {
+                        askHermesInsight(latestCompletedSession);
+                      }
+                    }}
+                  >
+                    {hermesLoading && hermesSessionId === Number(latestCompletedSession.id) ? (
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    {hermesLoading && hermesSessionId === Number(latestCompletedSession.id)
+                      ? "Hermes thinking…"
+                      : hermesInsight && hermesSessionId === Number(latestCompletedSession.id)
+                      ? (showHermesPanel ? "Hide Insight" : "Show Insight")
+                      : "Ask Hermes"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="gap-2"
+                    disabled={addExperimentRunMutation.isPending}
+                    onClick={() => saveSessionToExperiment(latestCompletedSession)}
+                  >
+                    <Trophy className="h-4 w-4" />
+                    Save to Experiment
+                  </Button>
+                </div>
               </CardContent>
+              {/* Hermes insight panel */}
+              {showHermesPanel && hermesSessionId === Number(latestCompletedSession.id) && (
+                <div className="border-t border-violet-500/20 bg-violet-950/20 p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                    <span className="text-[10px] font-mono text-violet-400 uppercase tracking-widest">Hermes Agent Analysis</span>
+                  </div>
+                  {hermesLoading ? (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <RefreshCw className="h-3 w-3 animate-spin" />
+                      Analyzing metrics with hermes3:8b…
+                    </div>
+                  ) : (
+                    <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans">
+                      {hermesInsight}
+                    </pre>
+                  )}
+                </div>
+              )}
             </Card>
           )}
 

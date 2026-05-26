@@ -814,6 +814,284 @@ neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
   }
 });
 
+// ─── POST /api/neo/drift-explain ─────────────────────────────────────────────
+// Hermes reads a drift report (PSI, KS, F1 delta) and returns a natural-language
+// explanation + recommended action — shown in the Drift Detection panel.
+neoRouter.post("/drift-explain", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  const { modelName, featureDrift, predictionDrift, performanceDrift, overallSeverity } = req.body ?? {};
+
+  if (!overallSeverity) {
+    res.status(400).json({
+      ok: false,
+      error: "Required: overallSeverity (none|moderate|severe) + drift fields",
+      example: {
+        modelName: "sentinelguard-rf",
+        overallSeverity: "severe",
+        featureDrift: [{ feature: "anomaly_score", psi: 0.31, severity: "severe" }],
+        predictionDrift: { ksStatistic: 0.42, pValue: 0.01, drifted: true },
+        performanceDrift: { currentF1: 0.78, baselineF1: 0.86, deltaF1: -0.08, belowThreshold: true },
+      },
+    });
+    return;
+  }
+
+  const prompt = [
+    `You are an MLOps engineer reviewing a drift detection report for the OT/ICS anomaly detection model "${modelName ?? "sentinelguard-rf"}".`,
+    ``,
+    `Overall drift severity: ${overallSeverity.toUpperCase()}`,
+    ``,
+    featureDrift?.length
+      ? `Feature drift (PSI):\n${(featureDrift as any[]).map((f: any) => `  - ${f.feature}: PSI=${f.psi} (${f.severity})`).join("\n")}`
+      : "",
+    predictionDrift
+      ? `Prediction drift (KS): statistic=${predictionDrift.ksStatistic}, p=${predictionDrift.pValue}, drifted=${predictionDrift.drifted}`
+      : "",
+    performanceDrift
+      ? `Performance: F1=${performanceDrift.currentF1} (baseline ${performanceDrift.baselineF1}, Δ${performanceDrift.deltaF1?.toFixed(3)}), below_threshold=${performanceDrift.belowThreshold}`
+      : "",
+    ``,
+    `Provide a concise report with:`,
+    `1. What this drift means in plain English for an ICS security operator`,
+    `2. Likely root cause (traffic pattern change, new device, protocol shift, attack campaign)`,
+    `3. Recommended action (monitor / retrain / investigate traffic)`,
+    `Be direct and technical. Use bullet points. Max 150 words.`,
+  ].filter(Boolean).join("\n");
+
+  logger.info(`[Neo Drift Explain] Asking ${ENV.neoModel} for drift interpretation (severity: ${overallSeverity})`);
+  const t0 = Date.now();
+
+  try {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+
+    const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: ENV.neoModel,
+        messages: [
+          { role: "system", content: "You are an expert in MLOps and OT/ICS security. Reply concisely with bullet points." },
+          { role: "user", content: prompt },
+        ],
+        stream: false,
+      }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timeout);
+
+    const durationMs = Date.now() - t0;
+
+    if (!ollamaRes.ok) {
+      const errText = await ollamaRes.text().catch(() => "");
+      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const json: any = await ollamaRes.json();
+    const explanation = (json?.message?.content ?? "").trim();
+
+    logger.info(`[Neo Drift Explain] ${ENV.neoModel} replied in ${durationMs}ms`);
+    res.json({ ok: true, explanation, model: ENV.neoModel, durationMs });
+  } catch (err: any) {
+    const isAbort = err?.name === "AbortError";
+    logger.error(`[Neo Drift Explain] Error: ${err?.message}`);
+    res.status(isAbort ? 504 : 502).json({
+      ok: false,
+      error: isAbort ? "Hermes timed out (45s)" : err?.message,
+      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.neoModel}' pulled`,
+    });
+  }
+});
+
+// ─── POST /api/neo/automl-insight ────────────────────────────────────────────
+// Hermes interprets an AutoML session result and suggests hyperparameter tuning,
+// next experiment direction, and anomaly threshold adjustments.
+neoRouter.post("/automl-insight", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  const { algorithm, hyperparameters, metrics, datasetSize, trainingDurationMs } = req.body ?? {};
+
+  if (!metrics) {
+    res.status(400).json({
+      ok: false,
+      error: "Required: metrics { f1Score, accuracy, precision, recall, auc }",
+      example: {
+        algorithm: "Isolation Forest",
+        hyperparameters: { contamination: 0.05, n_estimators: 100 },
+        metrics: { f1Score: 0.78, accuracy: 0.99, precision: 0.72, recall: 0.85, auc: 0.91 },
+        datasetSize: 45000,
+        trainingDurationMs: 38000,
+      },
+    });
+    return;
+  }
+
+  const hyp = hyperparameters ? JSON.stringify(hyperparameters, null, 2) : "(not provided)";
+  const prompt = [
+    `An AutoML session for ICS anomaly detection just completed. Analyze the results and provide actionable recommendations.`,
+    ``,
+    `Algorithm: ${algorithm ?? "Unknown"}`,
+    `Hyperparameters: ${hyp}`,
+    `Dataset size: ${datasetSize ? datasetSize.toLocaleString() + " samples" : "unknown"}`,
+    `Training time: ${trainingDurationMs ? (trainingDurationMs / 1000).toFixed(1) + "s" : "unknown"}`,
+    ``,
+    `Metrics:`,
+    `  F1 Score:  ${metrics.f1Score ?? "?"}`,
+    `  Accuracy:  ${metrics.accuracy ?? "?"}`,
+    `  Precision: ${metrics.precision ?? "?"}`,
+    `  Recall:    ${metrics.recall ?? "?"}`,
+    `  AUC-ROC:   ${metrics.auc ?? "?"}`,
+    ``,
+    `Provide:`,
+    `1. Performance assessment (1 sentence — is this good for OT/ICS anomaly detection?)`,
+    `2. What the F1/Precision/Recall balance tells us about false positive vs false negative risk`,
+    `3. Top 2-3 specific hyperparameter changes to try next (with concrete values)`,
+    `4. One data quality improvement to investigate`,
+    `Be concise. Use bullet points. Technical audience.`,
+  ].join("\n");
+
+  logger.info(`[Neo AutoML Insight] Asking ${ENV.neoModel} for AutoML interpretation (${algorithm ?? "?"}  F1=${metrics.f1Score})`);
+  const t0 = Date.now();
+
+  try {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+
+    const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: ENV.neoModel,
+        messages: [
+          { role: "system", content: "You are an expert in machine learning for industrial anomaly detection (ICS/OT security). Be concise and practical." },
+          { role: "user", content: prompt },
+        ],
+        stream: false,
+      }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timeout);
+
+    const durationMs = Date.now() - t0;
+
+    if (!ollamaRes.ok) {
+      const errText = await ollamaRes.text().catch(() => "");
+      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const json: any = await ollamaRes.json();
+    const insight = (json?.message?.content ?? "").trim();
+
+    logger.info(`[Neo AutoML Insight] ${ENV.neoModel} replied in ${durationMs}ms`);
+    res.json({ ok: true, insight, model: ENV.neoModel, durationMs });
+  } catch (err: any) {
+    const isAbort = err?.name === "AbortError";
+    logger.error(`[Neo AutoML Insight] Error: ${err?.message}`);
+    res.status(isAbort ? 504 : 502).json({
+      ok: false,
+      error: isAbort ? "Hermes timed out (45s)" : err?.message,
+      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.neoModel}' pulled`,
+    });
+  }
+});
+
+// ─── POST /api/neo/pattern-suggest ───────────────────────────────────────────
+// Hermes analyses recent anomalous traffic and suggests detection rules/patterns
+// that can be added to the ICS security policy.
+neoRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
+  if (!requireNeoKey(req, res)) return;
+
+  const { anomalies, protocol, deviceType } = req.body ?? {};
+
+  if (!Array.isArray(anomalies) || anomalies.length === 0) {
+    res.status(400).json({
+      ok: false,
+      error: "Required: anomalies (array of traffic samples)",
+      example: {
+        protocol: "Modbus TCP",
+        deviceType: "PLC",
+        anomalies: [
+          { sourceIp: "192.168.1.55", destPort: 502, functionCode: 6, anomalyScore: 0.91, packetSize: 1400 },
+          { sourceIp: "192.168.1.55", destPort: 502, functionCode: 6, anomalyScore: 0.87, packetSize: 1380 },
+        ],
+      },
+    });
+    return;
+  }
+
+  // Build a concise anomaly summary for the model (max 20 samples)
+  const sample = (anomalies as any[]).slice(0, 20);
+  const anomalySummary = sample.map((a: any, i: number) =>
+    `  ${i + 1}. src=${a.sourceIp ?? "?"} dst_port=${a.destPort ?? "?"} fc=${a.functionCode ?? "?"} score=${a.anomalyScore ?? "?"} size=${a.packetSize ?? "?"}B`
+  ).join("\n");
+
+  const prompt = [
+    `You are an ICS security expert. Analyze these anomalous ${protocol ?? "OT"} traffic samples from a ${deviceType ?? "PLC"} and suggest concrete detection rules.`,
+    ``,
+    `Anomalous traffic samples (${sample.length} of ${anomalies.length}):`,
+    anomalySummary,
+    ``,
+    `Provide:`,
+    `1. Pattern description: what attack or abnormal behavior do these samples suggest?`,
+    `2. Two detection rules in plain English (e.g. "Alert if Modbus FC6 write from unexpected source to port 502 > 5 times/min")`,
+    `3. One Snort/Suricata-style pseudo-rule (simplified, not required to compile)`,
+    `4. Severity rating: Low / Medium / High / Critical`,
+    `Be concise. Technical audience (security engineers).`,
+  ].join("\n");
+
+  logger.info(`[Neo Pattern Suggest] Asking ${ENV.neoModel} for pattern analysis (${anomalies.length} anomalies, ${protocol ?? "?"})`);
+  const t0 = Date.now();
+
+  try {
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+
+    const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: ENV.neoModel,
+        messages: [
+          { role: "system", content: "You are an expert in ICS/OT network security, intrusion detection, and protocol analysis (Modbus, DNP3, PROFINET, EtherNet/IP)." },
+          { role: "user", content: prompt },
+        ],
+        stream: false,
+      }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timeout);
+
+    const durationMs = Date.now() - t0;
+
+    if (!ollamaRes.ok) {
+      const errText = await ollamaRes.text().catch(() => "");
+      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const json: any = await ollamaRes.json();
+    const patterns = (json?.message?.content ?? "").trim();
+
+    logger.info(`[Neo Pattern Suggest] ${ENV.neoModel} replied in ${durationMs}ms`);
+    res.json({
+      ok: true,
+      patterns,
+      model: ENV.neoModel,
+      durationMs,
+      samplesAnalyzed: sample.length,
+      totalAnomalies: anomalies.length,
+    });
+  } catch (err: any) {
+    const isAbort = err?.name === "AbortError";
+    logger.error(`[Neo Pattern Suggest] Error: ${err?.message}`);
+    res.status(isAbort ? 504 : 502).json({
+      ok: false,
+      error: isAbort ? "Hermes timed out (45s)" : err?.message,
+      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.neoModel}' pulled`,
+    });
+  }
+});
+
 // ─── POST /api/neo/clear-demo-data ───────────────────────────────────────────
 // Removes ALL synthetic/seed data. Keeps only real ICS threat intel (CISA/NVD).
 // Real data is added exclusively via: OT-Safe scan, OT ingest probe, ICS sync.
@@ -874,6 +1152,8 @@ neoRouter.get("/capabilities", (_req: Request, res: Response) => {
   res.json({
     ok: true,
     platform: "NeoFlame ICS Security v1.0",
+    ai_model: ENV.neoModel,
+    ai_backend: `${ENV.ollamaBaseUrl} (Ollama)`,
     endpoints: [
       { method: "GET",  path: "/api/neo/status",           auth: false, description: "Health check and general status" },
       { method: "GET",  path: "/api/neo/alerts",           auth: true,  description: "Active alerts, filtered by ?since=ISO_DATE" },
@@ -884,8 +1164,11 @@ neoRouter.get("/capabilities", (_req: Request, res: Response) => {
       { method: "POST", path: "/api/neo/scan",             auth: true,  description: "OT-Safe TCP connect scan → import into Asset Inventory" },
       { method: "GET",  path: "/api/neo/topology",         auth: true,  description: "OT map discovered by probes" },
       { method: "GET",  path: "/api/neo/download/probe",   auth: false, description: "Download Python probe script" },
-      { method: "POST", path: "/api/neo/ask",              auth: true,  description: "Chat with Neo (Ollama phi4) — ICS security Q&A" },
-      { method: "POST", path: "/api/neo/asset-suggest",    auth: true,  description: "AI categorisation of a device → Asset Inventory entry" },
+      { method: "POST", path: "/api/neo/ask",              auth: true,  description: `Chat with Neo (${ENV.neoModel}) — ICS security Q&A` },
+      { method: "POST", path: "/api/neo/asset-suggest",    auth: true,  description: `AI categorisation of a device → Asset Inventory entry (${ENV.neoModel})` },
+      { method: "POST", path: "/api/neo/drift-explain",    auth: true,  description: `Narrate a drift report in plain English (${ENV.neoModel})` },
+      { method: "POST", path: "/api/neo/automl-insight",   auth: true,  description: `Interpret AutoML metrics + suggest hyperparameter tuning (${ENV.neoModel})` },
+      { method: "POST", path: "/api/neo/pattern-suggest",  auth: true,  description: `Analyse anomalous traffic and generate ICS detection rules (${ENV.neoModel})` },
     ],
     auth: {
       type: "API Key",
