@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { 
   FileText, ShieldCheck, Lock, Clock, Search, 
   Filter, Download, Database, CheckCircle2, 
-  AlertTriangle, Fingerprint, Activity, Terminal
+  AlertTriangle, Fingerprint, Activity, Terminal, Trash2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 const AuditTrail: React.FC = () => {
+  const utils = trpc.useUtils();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<string>("ALL");
 
@@ -19,11 +20,18 @@ const AuditTrail: React.FC = () => {
   const { data, isLoading } = trpc.audit.list.useQuery({ limit: 100 });
   const { data: integrity } = trpc.audit.verifyChain.useQuery();
   const exportMutation = trpc.audit.exportSigned.useMutation();
+  const deleteMutation = trpc.audit.delete.useMutation({
+    onSuccess: () => {
+      utils.audit.list.invalidate();
+      utils.audit.verifyChain.invalidate();
+    }
+  });
 
   const auditLogs = useMemo(() => {
     if (!data?.entries) return [];
     return data.entries.map((e: any) => ({
       id: `AUD-${e.id}`,
+      rawId: e.id,
       ts: new Date(e.timestamp),
       user: e.userEmail || "System",
       action: e.action,
@@ -45,6 +53,16 @@ const AuditTrail: React.FC = () => {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Export failed", err);
+    }
+  };
+
+  const handleDelete = async (rawId: number) => {
+    if (confirm("Are you sure you want to delete this event log entry?")) {
+      try {
+        await deleteMutation.mutateAsync({ id: rawId });
+      } catch (err) {
+        console.error("Delete failed", err);
+      }
     }
   };
 
@@ -169,6 +187,7 @@ const AuditTrail: React.FC = () => {
                   <th className="px-6 py-4">Action Taken</th>
                   <th className="px-6 py-4">Integrity Hash</th>
                   <th className="px-6 py-4 text-right">Severity</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -207,6 +226,17 @@ const AuditTrail: React.FC = () => {
                       <Badge variant="outline" className={`text-[10px] font-bold ${getSeverityColor(log.severity)}`}>
                         {log.severity}
                       </Badge>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-rose-500 hover:text-rose-400 hover:bg-rose-500/10"
+                        onClick={() => handleDelete(log.rawId)}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </td>
                   </tr>
                 ))}

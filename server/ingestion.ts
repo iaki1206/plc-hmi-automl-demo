@@ -842,6 +842,8 @@ async function autoSyncToAllModules(
     packetSize: r.frameLength ?? 0,
     isAnomaly: r.isAttack ?? false,
     anomalyScore: r.anomalyScore ?? 0,
+    functionCode: r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
+    registerAddress: r.modbusRegister ?? null,
   }));
   for (let i = 0; i < trafficBatch.length; i += 200) {
     const batch = trafficBatch.slice(i, i + 200);

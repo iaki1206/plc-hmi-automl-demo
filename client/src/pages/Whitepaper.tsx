@@ -45,7 +45,7 @@ function calcRoi(input: RoiInput): { annual: number; threeYear: number; payback:
   return { annual: Math.round(annual), threeYear: Math.round(threeYear), payback: Math.round(payback), roi: Math.round((threeYear / totalInvestment) * 100) };
 }
 
-const fmt = (n: number, unit = "$") => unit === "$" ? `$${n.toLocaleString()}` : `${n}${unit}`;
+const fmt = (n: number, unit = "£") => unit === "£" ? `£${n.toLocaleString()}` : `${n}${unit}`;
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function PerformanceBar({ value, max, color, unit }: { value: number; max: number; color: string; unit: string }) {
@@ -232,8 +232,8 @@ export default function Whitepaper() {
             {[
               { key: "sites",             label: "OT Sites",                    min: 1,    max: 50,     step: 1,    prefix: "" },
               { key: "incidentsPerYear",  label: "Security Incidents / Year",   min: 0,    max: 50,     step: 1,    prefix: "" },
-              { key: "costPerIncident",   label: "Cost per Incident ($)",        min: 5000, max: 5000000,step: 5000, prefix: "$" },
-              { key: "analystSalary",     label: "Analyst Fully-Loaded Cost ($)",min: 30000,max: 250000, step: 5000, prefix: "$" },
+              { key: "costPerIncident",   label: "Cost per Incident (£)",        min: 5000, max: 5000000,step: 5000, prefix: "£" },
+              { key: "analystSalary",     label: "Analyst Fully-Loaded Cost (£)",min: 30000,max: 250000, step: 5000, prefix: "£" },
               { key: "fteSaved",          label: "Analysts Potentially Saved",  min: 0,    max: 10,     step: 0.5,  prefix: "" },
             ].map(({ key, label, min, max, step, prefix }) => (
               <div key={key} style={{ marginBottom: 14 }}>

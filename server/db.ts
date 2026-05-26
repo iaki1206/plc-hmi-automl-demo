@@ -652,7 +652,7 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
   const modbusFcsResult = await drizzleDb.execute(sql`
     SELECT function_code as fc, COUNT(*) as count 
     FROM traffic_logs 
-    WHERE protocol = 'Modbus' AND timestamp > ${since} AND function_code IS NOT NULL
+    WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND function_code IS NOT NULL
     GROUP BY function_code ORDER BY count DESC LIMIT 10
   `) as any;
   const modbusFcsRows = Array.isArray(modbusFcsResult[0]) ? modbusFcsResult[0] : (Array.isArray(modbusFcsResult) ? modbusFcsResult : []);
@@ -661,7 +661,7 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
   const registersResult = await drizzleDb.execute(sql`
     SELECT register_address as addr, COUNT(*) as count, AVG(anomaly_score) as avgAnomaly
     FROM traffic_logs 
-    WHERE protocol = 'Modbus' AND timestamp > ${since} AND register_address IS NOT NULL
+    WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND register_address IS NOT NULL
     GROUP BY register_address ORDER BY count DESC LIMIT 10
   `) as any;
   const registersRows = Array.isArray(registersResult[0]) ? registersResult[0] : (Array.isArray(registersResult) ? registersResult : []);
@@ -670,7 +670,7 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
   const s7activityResult = await drizzleDb.execute(sql`
     SELECT protocol, function_code as fc, COUNT(*) as count
     FROM traffic_logs
-    WHERE protocol IN ('S7comm', 'PROFINET', 'DNP3', 'OPC-UA') AND timestamp > ${since}
+    WHERE (LOWER(protocol) IN ('s7comm', 'profinet', 'profinet io', 'dnp3', 'opc-ua', 'opc ua') OR protocol LIKE 'S7%') AND timestamp > ${since}
     GROUP BY protocol, function_code ORDER BY count DESC
   `) as any;
   const s7activityRows = Array.isArray(s7activityResult[0]) ? s7activityResult[0] : (Array.isArray(s7activityResult) ? s7activityResult : []);
@@ -1226,9 +1226,8 @@ export async function getAllExperiments() {
     return await db.select().from(experiments).orderBy(desc(experiments.createdAt));
   } catch (e: any) {
     const msg = String(e?.message ?? "");
-    const looksLikeMissingVersion =
-      /unknown column/i.test(msg) && (/experiments\.version/i.test(msg) || /`version`/i.test(msg));
-    if (!looksLikeMissingVersion) throw e;
+    const looksLikeMissingColumn = /unknown column/i.test(msg);
+    if (!looksLikeMissingColumn) throw e;
 
     const result = await db.execute(
       sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments ORDER BY createdAt DESC`
@@ -1238,7 +1237,18 @@ export async function getAllExperiments() {
       : Array.isArray(result)
         ? (result as any)
         : [];
-    return rows.map((r) => ({ ...r, version: 0 }));
+    return rows.map((r) => ({
+      ...r,
+      version: 0,
+      datasetId: null,
+      trk25Config: null,
+      hyperparameters: null,
+      splitData: null,
+      modelVersion: null,
+      trk25Version: null,
+      appVersion: null,
+      lastRunAt: null,
+    }));
   }
 }
 
@@ -1254,9 +1264,8 @@ export async function getExperimentByExperimentId(experimentId: string) {
     return rows.length ? rows[0] : null;
   } catch (e: any) {
     const msg = String(e?.message ?? "");
-    const looksLikeMissingVersion =
-      /unknown column/i.test(msg) && (/experiments\.version/i.test(msg) || /`version`/i.test(msg));
-    if (!looksLikeMissingVersion) throw e;
+    const looksLikeMissingColumn = /unknown column/i.test(msg);
+    if (!looksLikeMissingColumn) throw e;
 
     const result = await db.execute(
       sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments WHERE experimentId = ${experimentId} LIMIT 1`
@@ -1267,7 +1276,18 @@ export async function getExperimentByExperimentId(experimentId: string) {
         ? (result as any)
         : [];
     const row = rows[0];
-    return row ? ({ ...row, version: 0 } as any) : null;
+    return row ? ({
+      ...row,
+      version: 0,
+      datasetId: null,
+      trk25Config: null,
+      hyperparameters: null,
+      splitData: null,
+      modelVersion: null,
+      trk25Version: null,
+      appVersion: null,
+      lastRunAt: null,
+    } as any) : null;
   }
 }
 

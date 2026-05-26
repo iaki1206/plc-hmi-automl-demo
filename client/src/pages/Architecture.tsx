@@ -135,14 +135,244 @@ export default function Architecture() {
         </TabsContent>
 
         <TabsContent value="core" className="space-y-6">
-          {/* Add a generic architecture diagram placeholder or text here */}
-          <Card className="bg-slate-900/40 border-white/5">
-            <CardContent className="py-12 flex flex-col items-center justify-center text-center">
-              <Network className="w-16 h-16 text-slate-700 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2">Microservices Architecture</h3>
-              <p className="text-slate-400 max-w-lg">
-                NeoFlame is built on a scalable Node.js/React stack utilizing tRPC for end-to-end type safety, backed by a Drizzle ORM layer connecting to PostgreSQL/MySQL. Traffic ingestion is handled by an isolated eBPF C++ collector.
-              </p>
+          {/* Architecture overview header */}
+          <Card className="bg-slate-900/40 border-white/5 backdrop-blur-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <Network className="w-5 h-5 text-cyan-400" />
+                Microservices Architecture
+              </CardTitle>
+              <CardDescription>
+                NeoFlame is built on a scalable Node.js/React stack utilising tRPC for end-to-end type safety, backed by a Drizzle ORM layer connecting to MySQL. Traffic ingestion is handled by an isolated eBPF C++ collector.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          {/* Layer 0 — Traffic Ingestion */}
+          <div className="relative">
+            <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-cyan-500/60 via-indigo-500/40 to-transparent" />
+            <div className="space-y-4 pl-14">
+
+              {/* eBPF Collector */}
+              <div className="relative">
+                <div className="absolute -left-8 top-3 w-4 h-4 rounded-full bg-cyan-500 border-2 border-slate-900 shadow-lg shadow-cyan-500/40" />
+                <Card className="bg-slate-900/60 border-cyan-500/20 backdrop-blur-md">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2 text-cyan-300">
+                        <Code className="w-4 h-4" />
+                        Layer 1 — Traffic Ingestion (eBPF C++ Collector)
+                      </CardTitle>
+                      <Badge className="bg-cyan-500/10 text-cyan-400 border-cyan-500/30">Kernel Space</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-cyan-400 mb-1">eBPF XDP Hook</p>
+                        <p className="text-xs text-slate-400">Attaches at the kernel NIC driver level via XDP. Zero-copy packet inspection at line rate — no user-space context switches for hot-path DPI.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-cyan-400 mb-1">Protocol Dissectors</p>
+                        <p className="text-xs text-slate-400">Native dissectors for Modbus TCP, PROFINET, DNP3, OPC-UA, S7 Comm, and MQTT. Extracts function codes, register addresses, coil ranges, and session state.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-cyan-400 mb-1">Ring Buffer → Node.js</p>
+                        <p className="text-xs text-slate-400">Parsed frames are written to a lock-free ring buffer shared via <code className="text-cyan-300">perf_event_array</code>. The Node.js ingestion worker polls and batches at 500 ms intervals.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Arrow connector */}
+              <div className="flex items-center gap-2 pl-0 text-slate-600 text-xs">
+                <div className="h-px flex-1 bg-indigo-500/30" />
+                <span className="text-indigo-400 font-mono">→ HTTP batch POST / shared memory IPC</span>
+                <div className="h-px flex-1 bg-indigo-500/30" />
+              </div>
+
+              {/* Backend API */}
+              <div className="relative">
+                <div className="absolute -left-8 top-3 w-4 h-4 rounded-full bg-indigo-500 border-2 border-slate-900 shadow-lg shadow-indigo-500/40" />
+                <Card className="bg-slate-900/60 border-indigo-500/20 backdrop-blur-md">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2 text-indigo-300">
+                        <Server className="w-4 h-4" />
+                        Layer 2 — Backend API (Node.js 20 + Express 4 + tRPC 11)
+                      </CardTitle>
+                      <Badge className="bg-indigo-500/10 text-indigo-400 border-indigo-500/30">User Space</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-indigo-400 mb-1">tRPC Router Layer</p>
+                        <p className="text-xs text-slate-400">All API procedures are defined in <code className="text-indigo-300">server/routers.ts</code> with full Zod input validation. Mutations include <code className="text-indigo-300">syncToModules</code>, <code className="text-indigo-300">saveExperiment</code>, and <code className="text-indigo-300">ingestBatch</code>.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-indigo-400 mb-1">Express Middleware Stack</p>
+                        <p className="text-xs text-slate-400">Helmet (CSP, HSTS), express-rate-limit, bcrypt session auth, cors with allowlist. Secondary ADMIN_PIN layer on audit routes.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-indigo-400 mb-1">Ingestion Worker</p>
+                        <p className="text-xs text-slate-400"><code className="text-indigo-300">server/ingestion.ts</code> normalises raw packet fields, maps Modbus function codes &amp; register addresses, and writes to <code className="text-indigo-300">traffic_logs</code> in 500 ms micro-batches.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Arrow connector */}
+              <div className="flex items-center gap-2 pl-0 text-slate-600 text-xs">
+                <div className="h-px flex-1 bg-violet-500/30" />
+                <span className="text-violet-400 font-mono">→ Drizzle ORM parameterised queries (no raw SQL)</span>
+                <div className="h-px flex-1 bg-violet-500/30" />
+              </div>
+
+              {/* Data Layer */}
+              <div className="relative">
+                <div className="absolute -left-8 top-3 w-4 h-4 rounded-full bg-violet-500 border-2 border-slate-900 shadow-lg shadow-violet-500/40" />
+                <Card className="bg-slate-900/60 border-violet-500/20 backdrop-blur-md">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2 text-violet-300">
+                        <Database className="w-4 h-4" />
+                        Layer 3 — Data Layer (Drizzle ORM 0.44 + MySQL 8)
+                      </CardTitle>
+                      <Badge className="bg-violet-500/10 text-violet-400 border-violet-500/30">Persistence</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-violet-400 mb-2">Core Tables</p>
+                        <ul className="text-xs text-slate-400 space-y-1">
+                          <li><code className="text-violet-300">traffic_logs</code> — raw packet telemetry, protocol, function codes, register addresses</li>
+                          <li><code className="text-violet-300">anomaly_events</code> — scored anomalies with SHAP attribution vectors</li>
+                          <li><code className="text-violet-300">experiments</code> — AutoML run sessions with hyperparameters &amp; dataset refs</li>
+                          <li><code className="text-violet-300">assets</code> — OT device inventory (IP, firmware, Purdue layer)</li>
+                          <li><code className="text-violet-300">incidents</code> — correlated security events with MITRE ATT&amp;CK tags</li>
+                          <li><code className="text-violet-300">audit_log</code> — immutable operator action trail</li>
+                        </ul>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-violet-400 mb-2">Query Patterns</p>
+                        <p className="text-xs text-slate-400 mb-2">All queries use Drizzle's type-safe query builder via <code className="text-violet-300">server/db.ts</code>. Protocol aggregation uses case-insensitive <code className="text-violet-300">LIKE</code> matching for ICS protocol name variants (e.g., "Modbus TCP" ↔ "modbus").</p>
+                        <p className="text-xs text-slate-400">Schema migrations managed via <code className="text-violet-300">pnpm db:push</code> (Drizzle Kit). Schema defined in <code className="text-violet-300">drizzle/schema.ts</code>.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Arrow connector */}
+              <div className="flex items-center gap-2 pl-0 text-slate-600 text-xs">
+                <div className="h-px flex-1 bg-amber-500/30" />
+                <span className="text-amber-400 font-mono">→ WebSocket push (ws 8.x) + tRPC HTTP/2 queries</span>
+                <div className="h-px flex-1 bg-amber-500/30" />
+              </div>
+
+              {/* Real-time layer */}
+              <div className="relative">
+                <div className="absolute -left-8 top-3 w-4 h-4 rounded-full bg-amber-500 border-2 border-slate-900 shadow-lg shadow-amber-500/40" />
+                <Card className="bg-slate-900/60 border-amber-500/20 backdrop-blur-md">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2 text-amber-300">
+                        <Workflow className="w-4 h-4" />
+                        Layer 4 — Real-time Push (WebSocket + Server-Sent Events)
+                      </CardTitle>
+                      <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/30">Live Streaming</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-amber-400 mb-1">Threat Count Push</p>
+                        <p className="text-xs text-slate-400">WebSocket server broadcasts live incident count to all connected dashboards every 5 seconds, driving the sidebar badge and command centre KPI widgets.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-amber-400 mb-1">Live Traffic Stream</p>
+                        <p className="text-xs text-slate-400">The <code className="text-amber-300">/traffic</code> page subscribes to a dedicated WebSocket channel that emits each parsed packet event in real-time as it exits the ingestion pipeline.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-amber-400 mb-1">NeoAgent Telegram</p>
+                        <p className="text-xs text-slate-400">The NeoAgent Ollama-backed bot forwards high-severity alerts to a Telegram administration channel with natural-language narration of each event for insider-threat deterrence.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Arrow connector */}
+              <div className="flex items-center gap-2 pl-0 text-slate-600 text-xs">
+                <div className="h-px flex-1 bg-emerald-500/30" />
+                <span className="text-emerald-400 font-mono">→ React 19 + Vite 7 (HMR / production bundle)</span>
+                <div className="h-px flex-1 bg-emerald-500/30" />
+              </div>
+
+              {/* Frontend */}
+              <div className="relative">
+                <div className="absolute -left-8 top-3 w-4 h-4 rounded-full bg-emerald-500 border-2 border-slate-900 shadow-lg shadow-emerald-500/40" />
+                <Card className="bg-slate-900/60 border-emerald-500/20 backdrop-blur-md">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2 text-emerald-300">
+                        <Code className="w-4 h-4" />
+                        Layer 5 — Frontend (React 19 + TypeScript 5.9 + Vite 7)
+                      </CardTitle>
+                      <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30">Browser</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-emerald-400 mb-1">tRPC React Query Client</p>
+                        <p className="text-xs text-slate-400">All API calls are typed end-to-end via <code className="text-emerald-300">@trpc/react-query</code>. No hand-written fetch/axios calls — types are inferred directly from the server router definition.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-emerald-400 mb-1">UI Component System</p>
+                        <p className="text-xs text-slate-400">shadcn/ui (Radix UI primitives) + Tailwind CSS 4.x. Recharts 2.x for all time-series, bar, pie, and scatter visualisations. Wouter 3.x for client-side routing.</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-black/40 border border-white/5">
+                        <p className="text-xs font-semibold text-emerald-400 mb-1">Build Pipeline</p>
+                        <p className="text-xs text-slate-400">Vite 7 serves HMR in development. Production build bundles frontend as static assets served by Express. Backend bundled separately via esbuild for minimal cold-start.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+
+          {/* Infrastructure summary */}
+          <Card className="bg-slate-900/40 border-white/5 backdrop-blur-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base text-slate-200">
+                <Shield className="w-4 h-4 text-rose-400" />
+                Infrastructure &amp; Deployment Topology
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: "Reverse Proxy", value: "Caddy (auto HTTPS)", color: "text-sky-400" },
+                  { label: "Containerisation", value: "Docker Compose", color: "text-blue-400" },
+                  { label: "CI/CD", value: "GitHub Actions → SSH", color: "text-violet-400" },
+                  { label: "Hosting", value: "Hostinger VPS (Debian)", color: "text-emerald-400" },
+                  { label: "Session Store", value: "Express-Session + bcrypt", color: "text-amber-400" },
+                  { label: "Logging", value: "Winston (structured JSON)", color: "text-orange-400" },
+                  { label: "Watchdog", value: "PowerShell daemon", color: "text-rose-400" },
+                  { label: "AI Narration", value: "Ollama (local LLM)", color: "text-pink-400" },
+                ].map((item) => (
+                  <div key={item.label} className="p-3 rounded-lg bg-black/40 border border-white/5">
+                    <p className="text-xs text-slate-500 mb-1">{item.label}</p>
+                    <p className={`text-xs font-semibold ${item.color}`}>{item.value}</p>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

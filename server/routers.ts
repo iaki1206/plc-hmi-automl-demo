@@ -66,6 +66,11 @@ export const appRouter = router({
     exportSigned: protectedProcedure.mutation(async () => {
       return await audit.exportSignedAuditLog();
     }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        return await audit.deleteAuditEntry(input.id);
+      }),
     downloadLoginLog: adminProcedure.mutation(async () => {
       const filePath = path.join(process.cwd(), "logs", "user_logins.csv");
       if (!fs.existsSync(filePath)) {
@@ -2256,6 +2261,8 @@ export const appRouter = router({
             packetSize: r.frameLength ?? 128,
             isAnomaly: r.isAttack ?? false,
             anomalyScore: r.anomalyScore ?? 0,
+            functionCode: r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
+            registerAddress: r.modbusRegister ?? null,
           }));
           for (let i = 0; i < trafficBatch.length; i += 100) {
             const batch = trafficBatch.slice(i, i + 100);

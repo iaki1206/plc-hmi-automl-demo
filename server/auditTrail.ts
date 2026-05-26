@@ -555,6 +555,25 @@ function rowToEntry(r: any): AuditEntry {
   };
 }
 
+export async function deleteAuditEntry(id: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  await db.execute(sql`DELETE FROM ${sql.raw(AUDIT_TABLE)} WHERE id = ${id}`);
+
+  // Re-load last hash from DB in case we deleted the latest entry
+  const result = await db.execute(sql`
+    SELECT hash_chain FROM ${sql.raw(AUDIT_TABLE)}
+    ORDER BY id DESC LIMIT 1
+  `) as any;
+  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  if (rows[0]?.hash_chain) {
+    lastAuditHash = String(rows[0].hash_chain);
+  } else {
+    lastAuditHash = crypto.createHash("sha256").update(`genesis|${AUDIT_SECRET}`).digest("hex");
+  }
+  return true;
+}
+
 function extractCount(result: any): number {
   const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
   return Number(rows[0]?.n ?? rows[0]?.count ?? 0);
