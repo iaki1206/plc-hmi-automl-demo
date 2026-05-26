@@ -646,7 +646,7 @@ export default function AutoML() {
   </body>
 </html>`;
 
-    const w = window.open("", "_blank", "noopener,noreferrer");
+    const w = window.open("", "_blank");
     if (!w) {
       toast.error("Popup blocked", { description: "Allow popups to generate the printable report." });
       return;
