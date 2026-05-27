@@ -10,8 +10,8 @@
  *   ENSEMBLE_THRESHOLD      — Score threshold to flag anomaly (default: 0.60)
  */
 
-import { logger } from "./logger";
-import { getDb } from "./db";
+import { logger } from "../logger";
+import { getDb } from "../db";
 import { sql } from "drizzle-orm";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -43,6 +43,7 @@ export interface EnsembleResult {
   votingMethod: "weighted" | "consensus";
   dominantDetector: string;
   explanation: string;
+  layer: "adaptive";
 }
 
 // ─── ICS Signature Rules (YARA-like) ─────────────────────────────────────────
@@ -183,6 +184,7 @@ export function runEnsemble(
     votingMethod: method,
     dominantDetector: dominant.detector,
     explanation,
+    layer: "adaptive",
   };
 }
 

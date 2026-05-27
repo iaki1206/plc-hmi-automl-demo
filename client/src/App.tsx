@@ -74,7 +74,6 @@ function Router() {
         <Route path="/traffic" component={Traffic} />
         <Route path="/attacks" component={Attacks} />
         <Route path="/automl" component={AutoML} />
-        <Route path="/neo-chat" component={NeoChat} />
         <Route path="/experiments" component={Experiments} />
         <Route path="/experiments/:id" component={ExperimentDetail} />
         <Route path="/performance" component={Metrics} />
@@ -124,6 +123,7 @@ function Router() {
         )}
         <Route component={NotFound} />
       </Switch>
+      <NeoChat />
     </Layout>
   );
 }

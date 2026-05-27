@@ -10,7 +10,7 @@ import { parseAndPersistIngestedDataset } from "./ingestion";
 import { runDriftDetection } from "./driftDetector";
 import { materializeFeatures, startFeatureStoreCacheCleanup, stopFeatureStoreCacheCleanup } from "./featureStore";
 import { startLiveDataAdapters, stopLiveDataAdapters } from "./mqttAdapter";
-import { runEnsembleOnRecentTraffic, ensureEnsembleColumns } from "./ensembleEngine";
+import { runEnsembleOnRecentTraffic, ensureEnsembleColumns } from "./adaptive/ensembleEngine";
 import { runDemoTwinEvaluation } from "./digitalTwin";
 import { syncIcsRawData } from "./icsRawDataFetcher";
 

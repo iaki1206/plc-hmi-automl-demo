@@ -8,7 +8,7 @@ import { z } from "zod";
 import * as db from "./db";
 import * as correlation from "./correlationAnalysis";
 import * as evaluation from "./evaluationMetrics";
-import * as shap from "./shapService";
+import * as shap from "./adaptive/shapService";
 import * as dataset from "./datasetService";
 import * as adversarial from "./adversarialService";
 import * as reportGen from "./reportGenerator";

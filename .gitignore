@@ -108,3 +108,9 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*.pyo
+.Python

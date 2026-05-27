@@ -225,7 +225,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         dotAccent: "bg-indigo-400",
         items: [
           { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
-          { href: "/neo-chat", icon: MessageSquare, label: "Neo Copilot Chat", badge: "AI" },
           { href: "/experiments", icon: FlaskConical, label: "Research Experiments" },
           { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
           { href: "/explainability", icon: Brain, label: "Explainable AI" },

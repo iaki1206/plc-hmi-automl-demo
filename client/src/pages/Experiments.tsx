@@ -1,4 +1,6 @@
 import { trpc } from "@/lib/trpc";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,23 @@ export default function Experiments() {
   const { data: runs, isLoading: isLoadingRuns } = trpc.experiments.listAllRuns.useQuery();
   const [search, setSearch] = useState("");
   const [expandedExpId, setExpandedExpId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const seedMutation = trpc.system.seedLabScenario.useMutation({
+    onSuccess: (data) => {
+      if (data.seeded) {
+        toast.success("Seed Complete", { description: "Lab scenario seeded successfully." });
+      } else {
+        toast.info("Seed Skipped", { description: "Already populated." });
+      }
+      // Invalidate both experiments and runs
+      queryClient.invalidateQueries({ queryKey: [["experiments", "list"]] });
+      queryClient.invalidateQueries({ queryKey: [["experiments", "listAllRuns"]] });
+    },
+    onError: (error) => {
+      toast.error("Seed Failed", { description: error.message });
+    }
+  });
 
   const stats = useMemo(() => {
     if (!experiments || !runs) return { total: 0, active: 0, completed: 0, totalRuns: 0 };
@@ -89,8 +108,13 @@ export default function Experiments() {
           <Button variant="ghost" className="text-muted-foreground hover:text-foreground">Run Comparison</Button>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Button variant="outline" className="gap-2">
-            Seed HAI-21.03 Reference
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            onClick={() => seedMutation.mutate({ force: true })}
+            disabled={seedMutation.isPending}
+          >
+            {seedMutation.isPending ? "Seeding..." : "Seed HAI-21.03 Reference"}
           </Button>
           <Link href="/automl">
             <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-2">

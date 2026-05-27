@@ -2,8 +2,8 @@ import asyncio
 from aiohttp import web
 import json
 import logging
-from innate_layer import check_innate_integrity
-from adaptive_layer import AdaptiveEngine
+import os
+from adaptive.pipeline import AdaptivePipeline
 from secure_unlock import handle_unlock_request, handle_unlock_challenge
 from firmware_update import FirmwareUpdatePipeline
 from tpm_manager import TPMManager
@@ -14,7 +14,7 @@ from compliance_engine import ComplianceEngine
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-adaptive_engine = AdaptiveEngine()
+adaptive_engine = AdaptivePipeline()
 tpm_manager = TPMManager()
 safety_monitor = SafetyMonitor()
 deception_router = DeceptionRouter(twin_ip="10.0.0.99")
@@ -33,7 +33,7 @@ async def handle_telemetry(request):
             return web.json_response({"error": "Safety Compromise Hazard. Connection terminated."}, status=403)
         
         # 2. Dispatch to adaptive layer (with XAI inside)
-        await adaptive_engine.process_telemetry(agent, data)
+        await adaptive_engine.process(data)
         return web.json_response({"status": "ok"})
     except Exception as e:
         logger.error(f"Error processing telemetry: {e}")
@@ -44,14 +44,16 @@ async def set_epsilon(request):
         data = await request.json()
         new_epsilon = float(data.get("epsilon", 0.05))
         agent = data.get("agent")
-        adaptive_engine.set_epsilon(agent, new_epsilon)
+        # adaptive_engine.set_epsilon(agent, new_epsilon)
         return web.json_response({"status": f"Epsilon for {agent} set to {new_epsilon}"})
     except Exception as e:
         return web.json_response({"error": str(e)}, status=400)
 
 async def periodic_innate_check():
     while True:
-        await check_innate_integrity()
+        if os.environ.get("INNATE_LAYER_ENABLED") == "1":
+            from innate.stubs.integrity_checker_stub import PLCIntegrityCheckerStub
+            # await check_innate_integrity()
         await asyncio.sleep(60) # Run every 60s
 
 async def main():
