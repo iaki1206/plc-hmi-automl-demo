@@ -165,37 +165,37 @@ export async function pushNewIncidentsToNeo(): Promise<void> {
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ── Visitor Tracking Middleware ───────────────────────────────────────────────
-// Detectează vizitatori reali pe NeoFlame și trimite alertă Telegram cu:
-//  - IP + GeoIP (țară, oraș, ISP)
-//  - Ce pagină/endpoint a accesat + metoda HTTP
-//  - Explicație AI (Ollama) a cererii
+// Detects real visitors on NeoFlame and sends a Telegram alert including:
+//  - IP + GeoIP (country, city, ISP)
+//  - Page/endpoint accessed + HTTP method
+//  - AI (Ollama) explanation of the request
 //  - User-Agent (browser/bot detection)
 // ══════════════════════════════════════════════════════════════════════════════
 
-// Deduplicare per IP: nu spamăm dacă același IP face mai multe cereri
+// Per-IP deduplication: avoids spamming when the same IP makes multiple requests
 const visitorDedup = new Map<string, number>();
-const VISITOR_DEDUP_MS = 10 * 60 * 1000; // 10 minute per IP
+const VISITOR_DEDUP_MS = 10 * 60 * 1000; // 10 minutes per IP
 
-// Căi care se ignoră (zgomot intern / assets / boti)
+// Paths to ignore (internal noise / static assets / bots)
 const IGNORED_PATHS = [
   "/health", "/metrics", "/favicon.ico", "/robots.txt",
-  "/api/neo/status",                     // propriul bot care monitorizează
+  "/api/neo/status",                     // own monitoring bot
 ];
 const IGNORED_PATH_PREFIXES = [
   "/assets/", "/@", "/node_modules/",
   "/__vite", "/vite", "/.well-known",
 ];
 
-// User-Agents considerate bot-uri cunoscute (lowercase match)
+// Known bot User-Agents (lowercase match)
 const BOT_UA_PATTERNS = [
   "googlebot", "bingbot", "slurp", "duckduckbot", "baiduspider",
   "yandexbot", "facebookexternalhit", "twitterbot", "linkedinbot",
   "whatsapp", "applebot", "semrushbot", "ahrefsbot", "mj12bot",
   "dotbot", "python-requests", "go-http-client", "curl/", "wget/",
-  "neosentinel-monitor",                  // propriul bot
+  "neosentinel-monitor",                  // own monitoring bot
 ];
 
-/** Returnează IP-ul real al vizitatorului (suport Nginx/Cloudflare proxy) */
+/** Returns the real visitor IP (supports Nginx/Cloudflare proxy) */
 function getRealIp(req: Request): string {
   const forwarded = req.headers["x-forwarded-for"];
   if (typeof forwarded === "string") {
@@ -206,7 +206,7 @@ function getRealIp(req: Request): string {
   return req.ip ?? "unknown";
 }
 
-/** Verifică dacă IP-ul este local/privat (nu alertăm pentru trafic intern) */
+/** Returns true if the IP is local/private (no alerts for internal traffic) */
 function isPrivateIp(ip: string): boolean {
   return (
     ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1" ||
@@ -218,7 +218,7 @@ function isPrivateIp(ip: string): boolean {
   );
 }
 
-/** GeoIP lookup folosind ip-api.com (gratuit, fără cheie) */
+/** GeoIP lookup using ip-api.com (free, no API key required) */
 async function geoLookup(ip: string): Promise<{
   country: string; city: string; isp: string; org: string; lat: number; lon: number;
 }> {
@@ -243,7 +243,7 @@ async function geoLookup(ip: string): Promise<{
   return { country: "?", city: "?", isp: "?", org: "?", lat: 0, lon: 0 };
 }
 
-/** Explică cererea HTTP cu Ollama (scurt, în română) */
+/** Explains the HTTP request using Ollama (brief, in English) */
 async function explainRequestWithOllama(
   method: string, path: string, query: string, ua: string
 ): Promise<string> {
@@ -251,14 +251,14 @@ async function explainRequestWithOllama(
   const model     = ENV.neoModel;
 
   const prompt = [
-    `Un vizitator a accesat platforma NeoFlame ICS Security.`,
-    `Cerere HTTP: ${method} ${path}${query ? "?" + query : ""}`,
+    `A visitor accessed the NeoFlame ICS Security platform.`,
+    `HTTP request: ${method} ${path}${query ? "?" + query : ""}`,
     `User-Agent: ${ua.slice(0, 150)}`,
     ``,
-    `Explică în 1-2 propoziții scurte în română:`,
-    `(1) Ce vrea să facă acest vizitator pe platformă?`,
-    `(2) Este un comportament normal sau suspect?`,
-    `Fii concis. Nu folosi markdown.`,
+    `In 1-2 short sentences in English:`,
+    `(1) What is this visitor trying to do on the platform?`,
+    `(2) Is this normal or suspicious behaviour?`,
+    `Be concise. Do not use markdown.`,
   ].join("\n");
 
   try {
@@ -271,7 +271,7 @@ async function explainRequestWithOllama(
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: "Ești un expert în securitate web și OT/ICS. Răspunsuri scurte, în română." },
+          { role: "system", content: "You are an expert in web and OT/ICS security. Give short, concise answers in English." },
           { role: "user",   content: prompt },
         ],
         stream: false,
@@ -279,59 +279,59 @@ async function explainRequestWithOllama(
       signal: ctrl.signal,
     });
 
-    if (!res.ok) return "(Ollama indisponibil)";
+    if (!res.ok) return "(Ollama unavailable)";
     const json = await res.json() as any;
     const reply = (json?.message?.content ?? "").trim().replace(/\n+/g, " ");
-    return reply.slice(0, 300) || "(fără explicație)";
+    return reply.slice(0, 300) || "(no explanation)";
   } catch {
     return "(Ollama timeout)";
   }
 }
 
 /**
- * Express middleware — montează-l ÎNAINTE de tRPC și routere.
- * Detectează vizitatori reali, face GeoIP + analiză Ollama și trimite
- * alertă Telegram cu toate detaliile.
+ * Express middleware — mount BEFORE tRPC and other routers.
+ * Detects real visitors, performs GeoIP + Ollama analysis and sends
+ * a Telegram alert with full details.
  *
- * Utilizare în server/_core/index.ts:
+ * Usage in server/_core/index.ts:
  *   import { visitorTrackingMiddleware } from "../neoNotifier";
  *   app.use(visitorTrackingMiddleware);
  */
 export function visitorTrackingMiddleware(req: Request, res: Response, next: NextFunction): void {
-  next(); // nu blocăm request-ul niciodată
+  next(); // never block the request
 
-  // Procesăm async DUPĂ ce am dat next() — vizitator nu simte latența
+  // Process async AFTER next() — visitor does not feel any latency
   (async () => {
     try {
-      // ── 1. Filtre rapide ──────────────────────────────────────────────────
+      // ── 1. Fast filters ───────────────────────────────────────────────────
       const path  = req.path ?? "/";
       const method = req.method?.toUpperCase() ?? "GET";
 
-      // Ignoră căi de sistem
+      // Ignore system paths
       if (IGNORED_PATHS.includes(path)) return;
       if (IGNORED_PATH_PREFIXES.some(p => path.startsWith(p))) return;
 
-      // Ignoră extensii statice
+      // Ignore static file extensions
       if (/\.(js|css|png|jpg|svg|ico|woff2?|ttf|map|json|txt|xml|webp)$/i.test(path)) return;
 
       const ua  = String(req.headers["user-agent"] ?? "").toLowerCase();
-      const uaRaw = String(req.headers["user-agent"] ?? "(necunoscut)");
+      const uaRaw = String(req.headers["user-agent"] ?? "(unknown)");
 
-      // Ignoră bot-uri cunoscute
+      // Ignore known bots
       if (BOT_UA_PATTERNS.some(b => ua.includes(b))) return;
 
       const ip = getRealIp(req);
 
-      // Ignoră trafic intern/privat
+      // Ignore internal/private traffic
       if (isPrivateIp(ip)) return;
 
-      // ── 2. Deduplicare per IP (10 min) ───────────────────────────────────
+      // ── 2. Per-IP deduplication (10 min) ─────────────────────────────────
       const now = Date.now();
       const lastSeen = visitorDedup.get(ip) ?? 0;
       const isReturn = now - lastSeen < VISITOR_DEDUP_MS;
       visitorDedup.set(ip, now);
 
-      // Cleanup map dacă crește prea mult
+      // Prune map if it grows too large
       if (visitorDedup.size > 1000) {
         const cutoff = now - VISITOR_DEDUP_MS * 3;
         for (const [k, v] of visitorDedup.entries()) {
@@ -343,13 +343,13 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
       const geo = await geoLookup(ip);
       const locationStr = geo.country !== "?"
         ? `${geo.city}, ${geo.country} (${geo.isp})`
-        : "Locație necunoscută";
+        : "Unknown location";
 
-      // ── 4. Explică cererea cu Ollama (async, non-blocking) ────────────────
+      // ── 4. Explain request with Ollama (async, non-blocking) ─────────────
       const queryStr = new URLSearchParams(req.query as Record<string, string>).toString();
       const explanation = await explainRequestWithOllama(method, path, queryStr, uaRaw);
 
-      // ── 5. Construiește și trimite alerta Telegram ────────────────────────
+      // ── 5. Build and send Telegram alert ───────────────────────────────────
       const visitEmoji = isReturn ? "🔄" : "👁️";
       const methodEmoji: Record<string, string> = {
         GET: "🔍", POST: "📤", PUT: "✏️", DELETE: "🗑️", PATCH: "🔧"
@@ -359,18 +359,18 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
       const fullPath = queryStr ? `${path}?${queryStr.slice(0, 100)}` : path;
 
       const msg = [
-        `${visitEmoji} <b>Vizitator ${isReturn ? "(revenire)" : "nou"} pe NeoFlame</b>`,
+        `${visitEmoji} <b>${isReturn ? "Returning" : "New"} visitor on NeoFlame</b>`,
         ``,
         `🌍 <b>IP:</b> <code>${ip}</code>`,
-        `📍 <b>Locație:</b> ${locationStr}`,
+        `📍 <b>Location:</b> ${locationStr}`,
         ``,
-        `${mEmoji} <b>Cerere:</b> <code>${method} ${fullPath.slice(0, 120)}</code>`,
+        `${mEmoji} <b>Request:</b> <code>${method} ${fullPath.slice(0, 120)}</code>`,
         `🖥️ <b>Browser/Agent:</b> <code>${uaRaw.slice(0, 100)}</code>`,
         ``,
-        `🤖 <b>Analiza Neo:</b>`,
+        `🤖 <b>Neo Analysis:</b>`,
         explanation,
         ``,
-        `<i>${new Date().toLocaleString("ro-RO")}</i>`,
+        `<i>${new Date().toLocaleString("en-GB")}</i>`,
       ].join("\n");
 
       await sendToNeo(msg);

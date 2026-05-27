@@ -27,20 +27,20 @@ interface Message {
 
 const QUICK_PROMPTS = [
   {
-    label: "Performanța AutoML",
-    prompt: "Explică-mi diferența dintre Random Forest și XGBoost pentru detecția anomaliilor.",
+    label: "AutoML Performance",
+    prompt: "Explain the difference between Random Forest and XGBoost for anomaly detection.",
   },
   {
-    label: "Cuantizare INT8",
-    prompt: "Ce înseamnă cuantizarea modelelor la INT8 și cum ajută pe dispozitive Edge (ex. Raspberry Pi)?",
+    label: "INT8 Quantisation",
+    prompt: "What is INT8 model quantisation and how does it help on Edge devices (e.g. Raspberry Pi)?",
   },
   {
-    label: "Matricea de Confuzie",
-    prompt: "Cum interpretez o matrice de confuzie pentru un model de Machine Learning?",
+    label: "Confusion Matrix",
+    prompt: "How do I interpret a confusion matrix for a Machine Learning model?",
   },
   {
-    label: "Optimizare Hyperparametri",
-    prompt: "Ce hyperparametri ar trebui să ajustez la un model LSTM pentru date de tip timeseries?",
+    label: "Hyperparameter Tuning",
+    prompt: "Which hyperparameters should I tune on an LSTM model for time-series data?",
   }
 ];
 
@@ -50,7 +50,7 @@ export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Salut! Sunt Neo, asistentul tău local pentru Machine Learning și securitate industrială. Te pot ajuta să analizezi experimentele AutoML, să înțelegi metricile modelelor sau să optimizezi scripturi pentru Edge. Cu ce vrei să începem?",
+      content: "Hello! I'm Neo, your local assistant for Machine Learning and industrial security. I can help you analyse AutoML experiments, understand model metrics, or optimise scripts for Edge devices. What would you like to start with?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -90,7 +90,7 @@ export default function NeoChat() {
         },
         body: JSON.stringify({
           prompt: trimmed,
-          context: "The user is using the AutoML web app. The current target is to optimize models for Edge devices. Respond in Romanian only. If asked what you can do, say you help with ML and anomaly detection.",
+          context: "The user is using the NeoFlame AutoML web app. The platform targets anomaly detection in ICS/OT network traffic using TRK25 features and a soft-voting ensemble (RandomForest, XGBoost, IsolationForest) evaluated on the HAI 21.03 dataset. Respond in English only. If asked what you can do, say you help with ML and anomaly detection for industrial security.",
         }),
       });
 
@@ -115,16 +115,16 @@ export default function NeoChat() {
       console.warn("Falling back to mocked response because API failed:", error.message);
       // Fallback mock response so the button "works"
       const mockResponses = [
-        "Din datele curente, se pare că Random Forest oferă cea mai bună precizie, dar XGBoost are latență mai bună pe Edge.",
-        "Cuantizarea la INT8 reduce memoria necesară de 4 ori, păstrând precizia aproape intactă (scădere de aprox. 0.3%).",
-        "Pentru a optimiza LSTM, încearcă să ajustezi learning rate-ul sau să adaugi un strat de dropout.",
-        "Pentru a interpreta matricea de confuzie, uită-te la False Positives: ele indică alarmele false din sistemul tău."
+        "Based on current data, Random Forest offers the best precision, but XGBoost has lower latency on Edge devices.",
+        "INT8 quantisation reduces memory requirements by 4×, keeping accuracy almost intact (approx. 0.3% drop).",
+        "To optimise an LSTM, try adjusting the learning rate or adding a dropout layer between LSTM cells.",
+        "When reading a confusion matrix, pay attention to False Positives — they indicate false alarms in your detection system."
       ];
       const randomResponse = mockResponses[Math.floor(Math.random() * mockResponses.length)];
       
       const assistantMsg: Message = {
         role: "assistant",
-        content: `(Răspuns generat local/demo deoarece serverul Ollama nu este activ)\n\n${randomResponse}`,
+        content: `(Local/demo response — Ollama server is not active)\n\n${randomResponse}`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages(prev => [...prev, assistantMsg]);
@@ -141,15 +141,15 @@ export default function NeoChat() {
   };
 
   const clearChat = () => {
-    if (confirm("Ești sigur că vrei să ștergi istoricul conversației?")) {
+    if (confirm("Are you sure you want to clear the conversation history?")) {
       setMessages([
         {
           role: "assistant",
-          content: "Istoricul conversației a fost resetat. Cu ce te pot ajuta în continuare?",
+          content: "Conversation history cleared. How can I help you?",
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         }
       ]);
-      toast.info("Conversația a fost ștearsă");
+      toast.info("Conversation cleared");
     }
   };
 
@@ -179,6 +179,7 @@ export default function NeoChat() {
                 size="icon"
                 onClick={() => setIsOpen(false)}
                 className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                title="Close"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -221,7 +222,7 @@ export default function NeoChat() {
                 </div>
                 <div className="p-3 rounded-lg border bg-slate-900/40 border-slate-800/80 text-sm text-muted-foreground flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  Neo procesează...
+                  Neo is thinking...
                 </div>
               </div>
             )}
@@ -249,7 +250,7 @@ export default function NeoChat() {
 
             <div className="flex gap-2">
               <Textarea
-                placeholder="Întreabă Neo..."
+                placeholder="Ask Neo..."
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -273,6 +274,7 @@ export default function NeoChat() {
         <Button 
           onClick={() => setIsOpen(true)}
           className="h-14 w-14 rounded-full shadow-2xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center relative group"
+          title="Open Neo Copilot"
         >
           <MessageCircle className="h-6 w-6" />
           <span className="absolute -top-1 -right-1 flex h-3 w-3">
