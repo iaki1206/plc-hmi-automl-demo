@@ -158,23 +158,23 @@ export default function EdgePerformance() {
         <CardHeader className="pb-3 border-b border-orange-500/10 bg-orange-500/5">
           <CardTitle className="text-lg flex items-center gap-2 text-orange-400">
             <Activity className="h-5 w-5" />
-            Latența pe volum mare de date & Securitate (Stress Test)
+            High Volume Latency & Security (Stress Test)
           </CardTitle>
           <CardDescription className="text-orange-200/60">
-            Analiza de comportament la sarcini extreme și reziliența modelului (Edge)
+            Behavior analysis under extreme loads and edge model resilience
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6 space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            <strong className="text-foreground">Latența pe volum mare de date:</strong> La ridicarea artificială a sarcinii la peste 5000 pachete/secundă, timpul de procesare al algoritmului adaptiv crește ușor până la 115ms.
+            <strong className="text-foreground">High Volume Latency:</strong> When artificially increasing the load to over 5000 packets/second, the processing time of the adaptive algorithm slightly increases up to 115ms.
           </p>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Se recomandă implementarea unui mecanism de micro-batching pentru buffer-ul de input din ambele straturi pentru a stabiliza timpii de răspuns sub sarcină extremă.
+            We recommend implementing a micro-batching mechanism for the input buffer of both layers to stabilize response times under extreme load.
           </p>
           <div className="flex gap-3 p-4 bg-orange-500/10 border border-orange-500/20 rounded-xl mt-4">
             <Shield className="h-5 w-5 text-orange-400 shrink-0 mt-0.5" />
             <p className="text-sm text-orange-100/80">
-              O altă zonă care necesită atenție pe viitor este implementarea unui algoritm periodic de curățare sau resetare controlată a nodurilor din arborele adaptiv, pentru a contracara complet încercările pe termen lung de otrăvire a modelului de învățare.
+              Another area requiring future attention is implementing a periodic cleaning algorithm or controlled node reset in the adaptive tree, to fully counteract long-term data poisoning attempts on the learning model.
             </p>
           </div>
         </CardContent>

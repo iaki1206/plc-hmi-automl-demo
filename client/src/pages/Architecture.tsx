@@ -19,7 +19,7 @@ export default function Architecture() {
           <TabsTrigger value="automl">AutoML Pipeline Details</TabsTrigger>
           <TabsTrigger value="deployment">Deployment & Integrations</TabsTrigger>
           <TabsTrigger value="core">Core Architecture</TabsTrigger>
-          <TabsTrigger value="vulnerabilities" className="data-[state=active]:text-rose-400">Vulnerabilități Structurale (Audit)</TabsTrigger>
+          <TabsTrigger value="vulnerabilities" className="data-[state=active]:text-rose-400">Structural Vulnerabilities (Audit)</TabsTrigger>
         </TabsList>
 
         <TabsContent value="automl" className="space-y-6">
@@ -382,96 +382,96 @@ export default function Architecture() {
           <div className="flex items-center gap-3 mb-6">
             <Shield className="w-8 h-8 text-rose-500" />
             <div>
-              <h2 className="text-2xl font-bold text-rose-500">Puncte Critice de Eșec în Arhitectura NeoFlame</h2>
-              <p className="text-rose-200/60">Analiza limitărilor structurale și a vectorilor de exploatare induși de însăși arhitectura de securitate.</p>
+              <h2 className="text-2xl font-bold text-rose-500">Critical Points of Failure in NeoFlame Architecture</h2>
+              <p className="text-rose-200/60">Analysis of structural limitations and exploit vectors induced by the security architecture itself.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="bg-rose-950/20 border-rose-500/20">
               <CardHeader>
-                <CardTitle className="text-lg text-rose-400">1. Blocada Criptografică a Protocolului S7comm-plus</CardTitle>
+                <CardTitle className="text-lg text-rose-400">1. S7comm-plus Protocol Cryptographic Blockade</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
-                <p>Versiunile recente de firmware pentru Siemens S7-1500 (începând cu v2.9 și v3.0+) au introdus criptarea completă a comunicației bazată pe certificate TLS și corelație hardware (arhitectura Secure Communication).</p>
-                <p><strong className="text-rose-300">Problema reală:</strong> Dacă aplicația pretinde că realizează deep packet inspection (DPI) pe stratul adaptiv pentru a analiza telemetria, ea nu poate face acest lucru în mod nativ pe un flux criptat fără să dețină cheile private ale PLC-ului sau ale stației de inginerie (TIA Portal).</p>
-                <p><strong className="text-rose-300">Eșecul funcțional:</strong> În absența acestor chei, stratul adaptiv devine complet orb, putând analiza doar metadate de rețea (IP-uri, porturi, timpi), ceea ce reduce drastic acuratețea algoritmului Machine Learning. Orice afirmație legată de parsarea detaliată a registrelor în mod extern pe firmware nou este falsă din punct de vedere tehnic fără un mecanism explicit de management al cheilor (Key Management System).</p>
+                <p>Recent firmware versions for Siemens S7-1500 (starting with v2.9 and v3.0+) introduced full communication encryption based on TLS certificates and hardware correlation (Secure Communication architecture).</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> If the application claims to perform deep packet inspection (DPI) on the adaptive layer to analyze telemetry, it cannot do so natively on an encrypted stream without holding the private keys of the PLC or the engineering station (TIA Portal).</p>
+                <p><strong className="text-rose-300">Functional Failure:</strong> In the absence of these keys, the adaptive layer becomes completely blind, only able to analyze network metadata (IPs, ports, timings), drastically reducing Machine Learning accuracy. Any claim related to detailed external register parsing on new firmware is technically false without an explicit Key Management System.</p>
               </CardContent>
             </Card>
 
             <Card className="bg-rose-950/20 border-rose-500/20">
               <CardHeader>
-                <CardTitle className="text-lg text-rose-400">2. Auto-Denial of Service (DoS) prin Calculul SHA-256 Nativ</CardTitle>
+                <CardTitle className="text-lg text-rose-400">2. Auto-Denial of Service (DoS) via Native SHA-256 Calculation</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
-                <p>Stratul innat (Innate Layer) se bazează pe verificarea integrității codului prin rularea de hash-uri SHA-256 pe blocurile de program (OB-uri, FB-uri).</p>
-                <p><strong className="text-rose-300">Problema reală:</strong> Resursele de calcul ale procesorului unui PLC S7-1500 sunt optimizate pentru execuția logicii booleene în timp real, nu pentru operațiuni criptografice intensive. Dacă modulul de securitate rulează nativ în PLC și calculează frecvent hash-ul unor blocuri mari de cod, ciclul de scanare (OB1 scan time) va fi prelungit masiv.</p>
-                <p><strong className="text-rose-300">Eșecul funcțional:</strong> Depășirea timpului maxim de ciclu alocat (de exemplu, 150ms) va arunca automat PLC-ul în starea STOP din motive de siguranță. Astfel, modulul de securitate în sine devine instrumentul prin care un atacator provoacă un Denial of Service asupra procesului industrial, oprirea producției fiind auto-provocată de algoritmul de control al integrității.</p>
+                <p>The Innate Layer relies on code integrity verification by running SHA-256 hashes on program blocks (OBs, FBs).</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> The processing resources of an S7-1500 PLC are optimized for real-time boolean logic execution, not for intensive cryptographic operations. If the security module runs natively in the PLC and frequently calculates the hash of large code blocks, the scan cycle (OB1 scan time) will be massively prolonged.</p>
+                <p><strong className="text-rose-300">Functional Failure:</strong> Exceeding the maximum allocated cycle time (e.g., 150ms) will automatically throw the PLC into the STOP state for safety reasons. Thus, the security module itself becomes the instrument through which an attacker causes a Denial of Service on the industrial process, with the production halt being self-inflicted by the integrity check algorithm.</p>
               </CardContent>
             </Card>
 
             <Card className="bg-rose-950/20 border-rose-500/20">
               <CardHeader>
-                <CardTitle className="text-lg text-rose-400">3. Latența Matematică a Arborilor Hoeffding în Atacuri "Stealth"</CardTitle>
+                <CardTitle className="text-lg text-rose-400">3. Mathematical Latency of Hoeffding Trees in "Stealth" Attacks</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
-                <p>Algoritmul Hoeffding Tree (folosit în stratul adaptiv) utilizează bound-ul matematic Hoeffding pentru a decide când să divizeze un nod pe baza volumului de date acumulat (n).</p>
-                <p><strong className="text-rose-300">Problema reală:</strong> În cazul unui atac subtil, de tip False Data Injection (unde valorile senzorilor sunt modificate cu doar 0.5% pe parcursul mai multor ore), distribuția statistică se modifică extrem de lent.</p>
-                <p><strong className="text-rose-300">Eșecul funcțional:</strong> Pentru ca ecuația să permită o divizare de nod care să clasifice anomalia, este nevoie de un număr masiv de pachete. În acest interval de timp (fereastra de vulnerabilitate), procesul fizic poate fi deja compromis ireversibil (de exemplu, griparea unui rulment sau suprapresiune într-o conductă), deși algoritmul încă colectează date pentru a atinge certitudinea statistică. Arborii Hoeffding sunt lenți la detectarea anomaliilor cu dinamică mică.</p>
+                <p>The Hoeffding Tree algorithm (used in the adaptive layer) utilizes the Hoeffding mathematical bound to decide when to split a node based on the accumulated data volume (n).</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> In the case of a subtle False Data Injection attack (where sensor values are modified by only 0.5% over several hours), the statistical distribution changes extremely slowly.</p>
+                <p><strong className="text-rose-300">Functional Failure:</strong> For the equation to allow a node split that classifies the anomaly, a massive number of packets is required. During this time window (window of vulnerability), the physical process may already be irreversibly compromised (e.g., bearing seizure or pipeline overpressure), although the algorithm is still collecting data to achieve statistical certainty. Hoeffding trees are slow at detecting low-dynamic anomalies.</p>
               </CardContent>
             </Card>
 
             <Card className="bg-rose-950/20 border-rose-500/20">
               <CardHeader>
-                <CardTitle className="text-lg text-rose-400">4. Vulnerabilitatea la Poisoning în Timpul Regimurilor Tranzitorii</CardTitle>
+                <CardTitle className="text-lg text-rose-400">4. Poisoning Vulnerability During Transient Regimes</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
-                <p>Sistemul își propune să învețe continuu fluxurile de date pentru a se adapta la schimbările din fabrică.</p>
-                <p><strong className="text-rose-300">Problema reală:</strong> Dacă un atacator obține acces în rețea și injectează anomalii mici tocmai în timpul fazelor de pornire (Startup) sau în timpul unei proceduri de mentenanță, sistemul va absorbi aceste date ca fiind comportamente operaționale legitime.</p>
-                <p><strong className="text-rose-300">Eșecul funcțional:</strong> Acest lucru otrăvește modelul (Model Poisoning). În faza stabilă ulterioară, sistemul va considera atacul real ca fiind starea normală a fabricii, anulând complet utilitatea stratului adaptiv.</p>
+                <p>The system aims to continuously learn data streams to adapt to factory changes.</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> If an attacker gains network access and injects small anomalies exactly during startup phases or during a maintenance procedure, the system will absorb this data as legitimate operational behavior.</p>
+                <p><strong className="text-rose-300">Functional Failure:</strong> This poisons the model (Model Poisoning). In the subsequent stable phase, the system will consider the actual attack as the normal state of the factory, completely nullifying the utility of the adaptive layer.</p>
               </CardContent>
             </Card>
           </div>
 
           <Card className="bg-rose-950/20 border-rose-500/20 mt-6">
             <CardHeader>
-              <CardTitle className="text-xl text-rose-500">Matricea de Vulnerabilități Structurale (Ce trebuie remediat)</CardTitle>
+              <CardTitle className="text-xl text-rose-500">Structural Vulnerabilities Matrix (Remediation Required)</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left border-collapse">
                   <thead className="bg-rose-950/50 text-rose-300">
                     <tr>
-                      <th className="p-3 border border-rose-500/20">Componentă</th>
-                      <th className="p-3 border border-rose-500/20">Mecanism Defectuos</th>
-                      <th className="p-3 border border-rose-500/20">Vector de Exploatare</th>
-                      <th className="p-3 border border-rose-500/20">Impact Operațional</th>
+                      <th className="p-3 border border-rose-500/20">Component</th>
+                      <th className="p-3 border border-rose-500/20">Defective Mechanism</th>
+                      <th className="p-3 border border-rose-500/20">Exploit Vector</th>
+                      <th className="p-3 border border-rose-500/20">Operational Impact</th>
                     </tr>
                   </thead>
                   <tbody className="text-slate-300">
                     <tr>
                       <td className="p-3 border border-rose-500/20 font-semibold text-rose-200">Innate Layer</td>
-                      <td className="p-3 border border-rose-500/20">Calcul SHA-256 pe blocuri mari în ciclul PLC.</td>
-                      <td className="p-3 border border-rose-500/20">Declanșarea verificării în buclă strânsă.</td>
-                      <td className="p-3 border border-rose-500/20">Crah PLC (Trecere în STOP). Autodistrugerea disponibilității.</td>
+                      <td className="p-3 border border-rose-500/20">SHA-256 calculation on large blocks in the PLC cycle.</td>
+                      <td className="p-3 border border-rose-500/20">Triggering tight loop verification.</td>
+                      <td className="p-3 border border-rose-500/20">PLC Crash (STOP mode). Self-destruction of availability.</td>
                     </tr>
                     <tr>
                       <td className="p-3 border border-rose-500/20 font-semibold text-rose-200">Adaptive Layer</td>
-                      <td className="p-3 border border-rose-500/20">Dependență de text clar (Decryption).</td>
-                      <td className="p-3 border border-rose-500/20">Activarea TLS v1.3 în TIA Portal v17+.</td>
-                      <td className="p-3 border border-rose-500/20">Orbire totală a ML. Monitorizarea devine un simplu IDS de IP-uri.</td>
+                      <td className="p-3 border border-rose-500/20">Dependency on cleartext (Decryption).</td>
+                      <td className="p-3 border border-rose-500/20">TLS v1.3 activation in TIA Portal v17+.</td>
+                      <td className="p-3 border border-rose-500/20">Complete ML blindness. Monitoring becomes a simple IP IDS.</td>
                     </tr>
                     <tr>
                       <td className="p-3 border border-rose-500/20 font-semibold text-rose-200">ML Engine</td>
-                      <td className="p-3 border border-rose-500/20">Latența bound-ului Hoeffding.</td>
-                      <td className="p-3 border border-rose-500/20">Atac cu pantă mică (Low and Slow).</td>
-                      <td className="p-3 border border-rose-500/20">Detecție tardivă. Alerta apare după distrugerea fizică a echipamentului.</td>
+                      <td className="p-3 border border-rose-500/20">Hoeffding bound latency.</td>
+                      <td className="p-3 border border-rose-500/20">Low and Slow attack.</td>
+                      <td className="p-3 border border-rose-500/20">Late detection. Alert appears after physical equipment destruction.</td>
                     </tr>
                     <tr>
                       <td className="p-3 border border-rose-500/20 font-semibold text-rose-200">Data Buffer</td>
-                      <td className="p-3 border border-rose-500/20">Buffer circular în memoria RAM a PLC.</td>
-                      <td className="p-3 border border-rose-500/20">Trimiterea unui burst de pachete malformate.</td>
-                      <td className="p-3 border border-rose-500/20">Memory Exhaustion. Suprascrierea memoriei de lucru a logicii de execuție.</td>
+                      <td className="p-3 border border-rose-500/20">Circular buffer in PLC RAM.</td>
+                      <td className="p-3 border border-rose-500/20">Sending a malformed packet burst.</td>
+                      <td className="p-3 border border-rose-500/20">Memory Exhaustion. Overwriting working memory of execution logic.</td>
                     </tr>
                   </tbody>
                 </table>

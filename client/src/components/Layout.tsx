@@ -200,9 +200,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── MONITORIZARE & TOPOLOGIE ────────────────────────────────────
+      // ── MONITORING & TOPOLOGY ────────────────────────────────────
       {
-        title: "MONITORIZARE & TOPOLOGIE",
+        title: "MONITORING & TOPOLOGY",
         icon: LayoutDashboard,
         borderAccent: "border-emerald-500/40",
         dotAccent: "bg-emerald-400",
@@ -257,9 +257,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── GUVERNANȚĂ & ECOSISTEM ──────────────────────────────────────
+      // ── GOVERNANCE & ECOSYSTEM ──────────────────────────────────────
       {
-        title: "GUVERNANȚĂ & ECOSISTEM",
+        title: "GOVERNANCE & ECOSYSTEM",
         icon: Scale,
         borderAccent: "border-amber-500/40",
         dotAccent: "bg-amber-400",
