@@ -18,6 +18,7 @@ import * as hai from "./haiService";
 import * as lime from "./limeService";
 import * as research from "./researchService";
 import pdfReportService from "./pdfReportService";
+import { generateDissertationAnnexPDF } from "./dissertationPdfService";
 import haiDetectionRunner from "./haiDetectionRunner";
 import { logger } from "./logger";
 import { sql } from "drizzle-orm";
@@ -666,25 +667,33 @@ export const appRouter = router({
 
   // ==================== FORENSIC REPORTS ====================
   reports: router({
+    // Primary forensic PDF — compatible with new Reports.tsx frontend
     generatePDF: protectedProcedure
       .input(
         z.object({
+          // New schema used by Reports.tsx
+          reportId: z.number().optional(),
+          incidentIds: z.array(z.number()).optional(),
+          title: z.string().optional(),
+          includeConfusionMatrix: z.boolean().optional(),
+          // Legacy compat
           incidentId: z.number().optional(),
           experimentId: z.number().optional(),
           confusionMatrixPngDataUrl: z.string().optional().nullable(),
-        }).refine((v) => (v.incidentId != null) !== (v.experimentId != null), {
-          message: "Provide exactly one of incidentId or experimentId",
         })
       )
       .mutation(async ({ input, ctx }) => {
-        if (input.incidentId != null) {
+        // Resolve incident id from either new or legacy schema
+        const incidentId = input.reportId ?? input.incidentId ?? input.incidentIds?.[0];
+
+        if (incidentId != null) {
           const { fileName, bytes } = await pdfReportService.generateForensicReportPDF({
-            incidentId: input.incidentId,
+            incidentId,
             confusionMatrixPngDataUrl: input.confusionMatrixPngDataUrl ?? null,
           });
           try {
             await db.createIncidentLog({
-              incidentId: input.incidentId,
+              incidentId,
               timestamp: new Date(),
               logType: "info",
               message: `Forensic report generated (PDF): ${fileName}`,
@@ -692,15 +701,29 @@ export const appRouter = router({
             });
           } catch {
           }
-          const base64 = Buffer.from(bytes).toString("base64");
-          return { fileName, mimeType: "application/pdf" as const, base64 };
+          const pdfBuffer = Buffer.from(bytes).toString("base64");
+          const base64 = pdfBuffer;
+          return { fileName, filename: fileName, mimeType: "application/pdf" as const, base64, pdfBuffer };
         }
 
-        const { fileName, bytes } = await pdfReportService.generateExperimentReportPDF({
-          experimentId: input.experimentId as number,
-        });
-        const base64 = Buffer.from(bytes).toString("base64");
-        return { fileName, mimeType: "application/pdf" as const, base64 };
+        if (input.experimentId != null) {
+          const { fileName, bytes } = await pdfReportService.generateExperimentReportPDF({
+            experimentId: input.experimentId,
+          });
+          const pdfBuffer = Buffer.from(bytes).toString("base64");
+          return { fileName, filename: fileName, mimeType: "application/pdf" as const, base64: pdfBuffer, pdfBuffer };
+        }
+
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Provide at least one of: reportId, incidentId, incidentIds, or experimentId" });
+      }),
+
+    // Dissertation Annex PDF (MITRE + Model Comparison + IEC 62443)
+    dissertationPDF: protectedProcedure
+      .mutation(async () => {
+        const bytes = await generateDissertationAnnexPDF();
+        const pdfBuffer = Buffer.from(bytes).toString("base64");
+        const filename = `NeoFlame-Dissertation-Annex-${new Date().toISOString().split("T")[0]}.pdf`;
+        return { pdfBuffer, filename };
       }),
   }),
 
@@ -1114,6 +1137,109 @@ export const appRouter = router({
         }
 
         return { experimentDbId: experiment.id, runDbId: createdRun.id, created: true };
+      }),
+
+    // Create a new named experiment (used by DataIngestion.tsx and Experiments.tsx)
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        datasetTag: z.string().optional(),
+        notes: z.string().optional(),
+        configSnapshot: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const experimentId = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || `exp-${Date.now()}`;
+        let existing = await db.getExperimentByExperimentId(experimentId);
+        if (!existing) {
+          await db.createExperiment({
+            experimentId,
+            title: input.name,
+            description: input.description ?? input.notes ?? null,
+            createdBy: ctx.user.id,
+          });
+          existing = await db.getExperimentByExperimentId(experimentId);
+        }
+        if (!existing) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to create experiment" });
+        return { id: existing.id, experimentId, name: input.name };
+      }),
+
+    // Get a single experiment by DB id
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const result = await drizzleDb.execute(sql`SELECT * FROM experiments WHERE id = ${input.id} LIMIT 1`) as any;
+        const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+        if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Experiment not found" });
+        return rows[0];
+      }),
+
+    // Delete an experiment and its runs
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        await drizzleDb.execute(sql`DELETE FROM experiment_runs WHERE experimentDbId = ${input.id}`);
+        await drizzleDb.execute(sql`DELETE FROM experiments WHERE id = ${input.id}`);
+        return { success: true };
+      }),
+
+    // Seed HAI 21.03 baseline experiment
+    seedHaiExperiment: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        const experimentId = "hai-21-03-baseline";
+        let existing = await db.getExperimentByExperimentId(experimentId);
+        if (!existing) {
+          await db.createExperiment({
+            experimentId,
+            title: "HAI 21.03 — Baseline",
+            description: "Reference experiment using the HAI 21.03 ICS dataset",
+            createdBy: ctx.user.id,
+          });
+          existing = await db.getExperimentByExperimentId(experimentId);
+        }
+        if (!existing) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to seed HAI experiment" });
+        const runCheck = await db.getExperimentRunsByExperimentDbId(existing.id);
+        if (runCheck.length === 0) {
+          await db.addExperimentRun({
+            experimentDbId: existing.id,
+            sourceType: "hai",
+            runName: "HAI 21.03 — Random Forest",
+            moduleType: "TRK25",
+            algorithm: "Random Forest",
+            datasetName: "HAI 21.03",
+            totalSamples: 47580,
+            normalSamples: 41358,
+            anomalySamples: 6222,
+            accuracy: 0.9948,
+            precision: 0.8182,
+            recall: 0.9,
+            f1Score: 0.8571,
+            rocAuc: 0.9453,
+            falsePositiveRate: 0.0012,
+            createdBy: ctx.user.id,
+          });
+        }
+        return { seeded: true, experimentId };
+      }),
+
+    // Export experiment manifest as JSON
+    exportManifest: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        const expResult = await drizzleDb.execute(sql`SELECT * FROM experiments WHERE id = ${input.id} LIMIT 1`) as any;
+        const expRows: any[] = Array.isArray(expResult[0]) ? expResult[0] : (Array.isArray(expResult) ? expResult : []);
+        if (!expRows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Experiment not found" });
+        const exp = expRows[0];
+        const runsResult = await drizzleDb.execute(sql`SELECT * FROM experiment_runs WHERE experimentDbId = ${input.id} ORDER BY createdAt ASC`) as any;
+        const runs: any[] = Array.isArray(runsResult[0]) ? runsResult[0] : (Array.isArray(runsResult) ? runsResult : []);
+        const manifest = { experiment: exp, runs, exportedAt: new Date().toISOString(), version: "1.0" };
+        return { manifest: JSON.stringify(manifest, null, 2), filename: `experiment-${input.id}-manifest.json` };
       }),
   }),
 
@@ -2651,6 +2777,17 @@ export const appRouter = router({
 
         return { modelTrainingId, message: `Training started on "${dataset.filename}" + HAI 21.03 data.` };
       }),
+
+    // Retry parsing a failed dataset
+    retryParse: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        // Reset status to uploading so the scheduled recovery job can pick it up
+        await drizzleDb.execute(sql`UPDATE ingested_datasets SET status = 'uploading', errorMessage = NULL WHERE id = ${input.id}`);
+        return { success: true, datasetId: input.id };
+      }),
   }),
 
   // ==================== TRAINING PROVENANCE ====================
@@ -2943,6 +3080,36 @@ export const appRouter = router({
         }
       };
     }),
+  }),
+
+  // ==================== DEMO ====================
+  demo: router({
+    // Load lab scenario — seed demo incidents and traffic for Reports/DataIngestion pages
+    loadLabScenario: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        // Seed a few demo incidents if none exist
+        const existing = await db.getAllIncidents();
+        let seeded = 0;
+        if (existing.length < 3) {
+          const scenarios = [
+            { title: "Modbus Write Coil — Unauthorized Command", type: "MITM Attack" as const, severity: "High" as const, sourceIp: "192.168.1.101", targetIp: "10.0.0.50", affectedProtocol: "Modbus TCP" },
+            { title: "DNP3 Replay Attack — Device Spoofing", type: "Unauthorized Access" as const, severity: "Critical" as const, sourceIp: "192.168.1.55", targetIp: "10.0.0.10", affectedProtocol: "DNP3" },
+            { title: "EtherNet/IP Scan — Port Sweep Detected", type: "Anomaly" as const, severity: "Medium" as const, sourceIp: "192.168.2.20", targetIp: "10.0.0.100", affectedProtocol: "EtherNet/IP" },
+          ];
+          for (const s of scenarios) {
+            await db.createIncident({
+              ...s,
+              description: `Lab scenario: ${s.title}`,
+              detectionMethod: "AutoML-Ensemble",
+              confidence: 92,
+              detectedAt: new Date(),
+              createdBy: ctx.user.id,
+            });
+            seeded++;
+          }
+        }
+        return { seeded, message: `Lab scenario loaded — ${seeded} demo incident(s) created.` };
+      }),
   }),
 });
 export type AppRouter = typeof appRouter;

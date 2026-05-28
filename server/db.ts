@@ -1233,10 +1233,6 @@ export async function getAllExperiments() {
   try {
     return await db.select().from(experiments).orderBy(desc(experiments.createdAt));
   } catch (e: any) {
-    const msg = String(e?.message ?? "");
-    const looksLikeMissingColumn = /unknown column/i.test(msg);
-    if (!looksLikeMissingColumn) throw e;
-
     const result = await db.execute(
       sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments ORDER BY createdAt DESC`
     );
@@ -1271,10 +1267,6 @@ export async function getExperimentByExperimentId(experimentId: string) {
       .limit(1);
     return rows.length ? rows[0] : null;
   } catch (e: any) {
-    const msg = String(e?.message ?? "");
-    const looksLikeMissingColumn = /unknown column/i.test(msg);
-    if (!looksLikeMissingColumn) throw e;
-
     const result = await db.execute(
       sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments WHERE experimentId = ${experimentId} LIMIT 1`
     );

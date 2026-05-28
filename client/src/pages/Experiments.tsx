@@ -1,416 +1,757 @@
+import { useState, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Link, useLocation } from "wouter";
-import {
-  FlaskConical, Plus, Calendar, Activity, Layers, CheckCircle2,
-  ChevronDown, Download, Trash2, Search, ArrowUpRight, BarChart3,
-  Database, Cpu, TrendingUp, AlertCircle,
-} from "lucide-react";
-import { format } from "date-fns";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { useState, useMemo } from "react";
-import { useAuth } from "@/_core/hooks/useAuth";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  FlaskConical, Plus, Download, Trash2, ChevronRight, ChevronDown,
+  BarChart3, Layers, Clock, CheckCircle2, PlayCircle,
+  FileJson, FileText, Copy, Check, Beaker, ArrowUpDown, TrendingUp, TrendingDown, Printer,
+} from "lucide-react";
+import { toast } from "sonner";
 
-export default function Experiments() {
-  const [, navigate] = useLocation();
-  const { data: experiments, isLoading: isLoadingExps } = trpc.experiments.list.useQuery();
-  const { data: runs, isLoading: isLoadingRuns } = trpc.experiments.listAllRuns.useQuery();
-  const [search, setSearch] = useState("");
-  const [expandedExpId, setExpandedExpId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"experiments" | "comparison">("experiments");
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const isAdmin = (user as any)?.role === "admin";
+// ─── Types ───────────────────────────────────────────────────────────────────
+type RunRow = {
+  id: number; runNumber: number; algorithm: string;
+  accuracy: number | null; precision: number | null; recall: number | null;
+  f1Score: number | null; rocAuc: number | null; falsePositiveRate: number | null;
+  tp: number | null; fp: number | null; tn: number | null; fn: number | null;
+  durationSeconds: number | null; notes: string | null;
+  featureImportance: { feature: string; importance: number }[] | null;
+  hyperparams: Record<string, unknown> | null;
+  dataSources: { type: string; label: string; rows: number }[] | null;
+  startedAt: Date; completedAt: Date | null;
+  status: string;
+};
 
-  const seedMutation = trpc.system.seedLabScenario.useMutation({
-    onSuccess: (data) => {
-      if (data.seeded) {
-        toast.success("Seed Complete", { description: `Lab scenario seeded: ${data.counts?.assets ?? 0} assets, ${data.counts?.incidents ?? 0} incidents.` });
-      } else {
-        toast.info("Already populated", { description: "Database already has data. The seed was skipped." });
-      }
-      queryClient.invalidateQueries({ queryKey: [["experiments", "list"]] });
-      queryClient.invalidateQueries({ queryKey: [["experiments", "listAllRuns"]] });
-    },
-    onError: (error) => {
-      if (error.message?.includes("FORBIDDEN")) {
-        toast.error("Admin required", { description: "Only admins can seed the lab scenario." });
-      } else {
-        toast.error("Seed Failed", { description: error.message });
-      }
-    },
-  });
+type ExperimentRow = {
+  id: number; name: string; description: string | null; datasetTag: string | null;
+  status: string; runCount: number; bestF1: number | null; bestAuc: number | null;
+  bestAccuracy: number | null; notes: string | null; createdAt: Date; updatedAt: Date;
+};
 
-  const deleteRunMutation = trpc.experiments.listAllRuns.useQuery; // placeholder — wired below
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function pct(v: number | null | undefined) {
+  if (v == null) return "—";
+  return (v * 100).toFixed(2) + "%";
+}
+function fmt(v: number | null | undefined, decimals = 4) {
+  if (v == null) return "—";
+  return v.toFixed(decimals);
+}
+function statusBadge(status: string) {
+  if (status === "active")    return <Badge className="badge-ok text-xs">Active</Badge>;
+  if (status === "completed") return <Badge className="badge-medium text-xs">Completed</Badge>;
+  if (status === "archived")  return <Badge className="bg-muted/40 text-muted-foreground text-xs">Archived</Badge>;
+  return <Badge className="text-xs">{status}</Badge>;
+}
 
-  // ── Stats ──────────────────────────────────────────────────────────────────
-  const stats = useMemo(() => {
-    if (!experiments || !runs) return { total: 0, active: 0, completed: 0, totalRuns: 0 };
-    const totalRuns = Array.isArray(runs) ? runs.length : 0;
-    const expsWithRuns = new Set(
-      (Array.isArray(runs) ? runs : []).map((r: any) => String(r.experimentDbId))
-    );
-    const active = (experiments as any[]).filter((e) => expsWithRuns.has(String(e.id))).length;
-    return {
-      total: (experiments as any[]).length,
-      active,
-      completed: Math.max(0, (experiments as any[]).length - active),
-      totalRuns,
-    };
-  }, [experiments, runs]);
+// ─── Run Detail Panel ─────────────────────────────────────────────────────────
+function RunDetail({ run }: { run: RunRow }) {
+  const [copied, setCopied] = useState(false);
+  const jsonStr = JSON.stringify({
+    runId: run.id, runNumber: run.runNumber, algorithm: run.algorithm,
+    hyperparams: run.hyperparams,
+    metrics: { accuracy: run.accuracy, precision: run.precision, recall: run.recall, f1Score: run.f1Score, rocAuc: run.rocAuc, falsePositiveRate: run.falsePositiveRate },
+    confusionMatrix: { tp: run.tp, fp: run.fp, tn: run.tn, fn: run.fn },
+    featureImportance: run.featureImportance,
+    dataSources: run.dataSources,
+    durationSeconds: run.durationSeconds,
+    notes: run.notes,
+  }, null, 2);
 
-  // ── Experiments with their runs ────────────────────────────────────────────
-  const experimentsWithRuns = useMemo(() => {
-    if (!experiments) return [];
-    return (experiments as any[])
-      .map((exp) => {
-        // Coerce IDs to number for safe comparison (MySQL raw query returns strings)
-        const expRuns = (Array.isArray(runs) ? runs : []).filter(
-          (r: any) => Number(r.experimentDbId) === Number(exp.id)
-        );
-        const bestF1  = expRuns.length > 0 ? Math.max(...expRuns.map((r: any) => Number(r.f1Score)  || 0)) : null;
-        const bestAuc = expRuns.length > 0 ? Math.max(...expRuns.map((r: any) => Number(r.rocAuc)   || 0)) : null;
-        const bestAcc = expRuns.length > 0 ? Math.max(...expRuns.map((r: any) => Number(r.accuracy) || 0)) : null;
-        const hasRuns = expRuns.length > 0;
-        return { ...exp, runs: expRuns, bestF1, bestAuc, bestAcc, hasRuns };
-      })
-      .filter(
-        (exp) =>
-          (exp.title ?? "").toLowerCase().includes(search.toLowerCase()) ||
-          (exp.experimentId ?? "").toLowerCase().includes(search.toLowerCase())
-      );
-  }, [experiments, runs, search]);
-
-  const fmt = (v: number | null, digits = 4) =>
-    v != null ? v.toFixed(digits) : "—";
-
-  if (activeTab === "comparison") {
-    return (
-      <div className="space-y-6 max-w-5xl mx-auto pb-10">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">ML Experiments</h1>
-            <p className="text-muted-foreground mt-1">Track, compare, and validate AutoML models across datasets.</p>
-          </div>
-        </div>
-        {/* Tab bar */}
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div className="flex items-center bg-muted/30 p-1 rounded-lg border border-border">
-            <Button variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setActiveTab("experiments")}>Experiments</Button>
-            <Button variant="secondary" className="bg-muted hover:bg-muted text-foreground shadow-sm">Run Comparison</Button>
-          </div>
-        </div>
-        {/* Redirect hint */}
-        <Card className="bg-card/50 border-indigo-500/20">
-          <CardContent className="p-6 flex flex-col items-center gap-4 text-center">
-            <BarChart3 className="h-10 w-10 text-indigo-400" />
-            <div>
-              <p className="font-semibold text-lg">Full Run Comparison is in the AutoML Engine</p>
-              <p className="text-muted-foreground text-sm mt-1">
-                The side-by-side metrics comparison table, delta columns, and CSV export live in the
-                AutoML Engine page under the <strong>Run Comparison</strong> tab.
-              </p>
-            </div>
-            <Button className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2" onClick={() => navigate("/automl")}>
-              <ArrowUpRight className="h-4 w-4" /> Go to AutoML Engine — Run Comparison
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  function copyClip() {
+    navigator.clipboard.writeText(jsonStr).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  }
+  function downloadJson() {
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `run-${run.runNumber}.json`; a.click();
+  }
+  function downloadCsv() {
+    const rows = [
+      ["run_number", "algorithm", "accuracy", "precision", "recall", "f1_score", "roc_auc", "fpr", "tp", "fp", "tn", "fn", "duration_s"],
+      [run.runNumber, run.algorithm, run.accuracy ?? "", run.precision ?? "", run.recall ?? "", run.f1Score ?? "", run.rocAuc ?? "", run.falsePositiveRate ?? "", run.tp ?? "", run.fp ?? "", run.tn ?? "", run.fn ?? "", run.durationSeconds ?? ""],
+    ];
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `run-${run.runNumber}.csv`; a.click();
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-10">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">ML Experiments</h1>
-        <p className="text-muted-foreground mt-1">Track, compare, and validate AutoML models across datasets.</p>
+    <div className="bg-background/40 border border-border/30 rounded-lg p-4 mt-2 space-y-4">
+      {/* Header row */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-mono text-muted-foreground">Run #{run.runNumber}</span>
+          <span className="text-xs font-semibold text-foreground">{run.algorithm}</span>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={copyClip}>
+            {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+            {copied ? "Copied" : "Copy JSON"}
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={downloadJson}>
+            <FileJson className="h-3 w-3" /> JSON
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={downloadCsv}>
+            <FileText className="h-3 w-3" /> CSV
+          </Button>
+        </div>
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Metrics grid */}
+      <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
         {[
-          { label: "Total Experiments", value: stats.total,    icon: <FlaskConical className="h-5 w-5 text-blue-500" /> },
-          { label: "With Runs",         value: stats.active,   icon: <Activity      className="h-5 w-5 text-emerald-500" /> },
-          { label: "No Runs Yet",       value: stats.completed, icon: <CheckCircle2 className="h-5 w-5 text-purple-500" /> },
-          { label: "Total Runs",        value: stats.totalRuns, icon: <Layers       className="h-5 w-5 text-orange-500" /> },
-        ].map((stat, i) => (
-          <Card key={i} className="bg-card/50 border-border">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                <p className="text-2xl font-bold mt-1">{stat.value}</p>
+          { label: "Accuracy",  value: pct(run.accuracy),  color: "text-emerald-400" },
+          { label: "F1 Score",  value: pct(run.f1Score),   color: "text-blue-400" },
+          { label: "Precision", value: pct(run.precision), color: "text-cyan-400" },
+          { label: "Recall",    value: pct(run.recall),    color: "text-amber-400" },
+          { label: "AUC-ROC",   value: fmt(run.rocAuc),    color: "text-purple-400" },
+          { label: "FPR",       value: pct(run.falsePositiveRate), color: "text-red-400" },
+        ].map(m => (
+          <div key={m.label} className="bg-card/40 rounded p-2 text-center">
+            <div className={`text-base font-bold font-mono ${m.color}`}>{m.value}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{m.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Confusion matrix */}
+      {run.tp != null && (
+        <div>
+          <p className="text-xs text-muted-foreground mb-2 font-semibold uppercase tracking-wider">Confusion Matrix</p>
+          <div className="grid grid-cols-2 gap-1 max-w-[200px]">
+            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded p-2 text-center">
+              <div className="text-sm font-bold text-emerald-400">{run.tp?.toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">TP</div>
+            </div>
+            <div className="bg-red-500/10 border border-red-500/20 rounded p-2 text-center">
+              <div className="text-sm font-bold text-red-400">{run.fp?.toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">FP</div>
+            </div>
+            <div className="bg-amber-500/10 border border-amber-500/20 rounded p-2 text-center">
+              <div className="text-sm font-bold text-amber-400">{run.fn?.toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">FN</div>
+            </div>
+            <div className="bg-blue-500/10 border border-blue-500/20 rounded p-2 text-center">
+              <div className="text-sm font-bold text-blue-400">{run.tn?.toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">TN</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hyperparams */}
+      {run.hyperparams && Object.keys(run.hyperparams).length > 0 && (
+        <div>
+          <p className="text-xs text-muted-foreground mb-1 font-semibold uppercase tracking-wider">Hyperparameters</p>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(run.hyperparams).map(([k, v]) => (
+              <span key={k} className="text-xs font-mono bg-muted/30 border border-border/30 rounded px-2 py-0.5">
+                <span className="text-muted-foreground">{k}=</span><span className="text-foreground">{String(v)}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Feature importance */}
+      {run.featureImportance && run.featureImportance.length > 0 && (
+        <div>
+          <p className="text-xs text-muted-foreground mb-2 font-semibold uppercase tracking-wider">Top Feature Importance</p>
+          <div className="space-y-1">
+            {run.featureImportance.slice(0, 5).map((fi, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground w-5 text-right">{i + 1}.</span>
+                <div className="flex-1 bg-muted/20 rounded-full h-4 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
+                    style={{ width: `${(fi.importance * 100 / (run.featureImportance![0]?.importance ?? 1)).toFixed(1)}%` }}
+                  />
+                </div>
+                <span className="text-xs font-mono text-foreground w-12 text-right">{(fi.importance * 100).toFixed(2)}%</span>
+                <span className="text-xs text-muted-foreground truncate max-w-[180px]">{fi.feature}</span>
               </div>
-              <div className="p-2 bg-muted/50 rounded-lg border border-border/50">{stat.icon}</div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Data sources */}
+      {run.dataSources && run.dataSources.length > 0 && (
+        <div>
+          <p className="text-xs text-muted-foreground mb-1 font-semibold uppercase tracking-wider">Data Sources</p>
+          <div className="space-y-1">
+            {run.dataSources.map((ds, i) => (
+              <div key={i} className="flex items-center gap-2 text-xs">
+                <span className="font-mono bg-primary/10 text-primary rounded px-1.5 py-0.5 uppercase">{ds.type}</span>
+                <span className="text-foreground">{ds.label}</span>
+                <span className="text-muted-foreground ml-auto">{ds.rows.toLocaleString()} rows</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {run.notes && (
+        <p className="text-xs text-muted-foreground italic border-l-2 border-border/40 pl-3">{run.notes}</p>
+      )}
+
+      {run.durationSeconds != null && (
+        <p className="text-xs text-muted-foreground flex items-center gap-1">
+          <Clock className="h-3 w-3" /> Training duration: {run.durationSeconds}s
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Experiment Card ──────────────────────────────────────────────────────────
+function ExperimentCard({
+  exp, onDelete, onExport,
+}: {
+  exp: ExperimentRow;
+  onDelete: (id: number) => void;
+  onExport: (id: number) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const detail = trpc.experiments.getById.useQuery(
+    { id: exp.id },
+    { enabled: expanded, staleTime: 30_000 }
+  );
+
+  function handlePdfExport(experiment: ExperimentRow, runs: RunRow[]) {
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Experiment Report — ${experiment.name}</title>
+<style>
+  body { font-family: 'Times New Roman', serif; font-size: 11pt; color: #111; margin: 2cm; }
+  h1 { font-size: 16pt; text-align: center; margin-bottom: 4pt; }
+  h2 { font-size: 12pt; border-bottom: 1px solid #999; padding-bottom: 2pt; margin-top: 18pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 8pt; }
+  th { background: #f0f0f0; border: 1px solid #ccc; padding: 4pt 6pt; text-align: left; }
+  td { border: 1px solid #ddd; padding: 3pt 6pt; }
+  .meta { font-size: 9pt; color: #555; text-align: center; margin-bottom: 12pt; }
+  .badge { display: inline-block; background: #e8f4fd; border: 1px solid #b3d9f5; border-radius: 3px; padding: 1pt 4pt; font-size: 8pt; }
+  @media print { body { margin: 1.5cm; } }
+</style>
+</head>
+<body>
+<h1>ML Experiment Report: ${experiment.name}</h1>
+<p class="meta">Generated: ${new Date().toISOString()} &nbsp;|&nbsp; Status: <span class="badge">${experiment.status}</span> &nbsp;|&nbsp; Runs: ${experiment.runCount}</p>
+${experiment.description ? `<p>${experiment.description}</p>` : ''}
+<h2>Run Metrics Summary</h2>
+<table>
+  <thead><tr><th>#</th><th>Algorithm</th><th>Accuracy</th><th>F1</th><th>Precision</th><th>Recall</th><th>AUC-ROC</th><th>FPR</th><th>TP</th><th>FP</th><th>TN</th><th>FN</th><th>Duration (s)</th></tr></thead>
+  <tbody>
+    ${runs.map(r => `<tr>
+      <td>${r.runNumber}</td><td>${r.algorithm}</td>
+      <td>${r.accuracy != null ? (r.accuracy*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.f1Score != null ? (r.f1Score*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.precision != null ? (r.precision*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.recall != null ? (r.recall*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.rocAuc != null ? r.rocAuc.toFixed(4) : '—'}</td>
+      <td>${r.falsePositiveRate != null ? (r.falsePositiveRate*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.tp ?? '—'}</td><td>${r.fp ?? '—'}</td><td>${r.tn ?? '—'}</td><td>${r.fn ?? '—'}</td>
+      <td>${r.durationSeconds ?? '—'}</td>
+    </tr>`).join('')}
+  </tbody>
+</table>
+${runs.some(r => r.hyperparams && Object.keys(r.hyperparams).length > 0) ? `
+<h2>Hyperparameter Snapshots</h2>
+<table><thead><tr><th>#</th><th>Algorithm</th><th>Hyperparameters</th></tr></thead><tbody>
+${runs.filter(r => r.hyperparams).map(r => `<tr><td>${r.runNumber}</td><td>${r.algorithm}</td><td><code>${JSON.stringify(r.hyperparams)}</code></td></tr>`).join('')}
+</tbody></table>` : ''}
+${runs.some(r => r.featureImportance && r.featureImportance.length > 0) ? `
+<h2>Feature Importance (Top 5 per Run)</h2>
+<table><thead><tr><th>Run #</th><th>Feature</th><th>Importance</th></tr></thead><tbody>
+${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? []).slice(0,5).map(fi => `<tr><td>${r.runNumber}</td><td>${fi.feature}</td><td>${(fi.importance*100).toFixed(3)}%</td></tr>`)).join('')}
+</tbody></table>` : ''}
+<p style="margin-top:24pt; font-size:8pt; color:#888;">NeoFlame ICS Security Platform — ML Experiments Module</p>
+</body></html>`;
+    const win = window.open('', '_blank');
+    if (!win) { toast.error('Popup blocked — allow popups for this site'); return; }
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 400);
+  }
+
+  return (
+    <Card className="bg-card/50 border-border/40">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <CardTitle className="text-base font-semibold truncate">{exp.name}</CardTitle>
+              {statusBadge(exp.status)}
+              {/* Citable version badge: v{experimentId}.{runCount} */}
+              <Badge
+                variant="outline"
+                className="text-xs font-mono bg-indigo-500/10 text-indigo-400 border-indigo-500/30"
+                title={`Citable as: NeoFlame Exp-${exp.id} v${exp.id}.${exp.runCount}`}
+              >
+                v{exp.id}.{exp.runCount}
+              </Badge>
+              {exp.datasetTag && (
+                <Badge variant="outline" className="text-xs font-mono">{exp.datasetTag}</Badge>
+              )}
+            </div>
+            {exp.description && (
+              <CardDescription className="mt-1 text-xs line-clamp-2">{exp.description}</CardDescription>
+            )}
+          </div>
+          <div className="flex gap-1 shrink-0">
+            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Export manifest"
+              onClick={() => onExport(exp.id)}>
+              <Download className="h-3.5 w-3.5" />
+            </Button>
+            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-red-400 hover:text-red-300"
+              title="Delete experiment" onClick={() => onDelete(exp.id)}>
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Summary metrics */}
+        <div className="flex gap-4 mt-3 flex-wrap">
+          <div className="text-center">
+            <div className="text-lg font-bold font-mono text-blue-400">{exp.runCount}</div>
+            <div className="text-xs text-muted-foreground">Runs</div>
+          </div>
+          {exp.bestF1 != null && (
+            <div className="text-center">
+              <div className="text-lg font-bold font-mono text-emerald-400">{pct(exp.bestF1)}</div>
+              <div className="text-xs text-muted-foreground">Best F1</div>
+            </div>
+          )}
+          {exp.bestAuc != null && (
+            <div className="text-center">
+              <div className="text-lg font-bold font-mono text-purple-400">{fmt(exp.bestAuc)}</div>
+              <div className="text-xs text-muted-foreground">Best AUC</div>
+            </div>
+          )}
+          {exp.bestAccuracy != null && (
+            <div className="text-center">
+              <div className="text-lg font-bold font-mono text-cyan-400">{pct(exp.bestAccuracy)}</div>
+              <div className="text-xs text-muted-foreground">Best Accuracy</div>
+            </div>
+          )}
+          <div className="ml-auto text-xs text-muted-foreground self-end">
+            {new Date(exp.createdAt).toLocaleDateString()}
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="pt-0">
+        {exp.notes && (
+          <p className="text-xs text-muted-foreground italic mb-3 border-l-2 border-border/40 pl-3">{exp.notes}</p>
+        )}
+
+        {/* Expand runs */}
+        {exp.runCount > 0 && (
+          <Button variant="ghost" size="sm" className="text-xs gap-1 h-7 px-2 text-muted-foreground hover:text-foreground"
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            {expanded ? "Hide" : "Show"} {exp.runCount} run{exp.runCount !== 1 ? "s" : ""}
+          </Button>
+        )}
+
+        {expanded && detail.data?.runs && (
+          <div className="mt-2 space-y-2">
+            <div className="flex justify-end mb-1">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-6 text-[10px] gap-1 border-primary/30 text-primary hover:bg-primary/10"
+                onClick={() => handlePdfExport(exp, detail.data!.runs as RunRow[])}
+              >
+                <Printer className="h-3 w-3" />
+                Download PDF Report
+              </Button>
+            </div>
+            {detail.data.runs.map((run: RunRow) => (
+              <RunDetail key={run.id} run={run as RunRow} />
+            ))}
+          </div>
+        )}
+        {expanded && detail.isLoading && (
+          <p className="text-xs text-muted-foreground mt-2">Loading runs…</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+export default function Experiments() {
+  const utils = trpc.useUtils();
+  const { data: experiments = [], isLoading } = trpc.experiments.list.useQuery();
+  const createMutation = trpc.experiments.create.useMutation({
+    onSuccess: () => { utils.experiments.list.invalidate(); setCreateOpen(false); setForm({ name: "", description: "", datasetTag: "", notes: "" }); toast.success("Experiment created"); },
+    onError: (e) => toast.error("Error", { description: e.message }),
+  });
+  const deleteMutation = trpc.experiments.delete.useMutation({
+    onSuccess: () => { utils.experiments.list.invalidate(); setDeleteId(null); toast.success("Experiment deleted"); },
+    onError: (e) => toast.error("Error", { description: e.message }),
+  });
+  const seedMutation = trpc.experiments.seedHaiExperiment.useMutation({
+    onSuccess: (r) => {
+      utils.experiments.list.invalidate();
+      toast.success("HAI-21.03 experiment seeded", { description: "Reference experiment created with validated metrics." });
+    },
+    onError: (e) => toast.error("Error", { description: e.message }),
+  });
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [exportId, setExportId] = useState<number | null>(null);
+  const [form, setForm] = useState({ name: "", description: "", datasetTag: "", notes: "" });
+  const [activeTab, setActiveTab] = useState<"experiments" | "comparison">("experiments");
+  const [sortKey, setSortKey] = useState<string>("f1Score");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [baselineRunId, setBaselineRunId] = useState<number | null>(null);
+
+  // Flatten all runs across all experiments for comparison table
+  const allRunsForComparison = useMemo(() => {
+    if (!experiments) return [];
+    const rows: Array<RunRow & { experimentName: string; experimentId: number }> = [];
+    for (const exp of experiments as any[]) {
+      if (exp.runs) {
+        for (const run of exp.runs) {
+          rows.push({ ...run, experimentName: exp.name, experimentId: exp.id });
+        }
+      }
+    }
+    return rows;
+  }, [experiments]);
+
+  const sortedComparisonRows = useMemo(() => {
+    const rows = [...allRunsForComparison];
+    rows.sort((a: any, b: any) => {
+      const av = a[sortKey] ?? -Infinity;
+      const bv = b[sortKey] ?? -Infinity;
+      return sortDir === "desc" ? bv - av : av - bv;
+    });
+    return rows;
+  }, [allRunsForComparison, sortKey, sortDir]);
+
+  const baselineRun = useMemo(() =>
+    baselineRunId != null ? allRunsForComparison.find((r: any) => r.id === baselineRunId) : null,
+    [baselineRunId, allRunsForComparison]
+  );
+
+  function toggleSort(key: string) {
+    if (sortKey === key) setSortDir(d => d === "desc" ? "asc" : "desc");
+    else { setSortKey(key); setSortDir("desc"); }
+  }
+
+  function deltaCell(current: number | null, baseline: any, key: string) {
+    if (current == null || !baseline || baseline[key] == null) return <td className="p-2 text-center text-muted-foreground text-xs">—</td>;
+    const delta = current - baseline[key];
+    const isPositive = delta > 0;
+    const isFpr = key === "falsePositiveRate";
+    const good = isFpr ? !isPositive : isPositive;
+    return (
+      <td className={`p-2 text-center text-xs font-mono ${good ? "text-emerald-400" : delta === 0 ? "text-muted-foreground" : "text-red-400"}`}>
+        {delta > 0 ? "+" : ""}{(delta * 100).toFixed(2)}%
+        {good ? <TrendingUp className="inline h-3 w-3 ml-0.5" /> : delta !== 0 ? <TrendingDown className="inline h-3 w-3 ml-0.5" /> : null}
+      </td>
+    );
+  }
+
+  const exportMutation = trpc.experiments.exportManifest.useMutation({
+    onSuccess: (data) => {
+      const blob = new Blob([data.manifest], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = data.filename;
+      a.click();
+      setExportId(null);
+    },
+  });
+
+  // When exportId is set, trigger the mutation
+  useEffect(() => {
+    if (exportId != null) {
+      exportMutation.mutate({ id: exportId });
+    }
+  }, [exportId]);
+
+  function handleCreate() {
+    if (!form.name.trim()) return;
+    createMutation.mutate({
+      name: form.name.trim(),
+      description: form.description || undefined,
+      datasetTag: form.datasetTag || undefined,
+      notes: form.notes || undefined,
+    });
+  }
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Page header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight flex items-center gap-2">
+            <FlaskConical className="h-7 w-7 text-primary" />
+            ML Experiments
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Track AutoML training runs, compare metrics, and export manifests for research citation.
+          </p>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" size="sm" className="gap-2 text-xs"
+            onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
+            <Beaker className="h-3.5 w-3.5" />
+            {seedMutation.isPending ? "Seeding…" : "Seed HAI-21.03 Reference"}
+          </Button>
+          <Button size="sm" className="gap-2 text-xs" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-3.5 w-3.5" /> New Experiment
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats bar */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: "Total Experiments", value: experiments.length, icon: <Layers className="h-4 w-4 text-blue-400" /> },
+          { label: "Active", value: experiments.filter(e => e.status === "active").length, icon: <PlayCircle className="h-4 w-4 text-emerald-400" /> },
+          { label: "Completed", value: experiments.filter(e => e.status === "completed").length, icon: <CheckCircle2 className="h-4 w-4 text-cyan-400" /> },
+          { label: "Total Runs", value: experiments.reduce((s, e) => s + (e.runCount ?? 0), 0), icon: <BarChart3 className="h-4 w-4 text-purple-400" /> },
+        ].map(s => (
+          <Card key={s.label} className="bg-card/50 border-border/40">
+            <CardContent className="p-4 flex items-center gap-3">
+              {s.icon}
+              <div>
+                <div className="text-xl font-bold font-mono text-foreground">{s.value}</div>
+                <div className="text-xs text-muted-foreground">{s.label}</div>
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Controls row */}
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div className="flex items-center bg-muted/30 p-1 rounded-lg border border-border">
-          <Button variant="secondary" className="bg-muted hover:bg-muted text-foreground shadow-sm">Experiments</Button>
-          <Button variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setActiveTab("comparison")}>Run Comparison</Button>
-        </div>
+      {/* Tabs: Experiments list + Comparison view */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+        <TabsList className="mb-4">
+          <TabsTrigger value="experiments" className="gap-1.5 text-xs">
+            <FlaskConical className="h-3.5 w-3.5" /> Experiments
+          </TabsTrigger>
+          <TabsTrigger value="comparison" className="gap-1.5 text-xs">
+            <BarChart3 className="h-3.5 w-3.5" /> Run Comparison
+            {allRunsForComparison.length > 0 && (
+              <span className="ml-1 bg-primary/20 text-primary rounded-full px-1.5 py-0.5 text-[10px]">{allRunsForComparison.length}</span>
+            )}
+          </TabsTrigger>
+        </TabsList>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          {/* Search */}
-          <div className="relative flex-1 sm:flex-none">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              placeholder="Search experiments..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 w-full sm:w-56"
-            />
-          </div>
-
-          {/* Seed button — only for admins */}
-          {isAdmin ? (
-            <Button
-              variant="outline"
-              className="gap-2 whitespace-nowrap"
-              onClick={() => seedMutation.mutate({ force: true })}
-              disabled={seedMutation.isPending}
-              title="Seed HAI 21.03 reference experiment into the database"
-            >
-              <Database className="h-4 w-4" />
-              {seedMutation.isPending ? "Seeding..." : "Seed HAI-21.03 Reference"}
-            </Button>
+        <TabsContent value="experiments">
+          {isLoading ? (
+            <p className="text-muted-foreground text-sm">Loading experiments…</p>
+          ) : experiments.length === 0 ? (
+            <Card className="bg-card/50 border-border/40">
+              <CardContent className="p-12 text-center">
+                <FlaskConical className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+                <p className="text-muted-foreground text-sm mb-4">No experiments yet.</p>
+                <p className="text-muted-foreground text-xs mb-6">
+                  Click <strong>Seed HAI-21.03 Reference</strong> to load the validated reference experiment,
+                  or <strong>New Experiment</strong> to create your own.
+                </p>
+                <div className="flex gap-2 justify-center">
+                  <Button variant="outline" size="sm" onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
+                    <Beaker className="h-3.5 w-3.5 mr-1" /> Seed HAI-21.03 Reference
+                  </Button>
+                  <Button size="sm" onClick={() => setCreateOpen(true)}>
+                    <Plus className="h-3.5 w-3.5 mr-1" /> New Experiment
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           ) : (
-            <Button
-              variant="outline"
-              className="gap-2 whitespace-nowrap opacity-50"
-              disabled
-              title="Admin account required to seed lab data"
-            >
-              <Database className="h-4 w-4" />
-              Seed HAI-21.03 Reference
-            </Button>
+            <div className="space-y-4">
+              {experiments.map(exp => (
+                <ExperimentCard
+                  key={exp.id}
+                  exp={exp as ExperimentRow}
+                  onDelete={(id) => setDeleteId(id)}
+                  onExport={(id) => setExportId(id)}
+                />
+              ))}
+            </div>
           )}
+        </TabsContent>
 
-          <Link href="/automl">
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-2 whitespace-nowrap">
-              <Plus className="w-4 h-4" /> New Experiment
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Admin notice */}
-      {!isAdmin && (
-        <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>
-            The <strong>Seed HAI-21.03 Reference</strong> button requires an admin account. Log in as admin and click it once to populate the baseline experiment for comparison.
-          </span>
-        </div>
-      )}
-
-      {/* Experiment list */}
-      <div className="space-y-4">
-        {isLoadingExps || isLoadingRuns ? (
-          <div className="p-12 flex justify-center text-muted-foreground">Loading experiments...</div>
-        ) : experimentsWithRuns.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground border border-dashed rounded-xl border-border space-y-4">
-            <FlaskConical className="h-12 w-12 mx-auto opacity-30" />
-            <div>
-              <p className="font-semibold text-lg">No experiments found</p>
-              {search ? (
-                <p className="text-sm mt-1">No experiments match "<strong>{search}</strong>". Clear the search or create a new one.</p>
-              ) : (
-                <p className="text-sm mt-1">
-                  Get started by clicking <strong>Seed HAI-21.03 Reference</strong> (admin) or run a training session in the
-                  AutoML Engine and save it as an experiment.
-                </p>
-              )}
-            </div>
-            <div className="flex justify-center gap-3">
-              <Link href="/automl">
-                <Button variant="outline" className="gap-2">
-                  <Cpu className="h-4 w-4" /> Go to AutoML Engine
-                </Button>
-              </Link>
-              <Link href="/data-ingestion">
-                <Button variant="outline" className="gap-2">
-                  <Database className="h-4 w-4" /> Data Ingestion
-                </Button>
-              </Link>
-            </div>
-          </div>
-        ) : (
-          experimentsWithRuns.map((exp) => (
-            <Card key={exp.id} className="bg-card/40 border-border overflow-hidden group">
-              <div className="p-5">
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h3 className="text-lg font-bold text-foreground">{exp.title}</h3>
-                    <Badge variant="outline" className="text-xs font-mono bg-muted/20">
-                      v{exp.version ?? "1.0"}
-                    </Badge>
-                    <Badge variant="outline" className="text-xs bg-muted/20 border-border gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${exp.hasRuns ? "bg-emerald-500" : "bg-slate-500"}`} />
-                      {exp.hasRuns ? "Active" : "No runs"}
-                    </Badge>
-                    {exp.experimentId && (
-                      <Badge variant="outline" className="text-xs font-mono text-muted-foreground">
-                        {exp.experimentId}
-                      </Badge>
-                    )}
-                  </div>
-                  {/* Actions — visible on hover */}
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-blue-400"
-                      title="Open in AutoML for comparison"
-                      onClick={() => navigate(`/automl?experiment=${encodeURIComponent(exp.experimentId)}`)}
-                    >
-                      <ArrowUpRight className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-blue-400"
-                      title="View metrics"
-                      onClick={() => navigate(`/automl?experiment=${encodeURIComponent(exp.experimentId)}`)}
-                    >
-                      <TrendingUp className="h-4 w-4" />
-                    </Button>
-                  </div>
+        <TabsContent value="comparison">
+          <Card className="bg-card/50 border-border/40">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-primary" />
+                    Cross-Experiment Run Comparison
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Sortable table with ΔF1, ΔAUC, ΔAccuracy vs. selected baseline run. Suitable for research/publication tables.
+                  </CardDescription>
                 </div>
-
-                <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                  {exp.description || "No description provided."}
-                </p>
-
-                {/* Metric summary */}
-                <div className="flex flex-wrap items-center gap-6 text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Runs:</span>
-                    <span className="font-semibold">{exp.runs.length}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Best F1:</span>
-                    <span className="font-semibold text-emerald-400">{fmt(exp.bestF1, 4)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Best AUC:</span>
-                    <span className="font-semibold text-blue-400">{fmt(exp.bestAuc, 4)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Best Accuracy:</span>
-                    <span className="font-semibold">{fmt(exp.bestAcc, 4)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground ml-auto">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {format(new Date(exp.createdAt), "MMM d, yyyy")}
-                  </div>
-                </div>
-              </div>
-
-              {/* Runs expander */}
-              <div className="border-t border-border bg-muted/10">
-                <button
-                  onClick={() =>
-                    setExpandedExpId(expandedExpId === String(exp.id) ? null : String(exp.id))
-                  }
-                  className="w-full flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors"
-                >
-                  {expandedExpId === String(exp.id)
-                    ? "Hide runs"
-                    : `Show ${exp.runs.length} run${exp.runs.length !== 1 ? "s" : ""}`}
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${
-                      expandedExpId === String(exp.id) ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {expandedExpId === String(exp.id) && (
-                  <div className="p-4 border-t border-border/50">
-                    {exp.runs.length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-4">
-                        No runs yet. Go to{" "}
-                        <button
-                          className="underline text-blue-400"
-                          onClick={() => navigate("/automl")}
-                        >
-                          AutoML Engine
-                        </button>{" "}
-                        and save a training session to this experiment.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {exp.runs.map((run: any) => (
-                          <div
-                            key={run.id}
-                            className="flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20 hover:bg-muted/40 hover:border-blue-500/30 cursor-pointer transition-all"
-                            onClick={() =>
-                              navigate(`/automl?experiment=${encodeURIComponent(exp.experimentId)}`)
-                            }
-                          >
-                            <div className="flex items-center gap-3">
-                              <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground">
-                                {(run.runId ?? String(run.id))?.substring(0, 8)}
-                              </Badge>
-                              <span className="text-sm font-medium">
-                                {run.runName ?? run.algorithm ?? "AutoML Run"}
-                              </span>
-                              {run.sourceType && (
-                                <Badge variant="outline" className="text-[10px] font-mono text-slate-500">
-                                  {run.sourceType}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-4 text-xs">
-                              <span className="text-emerald-400">
-                                F1: {Number(run.f1Score || 0).toFixed(4)}
-                              </span>
-                              <span className="text-blue-400">
-                                AUC: {Number(run.rocAuc || 0).toFixed(4)}
-                              </span>
-                              <span className="text-muted-foreground">
-                                {run.createdAt
-                                  ? format(new Date(run.createdAt), "MMM d, HH:mm")
-                                  : "—"}
-                              </span>
-                              <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                {baselineRun && (
+                  <div className="flex items-center gap-2 text-xs bg-primary/10 border border-primary/20 rounded px-2 py-1">
+                    <span className="text-muted-foreground">Baseline:</span>
+                    <span className="font-medium text-primary">{(baselineRun as any).experimentName} — Run #{(baselineRun as any).runNumber}</span>
+                    <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">✕</button>
                   </div>
                 )}
               </div>
-            </Card>
-          ))
-        )}
-      </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {sortedComparisonRows.length === 0 ? (
+                <div className="p-8 text-center text-muted-foreground text-sm">
+                  No runs available. Seed the HAI-21.03 reference or run an AutoML training session.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border/40 bg-muted/20">
+                        <th className="p-2 text-left text-xs font-medium text-muted-foreground">Experiment</th>
+                        <th className="p-2 text-left text-xs font-medium text-muted-foreground">Algorithm</th>
+                        <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("accuracy")}>
+                          Acc {sortKey === "accuracy" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                        </th>
+                        <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("f1Score")}>
+                          F1 {sortKey === "f1Score" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                        </th>
+                        <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("rocAuc")}>
+                          AUC {sortKey === "rocAuc" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                        </th>
+                        <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("falsePositiveRate")}>
+                          FPR {sortKey === "falsePositiveRate" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                        </th>
+                        {baselineRun && <>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔF1</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔAUC</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔAcc</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔFPR</th>
+                        </>}
+                        <th className="p-2 text-center text-xs font-medium text-muted-foreground">Baseline</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sortedComparisonRows.map((run: any, idx) => {
+                        const isBaseline = run.id === baselineRunId;
+                        return (
+                          <tr key={run.id} className={`border-b border-border/20 ${isBaseline ? "bg-primary/5" : "hover:bg-muted/10"}`}>
+                            <td className="p-2 text-xs max-w-[140px] truncate" title={(run as any).experimentName}>
+                              <span className="text-muted-foreground">#{idx + 1}</span>{" "}
+                              <span className="font-medium">{(run as any).experimentName}</span>
+                            </td>
+                            <td className="p-2 text-xs text-muted-foreground">{run.algorithm}</td>
+                            <td className="p-2 text-center text-xs font-mono">{pct(run.accuracy)}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${run.f1Score != null && run.f1Score > 0.85 ? "text-emerald-400" : run.f1Score != null ? "text-yellow-400" : "text-muted-foreground"}`}>{fmt(run.f1Score, 4)}</td>
+                            <td className="p-2 text-center text-xs font-mono">{fmt(run.rocAuc, 4)}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${run.falsePositiveRate != null && run.falsePositiveRate < 0.05 ? "text-emerald-400" : "text-muted-foreground"}`}>{run.falsePositiveRate != null ? (run.falsePositiveRate * 100).toFixed(2) + "%" : "—"}</td>
+                            {baselineRun && <>
+                              {deltaCell(run.f1Score, baselineRun, "f1Score")}
+                              {deltaCell(run.rocAuc, baselineRun, "rocAuc")}
+                              {deltaCell(run.accuracy, baselineRun, "accuracy")}
+                              {deltaCell(run.falsePositiveRate, baselineRun, "falsePositiveRate")}
+                            </>}
+                            <td className="p-2 text-center">
+                              <button
+                                onClick={() => setBaselineRunId(isBaseline ? null : run.id)}
+                                className={`text-xs px-2 py-0.5 rounded border ${isBaseline ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"}`}
+                              >
+                                {isBaseline ? "✓ Set" : "Set"}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
-      {/* Footer quick-links */}
-      {experimentsWithRuns.length > 0 && (
-        <div className="flex flex-wrap gap-3 pt-2 border-t border-border/50">
-          <p className="text-xs text-muted-foreground self-center">Quick actions:</p>
-          <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={() => navigate("/automl")}>
-            <Cpu className="h-3.5 w-3.5" /> AutoML Engine
-          </Button>
-          <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={() => navigate("/data-ingestion")}>
-            <Database className="h-3.5 w-3.5" /> Data Ingestion
-          </Button>
-          <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={() => navigate("/performance")}>
-            <BarChart3 className="h-3.5 w-3.5" /> Performance Metrics
-          </Button>
-        </div>
-      )}
+      {/* Create dialog */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="bg-card border-border max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FlaskConical className="h-5 w-5 text-primary" /> New Experiment
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="exp-name">Experiment Name *</Label>
+              <Input id="exp-name" placeholder="e.g. HAI-21.03 RF vs XGBoost comparison"
+                value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="exp-dataset">Dataset Tag</Label>
+              <Input id="exp-dataset" placeholder="e.g. HAI-21.03, Cyber4OT, NSL-KDD"
+                value={form.datasetTag} onChange={e => setForm(f => ({ ...f, datasetTag: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="exp-desc">Description / Hypothesis</Label>
+              <Textarea id="exp-desc" placeholder="Research hypothesis or experiment goal…"
+                className="resize-none" rows={3}
+                value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="exp-notes">Notes / Conclusions</Label>
+              <Textarea id="exp-notes" placeholder="Initial notes for research notes…"
+                className="resize-none" rows={2}
+                value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button onClick={handleCreate} disabled={!form.name.trim() || createMutation.isPending}>
+              {createMutation.isPending ? "Creating…" : "Create Experiment"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation */}
+      <AlertDialog open={deleteId != null} onOpenChange={open => !open && setDeleteId(null)}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Experiment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the experiment and all its runs. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 hover:bg-red-700"
+              onClick={() => deleteId != null && deleteMutation.mutate({ id: deleteId })}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

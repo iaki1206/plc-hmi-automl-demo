@@ -24,10 +24,12 @@ import Explainability from "./pages/Explainability";
 import DatasetLoader from "./pages/DatasetLoader";
 import AdversarialRobustness from "./pages/AdversarialRobustness";
 import ComparativeReport from "./pages/ComparativeReport";
+import ComparativeMethodology from "./pages/ComparativeMethodology";
 import AttackTaxonomy from "./pages/AttackTaxonomy";
 import HaiDatasetExplorer from "./pages/HaiDatasetExplorer";
 import DataIngestion from "./pages/DataIngestion";
 import EdgePerformance from "./pages/EdgePerformance";
+import EdgeDeployment from "./pages/EdgeDeployment";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
 import Research from "./pages/Research";
 import OtTopology from "./pages/OtTopology";
@@ -91,7 +93,8 @@ function Router() {
         <Route path="/data-ingestion" component={DataIngestion} />
         <Route path="/threat-intel" component={ThreatIntelligence} />
         <Route path="/ot-topology" component={OtTopology} />
-        <Route path="/edge-optimization" component={EdgePerformance} />
+        <Route path="/edge-optimization" component={EdgeDeployment} />
+        <Route path="/edge-performance" component={EdgePerformance} />
         <Route path="/compliance" component={Compliance} />
         <Route path="/features" component={Features} />
         <Route path="/audit" component={Audit} />
@@ -115,9 +118,10 @@ function Router() {
           {() => <RunbookViewer />}
         </Route>
         <Route path="/whitepaper" component={Whitepaper} />
+        <Route path="/comparative-report" component={ComparativeMethodology} />
+        <Route path="/comparative-report-legacy" component={ComparativeReport} />
         {devFeaturesEnabled && (
           <>
-            <Route path="/comparative-report" component={ComparativeReport} />
             <Route path="/research" component={Research} />
           </>
         )}

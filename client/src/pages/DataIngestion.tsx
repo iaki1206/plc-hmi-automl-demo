@@ -8,16 +8,15 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogOverlay,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import {
   Upload, FileText, Database, Trash2, RefreshCw, Loader2,
   CheckCircle2, AlertTriangle, Clock, Network, ShieldAlert,
-  BarChart3, FileJson, Activity, Zap, Eye, Brain,
-  DatabaseZap, FlaskConical,
+  BarChart3, FileJson, Activity, Zap, Eye, Brain, FlaskConical,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -27,7 +26,7 @@ import { format } from "date-fns";
 type Dataset = {
   id: number;
   filename: string;
-  fileType: "pcap" | "csv" | "json";
+  fileType: "pcap" | "csv" | "json" | "ipynb";
   fileSizeBytes: number;
   status: "uploading" | "parsing" | "ready" | "training" | "error";
   errorMessage?: string | null;
@@ -59,7 +58,7 @@ function getStatusBadge(status: Dataset["status"]) {
     case "parsing":  return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-400 border-yellow-500/20 gap-1"><Loader2 className="h-3 w-3 animate-spin" />Parsing</Badge>;
     case "ready":    return <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 gap-1"><CheckCircle2 className="h-3 w-3" />Ready</Badge>;
     case "training": return <Badge variant="outline" className="bg-purple-500/10 text-purple-400 border-purple-500/20 gap-1"><Activity className="h-3 w-3 animate-pulse" />Training</Badge>;
-    case "error":    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 gap-1"><AlertTriangle className="h-3 w-3" />Error</Badge>;
+    case "error":    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 gap-1"><AlertTriangle className="h-3 w-3" /> Error</Badge>;
   }
 }
 
@@ -82,23 +81,14 @@ export default function DataIngestion() {
   const [syncOptions, setSyncOptions] = useState({ traffic: true, incidents: true, baseline: false });
   const [previewDataset, setPreviewDataset] = useState<Dataset | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const fileInputRef    = useRef<HTMLInputElement>(null);
-  const folderInputRef  = useRef<HTMLInputElement>(null);
-  const [uploadQueue, setUploadQueue]     = useState<{ name: string; status: "pending"|"uploading"|"done"|"error"; error?: string }[]>([]);
-  const [currentUpload, setCurrentUpload] = useState(0);
-  const [totalUpload, setTotalUpload]     = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   // WebSocket for real-time parsing progress
   const wsRef = useRef<WebSocket | null>(null);
   const [wsProgress, setWsProgress] = useState<Record<number, { progress: number; message: string }>>({});
 
-  const [automlSyncDialogOpen, setAutomlSyncDialogOpen] = useState(false);
-  const [automlSyncDataset, setAutomlSyncDataset] = useState<Dataset | null>(null);
-  const [experimentName, setExperimentName] = useState("");
-  const [experimentNotes, setExperimentNotes] = useState("");
-
   const utils = trpc.useUtils();
   const { data: datasets, isLoading, refetch } = trpc.ingestion.list.useQuery(undefined, {
-    refetchInterval: () => (document.visibilityState === "visible" && navigator.onLine ? 3000 : false),
+    refetchInterval: 3000, // reduced to 3s; WebSocket handles real-time updates
   });
 
   const { data: previewRecords } = trpc.ingestion.getRecords.useQuery(
@@ -106,6 +96,13 @@ export default function DataIngestion() {
     { enabled: !!previewDataset && previewOpen }
   );
 
+  const retryMutation = trpc.ingestion.retryParse.useMutation({
+    onSuccess: () => {
+      toast.success('Dataset queued for re-parsing.');
+      utils.ingestion.list.invalidate();
+    },
+    onError: (e) => toast.error(`Retry failed: ${e.message}`),
+  });
   const deleteMutation = trpc.ingestion.delete.useMutation({
     onSuccess: () => { utils.ingestion.list.invalidate(); toast.success("Dataset deleted"); },
     onError: (e) => toast.error(`Delete failed: ${e.message}`),
@@ -119,41 +116,6 @@ export default function DataIngestion() {
     onError: (e) => toast.error(`Training failed: ${e.message}`),
   });
 
-  const syncToAutomlMutation = trpc.ingestion.syncToAutoml.useMutation({
-    onSuccess: (data) => {
-      utils.ingestion.list.invalidate();
-      utils.experiments.listAllRuns.invalidate();
-      utils.experiments.list.invalidate();
-      toast.success(
-        data.created
-          ? `Synced to AutoML — run created in experiment "${data.experimentId}"`
-          : `Already synced — experiment "${data.experimentId}"`
-      );
-    },
-    onError: (e) => toast.error(`Sync to AutoML failed: ${e.message}`),
-  });
-
-  const handleOpenAutomlSync = (ds: Dataset) => {
-    setAutomlSyncDataset(ds);
-    const filenameWithoutExt = ds.filename.substring(0, ds.filename.lastIndexOf('.')) || ds.filename;
-    setExperimentName(`Cyber4OT — ${filenameWithoutExt}`);
-    setExperimentNotes("");
-    setAutomlSyncDialogOpen(true);
-  };
-
-  const handleAutomlSyncSubmit = () => {
-    if (!automlSyncDataset || !experimentName.trim()) return;
-    syncToAutomlMutation.mutate({
-      datasetId: automlSyncDataset.id,
-      experimentName: experimentName.trim(),
-      notes: experimentNotes.trim() || undefined,
-    }, {
-      onSuccess: () => {
-        setAutomlSyncDialogOpen(false);
-      }
-    });
-  };
-
   const syncMutation = trpc.ingestion.syncToModules.useMutation({
     onSuccess: (data) => {
       utils.ingestion.list.invalidate();
@@ -165,28 +127,65 @@ export default function DataIngestion() {
     onError: (e) => toast.error(`Sync failed: ${e.message}`),
   });
 
-  const seedLabMutation = trpc.system.seedLabScenario.useMutation({
-    onSuccess: (result) => {
-      utils.assets.list.invalidate();
-      utils.incidents.list.invalidate();
-      utils.dashboard.stats.invalidate();
-      utils.dashboard.trafficMetrics.invalidate();
-      utils.dashboard.anomalyTrend.invalidate();
-      utils.dashboard.protocolDistribution.invalidate();
-      utils.dashboard.trk25LiveMetrics.invalidate();
+  // ── Sync-to-AutoML Experiment state ──────────────────────────────────────
+  const [syncExpDataset, setSyncExpDataset] = useState<Dataset | null>(null);
+  const [syncExpDialogOpen, setSyncExpDialogOpen] = useState(false);
+  const [syncExpName, setSyncExpName] = useState('');
+  const [syncExpNotes, setSyncExpNotes] = useState('');
+  const [syncExpSaving, setSyncExpSaving] = useState(false);
+  const createExpMutation = trpc.experiments.create.useMutation();
+  const addRunMutation = trpc.experiments.addRun.useMutation();
 
-      if (result.seeded) {
-        toast.success(
-          `Lab scenario loaded — ${result.counts.assets} assets, ${result.counts.incidents} incidents, ${result.counts.trafficLogs} traffic logs`
-        );
-      } else {
-        toast.message("Lab scenario not loaded", {
-          description: "Database already has data. Use an empty DB to seed the lab scenario.",
-        });
-      }
-    },
-    onError: (e) => toast.error(`Load Lab Scenario failed: ${e.message}`),
-  });
+  const openSyncExpDialog = (ds: Dataset) => {
+    setSyncExpDataset(ds);
+    setSyncExpName(`Cyber4OT — ${ds.filename.replace(/\.(pcap|pcapng|csv|json|ipynb)$/i, '')}`);
+    setSyncExpNotes('');
+    setSyncExpDialogOpen(true);
+  };
+
+  const handleSyncToExperiment = async () => {
+    const ds = syncExpDataset!; // non-null: guarded by early return above
+    setSyncExpSaving(true);
+    try {
+      const exp = await createExpMutation.mutateAsync({
+        name: syncExpName.trim(),
+        description: `Cyber4OT traffic capture: ${ds.filename}. ${ds.totalRows.toLocaleString()} records, ${ds.attackRows.toLocaleString()} attack events.`,
+        datasetTag: 'Cyber4OT',
+        notes: syncExpNotes.trim() || undefined,
+        configSnapshot: {
+          filename: ds.filename,
+          fileType: ds.fileType,
+          totalRows: ds.totalRows,
+          attackRows: ds.attackRows,
+          normalRows: ds.normalRows,
+          protocols: ds.protocols,
+          captureStart: ds.captureStart,
+          captureEnd: ds.captureEnd,
+        },
+      });
+      await addRunMutation.mutateAsync({
+        experimentId: exp.experimentId,
+        sourceType: 'ingested_dataset',
+        ingestedDatasetId: ds.id,
+        runName: `Cyber4OT — ${ds.filename}`,
+        algorithm: 'Cyber4OT Traffic Capture',
+        datasetName: ds.filename,
+        totalSamples: ds.totalRows,
+        normalSamples: ds.normalRows,
+        anomalySamples: ds.attackRows,
+        accuracy: ds.totalRows > 0 ? ds.normalRows / ds.totalRows : undefined,
+        configJson: JSON.stringify({ fileType: ds.fileType, fileSizeBytes: ds.fileSizeBytes }),
+        metricsJson: JSON.stringify({ notes: syncExpNotes.trim() || `Cyber4OT capture imported from Data Ingestion Hub. Dataset ID: ${ds.id}.` }),
+      });
+      utils.experiments.list.invalidate();
+      toast.success('Synced to ML Experiments', { description: `Experiment "${syncExpName.trim()}" created with capture metrics.` });
+      setSyncExpDialogOpen(false);
+    } catch (e: any) {
+      toast.error('Failed to sync to experiment', { description: e.message });
+    } finally {
+      setSyncExpSaving(false);
+    }
+  };
 
   // ─── WebSocket connection ────────────────────────────────────────────────────
   const subscribeToDataset = useCallback((datasetId: number) => {
@@ -227,64 +226,55 @@ export default function DataIngestion() {
 
   // ─── File upload handler ───────────────────────────────────────────────────
 
-  const VALID_EXT = ["pcap", "pcapng", "csv", "json", "ipynb"];
-  const MAX_SIZE   = 200 * 1024 * 1024; // 200 MB
-
-  const uploadFile = useCallback(async (file: File): Promise<boolean> => {
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!VALID_EXT.includes(ext)) return false;
-    if (file.size > MAX_SIZE) {
-      toast.error(`"${file.name}" exceeds 200 MB limit — skipped.`);
-      return false;
+  const uploadFile = useCallback(async (file: File) => {
+    const ext = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
+    if (![".pcap", ".pcapng", ".csv", ".json", ".ipynb"].includes(ext)) {
+      toast.error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, and IPYNB are accepted.");
+      return;
     }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("File too large. Maximum size is 50 MB.");
+      return;
+    }
+
+    setUploading(true);
+    setUploadProgress(10);
+
     const formData = new FormData();
     formData.append("file", file);
+
     try {
-      const res = await fetch("/api/ingest/upload", { method: "POST", body: formData, credentials: "include" });
+      // Simulate progress during upload
+      const progressInterval = setInterval(() => {
+        setUploadProgress(p => Math.min(p + 15, 85));
+      }, 300);
+
+      const res = await fetch("/api/ingest/upload", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Upload failed" }));
         throw new Error(err.error ?? "Upload failed");
       }
+
       const data = await res.json();
+      toast.success(`"${file.name}" uploaded — parsing in progress...`);
       utils.ingestion.list.invalidate();
+      // Subscribe to real-time WebSocket progress for this dataset
       if (data.datasetId) subscribeToDataset(data.datasetId);
-      return true;
     } catch (err: any) {
-      toast.error(`"${file.name}": ${err.message}`);
-      return false;
-    }
-  }, [utils]);
-
-  // Sequential batch upload with per-file status tracking
-  const uploadFiles = useCallback(async (files: File[]) => {
-    const valid = files.filter(f => VALID_EXT.includes(f.name.split(".").pop()?.toLowerCase() ?? ""));
-    if (valid.length === 0) { toast.error("No supported files found (PCAP, CSV, JSON, IPYNB)."); return; }
-
-    setUploading(true);
-    setTotalUpload(valid.length);
-    setCurrentUpload(0);
-    setUploadQueue(valid.map(f => ({ name: f.name, status: "pending" as const })));
-
-    let done = 0, failed = 0;
-    for (let i = 0; i < valid.length; i++) {
-      setCurrentUpload(i + 1);
-      setUploadProgress(Math.round((i / valid.length) * 100));
-      setUploadQueue(q => q.map((x, idx) => idx === i ? { ...x, status: "uploading" } : x));
-      const ok = await uploadFile(valid[i]);
-      setUploadQueue(q => q.map((x, idx) => idx === i ? { ...x, status: ok ? "done" : "error" } : x));
-      if (ok) done++; else failed++;
-    }
-
-    setUploadProgress(100);
-    toast.success(`${done} file${done !== 1 ? "s" : ""} uploaded${failed ? ` · ${failed} failed` : ""}.`);
-    setTimeout(() => {
+      toast.error(err.message ?? "Upload failed");
+    } finally {
       setUploading(false);
       setUploadProgress(0);
-      setUploadQueue([]);
-      setTotalUpload(0);
-      setCurrentUpload(0);
-    }, 2000);
-  }, [uploadFile]);
+    }
+  }, [utils]);
 
   // ─── Drag & drop handlers ──────────────────────────────────────────────────
 
@@ -292,21 +282,15 @@ export default function DataIngestion() {
     e.preventDefault();
     setIsDragging(false);
     const files = Array.from(e.dataTransfer.files);
-    if (files.length > 0) uploadFiles(files);
-  }, [uploadFiles]);
+    if (files.length > 0) uploadFile(files[0]);
+  }, [uploadFile]);
 
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length > 0) uploadFiles(files);
-    e.target.value = "";
-  };
-
-  const handleFolderInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length > 0) uploadFiles(files);  // filter applied inside uploadFiles
+    const files = e.target.files;
+    if (files && files.length > 0) uploadFile(files[0]);
     e.target.value = "";
   };
 
@@ -341,25 +325,13 @@ export default function DataIngestion() {
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Data Ingestion Hub</h1>
           <p className="text-muted-foreground mt-1">
-            Upload PCAP, CSV, or JSON network captures to train the AutoML model and sync with all modules.
+            Upload PCAP, CSV, JSON, or IPYNB (Jupyter Notebook) network captures and DCS topology graphs to train the AutoML model and sync with all modules.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            onClick={() => seedLabMutation.mutate()}
-            disabled={seedLabMutation.isPending}
-          >
-            {seedLabMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <DatabaseZap className="h-4 w-4" />}
-            Load Lab Scenario
-          </Button>
-          <Button variant="outline" size="sm" className="gap-2" onClick={() => refetch()}>
-            <RefreshCw className="h-4 w-4" />
-            Refresh
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" className="gap-2" onClick={() => refetch()}>
+          <RefreshCw className="h-4 w-4" />
+          Refresh
+        </Button>
       </div>
 
       {/* ── Summary Stats ── */}
@@ -386,24 +358,25 @@ export default function DataIngestion() {
         ))}
       </div>
 
+      {/* ── Upload Zone ── */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-primary" />
-            Upload Network Captures
+            Upload Network Capture
           </CardTitle>
           <CardDescription>
-            Upload one or more files — or select an entire folder. Supported: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 200 MB per file. Files are uploaded sequentially.
+            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 50 MB.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Drop zone */}
+        <CardContent>
           <div
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
+            onClick={() => !uploading && fileInputRef.current?.click()}
             className={`
-              relative border-2 border-dashed rounded-xl p-10 text-center transition-all duration-200
+              relative border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all duration-200
               ${isDragging
                 ? "border-primary bg-primary/10 scale-[1.01]"
                 : "border-border hover:border-primary/50 hover:bg-primary/5"
@@ -411,73 +384,38 @@ export default function DataIngestion() {
               ${uploading ? "pointer-events-none opacity-70" : ""}
             `}
           >
-            {/* Hidden inputs */}
-            <input ref={fileInputRef} type="file" multiple
+            <input
+              ref={fileInputRef}
+              type="file"
               accept=".pcap,.pcapng,.csv,.json,.ipynb"
-              className="hidden" onChange={handleFileInput} />
-            <input ref={folderInputRef} type="file"
-              // @ts-ignore — webkitdirectory is non-standard but widely supported
-              webkitdirectory="" directory=""
-              className="hidden" onChange={handleFolderInput} />
-
+              className="hidden"
+              onChange={handleFileInput}
+            />
             {uploading ? (
               <div className="space-y-4">
-                <Loader2 className="h-10 w-10 mx-auto text-primary animate-spin" />
-                <p className="text-sm font-medium">
-                  Uploading file {currentUpload} of {totalUpload}...
-                </p>
-                <div className="max-w-sm mx-auto">
+                <Loader2 className="h-12 w-12 mx-auto text-primary animate-spin" />
+                <p className="text-sm font-medium text-foreground">Uploading and queuing for parsing...</p>
+                <div className="max-w-xs mx-auto">
                   <Progress value={uploadProgress} className="h-2" />
                   <p className="text-xs text-muted-foreground mt-1">{uploadProgress}%</p>
                 </div>
-                {/* Per-file queue */}
-                {uploadQueue.length > 0 && (
-                  <div className="max-w-sm mx-auto text-left space-y-1 max-h-40 overflow-y-auto">
-                    {uploadQueue.map((f, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs">
-                        {f.status === "pending"   && <span className="w-3 h-3 rounded-full border border-border inline-block" />}
-                        {f.status === "uploading" && <Loader2 className="h-3 w-3 text-primary animate-spin" />}
-                        {f.status === "done"      && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
-                        {f.status === "error"     && <AlertTriangle className="h-3 w-3 text-destructive" />}
-                        <span className={`truncate max-w-[240px] ${
-                          f.status === "done" ? "text-emerald-400" :
-                          f.status === "error" ? "text-destructive" :
-                          f.status === "uploading" ? "text-foreground" : "text-muted-foreground"
-                        }`}>{f.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div className="flex justify-center gap-4">
-                  <Network  className="h-8 w-8 text-blue-400 opacity-80" />
+                  <Network className="h-8 w-8 text-blue-400 opacity-80" />
                   <FileText className="h-8 w-8 text-emerald-400 opacity-80" />
                   <FileJson className="h-8 w-8 text-yellow-400 opacity-80" />
                 </div>
-                <p className="text-lg font-semibold">
-                  {isDragging ? "Drop files here" : "Drag & drop files or folder"}
+                <p className="text-lg font-semibold text-foreground">
+                  {isDragging ? "Drop your file here" : "Drag & drop your capture file"}
                 </p>
-                <div className="flex flex-wrap justify-center gap-2">
+                <p className="text-sm text-muted-foreground">or click to browse</p>
+                <div className="flex justify-center gap-2 pt-2">
                   {["PCAP", "PCAPNG", "CSV", "JSON", "IPYNB"].map(fmt => (
                     <Badge key={fmt} variant="outline" className="text-xs font-mono">{fmt}</Badge>
                   ))}
                 </div>
-                {/* Action buttons */}
-                <div className="flex flex-wrap justify-center gap-3 pt-2">
-                  <Button size="sm" variant="outline" className="gap-2"
-                    onClick={e => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-                    <Upload className="h-4 w-4" />
-                    Select Files
-                  </Button>
-                  <Button size="sm" variant="outline" className="gap-2 border-primary/40 text-primary hover:bg-primary/10"
-                    onClick={e => { e.stopPropagation(); folderInputRef.current?.click(); }}>
-                    <Database className="h-4 w-4" />
-                    Select Folder
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">Multiple files are uploaded sequentially · Max 200 MB per file</p>
               </div>
             )}
           </div>
@@ -508,7 +446,7 @@ export default function DataIngestion() {
             <div className="text-center py-12 text-muted-foreground">
               <Upload className="h-12 w-12 mx-auto mb-3 opacity-30" />
               <p className="font-medium">No datasets uploaded yet</p>
-              <p className="text-sm mt-1">Upload a PCAP, CSV, or JSON file above to get started.</p>
+              <p className="text-sm mt-1">Upload a PCAP, CSV, JSON, or IPYNB file above to get started.</p>
             </div>
           ) : (
             <div className="max-h-[600px] overflow-y-auto">
@@ -541,7 +479,16 @@ export default function DataIngestion() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1">
-                          {getStatusBadge(ds.status)}
+                          {ds.status === "error" && ds.errorMessage ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>{getStatusBadge(ds.status)}</span>
+                              </TooltipTrigger>
+                              <TooltipContent side="right" className="max-w-[240px] text-xs">
+                                {ds.errorMessage}
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : getStatusBadge(ds.status)}
                           {ds.status === "parsing" && wsProgress[ds.id] && (
                             <div className="w-24">
                               <Progress value={wsProgress[ds.id].progress} className="h-1" />
@@ -574,10 +521,10 @@ export default function DataIngestion() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          {!!ds.syncedToTraffic && <Badge variant="outline" className="text-xs py-0 text-blue-400 border-blue-400/30">Traffic</Badge>}
-                          {!!ds.syncedToIncidents && <Badge variant="outline" className="text-xs py-0 text-orange-400 border-orange-400/30">Incidents</Badge>}
-                          {!!ds.syncedToBaseline && <Badge variant="outline" className="text-xs py-0 text-purple-400 border-purple-400/30">Baseline</Badge>}
-                          {!!ds.syncedToAutoml && <Badge variant="outline" className="text-xs py-0 text-emerald-400 border-emerald-400/30">AutoML</Badge>}
+                          {ds.syncedToTraffic && <Badge variant="outline" className="text-xs py-0 text-blue-400 border-blue-400/30">Traffic</Badge>}
+                          {ds.syncedToIncidents && <Badge variant="outline" className="text-xs py-0 text-orange-400 border-orange-400/30">Incidents</Badge>}
+                          {ds.syncedToBaseline && <Badge variant="outline" className="text-xs py-0 text-purple-400 border-purple-400/30">Baseline</Badge>}
+                          {ds.syncedToAutoml && <Badge variant="outline" className="text-xs py-0 text-emerald-400 border-emerald-400/30">AutoML</Badge>}
                           {!ds.syncedToTraffic && !ds.syncedToIncidents && !ds.syncedToBaseline && !ds.syncedToAutoml && (
                             <span className="text-muted-foreground text-xs">Not synced</span>
                           )}
@@ -611,16 +558,6 @@ export default function DataIngestion() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-pink-400 hover:text-pink-300"
-                                title={ds.syncedToAutoml ? "Already synced to AutoML (Experiments)" : "Sync Cyber4OT Capture to ML Experiments"}
-                                onClick={() => handleOpenAutomlSync(ds)}
-                                disabled={syncToAutomlMutation.isPending || ds.syncedToAutoml}
-                              >
-                                <FlaskConical className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
                                 className="h-7 w-7 text-emerald-400 hover:text-emerald-300"
                                 title={ds.syncedToAutoml ? 'Already trained on this dataset' : 'Train AutoML on this dataset'}
                                 onClick={() => trainMutation.mutate({ datasetId: ds.id })}
@@ -628,7 +565,28 @@ export default function DataIngestion() {
                               >
                                 <Brain className="h-3.5 w-3.5" />
                               </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-purple-400 hover:text-purple-300"
+                                title="Sync to ML Experiments (Cyber4OT dataset)"
+                                onClick={() => openSyncExpDialog(ds)}
+                              >
+                                <FlaskConical className="h-3.5 w-3.5" />
+                              </Button>
                             </>
+                          )}
+                          {ds.status === "error" && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-amber-400 hover:text-amber-300"
+                              title="Retry parsing"
+                              onClick={() => retryMutation.mutate({ id: ds.id })}
+                              disabled={retryMutation.isPending}
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            </Button>
                           )}
                           <Button
                             variant="ghost"
@@ -717,88 +675,6 @@ export default function DataIngestion() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Sync to Experiments (Cyber4OT) Dialog ── */}
-      <Dialog open={automlSyncDialogOpen} onOpenChange={setAutomlSyncDialogOpen}>
-        <DialogContent className="max-w-md bg-[#161618] border-border text-foreground">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-foreground font-semibold">
-              <FlaskConical className="h-5 w-5 text-[#c084fc]" />
-              Sync Cyber4OT Capture to ML Experiments
-            </DialogTitle>
-            <DialogDescription className="text-muted-foreground text-sm leading-relaxed pt-1">
-              Creates an experiment entry in <strong>ML Experiments</strong> with the capture statistics as a reference run. This allows side-by-side comparison with HAI 21.03 and AutoML Pipeline results.
-            </DialogDescription>
-          </DialogHeader>
-
-          {automlSyncDataset && (
-            <div className="space-y-4 pt-2">
-              <div className="rounded-xl bg-[#1e1e20] border border-border/50 p-4 space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">File</span>
-                  <span className="font-mono text-foreground">{automlSyncDataset.filename}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Total records</span>
-                  <span className="font-mono text-foreground">{automlSyncDataset.totalRows.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Attack records</span>
-                  <span className="font-mono text-destructive">{automlSyncDataset.attackRows.toLocaleString()}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="exp-name" className="text-sm font-semibold text-foreground">
-                  Experiment name
-                </Label>
-                <Input
-                  id="exp-name"
-                  value={experimentName}
-                  onChange={(e) => setExperimentName(e.target.value)}
-                  className="bg-transparent border-border focus-visible:ring-blue-500 rounded-lg"
-                  placeholder="Enter experiment name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="exp-notes" className="text-sm font-semibold text-foreground">
-                  Notes (optional)
-                </Label>
-                <textarea
-                  id="exp-notes"
-                  value={experimentNotes}
-                  onChange={(e) => setExperimentNotes(e.target.value)}
-                  className="w-full min-h-[80px] p-3 rounded-lg border border-border bg-transparent text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Capture context, network segment, attack scenario..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <Button
-                  variant="ghost"
-                  className="hover:bg-muted/50 text-foreground px-6"
-                  onClick={() => setAutomlSyncDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  className="bg-blue-600 hover:bg-blue-700 text-white gap-2 px-6 rounded-lg font-medium"
-                  onClick={handleAutomlSyncSubmit}
-                  disabled={syncToAutomlMutation.isPending || !experimentName.trim()}
-                >
-                  {syncToAutomlMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <FlaskConical className="h-4 w-4" />
-                  )}
-                  Sync to Experiments
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
       {/* ── Preview Dialog ── */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
@@ -875,7 +751,7 @@ export default function DataIngestion() {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
             {[
-              { step: "1", title: "Upload", desc: "Drop a PCAP, CSV, or JSON file. The server stores it in S3 and begins parsing immediately.", color: "text-blue-400 border-blue-400/30" },
+              { step: "1", title: "Upload", desc: "Drop a PCAP, CSV, JSON, or IPYNB (Jupyter Notebook with NetworkX DCS graph) file. The server stores it in S3 and begins parsing immediately.", color: "text-blue-400 border-blue-400/30" },
               { step: "2", title: "Parse & Extract", desc: "The parser extracts TRK25 features (entropy, packet rate, IAT, Modbus function codes) from every record.", color: "text-yellow-400 border-yellow-400/30" },
               { step: "3", title: "Sync to Modules", desc: "Click ⚡ to push records into Live Traffic, Incidents (for attack records), and Baseline Analytics.", color: "text-purple-400 border-purple-400/30" },
               { step: "4", title: "Train AutoML", desc: "Go to the AutoML Pipeline and click 'Run Training' — it will use ingested records alongside HAI data.", color: "text-emerald-400 border-emerald-400/30" },
@@ -889,6 +765,70 @@ export default function DataIngestion() {
           </div>
         </CardContent>
       </Card>
+
+      {/* ── Sync-to-AutoML Experiment Dialog ── */}
+      {syncExpDialogOpen && (
+        <Dialog open={syncExpDialogOpen} onOpenChange={setSyncExpDialogOpen}>
+          <DialogContent className="max-w-md bg-card border-border">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FlaskConical className="h-5 w-5 text-purple-400" />
+                Sync Cyber4OT Capture to ML Experiments
+              </DialogTitle>
+              <DialogDescription>
+                Creates an experiment entry in <strong>ML Experiments</strong> with the capture statistics as a reference run.
+                This allows side-by-side comparison with HAI 21.03 and AutoML Pipeline results.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              {syncExpDataset && (
+                <div className="rounded-lg bg-muted/30 border border-border p-3 text-sm space-y-1">
+                  <div className="flex justify-between"><span className="text-muted-foreground">File</span><span className="font-mono text-xs">{syncExpDataset.filename}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Total records</span><span className="font-mono">{syncExpDataset.totalRows.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Attack records</span><span className="font-mono text-destructive">{syncExpDataset.attackRows.toLocaleString()}</span></div>
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <label htmlFor="sync-exp-name" className="text-sm font-medium">Experiment name</label>
+                <input
+                  id="sync-exp-name"
+                  value={syncExpName}
+                  onChange={e => setSyncExpName(e.target.value)}
+                  placeholder="e.g. Cyber4OT_001 — PCAPNG capture"
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="sync-exp-notes" className="text-sm font-medium">Notes (optional)</label>
+                <textarea
+                  id="sync-exp-notes"
+                  value={syncExpNotes}
+                  onChange={e => setSyncExpNotes(e.target.value)}
+                  placeholder="Capture context, network segment, attack scenario..."
+                  className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm resize-none"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => setSyncExpDialogOpen(false)}
+                disabled={syncExpSaving}
+                className="inline-flex items-center justify-center rounded-md border border-input bg-transparent px-4 py-2 text-sm font-medium hover:bg-accent"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSyncToExperiment}
+                disabled={syncExpSaving || !syncExpName.trim()}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              >
+                <FlaskConical className="h-4 w-4" />
+                {syncExpSaving ? 'Syncing...' : 'Sync to Experiments'}
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
