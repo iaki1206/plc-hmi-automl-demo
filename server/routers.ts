@@ -29,6 +29,9 @@ import * as compliance from "./complianceEngine";
 import * as audit from "./auditTrail";
 import { sdk } from "./_core/sdk";
 import { logEmailToCsv } from "./csvLogger";
+import { scannerRouter } from "./scannerRouter";
+import { experimentsRouter } from "./experimentsRouter";
+import { provenanceRouter } from "./provenanceRouter";
 
 
 // In-memory store for OTPs (email -> { code, expires })
@@ -47,6 +50,9 @@ async function emitActiveThreatsUpdate() {
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  scanner: scannerRouter,
+  mlExperiments: experimentsRouter,
+  mlProvenance: provenanceRouter,
   audit: router({
     list: protectedProcedure
       .input(z.object({ 
@@ -530,7 +536,7 @@ export const appRouter = router({
               incidentId: id,
               timestamp: new Date(),
               logType: data.status === "Resolved" ? "success" : "info",
-              message: `Status changed: ${before.status} → ${data.status}`,
+              message: `Status changed: ${before.status} â†’ ${data.status}`,
               userId: ctx.user.id,
             });
           } catch {
@@ -615,7 +621,7 @@ export const appRouter = router({
 
       let created = 0;
       for (const ev of haiEvents) {
-        const title = `HAI Attack — ${ev.affectedProcess ?? 'Unknown'} (${ev.attackType ?? 'Anomaly'})`;
+        const title = `HAI Attack â€” ${ev.affectedProcess ?? 'Unknown'} (${ev.attackType ?? 'Anomaly'})`;
         if (existingTitles.has(title)) continue; // skip duplicates
 
         const typeMap: Record<string, string> = {
@@ -667,7 +673,7 @@ export const appRouter = router({
 
   // ==================== FORENSIC REPORTS ====================
   reports: router({
-    // Primary forensic PDF — compatible with new Reports.tsx frontend
+    // Primary forensic PDF â€” compatible with new Reports.tsx frontend
     generatePDF: protectedProcedure
       .input(
         z.object({
@@ -1195,7 +1201,7 @@ export const appRouter = router({
         if (!existing) {
           await db.createExperiment({
             experimentId,
-            title: "HAI 21.03 — Baseline",
+            title: "HAI 21.03 â€” Baseline",
             description: "Reference experiment using the HAI 21.03 ICS dataset",
             createdBy: ctx.user.id,
           });
@@ -1207,7 +1213,7 @@ export const appRouter = router({
           await db.addExperimentRun({
             experimentDbId: existing.id,
             sourceType: "hai",
-            runName: "HAI 21.03 — Random Forest",
+            runName: "HAI 21.03 â€” Random Forest",
             moduleType: "TRK25",
             algorithm: "Random Forest",
             datasetName: "HAI 21.03",
@@ -1639,7 +1645,7 @@ export const appRouter = router({
         return { X_train: X, y_train: y, feature_names: featureNames };
       }),
 
-    // ── Seed the database with simulated HAI sensor readings ──────────────────
+    // â”€â”€ Seed the database with simulated HAI sensor readings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Fixes: "No test sensor readings found in database"
     // Used when the real icsdataset/hai CSVs cannot be downloaded (LFS budget exceeded).
     seedDatabase: protectedProcedure
@@ -1694,7 +1700,7 @@ export const appRouter = router({
         const trainSamples = hai.generateHAISamples(trainCount, input.attackRatio, true, trainWindows);
         const testSamples  = hai.generateHAISamples(testCount, input.attackRatio, true, testWindows);
 
-        // 5. Helper: map HAI sample → sensor reading row
+        // 5. Helper: map HAI sample â†’ sensor reading row
         const toRow = (s: any, datasetId: number, baseMs: number, idx: number) => {
           const f = s.features as Record<string, number>;
           const ts = new Date(baseMs + idx * 1000); // 1-second intervals
@@ -1721,7 +1727,7 @@ export const appRouter = router({
         const insertBatch = async (rows: any[][], batchSize = 500) => {
           for (let i = 0; i < rows.length; i += batchSize) {
             const batch = rows.slice(i, i + batchSize);
-            // Build VALUES clause inline — values are numbers/booleans/dates, safe to inline
+            // Build VALUES clause inline â€” values are numbers/booleans/dates, safe to inline
             const valuesClauses = batch.map(row => {
               const escaped = row.map((v: any) => {
                 if (v === null || v === undefined) return 'NULL';
@@ -1910,12 +1916,12 @@ export const appRouter = router({
 
   // ==================== HAI REAL DATASET ====================
   haiDataset: router({
-    // Get HAI dataset metadata and overview — aggregated across all imported files
+    // Get HAI dataset metadata and overview â€” aggregated across all imported files
     overview: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return null;
       // Aggregate totals across all imported HAI datasets
-      // drizzle mysql2 execute() returns [rows, fields] tuple — rows are at index 0
+      // drizzle mysql2 execute() returns [rows, fields] tuple â€” rows are at index 0
       const aggResult = await drizzleDb.execute(`
         SELECT
           COUNT(*) as fileCount,
@@ -2007,13 +2013,13 @@ export const appRouter = router({
       }
     }),
 
-    // Run detection on HAI data — queries real sensor readings from DB and runs ensemble classifier
+    // Run detection on HAI data â€” queries real sensor readings from DB and runs ensemble classifier
     runDetection: protectedProcedure.mutation(async () => {
       try {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) throw new Error('Database not available');
 
-        // ── 1. Fetch all sensor readings from the test files (up to 30,000 rows) ──
+        // â”€â”€ 1. Fetch all sensor readings from the test files (up to 30,000 rows) â”€â”€
         const rawResult = await drizzleDb.execute(`
           SELECT sr.timestamp, sr.p1Pressure, sr.p1Temperature, sr.p1FlowRate,
                  sr.p2Rpm, sr.p2Vibration, sr.p3Level, sr.p3Flow,
@@ -2027,7 +2033,7 @@ export const appRouter = router({
         const readings: any[] = Array.isArray(rawResult[0]) ? rawResult[0] : (Array.isArray(rawResult) ? rawResult : []);
         if (readings.length === 0) throw new Error('No test sensor readings found in database. Please ensure HAI data was imported.');
 
-        // ── 2. Sliding-window feature extraction (window=60 rows, step=30) ──
+        // â”€â”€ 2. Sliding-window feature extraction (window=60 rows, step=30) â”€â”€
         // For each window compute: mean, std, min, max, range for each of 9 numeric channels
         const CHANNELS = ['p1Pressure','p1Temperature','p1FlowRate','p2Rpm','p2Vibration','p3Level','p3Flow','p4HilLoad','p4StLoad'] as const;
         const WINDOW = 60;
@@ -2081,7 +2087,7 @@ export const appRouter = router({
           return Math.min(1, outlierCount / CHANNELS.length);
         };
 
-        // ── 3. Slide the window and compute ensemble score ──
+        // â”€â”€ 3. Slide the window and compute ensemble score â”€â”€
         const detectionResults: any[] = [];
         const RF_THRESHOLD = 0.55;
         const IF_THRESHOLD = 0.25;
@@ -2109,7 +2115,7 @@ export const appRouter = router({
           });
         }
 
-        // ── 4. Compute confusion matrix metrics ──
+        // â”€â”€ 4. Compute confusion matrix metrics â”€â”€
         const totalWindows = detectionResults.length;
         const attackWindows = detectionResults.filter(r => r.groundTruth === 1).length;
         const normalWindows = totalWindows - attackWindows;
@@ -2122,7 +2128,7 @@ export const appRouter = router({
         const f1 = precision + recall > 0 ? 2 * precision * recall / (precision + recall) : 0;
         const accuracy = totalWindows > 0 ? (tp + tn) / totalWindows : 0;
 
-        // ── 5. Feature importance (channel contribution to anomaly score) ──
+        // â”€â”€ 5. Feature importance (channel contribution to anomaly score) â”€â”€
         const featureImportance = CHANNELS.map(ch => {
           const zScores = detectionResults.map(r => {
             // Approximate per-channel contribution
@@ -2160,7 +2166,7 @@ export const appRouter = router({
             windows: totalWindows,
             windowSize: WINDOW,
             stepSize: STEP,
-            source: 'HAI 21.03 — Real DB',
+            source: 'HAI 21.03 â€” Real DB',
           },
           detectionResults: detectionResults.slice(0, 300),
           featureImportance,
@@ -2429,7 +2435,7 @@ export const appRouter = router({
           const existing = await db.getAllIncidents();
           const existingTitles = new Set(existing.map((i: any) => i.title));
           for (const r of attackRecords.slice(0, 50)) {
-            const title = `Ingested Attack — ${r.protocol ?? 'Unknown'} from ${r.srcIp ?? 'N/A'} (${dataset.filename})`;
+            const title = `Ingested Attack â€” ${r.protocol ?? 'Unknown'} from ${r.srcIp ?? 'N/A'} (${dataset.filename})`;
             if (existingTitles.has(title)) continue;
             await db.createIncident({
               title,
@@ -2449,7 +2455,7 @@ export const appRouter = router({
           }
         }
 
-        // Sync to TRK25 Features — populate from ingested record features
+        // Sync to TRK25 Features â€” populate from ingested record features
         let trk25Synced = 0;
         if (input.syncTraffic !== false) {
           const trk25Batch = records.slice(0, 2000).map((r: any) => ({
@@ -2611,7 +2617,7 @@ export const appRouter = router({
           await db.addExperimentRun({
             experimentDbId: experiment.id,
             sourceType: "hai",
-            runName: "HAI 21.03 — Baseline",
+            runName: "HAI 21.03 â€” Baseline",
             moduleType: "TRK25",
             algorithm: "Random Forest",
             datasetName: "HAI 21.03",
@@ -2723,7 +2729,7 @@ export const appRouter = router({
 
         // Create a model_training record
         const trainingResult = await db.createModelTraining({
-          modelName: `AutoML — ${dataset.filename}`,
+          modelName: `AutoML â€” ${dataset.filename}`,
           version: '1.0',
           algorithm: 'Ensemble (RF + XGBoost + IsolationForest)',
           status: 'Training',
@@ -2739,7 +2745,7 @@ export const appRouter = router({
           await drizzleDb.insert(trainingProvenance).values({
             modelTrainingId,
             sourceType: 'hai',
-            sourceLabel: `HAI 21.03 — ${haiFiles[i]}`,
+            sourceLabel: `HAI 21.03 â€” ${haiFiles[i]}`,
             rowCount: haiRowCounts[i],
             attackRows: Math.round(haiRowCounts[i] * 0.019),
             trainedAt: new Date(),
@@ -2993,7 +2999,7 @@ export const appRouter = router({
     testNotifier: protectedProcedure.mutation(async () => {
       const { sendToNeo } = await import("./neoNotifier");
       const ok = await sendToNeo(
-        "🔔 <b>NeoFlame Test Message</b>\n\nConnectivity confirmed. Neo is receiving alerts from NeoFlame."
+        "ðŸ”” <b>NeoFlame Test Message</b>\n\nConnectivity confirmed. Neo is receiving alerts from NeoFlame."
       );
       return { sent: ok };
     }),
@@ -3027,7 +3033,7 @@ export const appRouter = router({
         { id: "bacnet",       name: "BACnet/IP",        layer: "L7", port: 47808, family: "BMS",   supported: true,  semanticParse: false, actions: ["alert","log"],                  parserUpdated: "2024-10-01", throughputMbps: 10,   latencyUs: 300 },
         { id: "modbus_rtu",   name: "Modbus RTU/TCP",   layer: "L7", port: 502,   family: "ICS",   supported: true,  semanticParse: true,  actions: ["alert","log"],                  parserUpdated: "2025-01-15", throughputMbps: 10,   latencyUs: 140 },
         { id: "mqtt",         name: "MQTT v3/v5",       layer: "L7", port: 1883,  family: "IoT",   supported: true,  semanticParse: false, actions: ["alert","log"],                  parserUpdated: "2025-01-10", throughputMbps: 100,  latencyUs: 150 },
-        { id: "coap",         name: "CoAP",             layer: "L7", port: 5683,  family: "IoT",   supported: false, semanticParse: false, actions: [],                               parserUpdated: "—",          throughputMbps: 0,    latencyUs: 0   },
+        { id: "coap",         name: "CoAP",             layer: "L7", port: 5683,  family: "IoT",   supported: false, semanticParse: false, actions: [],                               parserUpdated: "â€”",          throughputMbps: 0,    latencyUs: 0   },
         { id: "goose",        name: "IEC 61850 GOOSE",  layer: "L2", port: 0,     family: "Power", supported: true,  semanticParse: true,  actions: ["alert","log"],                  parserUpdated: "2024-12-15", throughputMbps: 1000, latencyUs: 50  },
       ];
 
@@ -3066,17 +3072,17 @@ export const appRouter = router({
       return {
         live: { pps, throughputMbps, packetLoss, bufferUtil, processingLatencyUs: processingLatencyUs || 120, totalPackets1h },
         arch: {
-          captureMode: "Passive SPAN/Mirror Port — zero network impact, out-of-band",
-          kernel: "eBPF (XDP) + libpcap fallback — kernel-bypass for <150μs latency",
+          captureMode: "Passive SPAN/Mirror Port â€” zero network impact, out-of-band",
+          kernel: "eBPF (XDP) + libpcap fallback â€” kernel-bypass for <150Î¼s latency",
           maxThroughput: "10 Gbps (DPDK mode) / 1 Gbps (standard eBPF)",
-          alertLatency: "<5ms (software) / <150μs (XDP inline)",
-          blockLatency: "<500μs (eBPF TC hook)",
+          alertLatency: "<5ms (software) / <150Î¼s (XDP inline)",
+          blockLatency: "<500Î¼s (eBPF TC hook)",
           hardwareMin: "4-core x86_64, 8 GB RAM, Intel I210/X540 NIC (DPDK)",
           hardwareRec: "8-core x86_64, 16 GB RAM, Intel X710/XXV710 NIC",
           packetLossTarget: "<0.001% at 1 Gbps line rate",
           fragmentationHandling: "Full IP defragmentation + TCP stream reassembly before L7 parse",
           encapsulation: "Modbus TCP, Modbus RTU-over-TCP, Modbus-over-TLS (RFC 8446), serial bridging",
-          standard: "IEC 62443-3-3 SL2, NIST SP 800-82 Rev.3 §5.3",
+          standard: "IEC 62443-3-3 SL2, NIST SP 800-82 Rev.3 Â§5.3",
         }
       };
     }),
@@ -3084,7 +3090,7 @@ export const appRouter = router({
 
   // ==================== DEMO ====================
   demo: router({
-    // Load lab scenario — seed demo incidents and traffic for Reports/DataIngestion pages
+    // Load lab scenario â€” seed demo incidents and traffic for Reports/DataIngestion pages
     loadLabScenario: protectedProcedure
       .mutation(async ({ ctx }) => {
         // Seed a few demo incidents if none exist
@@ -3092,9 +3098,9 @@ export const appRouter = router({
         let seeded = 0;
         if (existing.length < 3) {
           const scenarios = [
-            { title: "Modbus Write Coil — Unauthorized Command", type: "MITM Attack" as const, severity: "High" as const, sourceIp: "192.168.1.101", targetIp: "10.0.0.50", affectedProtocol: "Modbus TCP" },
-            { title: "DNP3 Replay Attack — Device Spoofing", type: "Unauthorized Access" as const, severity: "Critical" as const, sourceIp: "192.168.1.55", targetIp: "10.0.0.10", affectedProtocol: "DNP3" },
-            { title: "EtherNet/IP Scan — Port Sweep Detected", type: "Anomaly" as const, severity: "Medium" as const, sourceIp: "192.168.2.20", targetIp: "10.0.0.100", affectedProtocol: "EtherNet/IP" },
+            { title: "Modbus Write Coil â€” Unauthorized Command", type: "MITM Attack" as const, severity: "High" as const, sourceIp: "192.168.1.101", targetIp: "10.0.0.50", affectedProtocol: "Modbus TCP" },
+            { title: "DNP3 Replay Attack â€” Device Spoofing", type: "Unauthorized Access" as const, severity: "Critical" as const, sourceIp: "192.168.1.55", targetIp: "10.0.0.10", affectedProtocol: "DNP3" },
+            { title: "EtherNet/IP Scan â€” Port Sweep Detected", type: "Anomaly" as const, severity: "Medium" as const, sourceIp: "192.168.2.20", targetIp: "10.0.0.100", affectedProtocol: "EtherNet/IP" },
           ];
           for (const s of scenarios) {
             await db.createIncident({
@@ -3108,7 +3114,7 @@ export const appRouter = router({
             seeded++;
           }
         }
-        return { seeded, message: `Lab scenario loaded — ${seeded} demo incident(s) created.` };
+        return { seeded, message: `Lab scenario loaded â€” ${seeded} demo incident(s) created.` };
       }),
   }),
 });

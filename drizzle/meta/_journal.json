@@ -134,6 +134,20 @@
       "when": 1779962825980,
       "tag": "0018_organic_starhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1779964507560,
+      "tag": "0019_optimal_hex",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1779966056629,
+      "tag": "0020_tidy_screwball",
+      "breakpoints": true
     }
   ]
 }

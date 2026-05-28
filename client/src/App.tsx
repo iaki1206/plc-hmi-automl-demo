@@ -54,6 +54,7 @@ import BlogPostDissertation from "./pages/BlogPostDissertation";
 import BlogPostAIParadox from "./pages/BlogPostAIParadox";
 import Documentation from "./pages/Documentation";
 import MitreAttack from "./pages/MitreAttack";
+import OTScanner from "./pages/OTScanner";
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -114,6 +115,7 @@ function Router() {
         <Route path="/blog/ai-paradox" component={BlogPostAIParadox} />
         <Route path="/documentation" component={Documentation} />
         <Route path="/mitre" component={MitreAttack} />
+        <Route path="/ot-scanner" component={OTScanner} />
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>

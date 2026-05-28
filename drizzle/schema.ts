@@ -757,3 +757,121 @@ export const complianceReports = mysqlTable("compliance_reports", {
 
 export type ComplianceReport = typeof complianceReports.$inferSelect;
 export type InsertComplianceReport = typeof complianceReports.$inferInsert;
+// ── OT Scanner DB Schema Tables (from drizzle/schema.ts) ──
+
+// Add these tables to your drizzle/schema.ts and run pnpm db:push
+
+export const scanSessions = mysqlTable("scan_sessions", {
+  id: int("id").primaryKey().autoincrement(),
+  cidr: varchar("cidr", { length: 64 }).notNull(),          // e.g. "192.168.1.0/24"
+  portProfile: varchar("portProfile", { length: 32 }).notNull(), // "OT" | "IT" | "Full"
+  status: mysqlEnum("status", ["running", "completed", "failed"]).default("running").notNull(),
+  deviceCount: int("deviceCount").default(0).notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  finishedAt: timestamp("finishedAt"),
+  errorMessage: text("errorMessage"),
+  createdBy: int("createdBy").references(() => users.id),
+});
+
+export const scannedDevices = mysqlTable("scanned_devices", {
+  id: int("id").primaryKey().autoincrement(),
+  scanSessionId: int("scanSessionId").notNull().references(() => scanSessions.id),
+  ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
+  macAddress: varchar("macAddress", { length: 17 }),
+  hostname: varchar("hostname", { length: 255 }),
+  osName: varchar("osName", { length: 255 }),
+  osAccuracy: int("osAccuracy"),                             // 0-100%
+  vendor: varchar("vendor", { length: 255 }),                // from MAC OUI
+  firmware: varchar("firmware", { length: 255 }),            // from banner grab
+  openPorts: json("openPorts"),                              // [{port, protocol, service, version}]
+  deviceType: varchar("deviceType", { length: 64 }),         // PLC, HMI, Switch, etc. (inferred)
+  zone: mysqlEnum("zone", ["IT", "OT", "DMZ", "Unknown"]).default("Unknown").notNull(),
+  firstSeen: timestamp("firstSeen").defaultNow().notNull(),
+  lastSeen: timestamp("lastSeen").defaultNow().notNull(),
+  seenCount: int("seenCount").default(1).notNull(),          // how many scans this device appeared in
+  notes: text("notes"),
+});
+
+export const safeScanSessions = mysqlTable("safe_scan_sessions", {
+  id: int("id").primaryKey().autoincrement(),
+  target: varchar("target", { length: 64 }).notNull(),
+  method: varchar("method", { length: 32 }).notNull(),
+  intensity: varchar("intensity", { length: 16 }).notNull(),
+  delayMs: int("delayMs").default(300).notNull(),
+  totalHosts: int("totalHosts").default(0).notNull(),
+  reachableHosts: int("reachableHosts").default(0).notNull(),
+  arpEntryCount: int("arpEntryCount").default(0).notNull(),
+  tracerouteHopCount: int("tracerouteHopCount").default(0).notNull(),
+  durationMs: int("durationMs").default(0).notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  finishedAt: timestamp("finishedAt"),
+  createdBy: int("createdBy").references(() => users.id),
+});
+
+export const safeScanDevices = mysqlTable("safe_scan_devices", {
+  id: int("id").primaryKey().autoincrement(),
+  sessionId: int("sessionId").notNull().references(() => safeScanSessions.id),
+  ip: varchar("ip", { length: 45 }).notNull(),
+  hostname: varchar("hostname", { length: 255 }),
+  mac: varchar("mac", { length: 17 }),
+  reachable: boolean("reachable").default(false).notNull(),
+  rttMs: int("rttMs"),
+  netbiosName: varchar("netbiosName", { length: 64 }),
+  ttl: int("ttl"),
+  method: varchar("method", { length: 32 }).notNull(),
+  riskScore: mysqlEnum("riskScore", ["Low", "Medium", "High", "Critical"]).default("Low").notNull(),
+  riskReason: text("riskReason"),
+  discoveredAt: timestamp("discoveredAt").defaultNow().notNull(),
+});
+
+
+// ==================== ML EXPERIMENTS (NEW) ====================
+export const mlExperiments = mysqlTable("ml_experiments", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  datasetTag: varchar("datasetTag", { length: 128 }),
+  notes: text("notes"),
+  configSnapshot: json("configSnapshot"),
+  status: mysqlEnum("status", ["active", "completed", "archived"]).default("active").notNull(),
+  runCount: int("runCount").default(0).notNull(),
+  bestF1: float("bestF1"),
+  bestAuc: float("bestAuc"),
+  bestAccuracy: float("bestAccuracy"),
+  createdBy: int("createdBy").references(() => users.id),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type MlExperiment = typeof mlExperiments.$inferSelect;
+export type InsertMlExperiment = typeof mlExperiments.$inferInsert;
+
+export const mlExperimentRuns = mysqlTable("ml_experiment_runs", {
+  id: int("id").autoincrement().primaryKey(),
+  experimentId: int("experimentId").notNull().references(() => mlExperiments.id, { onDelete: "cascade" }),
+  runNumber: int("runNumber").notNull(),
+  algorithm: varchar("algorithm", { length: 128 }).notNull(),
+  hyperparams: json("hyperparams"),
+  dataSources: json("dataSources"),
+  tp: int("tp"),
+  fp: int("fp"),
+  tn: int("tn"),
+  fn: int("fn"),
+  accuracy: float("accuracy"),
+  precision: float("precision"),
+  recall: float("recall"),
+  f1Score: float("f1Score"),
+  rocAuc: float("rocAuc"),
+  falsePositiveRate: float("falsePositiveRate"),
+  durationSeconds: int("durationSeconds"),
+  featureImportance: json("featureImportance"),
+  notes: text("notes"),
+  sessionId: int("sessionId"),
+  status: mysqlEnum("status", ["running", "completed", "failed"]).default("running").notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type MlExperimentRun = typeof mlExperimentRuns.$inferSelect;
+export type InsertMlExperimentRun = typeof mlExperimentRuns.$inferInsert;
+

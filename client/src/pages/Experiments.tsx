@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+﻿import { useState, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 type RunRow = {
   id: number; runNumber: number; algorithm: string;
   accuracy: number | null; precision: number | null; recall: number | null;
@@ -41,13 +41,13 @@ type ExperimentRow = {
   bestAccuracy: number | null; notes: string | null; createdAt: Date; updatedAt: Date;
 };
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function pct(v: number | null | undefined) {
-  if (v == null) return "—";
+  if (v == null) return "â€”";
   return (v * 100).toFixed(2) + "%";
 }
 function fmt(v: number | null | undefined, decimals = 4) {
-  if (v == null) return "—";
+  if (v == null) return "â€”";
   return v.toFixed(decimals);
 }
 function statusBadge(status: string) {
@@ -57,7 +57,7 @@ function statusBadge(status: string) {
   return <Badge className="text-xs">{status}</Badge>;
 }
 
-// ─── Run Detail Panel ─────────────────────────────────────────────────────────
+// â”€â”€â”€ Run Detail Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function RunDetail({ run }: { run: RunRow }) {
   const [copied, setCopied] = useState(false);
   const jsonStr = JSON.stringify({
@@ -219,7 +219,7 @@ function RunDetail({ run }: { run: RunRow }) {
   );
 }
 
-// ─── Experiment Card ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Experiment Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function ExperimentCard({
   exp, onDelete, onExport,
 }: {
@@ -228,7 +228,7 @@ function ExperimentCard({
   onExport: (id: number) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const detail = trpc.experiments.getById.useQuery(
+  const detail = trpc.mlExperiments.getById.useQuery(
     { id: exp.id },
     { enabled: expanded, staleTime: 30_000 }
   );
@@ -238,7 +238,7 @@ function ExperimentCard({
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Experiment Report — ${experiment.name}</title>
+<title>Experiment Report â€” ${experiment.name}</title>
 <style>
   body { font-family: 'Times New Roman', serif; font-size: 11pt; color: #111; margin: 2cm; }
   h1 { font-size: 16pt; text-align: center; margin-bottom: 4pt; }
@@ -261,14 +261,14 @@ ${experiment.description ? `<p>${experiment.description}</p>` : ''}
   <tbody>
     ${runs.map(r => `<tr>
       <td>${r.runNumber}</td><td>${r.algorithm}</td>
-      <td>${r.accuracy != null ? (r.accuracy*100).toFixed(2)+'%' : '—'}</td>
-      <td>${r.f1Score != null ? (r.f1Score*100).toFixed(2)+'%' : '—'}</td>
-      <td>${r.precision != null ? (r.precision*100).toFixed(2)+'%' : '—'}</td>
-      <td>${r.recall != null ? (r.recall*100).toFixed(2)+'%' : '—'}</td>
-      <td>${r.rocAuc != null ? r.rocAuc.toFixed(4) : '—'}</td>
-      <td>${r.falsePositiveRate != null ? (r.falsePositiveRate*100).toFixed(2)+'%' : '—'}</td>
-      <td>${r.tp ?? '—'}</td><td>${r.fp ?? '—'}</td><td>${r.tn ?? '—'}</td><td>${r.fn ?? '—'}</td>
-      <td>${r.durationSeconds ?? '—'}</td>
+      <td>${r.accuracy != null ? (r.accuracy*100).toFixed(2)+'%' : 'â€”'}</td>
+      <td>${r.f1Score != null ? (r.f1Score*100).toFixed(2)+'%' : 'â€”'}</td>
+      <td>${r.precision != null ? (r.precision*100).toFixed(2)+'%' : 'â€”'}</td>
+      <td>${r.recall != null ? (r.recall*100).toFixed(2)+'%' : 'â€”'}</td>
+      <td>${r.rocAuc != null ? r.rocAuc.toFixed(4) : 'â€”'}</td>
+      <td>${r.falsePositiveRate != null ? (r.falsePositiveRate*100).toFixed(2)+'%' : 'â€”'}</td>
+      <td>${r.tp ?? 'â€”'}</td><td>${r.fp ?? 'â€”'}</td><td>${r.tn ?? 'â€”'}</td><td>${r.fn ?? 'â€”'}</td>
+      <td>${r.durationSeconds ?? 'â€”'}</td>
     </tr>`).join('')}
   </tbody>
 </table>
@@ -282,10 +282,10 @@ ${runs.some(r => r.featureImportance && r.featureImportance.length > 0) ? `
 <table><thead><tr><th>Run #</th><th>Feature</th><th>Importance</th></tr></thead><tbody>
 ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? []).slice(0,5).map(fi => `<tr><td>${r.runNumber}</td><td>${fi.feature}</td><td>${(fi.importance*100).toFixed(3)}%</td></tr>`)).join('')}
 </tbody></table>` : ''}
-<p style="margin-top:24pt; font-size:8pt; color:#888;">NeoFlame ICS Security Platform — ML Experiments Module</p>
+<p style="margin-top:24pt; font-size:8pt; color:#888;">NeoFlame ICS Security Platform â€” ML Experiments Module</p>
 </body></html>`;
     const win = window.open('', '_blank');
-    if (!win) { toast.error('Popup blocked — allow popups for this site'); return; }
+    if (!win) { toast.error('Popup blocked â€” allow popups for this site'); return; }
     win.document.write(html);
     win.document.close();
     win.focus();
@@ -385,35 +385,36 @@ ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? [])
                 Download PDF Report
               </Button>
             </div>
-            {detail.data.runs.map((run: RunRow) => (
+            {detail.data.runs.map(run => (
               <RunDetail key={run.id} run={run as RunRow} />
             ))}
           </div>
         )}
         {expanded && detail.isLoading && (
-          <p className="text-xs text-muted-foreground mt-2">Loading runs…</p>
+          <p className="text-xs text-muted-foreground mt-2">Loading runsâ€¦</p>
         )}
       </CardContent>
     </Card>
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Main Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function Experiments() {
   const utils = trpc.useUtils();
-  const { data: experiments = [], isLoading } = trpc.experiments.list.useQuery();
-  const createMutation = trpc.experiments.create.useMutation({
+  const { data: experiments = [], isLoading } = trpc.mlExperiments.list.useQuery();
+  const createMutation = trpc.mlExperiments.create.useMutation({
     onSuccess: () => { utils.experiments.list.invalidate(); setCreateOpen(false); setForm({ name: "", description: "", datasetTag: "", notes: "" }); toast.success("Experiment created"); },
     onError: (e) => toast.error("Error", { description: e.message }),
   });
-  const deleteMutation = trpc.experiments.delete.useMutation({
+  const deleteMutation = trpc.mlExperiments.delete.useMutation({
     onSuccess: () => { utils.experiments.list.invalidate(); setDeleteId(null); toast.success("Experiment deleted"); },
     onError: (e) => toast.error("Error", { description: e.message }),
   });
-  const seedMutation = trpc.experiments.seedHaiExperiment.useMutation({
+  const seedMutation = trpc.mlExperiments.seedHaiExperiment.useMutation({
     onSuccess: (r) => {
       utils.experiments.list.invalidate();
-      toast.success("HAI-21.03 experiment seeded", { description: "Reference experiment created with validated metrics." });
+      if (r.alreadyExists) toast.warning("Already seeded", { description: "Reference experiment already exists." });
+      else toast.success("HAI-21.03 experiment seeded", { description: "Reference experiment created with validated metrics." });
     },
     onError: (e) => toast.error("Error", { description: e.message }),
   });
@@ -462,7 +463,7 @@ export default function Experiments() {
   }
 
   function deltaCell(current: number | null, baseline: any, key: string) {
-    if (current == null || !baseline || baseline[key] == null) return <td className="p-2 text-center text-muted-foreground text-xs">—</td>;
+    if (current == null || !baseline || baseline[key] == null) return <td className="p-2 text-center text-muted-foreground text-xs">â€”</td>;
     const delta = current - baseline[key];
     const isPositive = delta > 0;
     const isFpr = key === "falsePositiveRate";
@@ -475,23 +476,23 @@ export default function Experiments() {
     );
   }
 
-  const exportMutation = trpc.experiments.exportManifest.useMutation({
-    onSuccess: (data) => {
-      const blob = new Blob([data.manifest], { type: "application/json" });
+  const exportQuery = trpc.mlExperiments.exportManifest.useQuery(
+    { id: exportId ?? 0 },
+    { enabled: exportId != null, staleTime: 0 }
+  );
+
+  // When export data arrives, trigger download
+  useEffect(() => {
+    if (exportQuery.data && exportId != null) {
+      const json = JSON.stringify(exportQuery.data.manifest, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = data.filename;
+      a.download = `experiment-${exportId}-manifest.json`;
       a.click();
       setExportId(null);
-    },
-  });
-
-  // When exportId is set, trigger the mutation
-  useEffect(() => {
-    if (exportId != null) {
-      exportMutation.mutate({ id: exportId });
     }
-  }, [exportId]);
+  }, [exportQuery.data]);
 
   function handleCreate() {
     if (!form.name.trim()) return;
@@ -520,7 +521,7 @@ export default function Experiments() {
           <Button variant="outline" size="sm" className="gap-2 text-xs"
             onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
             <Beaker className="h-3.5 w-3.5" />
-            {seedMutation.isPending ? "Seeding…" : "Seed HAI-21.03 Reference"}
+            {seedMutation.isPending ? "Seedingâ€¦" : "Seed HAI-21.03 Reference"}
           </Button>
           <Button size="sm" className="gap-2 text-xs" onClick={() => setCreateOpen(true)}>
             <Plus className="h-3.5 w-3.5" /> New Experiment
@@ -564,7 +565,7 @@ export default function Experiments() {
 
         <TabsContent value="experiments">
           {isLoading ? (
-            <p className="text-muted-foreground text-sm">Loading experiments…</p>
+            <p className="text-muted-foreground text-sm">Loading experimentsâ€¦</p>
           ) : experiments.length === 0 ? (
             <Card className="bg-card/50 border-border/40">
               <CardContent className="p-12 text-center">
@@ -608,14 +609,14 @@ export default function Experiments() {
                     Cross-Experiment Run Comparison
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
-                    Sortable table with ΔF1, ΔAUC, ΔAccuracy vs. selected baseline run. Suitable for research/publication tables.
+                    Sortable table with Î”F1, Î”AUC, Î”Accuracy vs. selected baseline run. Suitable for research/publication tables.
                   </CardDescription>
                 </div>
                 {baselineRun && (
                   <div className="flex items-center gap-2 text-xs bg-primary/10 border border-primary/20 rounded px-2 py-1">
                     <span className="text-muted-foreground">Baseline:</span>
-                    <span className="font-medium text-primary">{(baselineRun as any).experimentName} — Run #{(baselineRun as any).runNumber}</span>
-                    <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">✕</button>
+                    <span className="font-medium text-primary">{(baselineRun as any).experimentName} â€” Run #{(baselineRun as any).runNumber}</span>
+                    <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">âœ•</button>
                   </div>
                 )}
               </div>
@@ -633,22 +634,22 @@ export default function Experiments() {
                         <th className="p-2 text-left text-xs font-medium text-muted-foreground">Experiment</th>
                         <th className="p-2 text-left text-xs font-medium text-muted-foreground">Algorithm</th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("accuracy")}>
-                          Acc {sortKey === "accuracy" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                          Acc {sortKey === "accuracy" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("f1Score")}>
-                          F1 {sortKey === "f1Score" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                          F1 {sortKey === "f1Score" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("rocAuc")}>
-                          AUC {sortKey === "rocAuc" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                          AUC {sortKey === "rocAuc" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("falsePositiveRate")}>
-                          FPR {sortKey === "falsePositiveRate" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
+                          FPR {sortKey === "falsePositiveRate" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         {baselineRun && <>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔF1</th>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔAUC</th>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔAcc</th>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔFPR</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”F1</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”AUC</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”Acc</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”FPR</th>
                         </>}
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground">Baseline</th>
                       </tr>
@@ -666,7 +667,7 @@ export default function Experiments() {
                             <td className="p-2 text-center text-xs font-mono">{pct(run.accuracy)}</td>
                             <td className={`p-2 text-center text-xs font-mono ${run.f1Score != null && run.f1Score > 0.85 ? "text-emerald-400" : run.f1Score != null ? "text-yellow-400" : "text-muted-foreground"}`}>{fmt(run.f1Score, 4)}</td>
                             <td className="p-2 text-center text-xs font-mono">{fmt(run.rocAuc, 4)}</td>
-                            <td className={`p-2 text-center text-xs font-mono ${run.falsePositiveRate != null && run.falsePositiveRate < 0.05 ? "text-emerald-400" : "text-muted-foreground"}`}>{run.falsePositiveRate != null ? (run.falsePositiveRate * 100).toFixed(2) + "%" : "—"}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${run.falsePositiveRate != null && run.falsePositiveRate < 0.05 ? "text-emerald-400" : "text-muted-foreground"}`}>{run.falsePositiveRate != null ? (run.falsePositiveRate * 100).toFixed(2) + "%" : "â€”"}</td>
                             {baselineRun && <>
                               {deltaCell(run.f1Score, baselineRun, "f1Score")}
                               {deltaCell(run.rocAuc, baselineRun, "rocAuc")}
@@ -678,7 +679,7 @@ export default function Experiments() {
                                 onClick={() => setBaselineRunId(isBaseline ? null : run.id)}
                                 className={`text-xs px-2 py-0.5 rounded border ${isBaseline ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"}`}
                               >
-                                {isBaseline ? "✓ Set" : "Set"}
+                                {isBaseline ? "âœ“ Set" : "Set"}
                               </button>
                             </td>
                           </tr>
@@ -714,13 +715,13 @@ export default function Experiments() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exp-desc">Description / Hypothesis</Label>
-              <Textarea id="exp-desc" placeholder="Research hypothesis or experiment goal…"
+              <Textarea id="exp-desc" placeholder="Research hypothesis or experiment goalâ€¦"
                 className="resize-none" rows={3}
                 value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exp-notes">Notes / Conclusions</Label>
-              <Textarea id="exp-notes" placeholder="Initial notes for research notes…"
+              <Textarea id="exp-notes" placeholder="Initial notes for research notesâ€¦"
                 className="resize-none" rows={2}
                 value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
@@ -728,7 +729,7 @@ export default function Experiments() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={!form.name.trim() || createMutation.isPending}>
-              {createMutation.isPending ? "Creating…" : "Create Experiment"}
+              {createMutation.isPending ? "Creatingâ€¦" : "Create Experiment"}
             </Button>
           </DialogFooter>
         </DialogContent>

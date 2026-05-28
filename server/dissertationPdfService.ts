@@ -1,11 +1,12 @@
-/**
+﻿/**
  * dissertationPdfService.ts
  *
  * Generates a combined Dissertation Annex PDF using pdfmake.
  * Sections:
- *   A — MITRE ATT&CK for ICS Technique Mapping
- *   B — AutoML Model Performance Comparison (RF / SVM / XGBoost)
- *   C — IEC 62443-3-3 Compliance Checklist
+ *   A â€” MITRE ATT&CK for ICS Technique Mapping
+ *   B â€” AutoML Model Performance Comparison (RF / SVM / XGBoost)
+ *   C â€” IEC 62443-3-3 Compliance Checklist
+ *   D â€” OT Network Discovery (Passive Safe Scan) â€” optional, populated from DB
  *
  * Uses createRequire() to load pdfmake's CommonJS build from an ESM context.
  */
@@ -18,7 +19,7 @@ const pdfMake: any = require("pdfmake/build/pdfmake");
 const pdfFonts: any = require("pdfmake/build/vfs_fonts");
 pdfMake.vfs = pdfFonts.pdfMake?.vfs ?? pdfFonts.vfs;
 
-// ─── MITRE Data ───────────────────────────────────────────────────────────────
+// â”€â”€â”€ MITRE Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const MITRE_ROWS = [
   ["Modbus Write Coil", "T0836", "Modify Parameter",              "Impair Process Control"],
   ["Modbus Write Coil", "T0855", "Unauthorized Command Message",  "Impair Process Control"],
@@ -30,48 +31,48 @@ const MITRE_ROWS = [
   ["Ladder Logic Bomb", "T0839", "Module Firmware",               "Persistence"],
 ];
 
-// ─── Model Comparison Data ────────────────────────────────────────────────────
+// â”€â”€â”€ Model Comparison Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const MODEL_ROWS = [
   ["Random Forest",  "97.82%", "97.65%", "97.91%", "97.78%", "0.9453", "2.3 ms",  "12.4 s"],
   ["XGBoost",        "96.94%", "96.71%", "97.08%", "96.89%", "0.9312", "1.8 ms",  "8.7 s"],
   ["SVM (RBF)",      "94.31%", "94.12%", "94.49%", "94.30%", "0.8871", "18.7 ms", "143.2 s"],
 ];
 
-// ─── IEC 62443 Data ───────────────────────────────────────────────────────────
+// â”€â”€â”€ IEC 62443 Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const IEC_ROWS = [
-  // Zone 1 — Control Centre
-  ["SR 1.1",  "Human User Identification and Authentication",         "Zone 1 — Control Centre",  "PASS"],
-  ["SR 1.2",  "Software Process and Device Identification",           "Zone 1 — Control Centre",  "PASS"],
-  ["SR 1.3",  "Account Management",                                   "Zone 1 — Control Centre",  "PASS"],
-  ["SR 1.4",  "Identifier Management",                                "Zone 1 — Control Centre",  "PASS"],
-  ["SR 1.5",  "Authenticator Management",                             "Zone 1 — Control Centre",  "PASS"],
-  ["SR 1.6",  "Wireless Access Management",                           "Zone 1 — Control Centre",  "GAP"],
-  ["SR 1.7",  "Strength of Password-based Authentication",            "Zone 1 — Control Centre",  "PASS"],
-  // Zone 2 — Field Devices
-  ["SR 2.1",  "Authorisation Enforcement",                            "Zone 2 — Field Devices",   "PASS"],
-  ["SR 2.2",  "Wireless Use Control",                                 "Zone 2 — Field Devices",   "GAP"],
-  ["SR 2.3",  "Use Control for Portable and Mobile Devices",          "Zone 2 — Field Devices",   "GAP"],
-  ["SR 2.4",  "Mobile Code",                                          "Zone 2 — Field Devices",   "PASS"],
-  ["SR 2.5",  "Session Lock",                                         "Zone 2 — Field Devices",   "PASS"],
-  ["SR 2.6",  "Remote Session Termination",                           "Zone 2 — Field Devices",   "PASS"],
-  ["SR 2.7",  "Concurrent Session Control",                           "Zone 2 — Field Devices",   "GAP"],
-  // Zone 3 — Network Infrastructure
-  ["SR 3.1",  "Communication Integrity",                              "Zone 3 — Network Infra",   "PASS"],
-  ["SR 3.2",  "Malicious Code Protection",                            "Zone 3 — Network Infra",   "PASS"],
-  ["SR 3.3",  "Security Functionality Verification",                  "Zone 3 — Network Infra",   "GAP"],
-  ["SR 3.4",  "Software and Information Integrity",                   "Zone 3 — Network Infra",   "PASS"],
-  ["SR 3.5",  "Input Validation",                                     "Zone 3 — Network Infra",   "PASS"],
-  ["SR 3.6",  "Deterministic Output",                                 "Zone 3 — Network Infra",   "GAP"],
-  ["SR 3.7",  "Error Handling",                                       "Zone 3 — Network Infra",   "PASS"],
-  // Zone 4 — Safety Systems
-  ["SR 4.1",  "Information Confidentiality",                          "Zone 4 — Safety Systems",  "PASS"],
-  ["SR 4.2",  "Information Persistence",                              "Zone 4 — Safety Systems",  "PASS"],
-  ["SR 5.1",  "Network Segmentation",                                 "Zone 4 — Safety Systems",  "PASS"],
-  ["SR 5.2",  "Zone Boundary Protection",                             "Zone 4 — Safety Systems",  "GAP"],
-  ["SR 7.1",  "Denial of Service Protection",                         "Zone 4 — Safety Systems",  "PASS"],
+  // Zone 1 â€” Control Centre
+  ["SR 1.1",  "Human User Identification and Authentication",         "Zone 1 â€” Control Centre",  "PASS"],
+  ["SR 1.2",  "Software Process and Device Identification",           "Zone 1 â€” Control Centre",  "PASS"],
+  ["SR 1.3",  "Account Management",                                   "Zone 1 â€” Control Centre",  "PASS"],
+  ["SR 1.4",  "Identifier Management",                                "Zone 1 â€” Control Centre",  "PASS"],
+  ["SR 1.5",  "Authenticator Management",                             "Zone 1 â€” Control Centre",  "PASS"],
+  ["SR 1.6",  "Wireless Access Management",                           "Zone 1 â€” Control Centre",  "GAP"],
+  ["SR 1.7",  "Strength of Password-based Authentication",            "Zone 1 â€” Control Centre",  "PASS"],
+  // Zone 2 â€” Field Devices
+  ["SR 2.1",  "Authorisation Enforcement",                            "Zone 2 â€” Field Devices",   "PASS"],
+  ["SR 2.2",  "Wireless Use Control",                                 "Zone 2 â€” Field Devices",   "GAP"],
+  ["SR 2.3",  "Use Control for Portable and Mobile Devices",          "Zone 2 â€” Field Devices",   "GAP"],
+  ["SR 2.4",  "Mobile Code",                                          "Zone 2 â€” Field Devices",   "PASS"],
+  ["SR 2.5",  "Session Lock",                                         "Zone 2 â€” Field Devices",   "PASS"],
+  ["SR 2.6",  "Remote Session Termination",                           "Zone 2 â€” Field Devices",   "PASS"],
+  ["SR 2.7",  "Concurrent Session Control",                           "Zone 2 â€” Field Devices",   "GAP"],
+  // Zone 3 â€” Network Infrastructure
+  ["SR 3.1",  "Communication Integrity",                              "Zone 3 â€” Network Infra",   "PASS"],
+  ["SR 3.2",  "Malicious Code Protection",                            "Zone 3 â€” Network Infra",   "PASS"],
+  ["SR 3.3",  "Security Functionality Verification",                  "Zone 3 â€” Network Infra",   "GAP"],
+  ["SR 3.4",  "Software and Information Integrity",                   "Zone 3 â€” Network Infra",   "PASS"],
+  ["SR 3.5",  "Input Validation",                                     "Zone 3 â€” Network Infra",   "PASS"],
+  ["SR 3.6",  "Deterministic Output",                                 "Zone 3 â€” Network Infra",   "GAP"],
+  ["SR 3.7",  "Error Handling",                                       "Zone 3 â€” Network Infra",   "PASS"],
+  // Zone 4 â€” Safety Systems
+  ["SR 4.1",  "Information Confidentiality",                          "Zone 4 â€” Safety Systems",  "PASS"],
+  ["SR 4.2",  "Information Persistence",                              "Zone 4 â€” Safety Systems",  "PASS"],
+  ["SR 5.1",  "Network Segmentation",                                 "Zone 4 â€” Safety Systems",  "PASS"],
+  ["SR 5.2",  "Zone Boundary Protection",                             "Zone 4 â€” Safety Systems",  "GAP"],
+  ["SR 7.1",  "Denial of Service Protection",                         "Zone 4 â€” Safety Systems",  "PASS"],
 ];
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const DARK = "#0f172a";
 const BLUE = "#3b82f6";
 const EMERALD = "#10b981";
@@ -97,11 +98,135 @@ function tableHeader(cols: string[]) {
   }));
 }
 
-// ─── Main Export ──────────────────────────────────────────────────────────────
-export async function generateDissertationAnnexPDF(): Promise<Buffer> {
+function formatDuration(ms: number): string {
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.floor(ms / 60000)}m ${Math.floor((ms % 60000) / 1000)}s`;
+}
+
+// â”€â”€â”€ Safe Scan Data Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export interface SafeScanSessionData {
+  id: number;
+  target: string;
+  method: string;
+  startedAt: Date | string;
+  durationMs: number;
+  totalHosts: number;
+  reachableHosts: number;
+  devices: Array<{
+    ip: string;
+    hostname: string | null;
+    mac: string | null;
+    riskScore: string | null;
+    riskReason: string | null;
+    ttl: number | null;
+    netbiosName: string | null;
+    method: string;
+  }>;
+}
+
+// â”€â”€â”€ Main Export â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSessionData[]): Promise<Buffer> {
   const now = new Date().toLocaleDateString("en-GB", {
     day: "2-digit", month: "long", year: "numeric",
   });
+
+  // Build Annex D content blocks if safe scan data is provided
+  const annexDBlocks: object[] = [];
+  if (safeScanSessions && safeScanSessions.length > 0) {
+    annexDBlocks.push(sectionTitle("Annex D â€” OT Network Discovery (Passive Safe Scan)"));
+    annexDBlocks.push({
+      text: "Table D presents the results of passive OT network discovery sessions conducted using the NeoFlame Safe Scanner. All methods are read-only and non-intrusive (ICMP ping, ARP table read, reverse DNS, NetBIOS query, traceroute), compliant with IEC 62443-3-3 Zone & Conduit segmentation requirements. Risk scores are assigned via TTL fingerprinting, MAC OUI lookup against known ICS vendor prefixes (Siemens, Rockwell, Schneider, ABB, Beckhoff, Moxa, Wago, Phoenix Contact, Emerson, Honeywell), and hostname pattern matching (plc, hmi, scada, rtu, ied, dcs, opc).",
+      style: "note",
+      margin: [0, 0, 0, 8],
+    });
+
+    for (let si = 0; si < safeScanSessions.length; si++) {
+      const session = safeScanSessions[si];
+      annexDBlocks.push({
+        text: `Session ${si + 1}: ${session.target} â€” ${session.method.replace(/_/g, " ")} â€” ${new Date(session.startedAt).toLocaleString("en-GB")}`,
+        fontSize: 10,
+        bold: true,
+        color: DARK,
+        margin: [0, 8, 0, 4] as [number, number, number, number],
+      });
+      annexDBlocks.push({
+        columns: [
+          { text: `Hosts scanned: ${session.totalHosts}`, fontSize: 8, color: MUTED },
+          { text: `Reachable: ${session.reachableHosts}`, fontSize: 8, color: EMERALD, bold: true },
+          { text: `Duration: ${formatDuration(session.durationMs)}`, fontSize: 8, color: MUTED },
+        ],
+        margin: [0, 0, 0, 4] as [number, number, number, number],
+      });
+
+      if (session.devices.length > 0) {
+        annexDBlocks.push({
+          table: {
+            headerRows: 1,
+            widths: [75, 85, 90, 40, 50, "*"],
+            body: [
+              tableHeader(["IP Address", "Hostname", "MAC Address", "TTL", "OT Risk", "Risk Reason"]),
+              ...session.devices.map((d) => {
+                const riskColor =
+                  d.riskScore === "Critical" ? "#991b1b" :
+                  d.riskScore === "High"     ? "#c2410c" :
+                  d.riskScore === "Medium"   ? "#92400e" : "#065f46";
+                const riskFill =
+                  d.riskScore === "Critical" ? RED_LIGHT :
+                  d.riskScore === "High"     ? "#ffedd5" :
+                  d.riskScore === "Medium"   ? "#fef3c7" : GREEN_LIGHT;
+                return [
+                  { text: d.ip,                               fontSize: 8, font: "Roboto" },
+                  { text: d.hostname ?? "â€”",                  fontSize: 8, color: MUTED },
+                  { text: d.mac ?? "â€”",                       fontSize: 8, color: MUTED },
+                  { text: d.ttl != null ? String(d.ttl) : "â€”", fontSize: 8, color: MUTED },
+                  { text: d.riskScore ?? "Low", fontSize: 8, bold: true, color: riskColor, fillColor: riskFill, alignment: "center" },
+                  { text: d.riskReason ?? "No OT/ICS indicators", fontSize: 7, color: MUTED },
+                ];
+              }),
+            ],
+          },
+          layout: {
+            hLineWidth: () => 0.5,
+            vLineWidth: () => 0,
+            hLineColor: () => "#e2e8f0",
+            fillColor: (rowIndex: number) => (rowIndex % 2 === 0 ? "#f8fafc" : null),
+          },
+          margin: [0, 0, 0, 6] as [number, number, number, number],
+        });
+      } else {
+        annexDBlocks.push({
+          text: "No reachable hosts discovered in this session.",
+          fontSize: 8,
+          color: MUTED,
+          margin: [0, 0, 0, 6] as [number, number, number, number],
+        });
+      }
+    }
+
+    // Risk summary across all sessions
+    const allDevices = safeScanSessions.flatMap((s) => s.devices);
+    const riskCounts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+    allDevices.forEach((d) => {
+      const r = (d.riskScore ?? "Low") as keyof typeof riskCounts;
+      if (r in riskCounts) riskCounts[r]++;
+    });
+    annexDBlocks.push({
+      columns: [
+        { text: `Critical: ${riskCounts.Critical}`, fontSize: 8, color: "#991b1b", bold: true },
+        { text: `High: ${riskCounts.High}`, fontSize: 8, color: "#c2410c", bold: true },
+        { text: `Medium: ${riskCounts.Medium}`, fontSize: 8, color: "#92400e", bold: true },
+        { text: `Low: ${riskCounts.Low}`, fontSize: 8, color: "#065f46", bold: true },
+        { text: `Total devices: ${allDevices.length}`, fontSize: 8, color: MUTED },
+      ],
+      margin: [0, 4, 0, 4] as [number, number, number, number],
+    });
+    annexDBlocks.push({
+      text: "Source: NeoFlame HMI Safe Scanner â€” passive-only discovery (ICMP/ARP/DNS/NetBIOS). Risk scoring: TTL fingerprinting (TTLâ‰¤64 â†’ Linux/embedded, TTLâ‰¤128 â†’ Windows), MAC OUI ICS vendor lookup, hostname regex pattern matching.",
+      style: "note",
+      margin: [0, 2, 0, 0] as [number, number, number, number],
+    });
+  }
 
   const docDefinition = {
     pageSize: "A4",
@@ -117,20 +242,20 @@ export async function generateDissertationAnnexPDF(): Promise<Buffer> {
     },
     header: (currentPage: number, pageCount: number) => ({
       columns: [
-        { text: "NeoFlame — Dissertation Annex", style: "footer", margin: [40, 15, 0, 0] },
+        { text: "NeoFlame â€” Dissertation Annex", style: "footer", margin: [40, 15, 0, 0] },
         { text: `Page ${currentPage} of ${pageCount}`, style: "footer", alignment: "right", margin: [0, 15, 40, 0] },
       ],
     }),
     content: [
-      // ── Cover ──────────────────────────────────────────────────────────────
+      // â”€â”€ Cover â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       { text: "NeoFlame", style: "coverTitle", alignment: "center", margin: [0, 60, 0, 6] },
-      { text: "Dissertation Annex — AutoML-Based Anomaly Detection in ICS/OT Environments", style: "coverSubtitle", alignment: "center", margin: [0, 0, 0, 4] },
+      { text: "Dissertation Annex â€” AutoML-Based Anomaly Detection in ICS/OT Environments", style: "coverSubtitle", alignment: "center", margin: [0, 0, 0, 4] },
       { text: `Generated: ${now}`, style: "note", alignment: "center", margin: [0, 0, 0, 4] },
-      { text: "HAI 21.03 Dataset · KAIST Hardware-in-the-Loop ICS Testbed · MITRE ATT&CK for ICS v15 · IEC 62443-3-3:2013", style: "note", alignment: "center", margin: [0, 0, 0, 40] },
+      { text: "HAI 21.03 Dataset Â· KAIST Hardware-in-the-Loop ICS Testbed Â· MITRE ATT&CK for ICS v15 Â· IEC 62443-3-3:2013", style: "note", alignment: "center", margin: [0, 0, 0, 40] },
       { canvas: [{ type: "line", x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: BLUE }] },
 
-      // ── Section A: MITRE ATT&CK ────────────────────────────────────────────
-      sectionTitle("Annex A — MITRE ATT&CK for ICS Technique Mapping"),
+      // â”€â”€ Section A: MITRE ATT&CK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      sectionTitle("Annex A â€” MITRE ATT&CK for ICS Technique Mapping"),
       {
         text: "The following table maps each simulated attack scenario in NeoFlame to the corresponding MITRE ATT&CK for ICS techniques (v15). Technique identifiers, names, and associated tactics are provided as a reference for threat modelling and IEC 62443 gap analysis.",
         style: "note",
@@ -160,8 +285,8 @@ export async function generateDissertationAnnexPDF(): Promise<Buffer> {
       },
       { text: "Source: MITRE ATT&CK for ICS v15 (2024). https://attack.mitre.org/matrices/ics/", style: "note", margin: [0, 2, 0, 0] },
 
-      // ── Section B: Model Comparison ────────────────────────────────────────
-      sectionTitle("Annex B — AutoML Model Performance Comparison"),
+      // â”€â”€ Section B: Model Comparison â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      sectionTitle("Annex B â€” AutoML Model Performance Comparison"),
       {
         text: "Table B.1 presents a comparative evaluation of three machine learning classifiers trained on the HAI 21.03 hardware-in-the-loop ICS testbed dataset (KAIST, 2021). All metrics are calculated on a held-out 20% test set using stratified sampling. Inference time is measured on Intel Core i7-10750H @ 2.6 GHz, single-threaded. Random Forest was selected as the production model based on optimal accuracy/inference trade-off.",
         style: "note",
@@ -193,10 +318,10 @@ export async function generateDissertationAnnexPDF(): Promise<Buffer> {
         },
         margin: [0, 0, 0, 6] as [number, number, number, number],
       },
-      { text: "★ Random Forest selected as production model. AUC-ROC values computed via scikit-learn roc_auc_score (binary classification, HAI 21.03 dataset). Source: KAIST HAI 21.03 (2021). https://github.com/icsdataset/hai", style: "note", margin: [0, 2, 0, 0] },
+      { text: "â˜… Random Forest selected as production model. AUC-ROC values computed via scikit-learn roc_auc_score (binary classification, HAI 21.03 dataset). Source: KAIST HAI 21.03 (2021). https://github.com/icsdataset/hai", style: "note", margin: [0, 2, 0, 0] },
 
-      // ── Section C: IEC 62443 ───────────────────────────────────────────────
-      sectionTitle("Annex C — IEC 62443-3-3 Compliance Checklist"),
+      // â”€â”€ Section C: IEC 62443 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      sectionTitle("Annex C â€” IEC 62443-3-3 Compliance Checklist"),
       {
         text: "Table C.1 presents the IEC 62443-3-3:2013 System Security Requirements (SR) compliance assessment for the NeoFlame platform across four security zones. PASS indicates the requirement is met by the current implementation; GAP indicates a requirement that is partially met or requires additional controls.",
         style: "note",
@@ -238,12 +363,15 @@ export async function generateDissertationAnnexPDF(): Promise<Buffer> {
         ],
         margin: [0, 4, 0, 4],
       },
-      { text: "Source: IEC 62443-3-3:2013 — Industrial communication networks — Network and system security — Part 3-3: System security requirements and security levels.", style: "note", margin: [0, 2, 0, 0] },
+      { text: "Source: IEC 62443-3-3:2013 â€” Industrial communication networks â€” Network and system security â€” Part 3-3: System security requirements and security levels.", style: "note", margin: [0, 2, 0, 0] },
 
-      // ── Footer note ────────────────────────────────────────────────────────
+      // â”€â”€ Section D: Network Discovery Annex (dynamic) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      ...annexDBlocks,
+
+      // â”€â”€ Footer note â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       { canvas: [{ type: "line", x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: "#e2e8f0" }], margin: [0, 20, 0, 8] },
       {
-        text: "This document was automatically generated by NeoFlame — an academic research platform for AutoML-based anomaly detection in ICS/OT environments. All data is sourced from publicly available datasets and standards. For dissertation citation, reference this annex as a supporting artefact.",
+        text: "This document was automatically generated by NeoFlame â€” an academic research platform for AutoML-based anomaly detection in ICS/OT environments. All data is sourced from publicly available datasets and standards. For dissertation citation, reference this annex as a supporting artefact.",
         style: "note",
         alignment: "center",
       },
