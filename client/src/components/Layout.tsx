@@ -195,6 +195,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
           { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
+          { href: "/comparative-report", icon: FileText, label: "Comparative Methodology" },
           { href: "/about", icon: User, label: "About The Author" },
           { href: "/blog", icon: FileText, label: "Development Blog" },
         ],
@@ -267,7 +268,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
           { href: "/reports", icon: FileText, label: "Forensic Reports" },
           { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
-          { href: "/comparative-report", icon: FileText, label: "Comparative Methodology" },
           { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
           { href: "/product", icon: GitBranch, label: "Product & Roadmap" },
           { href: "/ecosystem", icon: Globe, label: "Developer & Community" },

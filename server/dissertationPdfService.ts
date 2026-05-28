@@ -160,8 +160,8 @@ export async function generateDissertationAnnexPDF(): Promise<Buffer> {
       },
       { text: "Source: MITRE ATT&CK for ICS v15 (2024). https://attack.mitre.org/matrices/ics/", style: "note", margin: [0, 2, 0, 0] },
 
-      // ── Section B: Model Comparison ────────────────────────────────────────
-      sectionTitle("Annex B — AutoML Model Performance Comparison"),
+      // ── Section B: Comparative Methodology ────────────────────────────────────────
+      sectionTitle("Annex B — Comparative Methodology"),
       {
         text: "Table B.1 presents a comparative evaluation of three machine learning classifiers trained on the HAI 21.03 hardware-in-the-loop ICS testbed dataset (KAIST, 2021). All metrics are calculated on a held-out 20% test set using stratified sampling. Inference time is measured on Intel Core i7-10750H @ 2.6 GHz, single-threaded. Random Forest was selected as the production model based on optimal accuracy/inference trade-off.",
         style: "note",
