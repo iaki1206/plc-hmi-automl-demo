@@ -1294,7 +1294,23 @@ export async function getExperimentByExperimentId(experimentId: string) {
 export async function createExperiment(experiment: InsertExperiment) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(experiments).values(experiment);
+  // Explicitly set all nullable columns to null when not provided,
+  // because MySQL does not auto-default nullable columns without an explicit DEFAULT clause.
+  const values: InsertExperiment = {
+    experimentId: experiment.experimentId,
+    title: experiment.title,
+    description: experiment.description ?? null,
+    datasetId: experiment.datasetId ?? null,
+    trk25Config: experiment.trk25Config ?? null,
+    hyperparameters: experiment.hyperparameters ?? null,
+    splitData: experiment.splitData ?? null,
+    modelVersion: experiment.modelVersion ?? null,
+    trk25Version: experiment.trk25Version ?? null,
+    appVersion: experiment.appVersion ?? null,
+    lastRunAt: experiment.lastRunAt ?? null,
+    createdBy: experiment.createdBy ?? null,
+  };
+  const result = await db.insert(experiments).values(values);
   const insertId = (result as any)[0]?.insertId ?? null;
   return { id: insertId as number };
 }
