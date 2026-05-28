@@ -1300,14 +1300,6 @@ export async function createExperiment(experiment: InsertExperiment) {
     experimentId: experiment.experimentId,
     title: experiment.title,
     description: experiment.description ?? null,
-    datasetId: experiment.datasetId ?? null,
-    trk25Config: experiment.trk25Config ?? null,
-    hyperparameters: experiment.hyperparameters ?? null,
-    splitData: experiment.splitData ?? null,
-    modelVersion: experiment.modelVersion ?? null,
-    trk25Version: experiment.trk25Version ?? null,
-    appVersion: experiment.appVersion ?? null,
-    lastRunAt: experiment.lastRunAt ?? null,
     createdBy: experiment.createdBy ?? null,
   };
   const result = await db.insert(experiments).values(values);

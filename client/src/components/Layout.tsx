@@ -33,7 +33,8 @@ import {
   BookOpen,
   User,
   LogOut,
-  Scale
+  Scale,
+  Radar
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -213,6 +214,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/process-safety", icon: Activity, label: "Process Safety", badge: "HAZOP" },
           { href: "/assets", icon: Package, label: "Asset Inventory" },
           { href: "/ot-topology", icon: Network, label: "OT Topology" },
+          { href: "/ot-scanner", icon: Radar, label: "Active OT Scanner" },
           { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
         ],
       },

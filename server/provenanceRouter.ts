@@ -1,4 +1,4 @@
-﻿import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
+import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 
@@ -33,7 +33,7 @@ export const provenanceRouter = router({
 
       // Get provenance for this run
       const provResult = await drizzleDb.execute(
-        "SELECT * FROM training_provenance WHERE modelTrainingId =  ORDER BY sourceType ASC"
+        `SELECT * FROM training_provenance WHERE modelTrainingId = ${run.id} ORDER BY sourceType ASC`
       ) as any;
       const provRows: any[] = Array.isArray(provResult[0]) ? provResult[0] : (Array.isArray(provResult) ? provResult : []);
 

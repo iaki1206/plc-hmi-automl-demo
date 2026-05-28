@@ -133,8 +133,8 @@ export default function DataIngestion() {
   const [syncExpName, setSyncExpName] = useState('');
   const [syncExpNotes, setSyncExpNotes] = useState('');
   const [syncExpSaving, setSyncExpSaving] = useState(false);
-  const createExpMutation = trpc.experiments.create.useMutation();
-  const addRunMutation = trpc.experiments.addRun.useMutation();
+  const createExpMutation = trpc.mlExperiments.create.useMutation();
+  const addRunMutation = trpc.mlExperiments.addRun.useMutation();
 
   const openSyncExpDialog = (ds: Dataset) => {
     setSyncExpDataset(ds);
@@ -164,20 +164,13 @@ export default function DataIngestion() {
         },
       });
       await addRunMutation.mutateAsync({
-        experimentId: exp.experimentId,
-        sourceType: 'ingested_dataset',
-        ingestedDatasetId: ds.id,
-        runName: `Cyber4OT — ${ds.filename}`,
+        experimentId: exp.id,
         algorithm: 'Cyber4OT Traffic Capture',
-        datasetName: ds.filename,
-        totalSamples: ds.totalRows,
-        normalSamples: ds.normalRows,
-        anomalySamples: ds.attackRows,
+        dataSources: [{ type: 'ingested', label: ds.filename, rows: ds.totalRows }],
         accuracy: ds.totalRows > 0 ? ds.normalRows / ds.totalRows : undefined,
-        configJson: JSON.stringify({ fileType: ds.fileType, fileSizeBytes: ds.fileSizeBytes }),
-        metricsJson: JSON.stringify({ notes: syncExpNotes.trim() || `Cyber4OT capture imported from Data Ingestion Hub. Dataset ID: ${ds.id}.` }),
+        notes: syncExpNotes.trim() || `Cyber4OT capture imported from Data Ingestion Hub. Dataset ID: ${ds.id}.`
       });
-      utils.experiments.list.invalidate();
+      utils.mlExperiments.list.invalidate();
       toast.success('Synced to ML Experiments', { description: `Experiment "${syncExpName.trim()}" created with capture metrics.` });
       setSyncExpDialogOpen(false);
     } catch (e: any) {
