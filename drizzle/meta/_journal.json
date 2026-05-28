@@ -127,6 +127,13 @@
       "when": 1778180777767,
       "tag": "0017_gifted_butterfly",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1779962825980,
+      "tag": "0018_organic_starhawk",
+      "breakpoints": true
     }
   ]
 }
