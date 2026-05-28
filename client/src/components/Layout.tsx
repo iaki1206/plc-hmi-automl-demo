@@ -267,7 +267,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
           { href: "/reports", icon: FileText, label: "Forensic Reports" },
           { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
-          ...(devFeaturesEnabled ? [{ href: "/comparative-report", icon: FileText, label: "Comparative Report" }] : []),
+          { href: "/comparative-report", icon: FileText, label: "Comparative Methodology" },
           { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
           { href: "/product", icon: GitBranch, label: "Product & Roadmap" },
           { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
