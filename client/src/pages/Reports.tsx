@@ -589,7 +589,20 @@ export default function Reports() {
                     </div>
                   </div>
                   <div className="flex gap-2 print:hidden">
-
+                    <Button
+                      onClick={handleDownloadPDF}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      disabled={generatePdfMutation.isPending}
+                    >
+                      {generatePdfMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Download className="h-4 w-4" />
+                      )}
+                      Download PDF
+                    </Button>
                     <Button onClick={handlePrintPDF} variant="outline" size="sm" className="gap-2">
                       <Printer className="h-4 w-4" />
                       Print PDF
@@ -919,7 +932,19 @@ export default function Reports() {
 
                 {/* ── Export Footer ── */}
                 <div className="flex justify-end gap-3 pt-2 print:hidden">
-
+                  <Button
+                    onClick={handleDownloadPDF}
+                    variant="outline"
+                    className="gap-2"
+                    disabled={generatePdfMutation.isPending}
+                  >
+                    {generatePdfMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    Download PDF
+                  </Button>
                   <Button onClick={handlePrintPDF} variant="outline" className="gap-2">
                     <Printer className="h-4 w-4" />
                     Print PDF
