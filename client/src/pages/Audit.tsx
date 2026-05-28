@@ -12,6 +12,23 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 const AuditTrail: React.FC = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return sessionStorage.getItem("audit_authenticated") === "true";
+  });
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password === "Iaki@1973") {
+      sessionStorage.setItem("audit_authenticated", "true");
+      setIsAuthenticated(true);
+      setError("");
+    } else {
+      setError("Invalid access credentials. Event log access denied.");
+    }
+  };
+
   const utils = trpc.useUtils();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<string>("ALL");
@@ -82,6 +99,60 @@ const AuditTrail: React.FC = () => {
       default: return "text-slate-500 bg-slate-500/10 border-slate-500/20";
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[85vh] flex items-center justify-center p-4 relative overflow-hidden font-sans">
+        {/* Background glowing decorations */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute top-1/3 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-purple-500/10 rounded-full blur-[100px] pointer-events-none" />
+
+        <Card className="w-full max-w-md bg-slate-950/60 border border-white/10 backdrop-blur-2xl shadow-2xl relative z-10 overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
+          <CardHeader className="text-center pt-8 pb-4">
+            <div className="mx-auto h-16 w-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(99,102,241,0.1)]">
+              <Lock className="w-8 h-8 text-indigo-400 animate-pulse drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
+            </div>
+            <CardTitle className="text-2xl font-bold tracking-tight text-white font-display">
+              Protected Audit Trail
+            </CardTitle>
+            <CardDescription className="text-slate-400 text-xs mt-2 px-4">
+              Cryptographic integrity records require administrative authorization to view. Please enter the access key.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="px-8 pb-8">
+            <form onSubmit={handleUnlock} className="space-y-4">
+              <div className="space-y-2">
+                <Input
+                  type="password"
+                  placeholder="Enter access credentials..."
+                  className="h-11 bg-black/40 border-white/10 text-white placeholder-slate-500 text-center tracking-widest focus-visible:ring-indigo-500"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError("");
+                  }}
+                  autoFocus
+                />
+              </div>
+              {error && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs justify-center animate-shake">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+              <Button
+                type="submit"
+                className="w-full h-11 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold tracking-wider uppercase text-xs rounded-lg transition-all duration-300 transform hover:scale-[1.01] shadow-[0_0_20px_rgba(99,102,241,0.2)]"
+              >
+                Authenticate Session
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 p-8 text-slate-300 font-sans">
