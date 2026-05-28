@@ -536,7 +536,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <li><Link href="/about" className="text-slate-400 hover:text-white transition-colors">About Cristian Iacob</Link></li>
                     <li><a href="https://www.linkedin.com/in/cristianiacob/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">LinkedIn</a></li>
                     <li><a href="https://github.com/iaki1206" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">GitHub</a></li>
-                    <li><a href="mailto:cristian_iacob@rocketmail.com" className="text-slate-400 hover:text-white transition-colors">Email</a></li>
+                    <li><a href="mailto:cristian.iacob@neoflame.tech" className="text-slate-400 hover:text-white transition-colors">Email</a></li>
                   </ul>
                 </div>
               </div>

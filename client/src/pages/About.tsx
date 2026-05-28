@@ -34,7 +34,7 @@ export default function About() {
                     <Github className="w-4 h-4" /> GitHub
                   </Button>
                 </a>
-                <a href="mailto:cristian_iacob@rocketmail.com" className="w-full">
+                <a href="mailto:cristian.iacob@neoflame.tech" className="w-full">
                   <Button variant="outline" className="w-full justify-start gap-2 border-slate-700">
                     <Mail className="w-4 h-4 text-rose-400" /> Contact
                   </Button>

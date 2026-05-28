@@ -92,7 +92,7 @@ services:
     restart: always
     environment:
       - DOMAIN=${DOMAIN:-neoflame.tech}
-      - EMAIL=${EMAIL:-admin@neoflame.tech}
+      - EMAIL=${EMAIL:-cristian.iacob@neoflame.tech}
     ports:
       - "80:80"
       - "443:443"

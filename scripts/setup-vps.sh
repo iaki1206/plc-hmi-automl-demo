@@ -24,7 +24,7 @@ echo ""
 REPO_URL="https://github.com/iaki1206/plc-hmi-automl-demo.git"
 APP_DIR="$HOME/plc-hmi-automl-demo"
 DOMAIN="${DOMAIN:-neoflame.tech}"
-EMAIL="${EMAIL:-admin@neoflame.tech}"
+EMAIL="${EMAIL:-cristian.iacob@neoflame.tech}"
 
 info "Domain: $DOMAIN"
 info "SSL Email: $EMAIL"
