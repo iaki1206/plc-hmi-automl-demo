@@ -210,18 +210,16 @@ export async function runOtNetworkScan(subnetOverride?: string): Promise<Discove
     for (const entry of arpEntries) {
       const hostname = await reverseDns(entry.ip);
       const fp = fingerprintDevice({ mac: entry.mac, hostname });
-      const { score, factors } = calculateRiskScore({ ...fp, fingerprintConfidence: fp.confidence, openPorts: [] });
+      const { score, factors } = calculateRiskScore({ ...fp, openPorts: [], fingerprintConfidence: fp.confidence });
 
       discovered.set(entry.ip, {
         ip: entry.ip, mac: entry.mac, hostname,
         reachable: true, rttMs: null, ttl: null,
-        vendor: fp.vendor, deviceClass: fp.deviceClass, modelFamily: fp.modelFamily,
-        protocols: fp.protocols, iec62443Level: fp.iec62443Level, firmwareEol: fp.firmwareEol,
-        fingerprintConfidence: fp.confidence, matchedBy: fp.matchedBy, notes: fp.notes,
-        openPorts: [], banner: null,
+        ...fp, openPorts: [], banner: null,
         riskScore: score, riskFactors: factors,
         discoveredAt: new Date().toISOString(),
         method: "arp",
+        fingerprintConfidence: 0
       });
     }
 
@@ -243,18 +241,16 @@ export async function runOtNetworkScan(subnetOverride?: string): Promise<Discove
         if (r.reachable && !discovered.has(r.ip)) {
           const hostname = await reverseDns(r.ip);
           const fp = fingerprintDevice({ hostname });
-          const { score, factors } = calculateRiskScore({ ...fp, fingerprintConfidence: fp.confidence, openPorts: [] });
+          const { score, factors } = calculateRiskScore({ ...fp, openPorts: [] });
 
           discovered.set(r.ip, {
             ip: r.ip, mac: null, hostname,
             reachable: true, rttMs: r.rttMs, ttl: r.ttl,
-            vendor: fp.vendor, deviceClass: fp.deviceClass, modelFamily: fp.modelFamily,
-            protocols: fp.protocols, iec62443Level: fp.iec62443Level, firmwareEol: fp.firmwareEol,
-            fingerprintConfidence: fp.confidence, matchedBy: fp.matchedBy, notes: fp.notes,
-            openPorts: [], banner: null,
+            ...fp, openPorts: [], banner: null,
             riskScore: score, riskFactors: factors,
             discoveredAt: new Date().toISOString(),
             method: "ping",
+            fingerprintConfidence: 0
           });
         } else if (r.reachable && discovered.has(r.ip)) {
           const dev = discovered.get(r.ip)!;
@@ -379,18 +375,16 @@ export async function runPassiveScan(): Promise<DiscoveredOtDevice[]> {
   for (const entry of arpEntries) {
     const hostname = await reverseDns(entry.ip);
     const fp = fingerprintDevice({ mac: entry.mac, hostname });
-    const { score, factors } = calculateRiskScore({ ...fp, fingerprintConfidence: fp.confidence, openPorts: [] });
+    const { score, factors } = calculateRiskScore({ ...fp, openPorts: [] });
 
     result.push({
       ip: entry.ip, mac: entry.mac, hostname,
       reachable: true, rttMs: null, ttl: null,
-      vendor: fp.vendor, deviceClass: fp.deviceClass, modelFamily: fp.modelFamily,
-      protocols: fp.protocols, iec62443Level: fp.iec62443Level, firmwareEol: fp.firmwareEol,
-      fingerprintConfidence: fp.confidence, matchedBy: fp.matchedBy, notes: fp.notes,
-      openPorts: [], banner: null,
+      ...fp, openPorts: [], banner: null,
       riskScore: score, riskFactors: factors,
       discoveredAt: new Date().toISOString(),
       method: "arp",
+      fingerprintConfidence: 0
     });
   }
 
