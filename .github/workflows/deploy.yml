@@ -1,29 +1,19 @@
 name: Deploy to Hostinger VPS
 
-
-
 on:
   push:
     branches:
       - main
   workflow_dispatch:
-  workflow_call:
-    secrets:
-      SSH_HOST:
-        required: true
-      SSH_USER:
-        required: true
-      SSH_PRIVATE_KEY:
-        required: true
 
 jobs:
   deploy:
-    name: Build & Deploy
+    name: 🚀 Build & Deploy
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       # ── Setup SSH ────────────────────────────────────────────────
       - name: Setup SSH key
@@ -31,87 +21,95 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
-          # Validate that required secrets are present
           if [ -z "$SSH_KEY" ]; then
-            echo "❌ ERROR: SSH_PRIVATE_KEY secret is not set or is empty." >&2
+            echo "❌ ERROR: SSH_PRIVATE_KEY secret is not set." >&2
             exit 1
           fi
           if [ -z "$SSH_HOST" ]; then
-            echo "❌ ERROR: SSH_HOST secret is not set or is empty." >&2
+            echo "❌ ERROR: SSH_HOST secret is not set." >&2
             exit 1
           fi
 
           install -m 700 -d ~/.ssh
-
-          # Write key — printf ensures a clean trailing newline regardless of secret format
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-
-          # Pre-populate known_hosts; || true prevents bash -e from aborting on
-          # timeout or unreachable host — StrictHostKeyChecking=no handles the fallback.
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          echo "✅ SSH ready."
 
-          echo "✅ SSH key installed. Host fingerprint scan complete."
-
-      # ── Transfer files via tar pipe over SSH ────────────────────
-      - name: Transfer files to VPS
-        run: |
-          tar czf - \
-            --exclude='.git' \
-            --exclude='node_modules' \
-            --exclude='.env' \
-            . | ssh -i ~/.ssh/deploy_key \
-                -o StrictHostKeyChecking=no \
-                -o ConnectTimeout=30 \
-                ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-                "mkdir -p ~/plc-hmi-automl-demo && cd ~/plc-hmi-automl-demo && tar xzf -"
-
-      # ── Deploy via SSH ──────────────────────────────────────────
-      - name: Deploy on server
+      # ── Deploy via git pull ──────────────────────────────────────
+      - name: Deploy on VPS
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          GIT_SHA: ${{ github.sha }}
         run: |
           ssh -i ~/.ssh/deploy_key \
             -o StrictHostKeyChecking=no \
             -o ConnectTimeout=30 \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} bash << 'ENDSSH'
+            "$SSH_USER@$SSH_HOST" bash << ENDSSH
           set -euo pipefail
-          cd ~/plc-hmi-automl-demo
 
-          echo "==> Building app container..."
-          docker compose -f docker-compose.prod.yml build app
+          DEPLOY_PATH="\${DEPLOY_PATH:-/root/plc-hmi-automl-demo}"
+          cd "\$DEPLOY_PATH"
 
-          echo "==> Restarting app..."
-          docker compose -f docker-compose.prod.yml up -d
+          echo "==> 📥 Pulling latest code (SHA: ${GIT_SHA:0:8})..."
+          git fetch origin main
+          git reset --hard origin/main
 
-          echo "==> Cleaning old images..."
+          echo "==> 🔨 Building app container..."
+          docker compose -f docker-compose.prod.yml build --no-cache app
+
+          echo "==> 🔄 Restarting app (zero-downtime)..."
+          docker compose -f docker-compose.prod.yml up -d --no-deps app
+
+          echo "==> 🗄️  Syncing DB schema (drizzle push)..."
+          # Wait for app to be ready before pushing schema
+          sleep 5
+          docker exec neoflame-app npx drizzle-kit push --force 2>&1 | tail -5 || echo "⚠️  Schema sync warning (non-fatal)"
+
+          echo "==> 🧹 Pruning old Docker images..."
           docker image prune -f
 
-          echo "==> Waiting for health check (max 60s)..."
-          for i in $(seq 1 12); do
+          echo "==> 💚 Checking health..."
+          for i in \$(seq 1 20); do
             if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
-              echo "✅ App healthy after ${i}x5s!"
+              echo "✅ App healthy after \${i}x5s!"
               break
             fi
-            echo "... waiting (${i}/12)"
+            if [ "\$i" -eq 20 ]; then
+              echo "❌ Health check failed after 100s"
+              docker compose -f docker-compose.prod.yml logs --tail=50 app
+              exit 1
+            fi
+            echo "... waiting (\${i}/20)"
             sleep 5
           done
 
-          echo "==> Deployment complete!"
+          echo "==> ✅ Deploy complete!"
           docker compose -f docker-compose.prod.yml ps
           ENDSSH
 
-      # ── Status Notification ───────────────────────────────────────
-      - name: Deploy success summary
+      # ── Summary ─────────────────────────────────────────────────
+      - name: ✅ Success summary
         if: success()
         run: |
           echo "## ✅ Deployment Successful!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Branch:** \`main\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Author:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **URL:** https://neoflame.tech" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| **Branch** | \`main\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Commit** | \`${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Author** | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Triggered** | ${{ github.event_name }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **URL** | https://neoflame.tech |" >> $GITHUB_STEP_SUMMARY
 
-      - name: Deploy failure alert
+      - name: ❌ Failure alert
         if: failure()
         run: |
           echo "## ❌ Deployment FAILED!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Commit: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "Author: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
           echo "Check the logs above for details." >> $GITHUB_STEP_SUMMARY
