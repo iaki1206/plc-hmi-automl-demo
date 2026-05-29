@@ -9,7 +9,7 @@ if etapr_path not in sys.path:
     sys.path.append(etapr_path)
 
 try:
-    from eTaPR_pkg import etapr
+    from eTaPR_pkg import etapr  # type: ignore
 except ImportError as e:
     print(json.dumps({"error": f"Failed to import eTaPR_pkg: {e}"}))
     sys.exit(1)
