@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -403,16 +403,16 @@ export default function Experiments() {
   const utils = trpc.useUtils();
   const { data: experiments = [], isLoading } = trpc.mlExperiments.list.useQuery();
   const createMutation = trpc.mlExperiments.create.useMutation({
-    onSuccess: () => { utils.experiments.list.invalidate(); setCreateOpen(false); setForm({ name: "", description: "", datasetTag: "", notes: "" }); toast.success("Experiment created"); },
+    onSuccess: () => { utils.mlExperiments.list.invalidate(); setCreateOpen(false); setForm({ name: "", description: "", datasetTag: "", notes: "" }); toast.success("Experiment created"); },
     onError: (e) => toast.error("Error", { description: e.message }),
   });
   const deleteMutation = trpc.mlExperiments.delete.useMutation({
-    onSuccess: () => { utils.experiments.list.invalidate(); setDeleteId(null); toast.success("Experiment deleted"); },
+    onSuccess: () => { utils.mlExperiments.list.invalidate(); setDeleteId(null); toast.success("Experiment deleted"); },
     onError: (e) => toast.error("Error", { description: e.message }),
   });
   const seedMutation = trpc.mlExperiments.seedHaiExperiment.useMutation({
     onSuccess: (r) => {
-      utils.experiments.list.invalidate();
+      utils.mlExperiments.list.invalidate();
       if (r.alreadyExists) toast.warning("Already seeded", { description: "Reference experiment already exists." });
       else toast.success("HAI-21.03 experiment seeded", { description: "Reference experiment created with validated metrics." });
     },

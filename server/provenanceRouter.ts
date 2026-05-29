@@ -10,10 +10,10 @@ export const provenanceRouter = router({
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return [];
         const where = input?.modelTrainingId
-          ? "WHERE modelTrainingId = "
+          ? `WHERE modelTrainingId = ${input.modelTrainingId}`
           : '';
         const result = await drizzleDb.execute(
-          "SELECT * FROM training_provenance  ORDER BY trainedAt DESC LIMIT 200"
+          `SELECT * FROM training_provenance ${where} ORDER BY trainedAt DESC LIMIT 200`
         ) as any;
         const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
         return rows;
