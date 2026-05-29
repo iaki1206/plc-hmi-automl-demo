@@ -2,10 +2,16 @@
  * WebSocket Progress Server
  * Broadcasts real-time parsing/training progress to connected clients.
  * Clients subscribe by sending { type: "subscribe", datasetId: number }
+ *
+ * Canale disponibile:
+ *   /ws/progress   — progres ingestie/parsare (per dataset)
+ *   /api/ws        — dashboard (active threats count)
+ *   /api/ws/plc    — LMF-TR telemetrie PLC în timp real
  */
 import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "http";
 import { logger } from "./logger";
+import type { PlcTelemetrySnapshot } from "./plcS7Service";
 
 interface ProgressMessage {
   type: "progress" | "status" | "complete" | "error";
@@ -20,6 +26,7 @@ interface ProgressMessage {
 // Map of datasetId → Set of connected WebSocket clients
 const subscribers = new Map<number, Set<WebSocket>>();
 const dashboardSubscribers = new Set<WebSocket>();
+const plcSubscribers = new Set<WebSocket>();      // LMF-TR telemetrie PLC
 
 let wss: WebSocketServer | null = null;
 
@@ -30,7 +37,8 @@ export function initWebSocketServer(httpServer: Server) {
   httpServer.on("upgrade", (req, socket, head) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
-      if (url.pathname !== "/ws/progress" && url.pathname !== "/api/ws") {
+      const validPaths = ["/ws/progress", "/api/ws", "/api/ws/plc"];
+      if (!validPaths.includes(url.pathname)) {
         return;
       }
       wss!.handleUpgrade(req, socket, head, (ws) => {
@@ -56,14 +64,38 @@ export function initWebSocketServer(httpServer: Server) {
         ws.send(JSON.stringify({ type: "connected", channel: "dashboard" }));
       } catch {
       }
+      ws.on("close", () => dashboardSubscribers.delete(ws));
+      ws.on("error", () => { /* ignore */ });
+      return;
+    }
 
-      ws.on("close", () => {
-        dashboardSubscribers.delete(ws);
+    // ─── Canal LMF-TR PLC Telemetry ─────────────────────────────────────────
+    if (path === "/api/ws/plc") {
+      if (plcSubscribers.size >= 100) {
+        try { ws.close(1008, "Too many PLC subscribers"); } catch { /* ignore */ }
+        return;
+      }
+      plcSubscribers.add(ws);
+      try {
+        ws.send(JSON.stringify({ type: "connected", channel: "plc", module: "LMF-TR-v2" }));
+      } catch { /* ignore */ }
+      ws.on("message", (raw) => {
+        // Canal bidirecțional: acceptă SafetyCommands de la frontend
+        try {
+          const msg = JSON.parse(toUtf8String(raw));
+          if (msg?.type === "safety_command" && typeof msg.plc_id === "string") {
+            // Import dinamic pentru a evita circular dependency
+            import("./plcS7Service").then(({ executeSafetyCommand }) => {
+              const ok = executeSafetyCommand(msg.plc_id, msg.command, msg.params);
+              try {
+                ws.send(JSON.stringify({ type: "command_ack", plc_id: msg.plc_id, command: msg.command, success: ok }));
+              } catch { /* ignore */ }
+            }).catch(() => { /* ignore */ });
+          }
+        } catch { /* ignore malformed */ }
       });
-
-      ws.on("error", () => {
-      });
-
+      ws.on("close", () => plcSubscribers.delete(ws));
+      ws.on("error", () => { /* ignore */ });
       return;
     }
 
@@ -117,7 +149,7 @@ export function initWebSocketServer(httpServer: Server) {
     });
   });
 
-  logger.info("[WS] WebSocket server initialised at /ws/progress and /api/ws");
+  logger.info("[WS] WebSocket server initialised at /ws/progress, /api/ws, /api/ws/plc");
 }
 
 function getRawDataSize(raw: unknown): number {
@@ -165,4 +197,28 @@ export function broadcastActiveThreats(activeThreats: number) {
       client.send(payload);
     }
   }
+}
+
+/**
+ * Broadcastează un snapshot LMF-TR la toți clienții conectați pe /api/ws/plc.
+ */
+export function broadcastPlcTelemetry(snapshot: PlcTelemetrySnapshot) {
+  if (plcSubscribers.size === 0) return;
+  const payload = JSON.stringify({ type: "plc_telemetry", data: snapshot });
+  for (const client of Array.from(plcSubscribers)) {
+    if (client.readyState === WebSocket.OPEN) {
+      try { client.send(payload); } catch { /* ignore */ }
+    }
+  }
+}
+
+/**
+ * Returnează numărul de clienți conectați pe fiecare canal WS (pentru diagnostice).
+ */
+export function getWsSubscriberCounts() {
+  return {
+    progress: Array.from(subscribers.values()).reduce((s, set) => s + set.size, 0),
+    dashboard: dashboardSubscribers.size,
+    plc: plcSubscribers.size,
+  };
 }

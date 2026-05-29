@@ -19,6 +19,7 @@ import { initWebSocketServer } from "../wsProgress";
 import { ENV } from "./env";
 import { neoRouter } from "../neoRoutes";
 import { visitorTrackingMiddleware } from "../neoNotifier";
+import { startPlcCollector, stopPlcCollector } from "../plcCollector";
 
 
 function isPortAvailable(port: number, host: string): Promise<boolean> {
@@ -301,6 +302,8 @@ app.get("/metrics", (_req, res) => {
       
       // Initialize scheduled jobs after server starts
       initializeScheduledJobs();
+      // LMF-TR: Start PLC telemetry collector
+      startPlcCollector();
     });
   } else {
     server.listen(port, ENV.host, () => {
@@ -308,6 +311,8 @@ app.get("/metrics", (_req, res) => {
     
       // Initialize scheduled jobs after server starts
       initializeScheduledJobs();
+      // LMF-TR: Start PLC telemetry collector
+      startPlcCollector();
     });
   }
   
@@ -315,6 +320,7 @@ app.get("/metrics", (_req, res) => {
   process.on('SIGTERM', () => {
     logger.info('SIGTERM received, cleaning up...');
     cleanupScheduledJobs();
+    stopPlcCollector();
     server.close(() => {
       logger.info('Server closed');
       process.exit(0);
@@ -324,6 +330,7 @@ app.get("/metrics", (_req, res) => {
   process.on('SIGINT', () => {
     logger.info('SIGINT received, cleaning up...');
     cleanupScheduledJobs();
+    stopPlcCollector();
     server.close(() => {
       logger.info('Server closed');
       process.exit(0);
