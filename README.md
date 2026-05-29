@@ -6,7 +6,7 @@
 [![Live Demo](https://img.shields.io/badge/Live_Demo-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Hermes AI](https://img.shields.io/badge/Agent-Hermes_AI-blue?style=for-the-badge&logo=openai)](https://neoflame.tech)
-[![Model](https://img.shields.io/badge/Model-qwen2.5:1.5B-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
+[![Model](https://img.shields.io/badge/Model-qwen2.5:7b--64k-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
 [![Neo](https://img.shields.io/badge/State-Neo-purple?style=for-the-badge)](#)
 
 ---
@@ -19,7 +19,7 @@
 
 ## 📖 Overview
 
-NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the Hermes AI agent running a local `qwen2.5:1.5B` model, NeoFlame orchestrates complex inference data through a custom `Neo` state management core, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis.
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the Hermes AI agent running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom `Neo` state management core, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis.
 
 ---
 
@@ -39,7 +39,7 @@ NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecu
 | Component | Technology | Description |
 |---|---|---|
 | **AI Agent** | Hermes AI | Autonomous agent orchestrating anomaly workflows. |
-| **LLM Model** | Ollama (`qwen2.5:1.5B`) | Local, deterministic language model for logic processing. |
+| **LLM Model** | Ollama (`qwen2.5:7b-64k`) | Local, deterministic language model optimized for agentic tool calling (64k context). |
 | **State Management** | Neo | Custom Pub/Sub vanilla JS core for global state synchronization. |
 | **Frontend Strategy** | Vibe Coding | Fully handcrafted, manual UI without bloated commercial frameworks. |
 | **Training Data** | HAI 1.0 & SWaT | Rigorous, peer-reviewed industrial datasets for model validation. |
@@ -49,40 +49,64 @@ NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecu
 ## 🏗️ Architecture
 
 ```ascii
-┌──────────────┐     ┌──────────────┐
-│    Ollama    │     │   Hermes AI  │
-│(qwen2.5:1.5B)├───► │    Agent     │
-└──────────────┘     └──────────────┘
-                            │
-                            ▼
-                     ┌──────────────┐
-                     │  Neo State   │
-                     │  (Pub/Sub)   │
-                     └──────────────┘
-                            │
-                            ▼
-                     ┌──────────────┐
-                     │   Vibe UI    │
-                     │  (Frontend)  │
-                     └──────────────┘
+┌─────────────────────────────────────────┐
+│         Ollama Server                   │
+│    ┌─────────────────────────────┐      │
+│    │   qwen2.5:7b-64k          │      │
+│    │   (custom Modelfile)        │      │
+│    │   - num_ctx: 64000          │      │
+│    └─────────────────────────────┘      │
+│              ↑                          │
+│    ┌─────────┴──────────┐               │
+│    │   Hermes Agent     │               │
+│    │   (Nous Research)  │               │
+│    │   - Skills system  │               │
+│    │   - Memory         │               │
+│    │   - Tool calling   │               │
+│    └─────────────────────┘               │
+│              ↑                          │
+│    ┌─────────┴──────────┐               │
+│    │        Neo          │               │
+│    │   (State Core)      │               │
+│    └─────────────────────┘               │
+│              ↑                          │
+│    ┌─────────┴──────────┐               │
+│    │    Vibe Coding UI   │               │
+│    └─────────────────────┘               │
+└─────────────────────────────────────────┘
 ```
 
 ---
 
 ## 🤖 Ollama Setup
 
-To run the Hermes AI engine locally, you must configure Ollama and pull the required model:
+To run the Hermes AI engine locally, you must configure Ollama, pull the required model, and critically, **expand the context window to 64,000 tokens** to support agentic tool calling.
 
-1. **Install Ollama:** Follow the instructions at [ollama.ai](https://ollama.ai) for your operating system.
-2. **Pull the Model:** Download the highly efficient Qwen model.
+1. **Install Ollama:** Follow the instructions at [ollama.ai](https://ollama.ai) or run:
    ```bash
-   ollama pull qwen2.5:1.5b
+   curl -fsSL https://ollama.com/install.sh | sh
    ```
-3. **Serve the Model:** Start the local Ollama API server.
+2. **Pull the Base Model:** Download the highly efficient Qwen model.
+   ```bash
+   ollama pull qwen2.5:7b
+   ```
+3. **Create the Custom 64k Context Model:** Hermes Agent requires a minimum of 64,000 tokens of context. The default Ollama configuration is insufficient. Create a custom `Modelfile`:
+   ```bash
+   echo -e "FROM qwen2.5:7b\nPARAMETER num_ctx 64000" > Modelfile
+   ollama create qwen2.5-7b-64k -f Modelfile
+   ```
+4. **Serve the Model:** Start the local Ollama API server.
    ```bash
    ollama serve
    ```
-4. **Verify Installation:** Ensure the server is listening on port `11434` and responding to API requests.
+5. **Configure Hermes:** In your Hermes configuration (`~/.hermes/config.yaml`), point the agent to the custom endpoint:
+   ```yaml
+   model:
+     default: qwen2.5-7b-64k
+     provider: custom
+     base_url: http://localhost:11434/v1
+     context_length: 64000
+   ```
 
 ---
 
