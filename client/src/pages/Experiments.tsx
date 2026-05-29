@@ -43,11 +43,11 @@ type ExperimentRow = {
 
 // â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function pct(v: number | null | undefined) {
-  if (v == null) return "â€”";
+  if (v == null) return "—";
   return (v * 100).toFixed(2) + "%";
 }
 function fmt(v: number | null | undefined, decimals = 4) {
-  if (v == null) return "â€”";
+  if (v == null) return "—";
   return v.toFixed(decimals);
 }
 function statusBadge(status: string) {
@@ -238,7 +238,7 @@ function ExperimentCard({
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Experiment Report â€” ${experiment.name}</title>
+<title>Experiment Report — ${experiment.name}</title>
 <style>
   body { font-family: 'Times New Roman', serif; font-size: 11pt; color: #111; margin: 2cm; }
   h1 { font-size: 16pt; text-align: center; margin-bottom: 4pt; }
@@ -261,14 +261,14 @@ ${experiment.description ? `<p>${experiment.description}</p>` : ''}
   <tbody>
     ${runs.map(r => `<tr>
       <td>${r.runNumber}</td><td>${r.algorithm}</td>
-      <td>${r.accuracy != null ? (r.accuracy*100).toFixed(2)+'%' : 'â€”'}</td>
-      <td>${r.f1Score != null ? (r.f1Score*100).toFixed(2)+'%' : 'â€”'}</td>
-      <td>${r.precision != null ? (r.precision*100).toFixed(2)+'%' : 'â€”'}</td>
-      <td>${r.recall != null ? (r.recall*100).toFixed(2)+'%' : 'â€”'}</td>
-      <td>${r.rocAuc != null ? r.rocAuc.toFixed(4) : 'â€”'}</td>
-      <td>${r.falsePositiveRate != null ? (r.falsePositiveRate*100).toFixed(2)+'%' : 'â€”'}</td>
-      <td>${r.tp ?? 'â€”'}</td><td>${r.fp ?? 'â€”'}</td><td>${r.tn ?? 'â€”'}</td><td>${r.fn ?? 'â€”'}</td>
-      <td>${r.durationSeconds ?? 'â€”'}</td>
+      <td>${r.accuracy != null ? (r.accuracy*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.f1Score != null ? (r.f1Score*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.precision != null ? (r.precision*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.recall != null ? (r.recall*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.rocAuc != null ? r.rocAuc.toFixed(4) : '—'}</td>
+      <td>${r.falsePositiveRate != null ? (r.falsePositiveRate*100).toFixed(2)+'%' : '—'}</td>
+      <td>${r.tp ?? '—'}</td><td>${r.fp ?? '—'}</td><td>${r.tn ?? '—'}</td><td>${r.fn ?? '—'}</td>
+      <td>${r.durationSeconds ?? '—'}</td>
     </tr>`).join('')}
   </tbody>
 </table>
@@ -282,10 +282,10 @@ ${runs.some(r => r.featureImportance && r.featureImportance.length > 0) ? `
 <table><thead><tr><th>Run #</th><th>Feature</th><th>Importance</th></tr></thead><tbody>
 ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? []).slice(0,5).map(fi => `<tr><td>${r.runNumber}</td><td>${fi.feature}</td><td>${(fi.importance*100).toFixed(3)}%</td></tr>`)).join('')}
 </tbody></table>` : ''}
-<p style="margin-top:24pt; font-size:8pt; color:#888;">NeoFlame ICS Security Platform â€” ML Experiments Module</p>
+<p style="margin-top:24pt; font-size:8pt; color:#888;">NeoFlame ICS Security Platform — ML Experiments Module</p>
 </body></html>`;
     const win = window.open('', '_blank');
-    if (!win) { toast.error('Popup blocked â€” allow popups for this site'); return; }
+    if (!win) { toast.error('Popup blocked — allow popups for this site'); return; }
     win.document.write(html);
     win.document.close();
     win.focus();
@@ -463,7 +463,7 @@ export default function Experiments() {
   }
 
   function deltaCell(current: number | null, baseline: any, key: string) {
-    if (current == null || !baseline || baseline[key] == null) return <td className="p-2 text-center text-muted-foreground text-xs">â€”</td>;
+    if (current == null || !baseline || baseline[key] == null) return <td className="p-2 text-center text-muted-foreground text-xs">—</td>;
     const delta = current - baseline[key];
     const isPositive = delta > 0;
     const isFpr = key === "falsePositiveRate";
@@ -615,7 +615,7 @@ export default function Experiments() {
                 {baselineRun && (
                   <div className="flex items-center gap-2 text-xs bg-primary/10 border border-primary/20 rounded px-2 py-1">
                     <span className="text-muted-foreground">Baseline:</span>
-                    <span className="font-medium text-primary">{(baselineRun as any).experimentName} â€” Run #{(baselineRun as any).runNumber}</span>
+                    <span className="font-medium text-primary">{(baselineRun as any).experimentName} — Run #{(baselineRun as any).runNumber}</span>
                     <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">âœ•</button>
                   </div>
                 )}
@@ -667,7 +667,7 @@ export default function Experiments() {
                             <td className="p-2 text-center text-xs font-mono">{pct(run.accuracy)}</td>
                             <td className={`p-2 text-center text-xs font-mono ${run.f1Score != null && run.f1Score > 0.85 ? "text-emerald-400" : run.f1Score != null ? "text-yellow-400" : "text-muted-foreground"}`}>{fmt(run.f1Score, 4)}</td>
                             <td className="p-2 text-center text-xs font-mono">{fmt(run.rocAuc, 4)}</td>
-                            <td className={`p-2 text-center text-xs font-mono ${run.falsePositiveRate != null && run.falsePositiveRate < 0.05 ? "text-emerald-400" : "text-muted-foreground"}`}>{run.falsePositiveRate != null ? (run.falsePositiveRate * 100).toFixed(2) + "%" : "â€”"}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${run.falsePositiveRate != null && run.falsePositiveRate < 0.05 ? "text-emerald-400" : "text-muted-foreground"}`}>{run.falsePositiveRate != null ? (run.falsePositiveRate * 100).toFixed(2) + "%" : "—"}</td>
                             {baselineRun && <>
                               {deltaCell(run.f1Score, baselineRun, "f1Score")}
                               {deltaCell(run.rocAuc, baselineRun, "rocAuc")}

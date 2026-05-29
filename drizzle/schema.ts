@@ -569,7 +569,7 @@ export type HaiSensorReading = typeof haiSensorReadings.$inferSelect;
 export type InsertHaiSensorReading = typeof haiSensorReadings.$inferInsert;
 
 /**
- * Data Ingestion Hub â€” Uploaded dataset registry
+ * Data Ingestion Hub — Uploaded dataset registry
  * Tracks every file uploaded via the Data Ingestion Hub (PCAP, CSV, JSON).
  */
 export const ingestedDatasets = mysqlTable("ingested_datasets", {
@@ -590,7 +590,7 @@ export const ingestedDatasets = mysqlTable("ingested_datasets", {
   destIps: varchar("destIps", { length: 1024 }),
   captureStart: timestamp("captureStart"),
   captureEnd: timestamp("captureEnd"),
-  // Sync flags â€” which modules have consumed this dataset
+  // Sync flags — which modules have consumed this dataset
   syncedToTraffic: boolean("syncedToTraffic").default(false).notNull(),
   syncedToBaseline: boolean("syncedToBaseline").default(false).notNull(),
   syncedToIncidents: boolean("syncedToIncidents").default(false).notNull(),
@@ -624,7 +624,7 @@ export type ResearchNote = typeof researchNotes.$inferSelect;
 export type InsertResearchNote = typeof researchNotes.$inferInsert;
 
 /**
- * Data Ingestion Hub â€” Parsed network records
+ * Data Ingestion Hub — Parsed network records
  * Each row is one parsed network flow/frame extracted from an uploaded file.
  * Columns map to the TRK25 feature framework used by the AutoML pipeline.
  */
@@ -664,11 +664,11 @@ export type InsertIngestedRecord = typeof ingestedRecords.$inferInsert;
  */
 export const trainingProvenance = mysqlTable("training_provenance", {
   id: int("id").autoincrement().primaryKey(),
-  // Link to a model_training run (nullable â€” may be created before training completes)
+  // Link to a model_training run (nullable — may be created before training completes)
   modelTrainingId: int("modelTrainingId"),
   // Source type: "hai" = HAI 21.03 file, "ingested" = user-uploaded file
   sourceType: mysqlEnum("sourceType", ["hai", "ingested"]).notNull(),
-  // Human-readable label (e.g. "HAI 21.03 â€” train1.csv" or "my-capture.pcap")
+  // Human-readable label (e.g. "HAI 21.03 — train1.csv" or "my-capture.pcap")
   sourceLabel: varchar("sourceLabel", { length: 255 }).notNull(),
   // Number of records contributed from this source
   rowCount: int("rowCount").notNull().default(0),

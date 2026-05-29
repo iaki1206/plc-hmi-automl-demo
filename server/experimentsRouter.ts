@@ -201,7 +201,7 @@ export const experimentsRouter = router({
       if (existing.length > 0) return { id: existing[0].id, alreadyExists: true };
       // Create the reference experiment
       const [expResult] = await drizzleDb.insert(mlExperiments).values({
-        name: 'HAI-21.03 Baseline â€” TRK25 Random Forest',
+        name: 'HAI-21.03 Baseline — TRK25 Random Forest',
         description: 'Reference experiment: TRK25 anomaly detection on HAI 21.03 ICS security dataset. 41,358 train / 6,222 test samples from hardware-in-the-loop testbed.',
         datasetTag: 'HAI-21.03',
         status: 'completed',
@@ -222,7 +222,7 @@ export const experimentsRouter = router({
         experimentId: expId, runNumber: 1,
         algorithm: 'Random Forest',
         hyperparams: { nEstimators: 100, maxDepth: 10, minSamplesSplit: 5, randomState: 42 },
-        dataSources: [{ type: 'hai', label: 'HAI 21.03 â€” train1.csv + train2.csv', rows: 41358 }, { type: 'hai', label: 'HAI 21.03 â€” test1.csv (evaluation)', rows: 6222 }],
+        dataSources: [{ type: 'hai', label: 'HAI 21.03 — train1.csv + train2.csv', rows: 41358 }, { type: 'hai', label: 'HAI 21.03 — test1.csv (evaluation)', rows: 6222 }],
         tp: 763, fp: 145, tn: 5188, fn: 126,
         accuracy: 0.9948, precision: 0.8403, recall: 0.8582,
         f1Score: 0.8571, rocAuc: 0.9453, falsePositiveRate: 0.0272,
