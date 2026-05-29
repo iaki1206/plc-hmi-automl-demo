@@ -121,15 +121,24 @@ export default function ProcessSafety() {
 
   // Derive physical parameters from cyber telemetry for the "Digital Twin" feel
   const baseTemp = 80;
-  const basePressure = 120;
+  const baseSpeed = 1500;
+  const baseFlow = 500;
+  const basePower = 45;
+  
   let currentTemp = baseTemp;
-  let currentPressure = basePressure;
+  let currentSpeed = baseSpeed;
+  let currentFlow = baseFlow;
+  let currentPower = basePower;
 
   if (telemetry) {
     const mainRegion = telemetry.memory_regions[0];
+    const secRegion = telemetry.memory_regions[1] || telemetry.memory_regions[0];
+    
     if (mainRegion) {
       currentTemp = baseTemp + (1 - mainRegion.memory_integrity_score) * 200;
-      currentPressure = basePressure + mainRegion.z_score * 30;
+      currentSpeed = baseSpeed + (1 - mainRegion.memory_integrity_score) * 1200;
+      currentFlow = Math.max(0, baseFlow - mainRegion.z_score * 80);
+      currentPower = basePower + secRegion.z_score * 15;
     }
   }
 
@@ -158,23 +167,41 @@ export default function ProcessSafety() {
               Live Process Data
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="grid grid-cols-2 gap-4">
             <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-foreground">Reactor Temp (°C)</span>
-                <span className={currentTemp > 100 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentTemp.toFixed(1)}</span>
+              <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
+                <span className="text-muted-foreground">Temperature</span>
+                <span className={currentTemp > 100 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentTemp.toFixed(1)} °C</span>
               </div>
-              <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
                 <div className={`h-full ${currentTemp > 100 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentTemp / 150) * 100)}%` }} />
               </div>
             </div>
             <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-foreground">Pressure (PSI)</span>
-                <span className={currentPressure > 150 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentPressure.toFixed(1)}</span>
+              <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
+                <span className="text-muted-foreground">Pump Speed</span>
+                <span className={currentSpeed > 1800 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentSpeed.toFixed(0)} RPM</span>
               </div>
-              <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
-                <div className={`h-full ${currentPressure > 150 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentPressure / 200) * 100)}%` }} />
+              <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
+                <div className={`h-full ${currentSpeed > 1800 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentSpeed / 2500) * 100)}%` }} />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
+                <span className="text-muted-foreground">Flow Rate</span>
+                <span className={currentFlow < 200 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentFlow.toFixed(1)} m³/h</span>
+              </div>
+              <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
+                <div className={`h-full ${currentFlow < 200 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentFlow / 600) * 100)}%` }} />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
+                <span className="text-muted-foreground">Power Cons.</span>
+                <span className={currentPower > 60 ? "text-amber-500 font-bold" : "text-emerald-500"}>{currentPower.toFixed(1)} kW</span>
+              </div>
+              <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
+                <div className={`h-full ${currentPower > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentPower / 100) * 100)}%` }} />
               </div>
             </div>
           </CardContent>
