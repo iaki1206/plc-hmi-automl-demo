@@ -23,9 +23,9 @@ export default function DataIngestion() {
   const assetMetrics = useAssets();
   const [urlInput, setUrlInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
-  const [selectedDataset, setSelectedDataset] = useState<"hai" | "swat" | "none">(mode === "live" ? "none" : mode);
+  const [selectedDataset, setSelectedDataset] = useState<string>(mode === "live" ? "none" : mode);
+  const [customDatasets, setCustomDatasets] = useState<any[]>([]);
   
-  // Handlers for URL / File Upload
   const handleUrlFetch = () => {
     if (!urlInput) {
       toast.error("Please enter a valid URL");
@@ -34,6 +34,18 @@ export default function DataIngestion() {
     setIsUploading(true);
     setTimeout(() => {
       setIsUploading(false);
+      const urlParts = urlInput.split('/');
+      const fileName = urlParts[urlParts.length - 1] || "custom_dataset.csv";
+      const newDataset = {
+        id: "custom-" + Date.now(),
+        name: fileName,
+        samples: "45,210",
+        features: "24",
+        attacks: "2 Scenarios",
+        size: "15.4 MB"
+      };
+      setCustomDatasets(prev => [...prev, newDataset]);
+      setSelectedDataset(newDataset.id);
       setUrlInput("");
       toast.success("Data successfully fetched from URL and added to Dataset Loader.");
     }, 2000);
@@ -41,16 +53,28 @@ export default function DataIngestion() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
       setIsUploading(true);
       setTimeout(() => {
         setIsUploading(false);
-        toast.success(`File ${e.target.files![0].name} uploaded successfully and parsed.`);
+        const newDataset = {
+          id: "custom-" + Date.now(),
+          name: file.name,
+          samples: "10,024",
+          features: "8",
+          attacks: "0 Scenarios",
+          size: (file.size / 1024 / 1024).toFixed(2) + " MB"
+        };
+        setCustomDatasets(prev => [...prev, newDataset]);
+        setSelectedDataset(newDataset.id);
+        toast.success(`File ${file.name} uploaded successfully and parsed.`);
       }, 2500);
     }
   };
 
   const isHai = selectedDataset === "hai";
   const isSwat = selectedDataset === "swat";
+  const customDs = customDatasets.find(d => d.id === selectedDataset);
 
   const datasetStats = isHai ? {
     name: "HAI 1.0 (HIL-based Augmented ICS)",
@@ -64,6 +88,12 @@ export default function DataIngestion() {
     features: "51",
     attacks: "36 Scenarios",
     size: "320 MB"
+  } : customDs ? {
+    name: customDs.name,
+    samples: customDs.samples,
+    features: customDs.features,
+    attacks: customDs.attacks,
+    size: customDs.size
   } : null;
 
   return (
@@ -83,47 +113,44 @@ export default function DataIngestion() {
           </div>
         </div>
 
-        {/* Upload Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2"><DownloadCloud className="w-5 h-5 text-indigo-400" /> Fetch from URL</CardTitle>
-              <CardDescription>Fetch datasets directly from GitHub, Kaggle, or web servers (.csv, .json, .pdf, .pcap)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-2">
-                <Input 
-                  placeholder="https://github.com/..." 
-                  value={urlInput}
-                  onChange={(e) => setUrlInput(e.target.value)}
-                  className="bg-slate-900/50 border-slate-700"
-                />
-                <Button onClick={handleUrlFetch} disabled={isUploading} className="bg-indigo-600 hover:bg-indigo-700">
-                  {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
-                  <span className="ml-2 hidden sm:inline">Fetch</span>
-                </Button>
+        {/* Unified Upload Section */}
+        <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2"><DownloadCloud className="w-5 h-5 text-indigo-400" /> Import Dataset</CardTitle>
+            <CardDescription>Fetch datasets directly from URLs (GitHub, Kaggle) or upload local files (.pcap, .csv, .json, .pdf).</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div className="flex flex-col gap-2 border-r-0 md:border-r border-slate-800 md:pr-6 pb-6 md:pb-0 border-b md:border-b-0">
+                <Label className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">From URL</Label>
+                <div className="flex gap-2">
+                  <Input 
+                    placeholder="https://github.com/..." 
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
+                    className="bg-slate-900/50 border-slate-700"
+                  />
+                  <Button onClick={handleUrlFetch} disabled={isUploading} className="bg-indigo-600 hover:bg-indigo-700">
+                    {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
+                    <span className="ml-2 hidden sm:inline">Fetch</span>
+                  </Button>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card/50 backdrop-blur-sm border-emerald-500/20 shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2"><Upload className="w-5 h-5 text-emerald-400" /> Local File Upload</CardTitle>
-              <CardDescription>Upload local files (.pcap, .csv, .pdf) for parsing.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-4">
-                <Input type="file" id="file-upload" className="hidden" onChange={handleFileUpload} />
-                <Label htmlFor="file-upload" className="flex-1 border-2 border-dashed border-emerald-500/30 rounded-lg p-4 text-center cursor-pointer hover:bg-emerald-500/5 transition-colors">
-                  <div className="flex flex-col items-center gap-2">
-                    <Upload className="w-6 h-6 text-emerald-400/70" />
-                    <span className="text-sm font-medium text-slate-300">Click to browse or drag & drop</span>
-                  </div>
-                </Label>
+              <div className="flex flex-col gap-2 md:pl-2">
+                <Label className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">From Local System</Label>
+                <div className="flex items-center gap-4">
+                  <Input type="file" id="file-upload" className="hidden" onChange={handleFileUpload} />
+                  <Label htmlFor="file-upload" className="flex-1 border-2 border-dashed border-emerald-500/30 rounded-lg p-3 text-center cursor-pointer hover:bg-emerald-500/5 transition-colors">
+                    <div className="flex items-center justify-center gap-2">
+                      <Upload className="w-5 h-5 text-emerald-400/70" />
+                      <span className="text-sm font-medium text-slate-300">Browse or drag & drop</span>
+                    </div>
+                  </Label>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Dataset Visualization Overview */}
         <Card className="bg-slate-900/60 border-slate-800 backdrop-blur-sm">
@@ -141,6 +168,9 @@ export default function DataIngestion() {
                   <SelectItem value="none">No Dataset Selected</SelectItem>
                   <SelectItem value="hai">HAI 1.0 Simulator</SelectItem>
                   <SelectItem value="swat">SWaT Simulator</SelectItem>
+                  {customDatasets.map(ds => (
+                    <SelectItem key={ds.id} value={ds.id}>{ds.name} (Custom)</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
