@@ -29,8 +29,9 @@ import HaiDatasetExplorer from "./pages/HaiDatasetExplorer";
 import DataIngestion from "./pages/DataIngestion";
 import EdgeDeployment from "./pages/EdgeDeployment";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
-import Research from "./pages/Research";
 import OtTopology from "./pages/OtTopology";
+import OtDiscovery from "./pages/OtDiscovery";
+import Research from "./pages/Research";
 import RunbookViewer from "./pages/RunbookViewer";
 import Whitepaper from "./pages/Whitepaper";
 import AuthPage from "./pages/AuthPage";
@@ -92,6 +93,7 @@ function Router() {
         <Route path="/data-ingestion" component={DataIngestion} />
         <Route path="/threat-intel" component={ThreatIntelligence} />
         <Route path="/ot-topology" component={OtTopology} />
+        <Route path="/ot-discovery" component={OtDiscovery} />
         <Route path="/edge-optimization" component={EdgeDeployment} />
         <Route path="/compliance" component={Compliance} />
         <Route path="/features" component={Features} />

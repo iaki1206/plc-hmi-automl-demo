@@ -188,53 +188,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const navGroups: NavGroup[] = useMemo(() => {
     return [
-      // ── 0 · RESEARCH & ACADEMIA (grup academic separat) ─────────────────
+      // ── OPERATIONS & TOPOLOGY ────────────────────────────────────
       {
-        title: "RESEARCH & ACADEMIA",
-        icon: FlaskConical,
-        borderAccent: "border-rose-500/20",
-        dotAccent: "bg-rose-400",
-        items: [
-          { href: "/research", icon: BookOpen, label: "Paper & Benchmarks", badge: "NEW" },
-          { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
-          { href: "/about", icon: User, label: "About The Author" },
-          { href: "/blog", icon: FileText, label: "Development Blog" },
-        ],
-      },
-
-      // ── MONITORING & TOPOLOGY ────────────────────────────────────
-      {
-        title: "MONITORING & TOPOLOGY",
+        title: "OPERATIONS & TOPOLOGY",
         icon: LayoutDashboard,
         borderAccent: "border-emerald-500/40",
         dotAccent: "bg-emerald-400",
         items: [
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
           { href: "/traffic", icon: Activity, label: "Live Traffic" },
-          { href: "/astraea-dpi", icon: Fingerprint, label: "Astraea DPI Engine", badge: "DPI" },
-          { href: "/process-safety", icon: Activity, label: "Process Safety", badge: "HAZOP" },
           { href: "/assets", icon: Package, label: "Asset Inventory" },
-          { href: "/ot-topology", icon: Network, label: "OT Topology & Discovery" },
-          { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
-        ],
-      },
-
-      // ── INTELLIGENCE & AutoML ───────────────────────────────────────
-      {
-        title: "INTELLIGENCE & AutoML",
-        icon: Brain,
-        borderAccent: "border-indigo-500/40",
-        dotAccent: "bg-indigo-400",
-        items: [
-          { href: "/features", icon: Layers, label: "Platform Features" },
-          { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
-          { href: "/experiments", icon: FlaskConical, label: "ML Research", badge: "AI" },
-          { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
-          { href: "/evaluation", icon: Layers, label: "Model Evaluation", badge: "SHAP" },
-          { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
-          { href: "/hai-dataset", icon: Database, label: "HAI 21.03 Dataset" },
-          { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
-          { href: "/dataset-loader", icon: Upload, label: "Dataset Loader" },
+          { href: "/ot-discovery", icon: Network, label: "OT Discovery", badge: "NEW" },
+          { href: "/process-safety", icon: Scale, label: "Process Safety", badge: "HAZOP" },
         ],
       },
 
@@ -246,33 +211,52 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         dotAccent: "bg-rose-500",
         items: [
           { href: "/incidents", icon: AlertTriangle, label: "Incidents", badge: activeThreats > 0 ? String(activeThreats) : undefined },
-          { href: "/cross-protocol", icon: Network, label: "Cross-Protocol Correlation", badge: "APT" },
-          { href: "/digital-twin", icon: Copy, label: "Digital Twin Sandbox", badge: "SAFE" },
           { href: "/attacks", icon: Crosshair, label: "Attack Simulation" },
-          { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
-          { href: "/attack-taxonomy", icon: Crosshair, label: "Attack Taxonomy" },
-          { href: "/mitre", icon: ShieldAlert, label: "MITRE ATT&CK Mapping" },
-          { href: "/zero-trust", icon: Shield, label: "Zero Trust Policy" },
+          { href: "/digital-twin", icon: Copy, label: "Digital Twin Sandbox" },
+          { href: "/threat-intel", icon: Radio, label: "Threat Intel" },
           { href: "/autonomous-hardening", icon: Shield, label: "Autonomous Hardening" },
+          { href: "/runbooks", icon: FileText, label: "SOAR Runbooks" },
+        ],
+      },
+
+      // ── AutoML & EDGE AI ───────────────────────────────────────────
+      {
+        title: "AutoML & EDGE AI",
+        icon: Brain,
+        borderAccent: "border-indigo-500/40",
+        dotAccent: "bg-indigo-400",
+        items: [
+          { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
+          { href: "/experiments", icon: FlaskConical, label: "ML Experiments", badge: "AI" },
+          { href: "/dataset-loader", icon: Database, label: "Dataset Loader" },
           { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
         ],
       },
 
-      // ── GOVERNANCE & ECOSYSTEM ──────────────────────────────────────
+      // ── GOVERNANCE ──────────────────────────────────────────────────
       {
-        title: "GOVERNANCE & ECOSYSTEM",
+        title: "GOVERNANCE",
         icon: Scale,
         borderAccent: "border-amber-500/40",
         dotAccent: "bg-amber-400",
         items: [
           { href: "/compliance", icon: Shield, label: "Compliance Monitor" },
-          { href: "/reports", icon: FileText, label: "Forensic Reports" },
           { href: "/audit", icon: FileText, label: "Secure Audit Trail" },
-          { href: "/comparative-report", icon: FileText, label: "Comparative Methodology" },
-          { href: "/architecture", icon: Server, label: "Architecture & Deploy" },
-          { href: "/product", icon: GitBranch, label: "Product & Roadmap" },
-          { href: "/ecosystem", icon: Globe, label: "Developer & Community" },
-          { href: "/runbooks", icon: FileText, label: "SOAR Runbooks" },
+          { href: "/reports", icon: FileText, label: "Forensic Reports" },
+        ],
+      },
+      
+      // ── RESEARCH & ACADEMIA ─────────────────────────────────────────
+      {
+        title: "RESEARCH & ACADEMIA",
+        icon: FlaskConical,
+        borderAccent: "border-purple-500/40",
+        dotAccent: "bg-purple-400",
+        items: [
+          { href: "/research", icon: BookOpen, label: "Research Paper" },
+          { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
+          { href: "/comparative-report", icon: BarChart3, label: "Comparative Report" },
+          { href: "/architecture", icon: Layers, label: "Architecture" },
         ],
       },
     ];
