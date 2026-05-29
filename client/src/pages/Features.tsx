@@ -27,7 +27,7 @@ export default function Features() {
     },
     {
       title: "Real-time Forensic Auditing",
-      description: "Cryptographic hash chaining of all network events for regulatory compliance (NIS2/NIST).",
+      description: "Cryptographic hash chaining of all network events for rigorous technical compliance (IEC 62443-4-2).",
       status: "Active",
       icon: ShieldCheck,
       metrics: ["Immutable Log Storage", "Hash-Chain Verification", "Automated Compliance Export"]

@@ -55,7 +55,7 @@ const getPageContext = () => {
   else if (path.startsWith("/incidents")) pageDesc = "Security Incidents page showing active alerts (like Modbus write anomalies or DNP3 intrusions).";
   else if (path.startsWith("/topology")) pageDesc = "OT Network Topology Map page where discovered nodes and communication flows are shown visually.";
   else if (path.startsWith("/traffic")) pageDesc = "Network Traffic Analyzer page displaying real-time packets, protocols, and raw hex payloads.";
-  else if (path.startsWith("/compliance")) pageDesc = "Compliance & Standards page (NIST, IEC 62443, NIS2 compliance scores).";
+  else if (path.startsWith("/compliance")) pageDesc = "Compliance & Standards page (IEC 62443-4-2 technical assessment).";
   else if (path.startsWith("/digital-twin")) pageDesc = "Process Digital Twin / SWaT simulator page.";
   else if (path.startsWith("/edge")) pageDesc = "Edge Deployment page which exports optimized models (INT8 quantization) to edge probes.";
   else pageDesc = `the page at path '${path}'`;

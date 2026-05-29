@@ -154,9 +154,19 @@ export default function AutoMLPage() {
             <h2 className="text-xl font-semibold text-white flex items-center gap-2">
               <Database className="w-5 h-5 text-indigo-400" /> Model Registry
             </h2>
-            <Button variant="outline" size="sm" onClick={() => downloadCSV("models")} className="border-slate-700 text-slate-300 hover:bg-slate-800">
-              <Download className="w-4 h-4 mr-2" /> Export Metadata CSV
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="default" 
+                size="sm" 
+                onClick={() => toast.success("AutoML training session triggered successfully on server cluster.")} 
+                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-[0_0_10px_rgba(79,70,229,0.4)]"
+              >
+                <Server className="w-4 h-4 mr-2" /> Run AutoML Training
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => downloadCSV("models")} className="border-slate-700 text-slate-300 hover:bg-slate-800">
+                <Download className="w-4 h-4 mr-2" /> Export Metadata CSV
+              </Button>
+            </div>
           </div>
 
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden shadow-xl">

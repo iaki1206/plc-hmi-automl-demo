@@ -28,8 +28,6 @@ export const OT_KNOWLEDGE_BASE: Record<string, { title: string; body: string; li
 
   // Standards
   "IEC 62443":    { title: "IEC 62443", body: "International standard for Industrial Automation and Control Systems (IACS) cybersecurity. Defines Security Levels 1-4 and security zones.", link: "https://www.iec.ch/iecnow/62443" },
-  "NIST CSF":     { title: "NIST Cybersecurity Framework", body: "Framework with 5 functions: Identify, Protect, Detect, Respond, Recover. Widely adopted for OT security programs.", link: "https://www.nist.gov/cyberframework" },
-  NIS2:           { title: "NIS2 Directive", body: "EU directive (2022/2555) requiring OES (Operators of Essential Services) to implement cybersecurity measures including incident reporting within 24h.", },
   "Purdue Model": { title: "Purdue Enterprise Reference Architecture", body: "OT network segmentation model with Levels 0-3: Field Devices (L0), Basic Control (L1), Supervisory (L2), Operations (L3), separated by firewalls.", },
 
   // ML/AI

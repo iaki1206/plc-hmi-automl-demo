@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Activity, Shield, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan, FlaskConical } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import { useOperationMode } from "@/hooks/useOperationMode";
+import { useAssets } from "@/hooks/useAssets";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
 import { format } from "date-fns";
 import DeepProtocolMonitor from "@/components/DeepProtocolMonitor";
@@ -30,10 +32,12 @@ export default function Home() {
   const { data: trk25Metrics } = trpc.dashboard.trk25LiveMetrics.useQuery(undefined, { refetchInterval: 3000 });
   const { data: complianceReports } = trpc.compliance.latest.useQuery();
 
+  const { mode } = useOperationMode();
+  const assetMetrics = useAssets();
+
   // Fetch live HAI simulator data for realistic dashboard metrics
-  const [isLiveMode, setIsLiveMode] = useState(true);
   const { data: haiSimulation } = trpc.dashboard.liveHaiSimulation.useQuery(undefined, { 
-    enabled: isLiveMode,
+    enabled: mode === 'hai',
     refetchInterval: 1000 
   });
 
@@ -162,11 +166,11 @@ export default function Home() {
     };
   }, []);
 
-  // Calculate derived metrics from DB stats
-  const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
-  const criticalIncidents = stats?.criticalIncidents || 0;
-  const onlineAssets = stats?.onlineAssets || 0;
-  const totalAssets = stats?.totalAssets || 0;
+  // Calculate derived metrics from DB stats or Simulation Mode
+  const activeThreats = mode === 'live' ? (activeThreatsLive ?? stats?.activeIncidents ?? 0) : (assetMetrics.anomalies.rate > 0 ? 3 : 0);
+  const criticalIncidents = mode === 'live' ? (stats?.criticalIncidents || 0) : assetMetrics.anomalies.critical;
+  const onlineAssets = assetMetrics.online;
+  const totalAssets = assetMetrics.total;
   
   // Get recent incidents (show up to 10, scrollable after 5)
   const recentIncidents = incidents?.slice(0, 10) || [];
@@ -196,17 +200,17 @@ export default function Home() {
 
   // Simulated metrics from HAI dataset for realistic OT network display
   const basePPS = trafficMetrics?.packetsLastHour ? (trafficMetrics.packetsLastHour / 3600) : 0;
-  const displayPPS = isLiveMode && haiSimulation
+  const displayPPS = mode === 'hai' && haiSimulation
     ? haiSimulation.features.NET_MODBUS_RATE.toFixed(1)
-    : Math.max(0.1, basePPS).toFixed(1);
+    : mode !== 'live' ? assetMetrics.traffic.pps.toFixed(1) : Math.max(0.1, basePPS).toFixed(1);
 
-  const displayLatency = isLiveMode && haiSimulation
+  const displayLatency = mode === 'hai' && haiSimulation
     ? haiSimulation.features.NET_LATENCY.toFixed(2)
-    : trafficMetrics?.avgLatency ?? "2.4";
+    : mode !== 'live' ? assetMetrics.traffic.latency.toFixed(2) : (trafficMetrics?.avgLatency ?? "2.4");
 
-  const displayThroughput = isLiveMode && haiSimulation
+  const displayThroughput = mode === 'hai' && haiSimulation
     ? (haiSimulation.features.NET_OPC_RATE * 8 / 1000).toFixed(2) // Rough conversion to Mbps
-    : trafficMetrics?.currentThroughput ?? 0;
+    : mode !== 'live' ? assetMetrics.traffic.mbps.toFixed(2) : (trafficMetrics?.currentThroughput ?? 0);
 
   return (
     <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-20 relative px-4">
@@ -264,9 +268,8 @@ export default function Home() {
         </div>
         <div className="flex gap-2">
           <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800 mr-2">
-            <Switch id="live-mode" checked={isLiveMode} onCheckedChange={setIsLiveMode} />
-            <Label htmlFor="live-mode" className={`text-xs font-medium cursor-pointer flex items-center gap-1 ${isLiveMode ? 'text-emerald-400' : 'text-amber-400'}`}>
-              <Activity className="w-3.5 h-3.5" /> {isLiveMode ? 'Live Mode' : 'Simulated'}
+            <Label className={`text-xs font-medium flex items-center gap-1 ${mode === 'live' ? 'text-emerald-400' : 'text-amber-400'}`}>
+              <Activity className="w-3.5 h-3.5" /> {mode === 'live' ? 'Live Data Stream' : `Simulation: ${mode.toUpperCase()}`}
             </Label>
           </div>
           <Link href="/reports">
@@ -460,38 +463,32 @@ export default function Home() {
       )}
       
       {/* Regulatory Quick-Look */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {(["IEC62443", "NIST_CSF", "NIS2"] as const).map((std) => {
-          const report = complianceReports?.[std];
-          return (
-            <Link key={std} href="/compliance">
-              <Card className="bg-card/40 backdrop-blur-md border-primary/10 hover:border-primary/30 transition-all cursor-pointer group">
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform border border-indigo-500/20">
-                      <ShieldCheck className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{std}</p>
-                      <h4 className="text-sm font-semibold text-white">
-                        {std === "IEC62443" ? "Industrial Security" : std === "NIS2" ? "EU Compliance" : "Cyber Framework"}
-                      </h4>
-                    </div>
+      <div className="grid grid-cols-1 gap-4">
+        <Link href="/compliance">
+          <Card className="bg-card/40 backdrop-blur-md border-primary/10 hover:border-primary/30 transition-all cursor-pointer group">
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform border border-indigo-500/20">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">IEC 62443-4-2</p>
+                  <h4 className="text-sm font-semibold text-white">
+                    Technical Security Requirements for IACS Components
+                  </h4>
+                </div>
+              </div>
+              <div className="text-right flex items-center gap-4">
+                <div className="flex flex-col items-end">
+                  <div className="text-xl font-bold text-emerald-400">
+                    {complianceReports?.IEC62443?.controls?.filter((c: any) => c.status === "compliant").length ?? "N/A"} / {complianceReports?.IEC62443?.controls?.length ?? "N/A"}
                   </div>
-                  <div className="text-right">
-                    <div className={`text-xl font-bold ${
-                      (report?.overallScore ?? 0) >= 90 ? 'text-emerald-400' : 
-                      (report?.overallScore ?? 0) >= 70 ? 'text-amber-400' : 'text-rose-400'
-                    }`}>
-                      {report?.overallScore ?? "N/A"}%
-                    </div>
-                    <p className="text-[9px] text-muted-foreground uppercase tracking-tighter">Current Score</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          );
-        })}
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-tighter">Controls Verified</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
 
@@ -770,7 +767,7 @@ export default function Home() {
                 <div className="flex gap-2">
                   <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-400">1. ISOLATE PORT 502</Badge>
                   <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. FORWARD TO SIEM</Badge>
-                  <Button size="sm" className="h-7 text-[9px] bg-indigo-600 hover:bg-indigo-700 ml-2" onClick={() => toast.error("NIST 800-82 PR.AC-1: Operator confirmation required to isolate port 502. Audit trail logged.")}>CONFIRM & EXECUTE</Button>
+                  <Button size="sm" className="h-7 text-[9px] bg-indigo-600 hover:bg-indigo-700 ml-2" onClick={() => toast.error("IEC 62443-4-2: Operator confirmation required to isolate port 502. Audit trail logged.")}>CONFIRM & EXECUTE</Button>
                 </div>
               </div>
 
@@ -787,7 +784,7 @@ export default function Home() {
                 <div className="flex gap-2 shrink-0">
                   <Badge variant="outline" className="text-[9px] border-rose-500/30 text-rose-400">1. FAIL-SAFE MODE</Badge>
                   <Badge variant="outline" className="text-[9px] border-indigo-500/30 text-indigo-400">2. TRIGGER ALERT SIREN</Badge>
-                  <Button size="sm" variant="outline" className="h-7 text-[9px] ml-2" onClick={() => toast.error("NIST 800-82 PR.AC-1: Human-in-the-loop required for FAIL-SAFE. Audit trail logged.")}>REQUIRE CONFIRM</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-[9px] ml-2" onClick={() => toast.error("IEC 62443-4-2: Human-in-the-loop required for FAIL-SAFE. Audit trail logged.")}>REQUIRE CONFIRM</Button>
                 </div>
               </div>
             </div>
@@ -1037,7 +1034,7 @@ export default function Home() {
                   </div>
                   <div>
                     <p className="text-xs font-bold">PLCs & Controllers</p>
-                    <p className="text-[10px] text-muted-foreground">4/4 Online</p>
+                    <p className="text-[10px] text-muted-foreground">{assetMetrics.plcs}/{assetMetrics.plcs} Online</p>
                   </div>
                 </div>
                 <Badge variant="outline" className="text-emerald-500 border-emerald-500/50">100%</Badge>
@@ -1049,7 +1046,7 @@ export default function Home() {
                   </div>
                   <div>
                     <p className="text-xs font-bold">HMI Terminals</p>
-                    <p className="text-[10px] text-muted-foreground">2/2 Online</p>
+                    <p className="text-[10px] text-muted-foreground">{assetMetrics.hmis}/{assetMetrics.hmis} Online</p>
                   </div>
                 </div>
                 <Badge variant="outline" className="text-emerald-500 border-emerald-500/50">100%</Badge>
@@ -1061,11 +1058,11 @@ export default function Home() {
                   </div>
                   <div>
                     <p className="text-xs font-bold">Sensors & Actuators</p>
-                    <p className="text-[10px] text-muted-foreground">18/20 Online</p>
-                    <p className="text-[9px] text-rose-400/80 mt-0.5">Offline: Pressure S-04, Temp S-12 (Non-Critical)</p>
+                    <p className="text-[10px] text-muted-foreground">{assetMetrics.sensors > 0 ? assetMetrics.sensors - 2 : 0}/{assetMetrics.sensors} Online</p>
+                    {assetMetrics.sensors > 0 && <p className="text-[9px] text-rose-400/80 mt-0.5">Offline: Pressure S-04, Temp S-12 (Non-Critical)</p>}
                   </div>
                 </div>
-                <Badge variant="outline" className="text-yellow-500 border-yellow-500/50">90%</Badge>
+                <Badge variant="outline" className={assetMetrics.sensors > 0 ? "text-yellow-500 border-yellow-500/50" : "text-slate-500 border-slate-500/50"}>{assetMetrics.sensors > 0 ? "90%" : "0%"}</Badge>
               </div>
               <div className="pt-4 mt-4 border-t border-border">
                 <Link href="/assets">

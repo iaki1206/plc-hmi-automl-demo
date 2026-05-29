@@ -5,6 +5,7 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ReportProvider } from "./contexts/ReportContext";
+import { OperationModeProvider } from "./hooks/useOperationMode";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import Traffic from "./pages/Traffic";
@@ -138,10 +139,12 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark">
         <ReportProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
+          <OperationModeProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </OperationModeProvider>
         </ReportProvider>
       </ThemeProvider>
     </ErrorBoundary>

@@ -160,7 +160,7 @@ const AuditTrail: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/5 pb-8">
         <div className="space-y-2">
           <Badge variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 px-3 py-1 font-mono uppercase tracking-widest text-[10px]">
-            NIS2 / IEC 62443 COMPLIANT
+            IEC 62443-4-2 COMPLIANT
           </Badge>
           <h1 className="text-4xl font-display font-bold text-white tracking-tight flex items-center gap-4">
             <ShieldCheck className="w-10 h-10 text-indigo-400" />
@@ -327,7 +327,7 @@ const AuditTrail: React.FC = () => {
           <p className="text-sm text-slate-400 leading-relaxed">
             These logs are stored on a separate, high-integrity partition and synchronized with the NeoFlame sovereign chain. 
             Any attempt to modify these logs will break the cryptographic hash chain and trigger an immediate <strong>System Integrity Alarm</strong>. 
-            Compliant with EU GDPR (Article 32) and NIS2 incident reporting requirements.
+            Compliant with IEC 62443-4-2 technical incident reporting requirements.
           </p>
         </div>
       </div>
