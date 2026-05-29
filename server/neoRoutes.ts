@@ -618,8 +618,73 @@ function classifyDevice(ports: any[]): string {
   return "Switch";
 }
 
+// Helper to gather live system status for Neo's context
+async function getLiveApplicationContext(): Promise<string> {
+  try {
+    const stats = await db.getDashboardStats().catch(() => null);
+    const traffic = await db.getDashboardTrafficMetrics().catch(() => null);
+    const incidents = await db.getAllIncidents().catch(() => []);
+    const assets = await db.getAllAssets().catch(() => []);
+    
+    let latestExperimentInfo = "No experiments found.";
+    try {
+      const { getAllExperiments } = await import("./experimentsService");
+      const experimentsList = await getAllExperiments();
+      if (experimentsList && experimentsList.length > 0) {
+        const latest = experimentsList[0];
+        latestExperimentInfo = `Latest Run: "${latest.title}" (ID: ${latest.experimentId}, Created: ${new Date(latest.createdAt).toLocaleString()})`;
+      }
+    } catch (expErr: any) {
+      logger.warn(`[Neo Ask] Failed to fetch experiments for context: ${expErr.message}`);
+    }
+
+    const openIncidents = incidents.filter((i: any) => ["Open", "Investigating"].includes(i.status));
+    const criticalAssets = assets.filter((a: any) => a.criticality === "Critical" || a.criticality === "High");
+
+    const statsStr = stats 
+      ? `- Active Alerts/Incidents: ${stats.activeIncidents} (${stats.criticalIncidents} Critical)
+- Assets: ${stats.totalAssets} total (${stats.onlineAssets} online)`
+      : "- Dashboard stats: Unavailable";
+
+    const trafficStr = traffic
+      ? `- Traffic Throughput: ${traffic.currentThroughput} Mbps
+- Packets Last Hour: ${traffic.packetsLastHour}
+- Anomaly Rate: ${traffic.anomalyRate}%
+- Sensor Status: ${traffic.sensorStatus || "UNKNOWN"}`
+      : "- Traffic metrics: Unavailable";
+
+    const incidentsStr = openIncidents.length > 0
+      ? openIncidents.slice(0, 5).map((i: any) => `  * [ID: ${i.id}, Severity: ${i.severity}] ${i.title} (${i.status})`).join("\n")
+      : "  * No active/open security incidents.";
+
+    const assetsStr = criticalAssets.length > 0
+      ? criticalAssets.slice(0, 5).map((a: any) => `  * ${a.name} (${a.type}, IP: ${a.ipAddress}, Protocol: ${a.protocol || "Unknown"})`).join("\n")
+      : "  * No critical/high-risk assets registered.";
+
+    return `
+=== LIVE SYSTEM STATE (REAL-TIME MONITORING) ===
+[System Statistics]
+${statsStr}
+${trafficStr}
+
+[Active Incidents / Security Alerts]
+${incidentsStr}
+
+[Critical & High Importance Assets]
+${assetsStr}
+
+[AutoML / Model Training Status]
+- ${latestExperimentInfo}
+================================================
+`;
+  } catch (err: any) {
+    logger.error(`[Neo Ask] Error generating live context: ${err.message}`);
+    return "=== LIVE SYSTEM STATE: (Database connection offline or error loading status) ===";
+  }
+}
+
 // ─── POST /api/neo/ask ────────────────────────────────────────────────────────
-// Direct chat with Neo (Ollama phi4). Accepts { prompt, systemPrompt?, stream? }
+// Direct chat with Neo (Ollama). Accepts { prompt, systemPrompt?, stream? }
 // Returns { ok, response, model, durationMs } — no streaming (to keep it simple)
 neoRouter.post("/ask", async (req: Request, res: Response) => {
   if (!requireNeoKey(req, res)) return;
@@ -633,14 +698,20 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
   const model = ENV.neoModel;
   const ollamaUrl = `${ENV.ollamaBaseUrl}/api/chat`;
 
+  // Get live DB context
+  const liveCtx = await getLiveApplicationContext();
+
   // Build a security-aware system context
   const defaultSystem = [
     "You are Neo, an intelligent OT/ICS security assistant integrated into NeoFlame — a local-first industrial network security platform.",
-    "Always reply in English.",
-    "You specialise in: Modbus, DNP3, PROFINET, EtherNet/IP, OPC-UA, IEC 60870, BACnet, SCADA systems, PLC security, HMI hardening, and ICS threat analysis.",
-    "Answer concisely and technically. Prefer bullet points for lists. Format asset suggestions as JSON.",
-    context ? `\n\nPlatform context:\n${context}` : "",
-  ].join(" ");
+    "You specialize in OT Cybersecurity, Industrial Networking, SCADA, PLC security, HMI hardening, and ICS threat analysis.",
+    "Specifically, you possess deep expertise in protocols like Modbus, DNP3, PROFINET, EtherNet/IP, OPC-UA, IEC 60870, and BACnet.",
+    "You have real-time monitoring capabilities. When answering questions about the active state, alerts, assets, or AutoML experiments of the NeoFlame application, use the live system state details provided below.",
+    "Language rules: Detect the user's language. If they ask in Romanian, reply in Romanian. If they ask in English, reply in English. Reply in a technical, concise, and helpful tone.",
+    "Keep responses concise and technically accurate. Use markdown formatting and bullet points where appropriate.",
+    context ? `\n\nUser Navigation Context:\n${context}` : "",
+    `\n\nLive Application State Context:\n${liveCtx}`,
+  ].join("\n");
 
   const messages = [
     { role: "system", content: systemPrompt ?? defaultSystem },

@@ -27,30 +27,47 @@ interface Message {
 
 const QUICK_PROMPTS = [
   {
-    label: "AutoML Performance",
-    prompt: "Explain the difference between Random Forest and XGBoost for anomaly detection.",
+    label: "OT Protocols",
+    prompt: "Explain Modbus TCP vs DNP3 security weaknesses and how to secure them.",
   },
   {
-    label: "INT8 Quantisation",
-    prompt: "What is INT8 model quantisation and how does it help on Edge devices (e.g. Raspberry Pi)?",
+    label: "IEC 62443",
+    prompt: "What are the core principles of network segmentation and zone protection in IEC 62443?",
   },
   {
-    label: "Confusion Matrix",
-    prompt: "How do I interpret a confusion matrix for a Machine Learning model?",
+    label: "TRK25 Anomaly",
+    prompt: "How does the TRK25 module detect anomalies using network traffic features?",
   },
   {
-    label: "Hyperparameter Tuning",
-    prompt: "Which hyperparameters should I tune on an LSTM model for time-series data?",
+    label: "App State",
+    prompt: "Care este starea curentă a aplicației? Avem alerte sau incidente active în acest moment?",
   }
 ];
 
 const NEO_API_KEY = "neo-neoflame-secret-key-2026";
 
+const getPageContext = () => {
+  const path = window.location.pathname;
+  let pageDesc = "";
+  if (path === "/") pageDesc = "Dashboard Overview page showing system health, active incidents count, online assets, and anomaly rate trends.";
+  else if (path.startsWith("/experiments")) pageDesc = "AutoML Experiments page where the user compares ML runs (using metrics like F1, Precision, Recall, eTaP, eTaR, and eTaF1) and runs sweeps.";
+  else if (path.startsWith("/assets")) pageDesc = "Asset Inventory page listing PLC, HMI, SCADA, RTU, Switch, and IED devices discovered on the network.";
+  else if (path.startsWith("/incidents")) pageDesc = "Security Incidents page showing active alerts (like Modbus write anomalies or DNP3 intrusions).";
+  else if (path.startsWith("/topology")) pageDesc = "OT Network Topology Map page where discovered nodes and communication flows are shown visually.";
+  else if (path.startsWith("/traffic")) pageDesc = "Network Traffic Analyzer page displaying real-time packets, protocols, and raw hex payloads.";
+  else if (path.startsWith("/compliance")) pageDesc = "Compliance & Standards page (NIST, IEC 62443, NIS2 compliance scores).";
+  else if (path.startsWith("/digital-twin")) pageDesc = "Process Digital Twin / SWaT simulator page.";
+  else if (path.startsWith("/edge")) pageDesc = "Edge Deployment page which exports optimized models (INT8 quantization) to edge probes.";
+  else pageDesc = `the page at path '${path}'`;
+
+  return `The user is currently viewing the ${pageDesc}.`;
+};
+
 export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hello! I'm Neo, your local assistant for Machine Learning and industrial security. I can help you analyse AutoML experiments, understand model metrics, or optimise scripts for Edge devices. What would you like to start with?",
+      content: "Hello! I'm Neo, your assistant for OT Cybersecurity, Industrial Networking, and Machine Learning. I monitor this application in real-time, so feel free to ask me about active security alerts, network assets, AutoML experiments, or any ICS security concepts. Cum te pot ajuta astăzi?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -112,7 +129,7 @@ export default function NeoChat() {
         },
         body: JSON.stringify({
           prompt: trimmed,
-          context: "The user is using the NeoFlame AutoML web app. The platform targets anomaly detection in ICS/OT network traffic using TRK25 features and a soft-voting ensemble (RandomForest, XGBoost, IsolationForest) evaluated on the HAI 21.03 dataset. Respond in English only. If asked what you can do, say you help with ML and anomaly detection for industrial security.",
+          context: `${getPageContext()} The platform targets anomaly detection in ICS/OT network traffic using TRK25 features and a soft-voting ensemble (RandomForest, XGBoost, IsolationForest) evaluated on the HAI 21.03 dataset. Respond in English or Romanian depending on the user's query language.`,
         }),
       });
 
@@ -137,10 +154,10 @@ export default function NeoChat() {
       console.warn("Falling back to mocked response because API failed:", error.message);
       // Fallback mock response so the button "works"
       const mockResponses = [
-        "Based on current data, Random Forest offers the best precision, but XGBoost has lower latency on Edge devices.",
-        "INT8 quantisation reduces memory requirements by 4×, keeping accuracy almost intact (approx. 0.3% drop).",
-        "To optimise an LSTM, try adjusting the learning rate or adding a dropout layer between LSTM cells.",
-        "When reading a confusion matrix, pay attention to False Positives — they indicate false alarms in your detection system."
+        "Modbus TCP lacks built-in encryption and authentication, which makes it highly vulnerable to command injection and unauthorized register writes. Deep packet inspection (DPI) via Astraea is recommended to monitor Level 1/2 traffic.",
+        "IEC 62443 establishes zones and conduits to segment the network, isolating critical control loops (like PLCs) from general enterprise traffic to prevent lateral movement during a security breach.",
+        "The TRK25 module monitors 25 key packet features (such as inter-arrival times, sequence deltas, and payload entropy) to detect protocol drift and identify malicious traffic anomalies.",
+        "Pentru a vedea alertele active, accesează pagina 'Security Incidents'. Monitorizarea în timp real detectează modificările neautorizate de setpoint sau flooding-ul pe porturile industriale (e.g., Modbus 502, DNP3 20000)."
       ];
       const randomResponse = mockResponses[Math.floor(Math.random() * mockResponses.length)];
       
