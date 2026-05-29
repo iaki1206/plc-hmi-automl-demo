@@ -4,7 +4,7 @@
  * nmap mode: Scans a CIDR range and discovers devices: IP, MAC, hostname, OS, firmware, open ports.
  * Safe Mode: Passive-only (ping/ARP/traceroute/NetBIOS/DNS) — NO intrusive packets, safe for live OT/ICS.
  * Tracks first/last seen across multiple scans.
- * Integrates Hermes Agent (Local Ollama / Qwen 2.5:7B) for AI-powered scan analysis.
+ * Integrates Neo Agent (Local Ollama / Qwen 2.5) for AI-powered scan analysis.
  *
  * REQUIREMENTS: Application must run on a machine with network access to the target CIDR.
  * - Local deployment (laptop with RJ45 or WiFi in OT network): scans real devices.
@@ -239,8 +239,8 @@ export default function OTScanner() {
   const [activeTab, setActiveTab] = useState<ScanTab>("nmap");
   const [ollamaEndpoint, setOllamaEndpoint] = useState("http://localhost:11434");
   const [showSettings, setShowSettings] = useState(false);
-  const [hermesAnalysis, setHermesAnalysis] = useState<string | null>(null);
-  const [hermesLoading, setHermesLoading] = useState(false);
+  const [neoAnalysis, setNeoAnalysis] = useState<string | null>(null);
+  const [neoLoading, setNeoLoading] = useState(false);
 
   // ── nmap scan state ──
   const [cidr, setCidr] = useState("192.168.1.0/24");
@@ -257,8 +257,8 @@ export default function OTScanner() {
   const [safeIntensity, setSafeIntensity] = useState<ScanIntensity>("low");
   const [safeTimeout, setSafeTimeout] = useState(1000);
   const [safeResult, setSafeResult] = useState<SafeScanResult | null>(null);
-  const [safeHermesAnalysis, setSafeHermesAnalysis] = useState<string | null>(null);
-  const [safeHermesLoading, setSafeHermesLoading] = useState(false);
+  const [safeNeoAnalysis, setSafeNeoAnalysis] = useState<string | null>(null);
+  const [safeNeoLoading, setSafeNeoLoading] = useState(false);
 
   // ── tRPC: nmap availability check ──
   const { data: nmapStatus } = trpc.scanner.checkNmapAvailable.useQuery();
@@ -296,7 +296,7 @@ export default function OTScanner() {
   const startSafeScan = trpc.scanner.startSafeScan.useMutation({
     onSuccess: (data) => {
       setSafeResult(data as SafeScanResult);
-      setSafeHermesAnalysis(null);
+      setSafeNeoAnalysis(null);
       toast.success(`Safe scan complete — ${data.reachableHosts} host(s) found in ${formatDuration(data.durationMs)}`);
     },
     onError: (err) => toast.error(`Safe scan failed: ${err.message}`),
@@ -322,10 +322,43 @@ export default function OTScanner() {
     { enabled: !!selectedHistorySessionId }
   );
 
-  // ── tRPC: Hermes ──
-  const hermesAnalyze = { mutate: (args: any) => { setHermesLoading(false); toast.error("Hermes Agent is offline"); }, isPending: false };
-  const safeHermesAnalyze = { mutate: (args: any) => { setSafeHermesLoading(false); toast.error("Hermes Agent is offline"); }, isPending: false };
-  const hermesPing = { mutate: (args?: any) => { toast.error("Hermes Agent is offline"); }, isPending: false };
+  // ── Neo AI Analysis (direct fetch to /api/neo/automl-insight) ──
+  const NEO_API_KEY = "neo-neoflame-secret-key-2026";
+
+  const callNeoAnalysis = async (prompt: string, onResult: (text: string) => void, onError: (msg: string) => void) => {
+    try {
+      const res = await fetch("/api/neo/automl-insight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-neo-key": NEO_API_KEY },
+        body: JSON.stringify({ sessionId: 0, prompt, ollamaEndpoint, model: "qwen2.5:7b" }),
+      });
+      const json = await res.json();
+      if (json?.insight) {
+        onResult(json.insight);
+        toast.success("Neo analysis ready", { description: `Model: ${json.model ?? "qwen2.5:7b"} · ${json.durationMs ?? 0}ms` });
+      } else {
+        onError(json?.error ?? "Neo Agent is not available. Ensure Ollama is running with a qwen2.5 model pulled.");
+      }
+    } catch (e: any) {
+      onError("Could not reach Neo Agent. Check that Ollama is running on " + ollamaEndpoint);
+      toast.error("Neo unreachable", { description: e?.message });
+    }
+  };
+
+  const testNeoConnection = async () => {
+    try {
+      const res = await fetch(ollamaEndpoint + "/api/tags", { method: "GET" });
+      if (res.ok) {
+        const json = await res.json();
+        const models = (json?.models ?? []).map((m: any) => m.name).join(", ");
+        toast.success("Neo Agent connected", { description: models || "Ollama is running" });
+      } else {
+        toast.error("Neo Agent unreachable", { description: `HTTP ${res.status}` });
+      }
+    } catch (e: any) {
+      toast.error("Neo Agent unreachable", { description: e?.message });
+    }
+  };
 
   // Stop polling when scan completes
   useEffect(() => {
@@ -338,14 +371,14 @@ export default function OTScanner() {
 
   const handleStartScan = () => {
     if (!cidr.trim()) { toast.error("Enter a valid CIDR range"); return; }
-    setHermesAnalysis(null);
+    setNeoAnalysis(null);
     startScan.mutate({ cidr: cidr.trim(), portProfile, timeoutSeconds: timeout });
   };
 
   const handleStartSafeScan = () => {
     if (!safeTarget.trim()) { toast.error("Enter a valid target"); return; }
     setSafeResult(null);
-    setSafeHermesAnalysis(null);
+    setSafeNeoAnalysis(null);
     startSafeScan.mutate({
       target: safeTarget.trim(),
       method: safeMethod,
@@ -356,35 +389,39 @@ export default function OTScanner() {
     });
   };
 
-  const handleHermesAnalysis = (devList: ScannedDevice[]) => {
+  const handleNeoAnalysis = (devList: ScannedDevice[]) => {
     if (devList.length === 0) { toast.error("No devices to analyse"); return; }
-    setHermesLoading(true);
+    setNeoLoading(true);
+    setNeoAnalysis(null);
     const summary = devList.map((d) =>
       `IP: ${d.ipAddress} | Hostname: ${d.hostname ?? "N/A"} | MAC: ${d.macAddress ?? "N/A"} | OS: ${d.osName ?? "N/A"} | Type: ${d.deviceType ?? "N/A"} | Zone: ${d.zone} | Ports: ${(d.openPorts ?? []).map((p) => `${p.port}/${p.service}`).join(", ")} | Firmware: ${d.firmware ?? "N/A"} | First Seen: ${formatTime(d.firstSeen)} | Seen Count: ${d.seenCount}`
     ).join("\n");
-    hermesAnalyze.mutate({
-      prompt: `Analyse the following OT/IT network scan results from NeoFlame HMI Scanner. Identify:\n1. Exposed OT devices and their risk level\n2. IT/OT segmentation issues (devices in wrong zone)\n3. Devices with potentially vulnerable firmware or open dangerous ports\n4. MITRE ATT&CK for ICS techniques that could exploit these findings\n5. Recommended immediate hardening actions\n\nScan CIDR: ${cidr} | Port Profile: ${portProfile}\n\nDiscovered Devices:\n${summary}`,
-      ollamaEndpoint,
-      model: "qwen2.5:7b",
-    });
+    const prompt = `Analyse the following OT/IT network scan results from NeoFlame HMI Scanner. Identify:\n1. Exposed OT devices and their risk level\n2. IT/OT segmentation issues (devices in wrong zone)\n3. Devices with potentially vulnerable firmware or open dangerous ports\n4. MITRE ATT&CK for ICS techniques that could exploit these findings\n5. Recommended immediate hardening actions\n\nScan CIDR: ${cidr} | Port Profile: ${portProfile}\n\nDiscovered Devices:\n${summary}`;
+    callNeoAnalysis(
+      prompt,
+      (text) => { setNeoAnalysis(text); setNeoLoading(false); },
+      (msg) => { setNeoAnalysis(msg); setNeoLoading(false); },
+    );
   };
 
-  const handleSafeHermesAnalysis = (result: SafeScanResult) => {
+  const handleSafeNeoAnalysis = (result: SafeScanResult) => {
     if (result.devices.length === 0 && result.arpEntries.length === 0) {
       toast.error("No data to analyse");
       return;
     }
-    setSafeHermesLoading(true);
+    setSafeNeoLoading(true);
+    setSafeNeoAnalysis(null);
     const deviceSummary = result.devices
       .filter((d) => d.reachable)
       .map((d) => `IP: ${d.ip} | Hostname: ${d.hostname ?? "N/A"} | MAC: ${d.mac ?? "N/A"} | RTT: ${d.rttMs != null ? `${d.rttMs}ms` : "N/A"} | NetBIOS: ${d.netbiosName ?? "N/A"} | TTL: ${d.ttl ?? "N/A"}`)
       .join("\n");
     const arpSummary = result.arpEntries.map((e) => `IP: ${e.ip} | MAC: ${e.mac} | Type: ${e.type}`).join("\n");
-    safeHermesAnalyze.mutate({
-      prompt: `Analyse the following PASSIVE OT network scan results from NeoFlame HMI Safe Scanner (no intrusive packets used).\n\nScan method: ${result.method} | Target: ${result.target} | Duration: ${formatDuration(result.durationMs)}\nReachable hosts: ${result.reachableHosts} / ${result.totalHosts}\n\nDiscovered Hosts (ping/passive):\n${deviceSummary || "None"}\n\nARP Table Entries:\n${arpSummary || "None"}\n\nPlease identify:\n1. Devices that appear to be OT/ICS equipment (based on TTL, hostname patterns, MAC OUI)\n2. Potential IT/OT segmentation issues\n3. Unusual or unexpected hosts on the network\n4. Recommended follow-up actions for OT security assessment\n5. Any MITRE ATT&CK for ICS techniques relevant to the discovered topology`,
-      ollamaEndpoint,
-      model: "qwen2.5:7b",
-    });
+    const prompt = `Analyse the following PASSIVE OT network scan results from NeoFlame HMI Safe Scanner (no intrusive packets used).\n\nScan method: ${result.method} | Target: ${result.target} | Duration: ${formatDuration(result.durationMs)}\nReachable hosts: ${result.reachableHosts} / ${result.totalHosts}\n\nDiscovered Hosts (ping/passive):\n${deviceSummary || "None"}\n\nARP Table Entries:\n${arpSummary || "None"}\n\nPlease identify:\n1. Devices that appear to be OT/ICS equipment (based on TTL, hostname patterns, MAC OUI)\n2. Potential IT/OT segmentation issues\n3. Unusual or unexpected hosts on the network\n4. Recommended follow-up actions for OT security assessment\n5. Any MITRE ATT&CK for ICS techniques relevant to the discovered topology`;
+    callNeoAnalysis(
+      prompt,
+      (text) => { setSafeNeoAnalysis(text); setSafeNeoLoading(false); },
+      (msg) => { setSafeNeoAnalysis(msg); setSafeNeoLoading(false); },
+    );
   };
 
   const currentDevices = devices ?? [];
@@ -414,7 +451,7 @@ export default function OTScanner() {
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setShowSettings(!showSettings)} className="gap-2">
             <Bot className="h-4 w-4" />
-            Hermes Settings
+            Neo Settings
           </Button>
           {(allDevices ?? []).length > 0 && (
             <Button variant="outline" size="sm" onClick={() => exportDevicesCSV(allDevices as ScannedDevice[])} className="gap-2">
@@ -425,13 +462,13 @@ export default function OTScanner() {
         </div>
       </div>
 
-      {/* Hermes Settings Panel */}
+      {/* Neo Settings Panel */}
       {showSettings && (
         <Card className="bg-card/50 border-primary/20">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Bot className="h-4 w-4 text-primary" />
-              Hermes Agent Configuration (Local Ollama)
+              Neo Agent Configuration (Local Ollama)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -449,18 +486,17 @@ export default function OTScanner() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => hermesPing.mutate({ ollamaEndpoint })}
-                  disabled={hermesPing.isPending}
+                  onClick={testNeoConnection}
                   className="gap-2"
                 >
-                  {hermesPing.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
+                  <Wifi className="h-3 w-3" />
                   Test Connection
                 </Button>
               </div>
             </div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Info className="h-3 w-3" />
-              Hermes uses Qwen 2.5:7B via local Ollama. No data leaves your network. Ensure Ollama is running: <code className="font-mono bg-muted px-1 rounded">ollama serve</code>
+              Neo Agent uses Qwen 2.5 via local Ollama. No data leaves your network. Ensure Ollama is running: <code className="font-mono bg-muted px-1 rounded">ollama serve</code>
             </p>
           </CardContent>
         </Card>
@@ -622,12 +658,12 @@ export default function OTScanner() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleHermesAnalysis(currentDevices as ScannedDevice[])}
-                    disabled={hermesLoading}
+                    onClick={() => handleNeoAnalysis(currentDevices as ScannedDevice[])}
+                    disabled={neoLoading}
                     className="gap-2 border-primary/30 text-primary hover:bg-primary/10"
                   >
-                    {hermesLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
-                    Hermes Analysis
+                    {neoLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
+                    Neo Analysis
                   </Button>
                 )}
               </div>
@@ -652,24 +688,24 @@ export default function OTScanner() {
             </CardContent>
           </Card>
 
-          {/* Hermes Analysis Panel (nmap) */}
-          {(hermesLoading || hermesAnalysis) && (
+          {/* Neo Analysis Panel (nmap) */}
+          {(neoLoading || neoAnalysis) && (
             <Card className="bg-card/50 border-primary/20">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <Bot className="h-4 w-4 text-primary" />
-                  Hermes Agent Analysis — Qwen 2.5:7B
+                  Neo Agent Analysis — Qwen 2.5
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {hermesLoading ? (
+                {neoLoading ? (
                   <div className="flex items-center gap-3 text-muted-foreground py-8 justify-center">
                     <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                    <span>Hermes is analysing your scan results… (may take 30–120 seconds depending on your hardware)</span>
+                    <span>Neo is analysing your scan results… (may take 30–120 seconds depending on your hardware)</span>
                   </div>
                 ) : (
                   <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed bg-muted/30 p-4 rounded-lg border border-border max-h-96 overflow-y-auto">
-                    {hermesAnalysis}
+                    {neoAnalysis}
                   </pre>
                 )}
               </CardContent>
@@ -1155,12 +1191,12 @@ export default function OTScanner() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleSafeHermesAnalysis(safeResult)}
-                      disabled={safeHermesLoading}
+                      onClick={() => handleSafeNeoAnalysis(safeResult)}
+                      disabled={safeNeoLoading}
                       className="gap-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
                     >
-                      {safeHermesLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
-                      Hermes Analysis
+                      {safeNeoLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
+                      Neo Analysis
                     </Button>
                   </>
                 )}
@@ -1389,24 +1425,24 @@ export default function OTScanner() {
                 </Card>
               )}
 
-              {/* Hermes Analysis Panel (Safe Mode) */}
-              {(safeHermesLoading || safeHermesAnalysis) && (
+              {/* Neo Analysis Panel (Safe Mode) */}
+              {(safeNeoLoading || safeNeoAnalysis) && (
                 <Card className="bg-card/50 border-emerald-500/20">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
                       <Bot className="h-4 w-4 text-emerald-400" />
-                      Hermes Agent Analysis — Passive Scan Results
+                      Neo Agent Analysis — Passive Scan Results
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {safeHermesLoading ? (
+                    {safeNeoLoading ? (
                       <div className="flex items-center gap-3 text-muted-foreground py-8 justify-center">
                         <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
-                        <span>Hermes is analysing your passive scan results…</span>
+                        <span>Neo is analysing your passive scan results…</span>
                       </div>
                     ) : (
                       <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed bg-muted/30 p-4 rounded-lg border border-border max-h-96 overflow-y-auto">
-                        {safeHermesAnalysis}
+                        {safeNeoAnalysis}
                       </pre>
                     )}
                   </CardContent>

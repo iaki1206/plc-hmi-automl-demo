@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
-import { Download, RefreshCw, TrendingUp, Target, Activity, Zap } from "lucide-react";
+import { Download, RefreshCw, TrendingUp, Target, Activity, Zap, Brain, Lightbulb, AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -84,8 +84,40 @@ const MODEL_COMPARISON = [
 ];
 
 export default function ModelEvaluation() {
+  const [activeTab, setActiveTab] = useState<"metrics" | "shap">("metrics");
   const [datasetType, setDatasetType] = useState<'binary' | 'multiclass'>('multiclass');
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // ── SHAP state ──────────────────────────────────────────────────────────
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [shapResults, setShapResults] = useState<any>(null);
+  const [shapDataSource, setShapDataSource] = useState<'swat' | 'trk25'>('swat');
+  const { data: swatData } = trpc.swat.forSHAP.useQuery({ count: 500 });
+  const { data: trk25Data } = trpc.shap.sampleData.useQuery({ numSamples: 500 });
+  const shapSampleData = shapDataSource === 'swat' ? swatData : trk25Data;
+  const calculateSHAP = trpc.shap.calculateValues.useMutation({
+    onSuccess: (data) => { setShapResults(data); setIsCalculating(false); },
+    onError: () => setIsCalculating(false),
+  });
+  const handleCalculateSHAP = () => {
+    if (!shapSampleData) return;
+    setIsCalculating(true);
+    const numExplain = 5;
+    const indices = Array.from({ length: numExplain }, () => Math.floor(Math.random() * shapSampleData.X_train.length));
+    calculateSHAP.mutate({
+      X_train: shapSampleData.X_train,
+      y_train: shapSampleData.y_train,
+      X_explain: indices.map(i => shapSampleData.X_train[i]),
+      feature_names: shapSampleData.feature_names,
+    });
+  };
+  const featureImportanceData = shapResults ? {
+    labels: shapResults.top_features.map((f: any) => f.name),
+    datasets: [{ label: 'Mean |SHAP Value|', data: shapResults.top_features.map((f: any) => f.importance),
+      backgroundColor: shapResults.top_features.map((_: any, idx: number) => `hsla(${220 - idx * 20}, 70%, 60%, 0.8)`),
+      borderColor: shapResults.top_features.map((_: any, idx: number) => `hsla(${220 - idx * 20}, 70%, 50%, 1)`),
+      borderWidth: 2 }]
+  } : null;
 
   // Fetch sample data
   const { data: sampleData, isLoading: loadingSample } = trpc.evaluation.sampleData.useQuery({
@@ -259,30 +291,62 @@ export default function ModelEvaluation() {
             Model Evaluation
           </h1>
           <p className="text-muted-foreground mt-1">
-            Performance metrics and validation results for anomaly detection models
+            Performance metrics, validation results and SHAP explainability for anomaly detection models
           </p>
         </div>
         <div className="flex gap-2">
-          <Select value={datasetType} onValueChange={(v: 'binary' | 'multiclass') => setDatasetType(v)}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="binary">Binary Classification</SelectItem>
-              <SelectItem value="multiclass">Multi-Class (5 classes)</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="sm" onClick={handleRefresh}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={!metrics}>
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
+          {activeTab === "metrics" && (
+            <>
+              <Select value={datasetType} onValueChange={(v: 'binary' | 'multiclass') => setDatasetType(v)}>
+                <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="binary">Binary Classification</SelectItem>
+                  <SelectItem value="multiclass">Multi-Class (5 classes)</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" onClick={handleRefresh}>
+                <RefreshCw className="h-4 w-4 mr-2" />Refresh
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleExport} disabled={!metrics}>
+                <Download className="h-4 w-4 mr-2" />Export
+              </Button>
+            </>
+          )}
+          {activeTab === "shap" && (
+            <>
+              <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1 text-xs">
+                <button onClick={() => setShapDataSource('swat')} className={`px-3 py-1 rounded-md transition-colors ${shapDataSource === 'swat' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>SWaT Dataset</button>
+                <button onClick={() => setShapDataSource('trk25')} className={`px-3 py-1 rounded-md transition-colors ${shapDataSource === 'trk25' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>TRK25 Generic</button>
+              </div>
+              <Button onClick={handleCalculateSHAP} disabled={isCalculating || !shapSampleData} className="gap-2">
+                {isCalculating ? <><RefreshCw className="h-4 w-4 animate-spin" />Calculating...</> : <><Brain className="h-4 w-4" />Calculate SHAP</>}
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
+      {/* Tab bar */}
+      <div className="flex gap-2 border-b border-border/40">
+        <button onClick={() => setActiveTab("metrics")}
+          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${
+            activeTab === "metrics" ? "bg-primary/10 text-primary border border-b-transparent border-border/40" : "text-muted-foreground hover:text-foreground"
+          }`}>
+          <TrendingUp className="h-4 w-4 inline mr-2" />
+          Metrics &amp; ROC
+        </button>
+        <button onClick={() => setActiveTab("shap")}
+          className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${
+            activeTab === "shap" ? "bg-primary/10 text-primary border border-b-transparent border-border/40" : "text-muted-foreground hover:text-foreground"
+          }`}>
+          <Brain className="h-4 w-4 inline mr-2" />
+          SHAP Explainability
+        </button>
+      </div>
+
+      {/* ── Metrics & ROC Tab ─────────────────────────────────────────────── */}
+      {activeTab === "metrics" && (
+        <>
       {/* Dataset Info */}
       {sampleData && (
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
@@ -762,6 +826,95 @@ export default function ModelEvaluation() {
           </p>
         </CardContent>
       </Card>
+        </>
+      )}
+
+      {/* ── SHAP Explainability Tab ──────────────────────────────────────────── */}
+      {activeTab === "shap" && (
+        <>
+          <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+            <CardContent className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20 flex-shrink-0">
+                  <Lightbulb className="h-5 w-5 text-blue-500" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-semibold text-foreground">What is SHAP?</h3>
+                  <p className="text-sm text-muted-foreground">
+                    SHAP (SHapley Additive exPlanations) is a game-theoretic approach to explain machine learning predictions.
+                    Applied to the <strong className="text-foreground">SWaT dataset</strong>, SHAP reveals which physical process
+                    sensors and actuators (e.g., LIT101 water level, MV101 motorised valve) drive anomaly detection decisions —
+                    enabling OT operators to understand and trust automated ICS security alerts.
+                  </p>
+                  <div className="flex gap-2 mt-3">
+                    <Badge variant="outline" className="text-xs">Lundberg &amp; Lee, 2017</Badge>
+                    <Badge variant="outline" className="text-xs">NeurIPS</Badge>
+                    <Badge variant="outline" className="text-xs">SWaT · SUTD Singapore</Badge>
+                    <Badge variant="outline" className="text-xs">Modbus/TCP · EtherNet/IP</Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {shapResults && featureImportanceData && (
+            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+              <CardHeader>
+                <CardTitle>Global Feature Importance</CardTitle>
+                <CardDescription>Top 10 features ranked by mean absolute SHAP value</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[400px]">
+                  <Bar data={featureImportanceData} options={{
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    scales: {
+                      x: { title: { display: true, text: 'Mean |SHAP Value|', color: '#9ca3af' }, ticks: { color: '#9ca3af' }, grid: { color: 'rgba(156, 163, 175, 0.1)' } },
+                      y: { ticks: { color: '#9ca3af' }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: any) => `Importance: ${ctx.parsed.x.toFixed(4)}` } } }
+                  }} />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {shapResults?.explanations && (
+            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+              <CardHeader>
+                <CardTitle>Sample Explanations</CardTitle>
+                <CardDescription>Natural language explanations for individual predictions</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {shapResults.explanations.map((explanation: string, idx: number) => {
+                  const isAnomaly = explanation.includes('ANOMALY');
+                  return (
+                    <div key={idx} className={`p-4 rounded-lg border ${isAnomaly ? 'bg-red-500/5 border-red-500/20' : 'bg-emerald-500/5 border-emerald-500/20'}`}>
+                      <div className="flex items-center gap-2 mb-3">
+                        {isAnomaly ? <><AlertCircle className="h-5 w-5 text-red-500" /><span className="font-semibold text-red-500">Sample {idx + 1}: Anomaly Detected</span></>
+                          : <><CheckCircle2 className="h-5 w-5 text-emerald-500" /><span className="font-semibold text-emerald-500">Sample {idx + 1}: Normal Traffic</span></>}
+                      </div>
+                      <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-mono">{explanation}</pre>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
+
+          {!shapResults && (
+            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+              <CardContent className="p-12 text-center">
+                <Brain className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <h3 className="text-lg font-semibold text-foreground mb-2">No SHAP Analysis Yet</h3>
+                <p className="text-sm text-muted-foreground mb-4">Click "Calculate SHAP Values" to generate feature importance explanations</p>
+                <Button onClick={handleCalculateSHAP} disabled={isCalculating || !shapSampleData}>
+                  <Brain className="h-4 w-4 mr-2" />Start Analysis
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -160,11 +160,11 @@ export default function AutoML() {
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [attackMode, setAttackMode] = useState<false | 'attack1' | 'attack7'>(false); // Normal vs Attack toggle
 
-  // Hermes AI Insight state
-  const [hermesInsight, setHermesInsight] = useState<string | null>(null);
-  const [hermesLoading, setHermesLoading] = useState(false);
-  const [hermesSessionId, setHermesSessionId] = useState<number | null>(null);
-  const [showHermesPanel, setShowHermesPanel] = useState(false);
+  // Neo AI Insight state
+  const [neoInsight, setNeoInsight] = useState<string | null>(null);
+  const [neoLoading, setNeoLoading] = useState(false);
+  const [neoSessionId, setNeoSessionId] = useState<number | null>(null);
+  const [showNeoPanel, setShowNeoPanel] = useState(false);
 
   const NEO_API_KEY = "neo-neoflame-secret-key-2026";
   
@@ -275,13 +275,13 @@ export default function AutoML() {
     });
   };
 
-  /** Ask Hermes Agent to interpret this AutoML session result */
-  const askHermesInsight = async (session: any) => {
-    if (hermesLoading) return;
-    setHermesLoading(true);
-    setHermesInsight(null);
-    setHermesSessionId(Number(session.id));
-    setShowHermesPanel(true);
+  /** Ask Neo Agent to interpret this AutoML session result */
+  const askNeoInsight = async (session: any) => {
+    if (neoLoading) return;
+    setNeoLoading(true);
+    setNeoInsight(null);
+    setNeoSessionId(Number(session.id));
+    setShowNeoPanel(true);
 
     try {
       const config = (() => {
@@ -307,16 +307,16 @@ export default function AutoML() {
       });
       const json = await res.json();
       if (json.ok && json.insight) {
-        setHermesInsight(json.insight);
-        toast.success("Hermes analysis ready", { description: `Model: ${json.model} · ${json.durationMs}ms` });
+        setNeoInsight(json.insight);
+        toast.success("Neo analysis ready", { description: `Model: ${json.model} · ${json.durationMs}ms` });
       } else {
-        setHermesInsight(json.error ?? "Hermes is not available. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled.");
+        setNeoInsight(json.error ?? "Neo Agent is not available. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled.");
       }
     } catch (e: any) {
-      setHermesInsight("Could not reach Hermes Agent (check Ollama is running on localhost:11434).");
-      toast.error("Hermes unreachable", { description: e?.message });
+      setNeoInsight("Could not reach Neo Agent (check Ollama is running on localhost:11434).");
+      toast.error("Neo unreachable", { description: e?.message });
     } finally {
-      setHermesLoading(false);
+      setNeoLoading(false);
     }
   };
 
@@ -1456,25 +1456,25 @@ export default function AutoML() {
                     size="sm"
                     variant="outline"
                     className="gap-2 border-violet-500/40 text-violet-400 hover:bg-violet-500/10"
-                    disabled={hermesLoading && hermesSessionId === Number(latestCompletedSession.id)}
+                    disabled={neoLoading && neoSessionId === Number(latestCompletedSession.id)}
                     onClick={() => {
-                      if (hermesSessionId === Number(latestCompletedSession.id) && hermesInsight) {
-                        setShowHermesPanel(v => !v);
+                      if (neoSessionId === Number(latestCompletedSession.id) && neoInsight) {
+                        setShowNeoPanel(v => !v);
                       } else {
-                        askHermesInsight(latestCompletedSession);
+                        askNeoInsight(latestCompletedSession);
                       }
                     }}
                   >
-                    {hermesLoading && hermesSessionId === Number(latestCompletedSession.id) ? (
+                    {neoLoading && neoSessionId === Number(latestCompletedSession.id) ? (
                       <RefreshCw className="h-4 w-4 animate-spin" />
                     ) : (
                       <Sparkles className="h-4 w-4" />
                     )}
-                    {hermesLoading && hermesSessionId === Number(latestCompletedSession.id)
-                      ? "Hermes thinking…"
-                      : hermesInsight && hermesSessionId === Number(latestCompletedSession.id)
-                      ? (showHermesPanel ? "Hide Insight" : "Show Insight")
-                      : "Ask Hermes"}
+                    {neoLoading && neoSessionId === Number(latestCompletedSession.id)
+                      ? "Neo thinking…"
+                      : neoInsight && neoSessionId === Number(latestCompletedSession.id)
+                      ? (showNeoPanel ? "Hide Insight" : "Show Insight")
+                      : "Ask Neo"}
                   </Button>
                   <Button
                     size="sm"
@@ -1487,21 +1487,21 @@ export default function AutoML() {
                   </Button>
                 </div>
               </CardContent>
-              {/* Hermes insight panel */}
-              {showHermesPanel && hermesSessionId === Number(latestCompletedSession.id) && (
+              {/* Neo insight panel */}
+              {showNeoPanel && neoSessionId === Number(latestCompletedSession.id) && (
                 <div className="border-t border-violet-500/20 bg-violet-950/20 p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-                    <span className="text-[10px] font-mono text-violet-400 uppercase tracking-widest">Hermes Agent Analysis</span>
+                    <span className="text-[10px] font-mono text-violet-400 uppercase tracking-widest">Neo Agent Analysis</span>
                   </div>
-                  {hermesLoading ? (
+                  {neoLoading ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <RefreshCw className="h-3 w-3 animate-spin" />
                       Analyzing metrics with qwen2.5-coder:1.5b…
                     </div>
                   ) : (
                     <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans">
-                      {hermesInsight}
+                      {neoInsight}
                     </pre>
                   )}
                 </div>

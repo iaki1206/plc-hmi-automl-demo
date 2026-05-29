@@ -100,9 +100,9 @@ export default function Traffic() {
   const [limeExplanation, setLimeExplanation] = useState<any>(null);
   const [isCalculatingSHAP, setIsCalculatingSHAP] = useState(false);
 
-  // Hermes Pattern Suggestion state
-  const [hermesPatterns, setHermesPatterns] = useState<string | null>(null);
-  const [hermesPatternLoading, setHermesPatternLoading] = useState(false);
+  // Neo Pattern Suggestion state
+  const [neoPatterns, setNeoPatterns] = useState<string | null>(null);
+  const [neoPatternLoading, setNeoPatternLoading] = useState(false);
   const [showPatternsPanel, setShowPatternsPanel] = useState(false);
   const NEO_API_KEY = "neo-neoflame-secret-key-2026";
   
@@ -132,9 +132,9 @@ export default function Traffic() {
     });
   };
 
-  /** Send anomalous packets to Hermes Agent for pattern + rule generation */
-  const askHermesPatterns = async () => {
-    if (hermesPatternLoading) return;
+  /** Send anomalous packets to Neo Agent for pattern + rule generation */
+  const askNeoPatterns = async () => {
+    if (neoPatternLoading) return;
     const anomalies = packets
       .filter(p => p.isAnomaly)
       .slice(0, 30)
@@ -152,8 +152,8 @@ export default function Traffic() {
       return;
     }
 
-    setHermesPatternLoading(true);
-    setHermesPatterns(null);
+    setNeoPatternLoading(true);
+    setNeoPatterns(null);
     setShowPatternsPanel(true);
 
     try {
@@ -168,16 +168,16 @@ export default function Traffic() {
       });
       const json = await res.json();
       if (json.ok && json.patterns) {
-        setHermesPatterns(json.patterns);
-        toast.success(`Hermes analysed ${json.samplesAnalyzed} anomalies`, { description: `${json.model} · ${json.durationMs}ms` });
+        setNeoPatterns(json.patterns);
+        toast.success(`Neo analysed ${json.samplesAnalyzed} anomalies`, { description: `${json.model} · ${json.durationMs}ms` });
       } else {
-        setHermesPatterns(json.error ?? "Hermes unavailable. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled.");
+        setNeoPatterns(json.error ?? "Neo unavailable. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled.");
       }
     } catch (e: any) {
-      setHermesPatterns("Could not reach Hermes Agent (check Ollama is running on localhost:11434).");
-      toast.error("Hermes unreachable", { description: e?.message });
+      setNeoPatterns("Could not reach Neo Agent (check Ollama is running on localhost:11434).");
+      toast.error("Neo unreachable", { description: e?.message });
     } finally {
-      setHermesPatternLoading(false);
+      setNeoPatternLoading(false);
     }
   };
 
@@ -1080,50 +1080,50 @@ export default function Traffic() {
                     size="sm"
                     variant="outline"
                     className="h-7 px-2 gap-1.5 text-[10px] border-violet-500/40 text-violet-400 hover:bg-violet-500/10"
-                    disabled={hermesPatternLoading || packets.filter(p => p.isAnomaly).length === 0}
+                    disabled={neoPatternLoading || packets.filter(p => p.isAnomaly).length === 0}
                     onClick={() => {
-                      if (hermesPatterns) { setShowPatternsPanel(v => !v); }
-                      else { askHermesPatterns(); }
+                      if (neoPatterns) { setShowPatternsPanel(v => !v); }
+                      else { askNeoPatterns(); }
                     }}
                   >
-                    {hermesPatternLoading ? (
+                    {neoPatternLoading ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
                       <Sparkles className="h-3 w-3" />
                     )}
-                    {hermesPatternLoading
-                      ? "Hermes thinking…"
-                      : hermesPatterns
+                    {neoPatternLoading
+                      ? "Neo thinking…"
+                      : neoPatterns
                       ? (showPatternsPanel ? "Hide Patterns" : "Show Patterns")
                       : `Suggest Patterns (${packets.filter(p => p.isAnomaly).length})`}
                   </Button>
                 </div>
               </div>
-              {/* Hermes pattern suggestion panel */}
+              {/* Neo pattern suggestion panel */}
               {showPatternsPanel && (
                 <div className="mt-3 rounded-lg border border-violet-500/20 bg-violet-950/20 p-3">
                   <div className="flex items-center gap-2 mb-2">
                     <Sparkles className="h-3 w-3 text-violet-400" />
-                    <span className="text-[10px] font-mono text-violet-400 uppercase tracking-widest">Hermes Agent — ICS Detection Rules</span>
+                    <span className="text-[10px] font-mono text-violet-400 uppercase tracking-widest">Neo Agent — ICS Detection Rules</span>
                     <Button
                       size="sm"
                       variant="ghost"
                       className="ml-auto h-5 px-1 text-[10px] text-violet-400 hover:bg-violet-500/10"
-                      onClick={askHermesPatterns}
-                      disabled={hermesPatternLoading}
+                      onClick={askNeoPatterns}
+                      disabled={neoPatternLoading}
                     >
-                      {hermesPatternLoading ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Brain className="h-2.5 w-2.5" />}
+                      {neoPatternLoading ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Brain className="h-2.5 w-2.5" />}
                       Re-analyse
                     </Button>
                   </div>
-                  {hermesPatternLoading ? (
+                  {neoPatternLoading ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       Analysing {packets.filter(p => p.isAnomaly).length} anomalies with qwen2.5-coder:1.5b…
                     </div>
                   ) : (
                     <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans max-h-64 overflow-y-auto">
-                      {hermesPatterns}
+                      {neoPatterns}
                     </pre>
                   )}
                 </div>

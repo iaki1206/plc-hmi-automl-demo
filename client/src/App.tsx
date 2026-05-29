@@ -20,7 +20,6 @@ import Incidents from "./pages/Incidents";
 import Settings from "./pages/Settings";
 import BaselineAnalytics from "./pages/BaselineAnalytics";
 import ModelEvaluation from "./pages/ModelEvaluation";
-import Explainability from "./pages/Explainability";
 import DatasetLoader from "./pages/DatasetLoader";
 import AdversarialRobustness from "./pages/AdversarialRobustness";
 import ComparativeReport from "./pages/ComparativeReport";
@@ -28,7 +27,6 @@ import ComparativeMethodology from "./pages/ComparativeMethodology";
 import AttackTaxonomy from "./pages/AttackTaxonomy";
 import HaiDatasetExplorer from "./pages/HaiDatasetExplorer";
 import DataIngestion from "./pages/DataIngestion";
-import EdgePerformance from "./pages/EdgePerformance";
 import EdgeDeployment from "./pages/EdgeDeployment";
 import ThreatIntelligence from "./pages/ThreatIntelligence";
 import Research from "./pages/Research";
@@ -54,8 +52,8 @@ import BlogPostDissertation from "./pages/BlogPostDissertation";
 import BlogPostAIParadox from "./pages/BlogPostAIParadox";
 import Documentation from "./pages/Documentation";
 import MitreAttack from "./pages/MitreAttack";
-import OTScanner from "./pages/OTScanner";
 import { TourProvider } from "./components/GuidedTour";
+
 
 function NotFound() {
   return (
@@ -86,7 +84,7 @@ function Router() {
         <Route path="/settings" component={Settings} />
         <Route path="/baseline-analytics" component={BaselineAnalytics} />
         <Route path="/evaluation" component={ModelEvaluation} />
-        <Route path="/explainability" component={Explainability} />
+
         <Route path="/dataset-loader" component={DatasetLoader} />
         <Route path="/adversarial" component={AdversarialRobustness} />
         <Route path="/attack-taxonomy" component={AttackTaxonomy} />
@@ -95,7 +93,6 @@ function Router() {
         <Route path="/threat-intel" component={ThreatIntelligence} />
         <Route path="/ot-topology" component={OtTopology} />
         <Route path="/edge-optimization" component={EdgeDeployment} />
-        <Route path="/edge-performance" component={EdgePerformance} />
         <Route path="/compliance" component={Compliance} />
         <Route path="/features" component={Features} />
         <Route path="/audit" component={Audit} />
@@ -115,18 +112,14 @@ function Router() {
         <Route path="/blog/ai-paradox" component={BlogPostAIParadox} />
         <Route path="/documentation" component={Documentation} />
         <Route path="/mitre" component={MitreAttack} />
-        <Route path="/ot-scanner" component={OTScanner} />
+
         <Route path="/runbooks">
           {() => <RunbookViewer />}
         </Route>
         <Route path="/whitepaper" component={Whitepaper} />
         <Route path="/comparative-report" component={ComparativeMethodology} />
         <Route path="/comparative-report-legacy" component={ComparativeReport} />
-        {devFeaturesEnabled && (
-          <>
-            <Route path="/research" component={Research} />
-          </>
-        )}
+
         <Route component={NotFound} />
       </Switch>
       <NeoChat />

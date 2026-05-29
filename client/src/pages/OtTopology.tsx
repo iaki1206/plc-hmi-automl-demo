@@ -4,6 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import {
   Table, TableBody, TableCell, TableHead,
   TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -11,6 +15,7 @@ import {
   Network, Wifi, WifiOff, Shield, ShieldAlert, Download,
   RefreshCw, Search, Activity, Eye, Scan, X, Map,
   Terminal, CheckCircle2, FolderOpen, Copy, Info, AlertTriangle, Zap, Radio,
+  Bot, Loader2, CheckCircle, Server, Globe,
 } from "lucide-react";
 import { toast } from "sonner";
 import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
@@ -110,7 +115,22 @@ export default function OtTopology() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
-  const [activeTab, setActiveTab] = useState<"topology" | "canvas" | "scan" | "agent">("canvas");
+  const [activeTab, setActiveTab] = useState<"topology" | "canvas" | "scan" | "agent" | "nmap" | "safe">("canvas");
+
+  // ── nmap Scan state (from OT Scanner) ──
+  const [nmapCidr, setNmapCidr] = useState("192.168.1.0/24");
+  const [nmapPortProfile, setNmapPortProfile] = useState<"ot-common" | "full" | "stealth">("ot-common");
+  const [nmapTimeout, setNmapTimeout] = useState(120);
+  const [nmapNeoAnalysis, setNmapNeoAnalysis] = useState<string | null>(null);
+  const [nmapNeoLoading, setNmapNeoLoading] = useState(false);
+
+  // ── Safe Mode state (from OT Scanner) ──
+  const [safeTarget, setSafeTarget] = useState("192.168.1.0/24");
+  const [safeMethod, setSafeMethod] = useState<"ping_sweep" | "arp_table" | "combined">("combined");
+  const [safeDelay, setSafeDelay] = useState(300);
+  const [safeResult, setSafeResult] = useState<any | null>(null);
+  const [safeNeoAnalysis, setSafeNeoAnalysis] = useState<string | null>(null);
+  const [safeNeoLoading, setSafeNeoLoading] = useState(false);
 
   // Scan state
   const [scanTargets, setScanTargets] = useState<string[]>([]);
@@ -393,6 +413,28 @@ export default function OtTopology() {
           Agentless Scan
           <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
             No install
+          </span>
+        </button>
+        {/* nmap Active Scanner */}
+        <button onClick={() => setActiveTab("nmap")}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "nmap"
+            ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
+            : "text-muted-foreground hover:text-foreground"}`}>
+          <Scan className="h-4 w-4" />
+          nmap Scan
+          <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30">
+            Active
+          </span>
+        </button>
+        {/* OT-Safe Passive Scanner */}
+        <button onClick={() => setActiveTab("safe")}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${activeTab === "safe"
+            ? "bg-emerald-500/10 text-emerald-400 border border-b-transparent border-border/40"
+            : "text-muted-foreground hover:text-foreground"}`}>
+          <Shield className="h-4 w-4" />
+          OT-Safe Scan
+          <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Passive
           </span>
         </button>
         {/* Edge Agent — requires installation on OT host */}
@@ -1109,6 +1151,306 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
             </CardContent>
           </Card>
           </>
+          )}
+        </div>
+      )}
+      {/* ── nmap Active Scan Tab ─────────────────────────────────────── */}
+      {activeTab === "nmap" && (
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 p-4 rounded-lg bg-blue-500/10 border border-blue-500/30">
+            <Scan className="h-5 w-5 text-blue-400 mt-0.5 shrink-0" />
+            <div>
+              <div className="text-sm font-semibold text-blue-400">Active nmap Scanner</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Scans a CIDR range using nmap — discovers IP, MAC, OS, open ports, firmware. Requires nmap installed on the server.
+                <strong className="text-foreground"> Not safe for live ICS/OT — use OT-Safe tab for passive discovery.</strong>
+              </p>
+            </div>
+          </div>
+
+          <Card className="bg-card/50 border-primary/20">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Scan className="h-4 w-4 text-primary" />
+                Configure nmap Scan
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Target CIDR</label>
+                  <Input
+                    value={nmapCidr}
+                    onChange={(e) => setNmapCidr(e.target.value)}
+                    placeholder="192.168.1.0/24"
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Port Profile</label>
+                  <Select value={nmapPortProfile} onValueChange={(v) => setNmapPortProfile(v as any)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ot-common">OT Common (102, 502, 2404, 44818…)</SelectItem>
+                      <SelectItem value="stealth">Stealth (SYN scan)</SelectItem>
+                      <SelectItem value="full">Full (all ports)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Timeout (s)</label>
+                  <Input
+                    type="number"
+                    value={nmapTimeout}
+                    onChange={(e) => setNmapTimeout(parseInt(e.target.value) || 120)}
+                    min={30} max={600}
+                    className="font-mono"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  onClick={async () => {
+                    if (!nmapCidr.trim()) { toast.error("Enter a CIDR range"); return; }
+                    setNmapNeoAnalysis(null);
+                    setScanning(true);
+                    setScanError(null);
+                    setScanResult(null);
+                    try {
+                      const res = await fetch(`${API}/scan`, {
+                        method: "POST",
+                        headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+                        body: JSON.stringify({ target: nmapCidr.trim(), ports: scanPorts, mode: nmapPortProfile, timeoutSeconds: nmapTimeout }),
+                      });
+                      const data = await res.json();
+                      if (data.ok) {
+                        setScanResult({ ok: true, scan_target: nmapCidr, hosts_found: data.hosts?.length ?? 0, assets_imported: data.assets_imported ?? 0, assets_updated: data.assets_updated ?? 0, duration_ms: data.duration_ms, scanner_path: data.scanner_path, hosts: data.hosts ?? [] });
+                        toast.success(`nmap scan complete — ${data.hosts?.length ?? 0} host(s) found`);
+                        refresh();
+                      } else {
+                        setScanError(data.error ?? "Scan failed");
+                      }
+                    } catch (e: any) {
+                      setScanError(e?.message);
+                    } finally {
+                      setScanning(false);
+                    }
+                  }}
+                  disabled={scanning}
+                  className="gap-2 bg-primary hover:bg-primary/90"
+                >
+                  {scanning ? <><Loader2 className="h-4 w-4 animate-spin" />Scanning…</> : <><Scan className="h-4 w-4" />Start nmap Scan</>}
+                </Button>
+                {scanResult && scanResult.hosts.length > 0 && (
+                  <Button variant="outline" size="sm" disabled={nmapNeoLoading}
+                    onClick={async () => {
+                      setNmapNeoLoading(true);
+                      const summary = scanResult.hosts.map((h: any) =>
+                        `IP: ${h.ip ?? h.ipAddress} | OS: ${h.osName ?? "N/A"} | Ports: ${(h.openPorts ?? []).map((p: any) => p.port + "/" + p.service).join(", ")}`
+                      ).join("\n");
+                      try {
+                        const res = await fetch("/api/neo/automl-insight", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json", "x-neo-key": NEO_KEY },
+                          body: JSON.stringify({ sessionId: 0, prompt: `Analyse OT network scan results:\n${summary}\n\nIdentify: exposed OT devices, segmentation issues, vulnerable ports, MITRE ATT&CK for ICS techniques, hardening actions.` }),
+                        });
+                        const json = await res.json();
+                        setNmapNeoAnalysis(json?.insight ?? json?.error ?? "Neo Agent unavailable");
+                        if (json?.insight) toast.success("Neo analysis ready");
+                      } catch (e: any) {
+                        setNmapNeoAnalysis("Could not reach Neo Agent");
+                      } finally {
+                        setNmapNeoLoading(false);
+                      }
+                    }}
+                    className="gap-2 border-primary/30 text-primary hover:bg-primary/10"
+                  >
+                    {nmapNeoLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
+                    Neo Analysis
+                  </Button>
+                )}
+              </div>
+              {scanError && (
+                <div className="flex items-start gap-3 rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm">
+                  <AlertTriangle className="h-4 w-4 mt-0.5 text-red-400" />
+                  <div>
+                    <p className="font-semibold text-red-300">Scan failed</p>
+                    <p className="text-red-200/80">{scanError}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Ensure nmap is installed on the server and the CIDR is reachable. Use <strong>OT-Safe Scan</strong> tab for passive discovery without nmap.</p>
+                  </div>
+                </div>
+              )}
+              {scanResult && (
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm">
+                  <CheckCircle className="h-4 w-4" />
+                  <span>Scan complete — <strong>{scanResult.hosts_found}</strong> host(s) in {scanResult.scan_target} ({scanResult.duration_ms}ms)· Imported: {scanResult.assets_imported}, Updated: {scanResult.assets_updated}</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {nmapNeoAnalysis && (
+            <Card className="bg-card/50 border-primary/20">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-primary" />
+                  Neo Agent Analysis — nmap Results
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed bg-muted/30 p-4 rounded-lg border border-border max-h-96 overflow-y-auto">
+                  {nmapNeoAnalysis}
+                </pre>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* ── OT-Safe Passive Scan Tab ─────────────────────────────────── */}
+      {activeTab === "safe" && (
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+            <Shield className="h-5 w-5 text-emerald-400 mt-0.5 shrink-0" />
+            <div>
+              <div className="text-sm font-semibold text-emerald-400 flex items-center gap-2">
+                OT-Safe Passive Scanner
+                <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-xs">Safe for Live OT/ICS</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Uses only read-only passive techniques: ICMP ping, ARP table read, traceroute, NetBIOS name query, reverse DNS.
+                <strong className="text-foreground"> No TCP SYN probes, no port scanning, no banner grabbing.</strong>
+              </p>
+            </div>
+          </div>
+
+          <Card className="bg-card/50 border-emerald-500/20">
+            <CardHeader>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Eye className="h-4 w-4 text-emerald-400" />
+                Configure Passive Scan
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Target (CIDR / IP / Range)</label>
+                  <Input
+                    value={safeTarget}
+                    onChange={(e) => setSafeTarget(e.target.value)}
+                    placeholder="192.168.1.0/24"
+                    className="font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Scan Method</label>
+                  <Select value={safeMethod} onValueChange={(v) => setSafeMethod(v as any)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ping_sweep">Ping Sweep (ICMP only)</SelectItem>
+                      <SelectItem value="arp_table">ARP Table Read (local cache)</SelectItem>
+                      <SelectItem value="combined">Combined (ping + ARP + traceroute)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <label className="text-xs text-muted-foreground">Inter-packet Delay: <span className="text-foreground font-medium">{safeDelay}ms</span></label>
+                  <span className="text-xs text-muted-foreground">{safeDelay < 300 ? "⚡ Fast" : safeDelay < 800 ? "🛡 Balanced" : "🔒 Ultra-safe"}</span>
+                </div>
+                <Slider value={[safeDelay]} onValueChange={([v]) => setSafeDelay(v)} min={100} max={2000} step={50} className="w-full" />
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  onClick={async () => {
+                    if (!safeTarget.trim()) { toast.error("Enter a valid target"); return; }
+                    setSafeResult(null);
+                    setSafeNeoAnalysis(null);
+                    setScanning(true);
+                    try {
+                      const res = await fetch(`${API}/safe-scan`, {
+                        method: "POST",
+                        headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+                        body: JSON.stringify({ target: safeTarget.trim(), method: safeMethod, delayMs: safeDelay, maxConcurrent: 2, intensity: "low", timeoutMs: 1000 }),
+                      });
+                      const data = await res.json();
+                      setSafeResult(data);
+                      toast.success(`Passive scan complete — ${data.reachableHosts ?? 0} host(s) found`);
+                    } catch (e: any) {
+                      toast.error("Passive scan failed: " + e?.message);
+                    } finally {
+                      setScanning(false);
+                    }
+                  }}
+                  disabled={scanning}
+                  className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  {scanning ? <><Loader2 className="h-4 w-4 animate-spin" />Scanning…</> : <><Shield className="h-4 w-4" />Start Safe Scan</>}
+                </Button>
+                {safeResult && (
+                  <Button variant="outline" size="sm" disabled={safeNeoLoading}
+                    onClick={async () => {
+                      setSafeNeoLoading(true);
+                      const deviceSummary = (safeResult.devices ?? []).filter((d: any) => d.reachable)
+                        .map((d: any) => `IP: ${d.ip} | Hostname: ${d.hostname ?? "N/A"} | MAC: ${d.mac ?? "N/A"} | RTT: ${d.rttMs != null ? d.rttMs + "ms" : "N/A"}`).join("\n");
+                      const arpSummary = (safeResult.arpEntries ?? []).map((e: any) => `IP: ${e.ip} | MAC: ${e.mac}`).join("\n");
+                      try {
+                        const res = await fetch("/api/neo/automl-insight", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json", "x-neo-key": NEO_KEY },
+                          body: JSON.stringify({ sessionId: 0, prompt: `Analyse PASSIVE OT network scan results:\nTarget: ${safeResult.target} | Method: ${safeResult.method} | Reachable: ${safeResult.reachableHosts}/${safeResult.totalHosts}\n\nHosts:\n${deviceSummary || "None"}\n\nARP:\n${arpSummary || "None"}\n\nIdentify OT/ICS devices, segmentation issues, unexpected hosts, MITRE ATT&CK for ICS techniques.` }),
+                        });
+                        const json = await res.json();
+                        setSafeNeoAnalysis(json?.insight ?? json?.error ?? "Neo Agent unavailable");
+                        if (json?.insight) toast.success("Neo analysis ready");
+                      } catch (e: any) {
+                        setSafeNeoAnalysis("Could not reach Neo Agent");
+                      } finally {
+                        setSafeNeoLoading(false);
+                      }
+                    }}
+                    className="gap-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                  >
+                    {safeNeoLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
+                    Neo Analysis
+                  </Button>
+                )}
+              </div>
+              {safeResult && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
+                  {[
+                    { label: "Reachable Hosts", value: safeResult.reachableHosts, color: "text-emerald-400" },
+                    { label: "Total Scanned", value: safeResult.totalHosts, color: "text-foreground" },
+                    { label: "ARP Entries", value: safeResult.arpEntries?.length ?? 0, color: "text-blue-400" },
+                    { label: "Duration", value: safeResult.durationMs ? (safeResult.durationMs / 1000).toFixed(1) + "s" : "0s", color: "text-purple-400" },
+                  ].map(({ label, value, color }) => (
+                    <Card key={label} className="bg-card/50">
+                      <CardContent className="p-4">
+                        <div className={`text-2xl font-bold font-display ${color}`}>{value}</div>
+                        <div className="text-xs text-muted-foreground mt-1">{label}</div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {safeNeoAnalysis && (
+            <Card className="bg-card/50 border-emerald-500/20">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-emerald-400" />
+                  Neo Agent Analysis — Passive Scan Results
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed bg-muted/30 p-4 rounded-lg border border-border max-h-96 overflow-y-auto">
+                  {safeNeoAnalysis}
+                </pre>
+              </CardContent>
+            </Card>
           )}
         </div>
       )}
