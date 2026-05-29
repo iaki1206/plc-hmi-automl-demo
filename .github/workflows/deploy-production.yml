@@ -1,0 +1,48 @@
+name: 🚀 Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🔑 Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: 🚀 Deploy to VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+            
+            cd /var/www/neoflame
+            
+            # Backup
+            echo "📦 Backup..."
+            tar -czf backups/backup-$(date +%Y%m%d-%H%M%S).tar.gz . \
+              --exclude='node_modules' --exclude='backups'
+            ls -t backups/ | tail -n +6 | xargs -r rm
+            
+            # Deploy
+            echo "⬇️ Pull..."
+            git pull origin main
+            npm ci --production
+            npm run build
+            
+            # Zero-downtime reload
+            echo "🔄 PM2 reload..."
+            pm2 reload neoflame --update-env
+            
+            # Health check
+            sleep 5
+            curl -f http://localhost:3000/health || exit 1
+            
+            echo "🎉 Success!"
+          EOF

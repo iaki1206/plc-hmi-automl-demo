@@ -1,0 +1,25 @@
+name: 💾 Daily Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # 2 AM daily
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 💾 Create artifact
+        run: |
+          tar -czf backup-$(date +%Y%m%d).tar.gz \
+            client/ server/ package.json README.md
+      
+      - name: 📤 Upload to GitHub Releases
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: backup-$(date +%Y%m%d)
+          files: backup-*.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

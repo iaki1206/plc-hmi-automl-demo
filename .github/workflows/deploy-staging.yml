@@ -1,0 +1,38 @@
+name: 🧪 Deploy to Staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🔑 Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY_STAGING }}
+
+      - name: 🚀 Deploy to VPS Staging
+        run: |
+          ssh -o StrictHostKeyChecking=no \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST_STAGING }} << 'EOF'
+            
+            cd /var/www/neoflame-staging
+            
+            # Deploy
+            echo "⬇️ Pull staging..."
+            git pull origin develop
+            npm ci --production
+            npm run build
+            
+            # Zero-downtime reload
+            echo "🔄 PM2 reload..."
+            pm2 reload neoflame-staging --update-env
+            
+            echo "🎉 Staging Deployment Success!"
+          EOF
