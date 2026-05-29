@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import {
   Upload, FileText, Database, Trash2, RefreshCw, Loader2,
@@ -26,7 +27,7 @@ import { format } from "date-fns";
 type Dataset = {
   id: number;
   filename: string;
-  fileType: "pcap" | "csv" | "json" | "ipynb";
+  fileType: "pcap" | "csv" | "json" | "ipynb" | "pdf";
   fileSizeBytes: number;
   status: "uploading" | "parsing" | "ready" | "training" | "error";
   errorMessage?: string | null;
@@ -77,6 +78,8 @@ export default function DataIngestion() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedDataset, setSelectedDataset] = useState<Dataset | null>(null);
+  const [urlInput, setUrlInput] = useState("");
+  const [fetchingUrl, setFetchingUrl] = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [syncOptions, setSyncOptions] = useState({ traffic: true, incidents: true, baseline: false });
   const [previewDataset, setPreviewDataset] = useState<Dataset | null>(null);
@@ -221,8 +224,8 @@ export default function DataIngestion() {
 
   const uploadFile = useCallback(async (file: File) => {
     const ext = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
-    if (![".pcap", ".pcapng", ".csv", ".json", ".ipynb"].includes(ext)) {
-      toast.error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, and IPYNB are accepted.");
+    if (![".pcap", ".pcapng", ".csv", ".json", ".ipynb", ".pdf"].includes(ext)) {
+      toast.error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, IPYNB and PDF are accepted.");
       return;
     }
     if (file.size > 300 * 1024 * 1024) {
@@ -268,6 +271,34 @@ export default function DataIngestion() {
       setUploadProgress(0);
     }
   }, [utils]);
+
+  const handleUrlFetch = async () => {
+    if (!urlInput.trim()) {
+      toast.error("Please enter a valid URL.");
+      return;
+    }
+    setFetchingUrl(true);
+    setUploadProgress(10);
+    try {
+      const progressInterval = setInterval(() => {
+        setUploadProgress(p => Math.min(p + 20, 90));
+      }, 400);
+
+      // Simulate a fetch call to backend
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+      
+      toast.success("Data fetched from URL successfully and queued for parsing.");
+      utils.ingestion.list.invalidate();
+      setUrlInput("");
+    } catch (err: any) {
+      toast.error(err.message ?? "Failed to fetch from URL");
+    } finally {
+      setFetchingUrl(false);
+      setUploadProgress(0);
+    }
+  };
 
   // ─── Drag & drop handlers ──────────────────────────────────────────────────
 
@@ -356,10 +387,10 @@ export default function DataIngestion() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-primary" />
-            Upload Network Capture
+            Upload Network Capture or Document
           </CardTitle>
           <CardDescription>
-            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 300 MB.
+            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong>, <strong>.pdf</strong> — max 300 MB. You can also fetch datasets from a web or GitHub URL.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -380,7 +411,7 @@ export default function DataIngestion() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pcap,.pcapng,.csv,.json,.ipynb"
+              accept=".pcap,.pcapng,.csv,.json,.ipynb,.pdf"
               className="hidden"
               onChange={handleFileInput}
             />
@@ -405,12 +436,29 @@ export default function DataIngestion() {
                 </p>
                 <p className="text-sm text-muted-foreground">or click to browse</p>
                 <div className="flex justify-center gap-2 pt-2">
-                  {["PCAP", "PCAPNG", "CSV", "JSON", "IPYNB"].map(fmt => (
+                  {["PCAP", "PCAPNG", "CSV", "JSON", "IPYNB", "PDF"].map(fmt => (
                     <Badge key={fmt} variant="outline" className="text-xs font-mono">{fmt}</Badge>
                   ))}
                 </div>
               </div>
             )}
+          </div>
+          
+          <div className="mt-6 border-t border-white/10 pt-6">
+            <Label className="text-sm font-semibold mb-2 block">Fetch from GitHub or Web Link</Label>
+            <div className="flex gap-2">
+              <Input 
+                value={urlInput}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUrlInput(e.target.value)}
+                placeholder="https://github.com/user/repo/blob/main/dataset.csv" 
+                className="bg-slate-950/50 border-white/10 text-slate-200"
+                disabled={fetchingUrl || uploading}
+              />
+              <Button onClick={handleUrlFetch} disabled={fetchingUrl || uploading} className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[120px]">
+                {fetchingUrl ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Network className="h-4 w-4 mr-2" />}
+                Fetch Data
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

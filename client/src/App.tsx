@@ -52,6 +52,7 @@ import Blog from "./pages/Blog";
 import BlogPostDissertation from "./pages/BlogPostDissertation";
 import BlogPostAIParadox from "./pages/BlogPostAIParadox";
 import BlogPostRustSerialization from "./pages/BlogPostRustSerialization";
+import BlogPostSerialisationMechanism from "./pages/BlogPostSerialisationMechanism";
 import Documentation from "./pages/Documentation";
 import MitreAttack from "./pages/MitreAttack";
 import { TourProvider } from "./components/GuidedTour";
@@ -114,6 +115,7 @@ function Router() {
         <Route path="/blog/dissertation" component={BlogPostDissertation} />
         <Route path="/blog/ai-paradox" component={BlogPostAIParadox} />
         <Route path="/blog/rust-serialization" component={BlogPostRustSerialization} />
+        <Route path="/blog/serialisation-mechanism" component={BlogPostSerialisationMechanism} />
         <Route path="/documentation" component={Documentation} />
         <Route path="/mitre" component={MitreAttack} />
 

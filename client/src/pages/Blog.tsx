@@ -32,6 +32,15 @@ const BLOG_POSTS = [
     excerpt: "Exploring the architectural foundations through Rust and secure serialisation for safely integrating AI and inspection modules in time-critical operational technology.",
     readTime: "15 min read",
     slug: "rust-serialization"
+  },
+  {
+    id: 4,
+    title: "A Study on Serialisation as a Mechanism of Coexistence",
+    date: "May 15, 2026",
+    tags: ["Concurrency", "Architecture", "Serialisation"],
+    excerpt: "An analysis of how serialisation acts as a mechanism of controlled coexistence, ensuring consistency and predictability in concurrent critical systems.",
+    readTime: "8 min read",
+    slug: "serialisation-mechanism"
   }
 ];
 
