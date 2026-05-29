@@ -20,6 +20,7 @@ import { ENV } from "./env";
 import { neoRouter } from "../neoRoutes";
 import { visitorTrackingMiddleware } from "../neoNotifier";
 import { startPlcCollector, stopPlcCollector } from "../plcCollector";
+import { bootstrapEnsembleCalibration } from "../adaptive/ensembleEngine";
 
 
 function isPortAvailable(port: number, host: string): Promise<boolean> {
@@ -304,6 +305,8 @@ app.get("/metrics", (_req, res) => {
       initializeScheduledJobs();
       // LMF-TR: Start PLC telemetry collector
       startPlcCollector();
+      // Calibrare praguri adaptive per echipament OT (LSTM F1 + IEC 62443)
+      bootstrapEnsembleCalibration();
     });
   } else {
     server.listen(port, ENV.host, () => {
