@@ -11,7 +11,12 @@ export const experimentsRouter = router({
     list: protectedProcedure.query(async () => {
       const drizzleDb = await getDb();
       if (!drizzleDb) return [];
-      return drizzleDb.select().from(mlExperiments).orderBy(desc(mlExperiments.createdAt));
+      const exps = await drizzleDb.select().from(mlExperiments).orderBy(desc(mlExperiments.createdAt));
+      const runs = await drizzleDb.select().from(mlExperimentRuns);
+      return exps.map(exp => ({
+        ...exp,
+        runs: runs.filter(r => r.experimentId === exp.id).sort((a, b) => a.runNumber - b.runNumber)
+      }));
     }),
 
     /** Get a single experiment with all its runs */
