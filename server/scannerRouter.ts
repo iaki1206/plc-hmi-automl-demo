@@ -4,6 +4,7 @@ import * as db from "./db";
 import { isNmapAvailable, runNmapScan, PortProfile } from "./nmapScanner";
 import { runSafeScan, SafeScanMethod, ScanIntensity, expandTargets } from "./otSafeScanner";
 import { scoreDevice } from "./otRiskScoring";
+import { runOtNetworkScan, getScanStatus, getLastScanResult, getLastScanAt, type DiscoveredOtDevice } from "./otLiveScanner";
 import { TRPCError } from "@trpc/server";
 import { eq, desc, asc } from "drizzle-orm";
 import { scanSessions, scannedDevices, safeScanSessions, safeScanDevices } from "../drizzle/schema";
@@ -283,5 +284,33 @@ export const scannerRouter = router({
         return drizzleDb!.select().from(safeScanDevices)
           .where(eq(safeScanDevices.sessionId, input.sessionId))
           .orderBy(asc(safeScanDevices.ip));
+      }),
+
+    // ── OT Live Scanner (Integrated Fingerprinting & Risk Scoring) ─────────
+    /** Trigger a full OT live scan (passive + active + fingerprinting) */
+    startOtLiveScan: protectedProcedure
+      .input(z.object({ subnet: z.string().optional() }).optional())
+      .mutation(async ({ input }) => {
+        if (getScanStatus() === "running") {
+          throw new TRPCError({ code: "CONFLICT", message: "A scan is already running" });
+        }
+        
+        // Rulăm în background, UI va primi evenimente prin WebSocket
+        setImmediate(() => {
+          runOtNetworkScan(input?.subnet)
+            .catch(err => console.error("[OT Live Scanner] Error:", err));
+        });
+
+        return { message: "OT Live Scan started", status: "running" };
+      }),
+
+    /** Get the latest results from the OT Live Scanner */
+    getOtLiveScanResult: protectedProcedure
+      .query(() => {
+        return {
+          status: getScanStatus(),
+          lastScanAt: getLastScanAt(),
+          devices: getLastScanResult(),
+        };
       }),
 });

@@ -23,10 +23,12 @@ import {
   registerTrainedModel,
   recalibrateAll,
   explainThreshold,
+  setMemoryOverride,
   type DeviceCalibration,
   type TrainedModelMetrics,
 } from "./otThresholdCalibrator";
 import { getConfiguredDevices } from "../plcS7Service";
+import { deviceThresholdOverrides } from "../../drizzle/schema";
 
 export { registerTrainedModel, recalibrateAll, explainThreshold, type DeviceCalibration, type TrainedModelMetrics };
 
@@ -342,8 +344,9 @@ export async function ensureEnsembleColumns(): Promise<void> {
 /**
  * Apelat din index.ts după startPlcCollector().
  * Calibrează pragurile pentru toate dispozitivele OT configurate.
+ * De asemenea, încarcă suprascrierile manuale (overrides) din DB.
  */
-export function bootstrapEnsembleCalibration(): void {
+export async function bootstrapEnsembleCalibration(): Promise<void> {
   try {
     const devices = getConfiguredDevices();
     const calibrations = recalibrateAll(devices.map(d => ({
@@ -353,6 +356,15 @@ export function bootstrapEnsembleCalibration(): void {
       firmwareEol:      d.firmwareEol,
       observedStdDev:   0.02,  // Valoare default până când Welford acumulează date
     })));
+
+    // Load overrides din DB
+    const drizzleDb = await getDb();
+    if (drizzleDb) {
+      const overrides = await drizzleDb.select().from(deviceThresholdOverrides);
+      for (const row of overrides) {
+        setMemoryOverride(row.deviceId, row.threshold);
+      }
+    }
 
     logger.info("[Ensemble] Threshold calibration complete", {
       devices: calibrations.length,

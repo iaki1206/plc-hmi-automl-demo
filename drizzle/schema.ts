@@ -26,6 +26,28 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
 /**
+ * System Settings (Key-Value store for global configs like ENSEMBLE_THRESHOLD)
+ */
+export const systemSettings = mysqlTable("system_settings", {
+  key: varchar("key", { length: 128 }).primaryKey(),
+  value: text("value").notNull(),
+  description: text("description"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  updatedBy: int("updatedBy").references(() => users.id),
+});
+
+/**
+ * Device-level Threshold Overrides for Ensemble Engine
+ */
+export const deviceThresholdOverrides = mysqlTable("device_threshold_overrides", {
+  deviceId: varchar("deviceId", { length: 64 }).primaryKey(), // e.g. "S7-1500-01"
+  threshold: float("threshold").notNull(), // 0.0 - 1.0
+  reason: text("reason"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  updatedBy: int("updatedBy").references(() => users.id),
+});
+
+/**
  * Asset Inventory - Tracks all OT/ICS devices in the network
  */
 export const assets = mysqlTable("assets", {

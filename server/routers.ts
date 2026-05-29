@@ -32,6 +32,7 @@ import { logEmailToCsv } from "./csvLogger";
 import { scannerRouter } from "./scannerRouter";
 import { experimentsRouter } from "./experimentsRouter";
 import { provenanceRouter } from "./provenanceRouter";
+import { settingsRouter } from "./settingsRouter";
 
 
 // In-memory store for OTPs (email -> { code, expires })
@@ -53,6 +54,7 @@ export const appRouter = router({
   scanner: scannerRouter,
   mlExperiments: experimentsRouter,
   mlProvenance: provenanceRouter,
+  otSettings: settingsRouter,
   audit: router({
     list: protectedProcedure
       .input(z.object({ 

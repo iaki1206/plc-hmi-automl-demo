@@ -32,6 +32,15 @@ export interface DeviceCalibration {
 }
 
 const calibrationStore = new Map<string, DeviceCalibration>();
+const overridesStore = new Map<string, number>(); // deviceId -> threshold
+
+export function setMemoryOverride(deviceId: string, threshold: number | null): void {
+  if (threshold === null) {
+    overridesStore.delete(deviceId);
+  } else {
+    overridesStore.set(deviceId, threshold);
+  }
+}
 
 // ─── Configurare modele antrenate ─────────────────────────────────────────────
 
@@ -164,6 +173,9 @@ export function computeAdaptiveThreshold(input: ThresholdCalcInput): DeviceCalib
 // ─── API publică ──────────────────────────────────────────────────────────────
 
 export function getThreshold(deviceId: string): number {
+  const override = overridesStore.get(deviceId);
+  if (override !== undefined) return override;
+  
   const cal = calibrationStore.get(deviceId);
   if (cal) return cal.computedThreshold;
   // Fallback la variabila de mediu sau default
@@ -196,7 +208,13 @@ export function recalibrateAll(devices: Array<{
  * Explică de ce pragul a fost calculat la valoarea dată (pentru UI/audit).
  */
 export function explainThreshold(deviceId: string): string {
+  const override = overridesStore.get(deviceId);
   const cal = calibrationStore.get(deviceId);
+  
+  if (override !== undefined) {
+    return `Device: ${deviceId}\nManual user override applied.\n─────────────────────────\nActive threshold: ${(override * 100).toFixed(1)}%`;
+  }
+  
   if (!cal) return `Device ${deviceId} not calibrated — using global default ${process.env.ENSEMBLE_THRESHOLD ?? "0.60"}`;
 
   const lines = [
