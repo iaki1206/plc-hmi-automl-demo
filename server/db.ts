@@ -658,28 +658,28 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
 
   // 1. Modbus Function Code Distribution
   const modbusFcsResult = await drizzleDb.execute(sql`
-    SELECT function_code as fc, COUNT(*) as count 
+    SELECT functionCode as fc, COUNT(*) as count 
     FROM traffic_logs 
-    WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND function_code IS NOT NULL
-    GROUP BY function_code ORDER BY count DESC LIMIT 10
+    WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND functionCode IS NOT NULL
+    GROUP BY functionCode ORDER BY count DESC LIMIT 10
   `) as any;
   const modbusFcsRows = Array.isArray(modbusFcsResult[0]) ? modbusFcsResult[0] : (Array.isArray(modbusFcsResult) ? modbusFcsResult : []);
 
   // 2. Critical Register Access Patterns
   const registersResult = await drizzleDb.execute(sql`
-    SELECT register_address as addr, COUNT(*) as count, AVG(anomaly_score) as avgAnomaly
+    SELECT registerAddress as addr, COUNT(*) as count, AVG(anomalyScore) as avgAnomaly
     FROM traffic_logs 
-    WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND register_address IS NOT NULL
-    GROUP BY register_address ORDER BY count DESC LIMIT 10
+    WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND registerAddress IS NOT NULL
+    GROUP BY registerAddress ORDER BY count DESC LIMIT 10
   `) as any;
   const registersRows = Array.isArray(registersResult[0]) ? registersResult[0] : (Array.isArray(registersResult) ? registersResult : []);
 
   // 3. S7comm / Advanced Protocol Activity
   const s7activityResult = await drizzleDb.execute(sql`
-    SELECT protocol, function_code as fc, COUNT(*) as count
+    SELECT protocol, functionCode as fc, COUNT(*) as count
     FROM traffic_logs
     WHERE (LOWER(protocol) IN ('s7comm', 'profinet', 'profinet io', 'dnp3', 'opc-ua', 'opc ua') OR protocol LIKE 'S7%') AND timestamp > ${since}
-    GROUP BY protocol, function_code ORDER BY count DESC
+    GROUP BY protocol, functionCode ORDER BY count DESC
   `) as any;
   const s7activityRows = Array.isArray(s7activityResult[0]) ? s7activityResult[0] : (Array.isArray(s7activityResult) ? s7activityResult : []);
 

@@ -194,8 +194,8 @@ export async function runEnsembleOnRecentTraffic(limitRows = 100): Promise<{ pro
   if (!db) return { processed: 0, anomalies: 0 };
 
   const result = await db.execute(sql`
-    SELECT id, packet_size, protocol, function_code,
-           anomaly_score, is_anomaly, timestamp
+    SELECT id, packetSize, protocol, functionCode,
+           anomalyScore, isAnomaly, timestamp
     FROM traffic_logs
     WHERE ensemble_score IS NULL
     ORDER BY timestamp DESC
@@ -208,16 +208,16 @@ export async function runEnsembleOnRecentTraffic(limitRows = 100): Promise<{ pro
   let anomalies = 0;
   for (const row of rows) {
     const f: FeatureVec = {
-      packetSize:        Number(row.packet_size ?? 64),
+      packetSize:        Number(row.packetSize ?? 64),
       packetRate1m:      20,
       uniqueDests1m:     1,
-      anomalyScoreAvg5m: Number(row.anomaly_score ?? 0),
-      anomalyScoreMax5m: Number(row.anomaly_score ?? 0),
+      anomalyScoreAvg5m: Number(row.anomalyScore ?? 0),
+      anomalyScoreMax5m: Number(row.anomalyScore ?? 0),
       isBusinessHours:   1,
       hourOfDay:         new Date(row.timestamp).getHours(),
       zscoreVs24h:       0,
       protocol:          String(row.protocol ?? ""),
-      functionCode:      String(row.function_code ?? ""),
+      functionCode:      String(row.functionCode ?? ""),
     };
     const ensemble = runEnsemble(f);
     if (ensemble.isAnomaly) anomalies++;
