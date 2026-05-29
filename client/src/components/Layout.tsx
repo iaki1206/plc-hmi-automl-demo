@@ -228,7 +228,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
           { href: "/experiments", icon: FlaskConical, label: "ML Experiments", badge: "AI" },
-          { href: "/dataset-loader", icon: Database, label: "Dataset Loader" },
+          { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
+          { href: "/dataset-loader", icon: Database, label: "Dataset Manager" },
           { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
         ],
       },
