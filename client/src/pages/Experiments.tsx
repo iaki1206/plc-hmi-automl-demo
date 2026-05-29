@@ -391,7 +391,7 @@ ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? [])
           </div>
         )}
         {expanded && detail.isLoading && (
-          <p className="text-xs text-muted-foreground mt-2">Loading runsâ€¦</p>
+          <p className="text-xs text-muted-foreground mt-2">Loading runs…</p>
         )}
       </CardContent>
     </Card>
@@ -521,7 +521,7 @@ export default function Experiments() {
           <Button variant="outline" size="sm" className="gap-2 text-xs"
             onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
             <Beaker className="h-3.5 w-3.5" />
-            {seedMutation.isPending ? "Seedingâ€¦" : "Seed HAI-21.03 Reference"}
+            {seedMutation.isPending ? "Seeding…" : "Seed HAI-21.03 Reference"}
           </Button>
           <Button size="sm" className="gap-2 text-xs" onClick={() => setCreateOpen(true)}>
             <Plus className="h-3.5 w-3.5" /> New Experiment
@@ -565,7 +565,7 @@ export default function Experiments() {
 
         <TabsContent value="experiments">
           {isLoading ? (
-            <p className="text-muted-foreground text-sm">Loading experimentsâ€¦</p>
+            <p className="text-muted-foreground text-sm">Loading experiments…</p>
           ) : experiments.length === 0 ? (
             <Card className="bg-card/50 border-border/40">
               <CardContent className="p-12 text-center">
@@ -609,14 +609,14 @@ export default function Experiments() {
                     Cross-Experiment Run Comparison
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
-                    Sortable table with Î”F1, Î”AUC, Î”Accuracy vs. selected baseline run. Suitable for research/publication tables.
+                    Sortable table with ΔF1, ΔAUC, ΔAccuracy vs. selected baseline run. Suitable for research/publication tables.
                   </CardDescription>
                 </div>
                 {baselineRun && (
                   <div className="flex items-center gap-2 text-xs bg-primary/10 border border-primary/20 rounded px-2 py-1">
                     <span className="text-muted-foreground">Baseline:</span>
                     <span className="font-medium text-primary">{(baselineRun as any).experimentName} — Run #{(baselineRun as any).runNumber}</span>
-                    <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">âœ•</button>
+                    <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">✕</button>
                   </div>
                 )}
               </div>
@@ -634,22 +634,22 @@ export default function Experiments() {
                         <th className="p-2 text-left text-xs font-medium text-muted-foreground">Experiment</th>
                         <th className="p-2 text-left text-xs font-medium text-muted-foreground">Algorithm</th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("accuracy")}>
-                          Acc {sortKey === "accuracy" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
+                          Acc {sortKey === "accuracy" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("f1Score")}>
-                          F1 {sortKey === "f1Score" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
+                          F1 {sortKey === "f1Score" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("rocAuc")}>
-                          AUC {sortKey === "rocAuc" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
+                          AUC {sortKey === "rocAuc" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("falsePositiveRate")}>
-                          FPR {sortKey === "falsePositiveRate" ? (sortDir === "desc" ? "â†“" : "â†‘") : <ArrowUpDown className="inline h-3 w-3" />}
+                          FPR {sortKey === "falsePositiveRate" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
                         {baselineRun && <>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”F1</th>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”AUC</th>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”Acc</th>
-                          <th className="p-2 text-center text-xs font-medium text-blue-400">Î”FPR</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔF1</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔAUC</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔAcc</th>
+                          <th className="p-2 text-center text-xs font-medium text-blue-400">ΔFPR</th>
                         </>}
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground">Baseline</th>
                       </tr>
@@ -679,7 +679,7 @@ export default function Experiments() {
                                 onClick={() => setBaselineRunId(isBaseline ? null : run.id)}
                                 className={`text-xs px-2 py-0.5 rounded border ${isBaseline ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"}`}
                               >
-                                {isBaseline ? "âœ“ Set" : "Set"}
+                                {isBaseline ? "✓ Set" : "Set"}
                               </button>
                             </td>
                           </tr>
@@ -715,13 +715,13 @@ export default function Experiments() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exp-desc">Description / Hypothesis</Label>
-              <Textarea id="exp-desc" placeholder="Research hypothesis or experiment goalâ€¦"
+              <Textarea id="exp-desc" placeholder="Research hypothesis or experiment goal…"
                 className="resize-none" rows={3}
                 value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exp-notes">Notes / Conclusions</Label>
-              <Textarea id="exp-notes" placeholder="Initial notes for research notesâ€¦"
+              <Textarea id="exp-notes" placeholder="Initial notes for research notes…"
                 className="resize-none" rows={2}
                 value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
@@ -729,7 +729,7 @@ export default function Experiments() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={!form.name.trim() || createMutation.isPending}>
-              {createMutation.isPending ? "Creatingâ€¦" : "Create Experiment"}
+              {createMutation.isPending ? "Creating…" : "Create Experiment"}
             </Button>
           </DialogFooter>
         </DialogContent>

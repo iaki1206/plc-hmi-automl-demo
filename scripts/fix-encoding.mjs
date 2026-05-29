@@ -21,8 +21,16 @@ walk(dir);
 let fixedCount = 0;
 for (const file of files) {
   let content = fs.readFileSync(file, 'utf-8');
-  if (content.includes('â€”')) {
-    content = content.replace(/â€”/g, '—');
+  const originalContent = content;
+  if (content.includes('â€”')) content = content.replace(/â€”/g, '—');
+  if (content.includes('Î”')) content = content.replace(/Î”/g, 'Δ');
+  if (content.includes('â†“')) content = content.replace(/â†“/g, '↓');
+  if (content.includes('â†‘')) content = content.replace(/â†‘/g, '↑');
+  if (content.includes('âœ“')) content = content.replace(/âœ“/g, '✓');
+  if (content.includes('âœ•')) content = content.replace(/âœ•/g, '✕');
+  if (content.includes('â€¦')) content = content.replace(/â€¦/g, '…');
+    
+  if (content !== originalContent) {
     fs.writeFileSync(file, content, 'utf-8');
     console.log('Fixed', path.relative(dir, file));
     fixedCount++;
