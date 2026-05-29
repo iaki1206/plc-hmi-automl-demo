@@ -23,6 +23,15 @@ const BLOG_POSTS = [
     excerpt: "A critical examination of the dual role of AI as both a formidable defensive mechanism and a potent offensive weapon in Information Security Management.",
     readTime: "12 min read",
     slug: "ai-paradox"
+  },
+  {
+    id: 3,
+    title: "The Coexistence of Intelligent Agents and Inspection Modules in Time-Critical Power Architectures",
+    date: "May 12, 2026",
+    tags: ["Architecture", "Rust", "Time-Critical Systems"],
+    excerpt: "Exploring the architectural foundations through Rust and secure serialisation for safely integrating AI and inspection modules in time-critical operational technology.",
+    readTime: "15 min read",
+    slug: "rust-serialization"
   }
 ];
 
