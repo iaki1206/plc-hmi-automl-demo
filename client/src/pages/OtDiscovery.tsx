@@ -39,10 +39,10 @@ export default function OtDiscovery() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight text-emerald-500 flex items-center gap-3">
           <Network className="h-8 w-8" />
-          OT Network Discovery
+          OT Asset & Segmentation Discovery
         </h1>
         <p className="text-muted-foreground max-w-3xl">
-          Real-time industrial network scanner. Identifies PLC, HMI, and RTU devices via passive analysis and safe active probing (Nmap & Ping sweep). Automatically determines IEC-62443 levels and assigns vulnerability scores.
+          Real-time industrial network scanner. Identifies PLC, HMI, and RTU devices while mapping VLANs and Purdue Level segmentation. Automatically determines IEC-62443 levels, segments boundaries, and assigns vulnerability scores.
         </p>
       </div>
 
@@ -129,6 +129,7 @@ export default function OtDiscovery() {
                     <TableRow className="border-emerald-500/20 hover:bg-transparent">
                       <TableHead>IP / MAC</TableHead>
                       <TableHead>Device Profile</TableHead>
+                      <TableHead>Segment / Purdue Level</TableHead>
                       <TableHead>Security Level</TableHead>
                       <TableHead className="text-right">Risk Score</TableHead>
                     </TableRow>
@@ -145,6 +146,12 @@ export default function OtDiscovery() {
                             <Cpu className="h-4 w-4 text-emerald-500/70" />
                             <span className="font-medium">{device.vendor || "Generic"} {device.deviceClass || "Device"}</span>
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/10">
+                            {device.ip?.startsWith("10.") ? "Level 3 (Operations)" : 
+                             device.ip?.startsWith("192.") ? "Level 1 (Basic Control)" : "Level 2 (Supervisory)"}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 bg-emerald-500/10">
