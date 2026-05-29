@@ -225,8 +225,8 @@ export default function DataIngestion() {
       toast.error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, and IPYNB are accepted.");
       return;
     }
-    if (file.size > 50 * 1024 * 1024) {
-      toast.error("File too large. Maximum size is 50 MB.");
+    if (file.size > 300 * 1024 * 1024) {
+      toast.error("File too large. Maximum size is 300 MB.");
       return;
     }
 
@@ -359,7 +359,7 @@ export default function DataIngestion() {
             Upload Network Capture
           </CardTitle>
           <CardDescription>
-            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 50 MB.
+            Drag and drop a file or click to browse. Supported formats: <strong>.pcap</strong>, <strong>.pcapng</strong>, <strong>.csv</strong>, <strong>.json</strong>, <strong>.ipynb</strong> — max 300 MB.
           </CardDescription>
         </CardHeader>
         <CardContent>
