@@ -1,16 +1,17 @@
 <div align="center">
 
 # 🔥 NeoFlame.tech
-### Cyber-Physical Security & Edge AI for Operational Technology (OT)
+### ICS Anomaly Detection Platform
 
-[![Live Platform](https://img.shields.io/badge/Live%20Platform-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
-[![Research](https://img.shields.io/badge/M.Sc.-Dissertation-rose?style=for-the-badge&logo=graduation-cap)](https://neoflame.tech/research)
-[![IEC 62443-4-2](https://img.shields.io/badge/Compliance-IEC%2062443--4--2-amber?style=for-the-badge)](#)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![Hermes AI](https://img.shields.io/badge/Agent-Hermes_AI-blue?style=for-the-badge&logo=openai)](https://neoflame.tech)
+[![Model](https://img.shields.io/badge/Model-qwen2.5:1.5B-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
+[![Neo](https://img.shields.io/badge/State-Neo-purple?style=for-the-badge)](#)
 
 ---
 
-*Developed as an M.Sc. Dissertation in Operational Technology (OT) Cybersecurity*  
-*By **Cristian Iacob** · 2025–2026*
+*Developed as a Master's Dissertation Project in Operational Technology Cybersecurity*
 
 </div>
 
@@ -18,117 +19,143 @@
 
 ## 📖 Overview
 
-Sunt student la master și dezvolt **NeoFlame.tech** — o platformă de cercetare pentru detecția anomaliilor în sisteme ICS (Industrial Control Systems), antrenată pe dataset-urile HAI și SWaT. Este o aplicație web React pentru disertație, gratuită pentru cercetare.
-
-NeoFlame is an advanced, research-driven Operational Technology (OT) cybersecurity platform designed to bridge the gap between traditional IT security monitoring and the deterministic constraints of Industrial Control Systems (ICS). 
-
-Unlike conventional IDSs that evaluate network telemetry in isolation, NeoFlame implements a physics-aware, biologically-inspired detection paradigm. It fuses **Machine Learning (AutoML)** with **HAZOP/LOPA safety correlations** to detect cyber-physical anomalies natively at the edge.
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the Hermes AI agent running a local `qwen2.5:1.5B` model, NeoFlame orchestrates complex inference data through a custom `Neo` state management core, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis.
 
 ---
 
-## 📊 Benchmark Performanță (HAI 21.03 Dataset)
+## 🧩 Modules Overview
 
-| Model | F1-Score | Precizie | Recall | Timp Inferență (ms) |
-|-------|----------|----------|--------|---------------------|
-| 1D-CNN | 0.984 | 0.991 | 0.978 | 0.85 |
-| Isolation Forest | 0.942 | 0.955 | 0.931 | **0.12** |
-| LSTM (Baseline) | 0.961 | 0.970 | 0.952 | 4.20 |
-| GRU | 0.975 | 0.982 | 0.968 | 2.15 |
-
-*(Date extrase din experimentele rulate în modulul NeoFlame AutoML Engine)*
-
----
-
-## 🏗️ Arhitectură Asimetrică
-
-Sistemul este împărțit într-un server central pentru MLOps (heavy lifting) și agenți TinyML pe edge pentru inferență deterministă.
-
-```ascii
-┌─────────────┐     ┌─────────────┐
-│ Web Console │◄───►│ tRPC Server │
-│ (React/Vite)│     │  (Node.js)  │
-└─────────────┘     └─────────────┘
-       ▲                   ▲
-       │ WebSocket         │ gRPC / REST
-       ▼                   ▼
-┌─────────────┐     ┌─────────────┐
-│  Live Edge  │◄───►│   AutoML    │
-│  Inference  │     │   Engine    │
-└─────────────┘     └─────────────┘
-       ▲                   ▲
-       │                   │
-       ▼                   ▼
-┌─────────────┐     ┌─────────────┐
-│  HAI/SWaT   │     │  PostgreSQL │
-│   Datasets  │     │    (Logs)   │
-└─────────────┘     └─────────────┘
-```
-
----
-
-## 🚀 Live Demo
-
-**[https://neoflame.tech](https://neoflame.tech)**
-
-**Module Principale:**
-- `/` — Dashboard principal (Monitorizare și starea activelor)
-- `/data-ingestion` — Preprocesare dataset-uri (PCAP, CSV, JSON, PDF)
-- `/automl` — Antrenare model AutoML
-- `/experiments` — Rezultate și benchmark-uri
-
-<!-- TODO: add screenshot of the main dashboard here -->
-<!-- ![NeoFlame Dashboard](/docs/dashboard.png) -->
+| Module | Route | Description |
+|---|---|---|
+| **Dashboard** | `/` | Real-time overview of the system state, assets, and active anomaly alerts. |
+| **Data Ingestion** | `/data-ingestion` | Ingest, parse, and visualize datasets (PCAP, CSV, JSON) into the pipeline. |
+| **AutoML Engine** | `/automl` | Train and optimize detection models using automated machine learning workflows. |
+| **Experiments** | `/experiments` | Execute controlled cyber-physical perturbations and evaluate model inference overhead. |
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Domain | Technologies |
-|---|---|
-| **Frontend** | React 19.x, TypeScript, Vite, TailwindCSS, shadcn/ui, Recharts |
-| **Backend** | Node.js, Express, tRPC, Drizzle ORM, WebSocket |
-| **Edge/ML** | TinyML concepts, Isolation Forests, 1D-CNN |
-| **Deploy** | Docker, Caddy, CI/CD GitHub Actions |
+| Component | Technology | Description |
+|---|---|---|
+| **AI Agent** | Hermes AI | Autonomous agent orchestrating anomaly workflows. |
+| **LLM Model** | Ollama (`qwen2.5:1.5B`) | Local, deterministic language model for logic processing. |
+| **State Management** | Neo | Custom Pub/Sub vanilla JS core for global state synchronization. |
+| **Frontend Strategy** | Vibe Coding | Fully handcrafted, manual UI without bloated commercial frameworks. |
+| **Training Data** | HAI 1.0 & SWaT | Rigorous, peer-reviewed industrial datasets for model validation. |
 
 ---
 
-## 💻 Getting Started (Local Development)
+## 🏗️ Architecture
 
-### Prerequisites
-- Node.js (v20+)
-- `pnpm` package manager
-- Git
+```ascii
+┌──────────────┐     ┌──────────────┐
+│    Ollama    │     │   Hermes AI  │
+│(qwen2.5:1.5B)├───► │    Agent     │
+└──────────────┘     └──────────────┘
+                            │
+                            ▼
+                     ┌──────────────┐
+                     │  Neo State   │
+                     │  (Pub/Sub)   │
+                     └──────────────┘
+                            │
+                            ▼
+                     ┌──────────────┐
+                     │   Vibe UI    │
+                     │  (Frontend)  │
+                     └──────────────┘
+```
 
-### Installation Steps
+---
+
+## 🤖 Ollama Setup
+
+To run the Hermes AI engine locally, you must configure Ollama and pull the required model:
+
+1. **Install Ollama:** Follow the instructions at [ollama.ai](https://ollama.ai) for your operating system.
+2. **Pull the Model:** Download the highly efficient Qwen model.
+   ```bash
+   ollama pull qwen2.5:1.5b
+   ```
+3. **Serve the Model:** Start the local Ollama API server.
+   ```bash
+   ollama serve
+   ```
+4. **Verify Installation:** Ensure the server is listening on port `11434` and responding to API requests.
+
+---
+
+## 📊 Datasets
+
+NeoFlame relies on standard academic datasets to benchmark detection rates against industrial processes:
+
+- **[HAI 1.0 (HIL-based Augmented ICS)](https://github.com/icsdataset/hai)** 
+  - **Size:** 1.2M samples (7 days)
+  - **Features:** 86 process variables
+  - **Anomalies:** ~10% attack data
+- **[SWaT (Secure Water Treatment)](https://github.com/icsdataset/swat)**
+  - **Size:** 496K samples (11 days)
+  - **Features:** 51 process variables
+  - **Anomalies:** ~10% attack data
+
+---
+
+## 📈 Benchmark Results
+
+| Dataset | Model | Accuracy | Precision | Recall | F1-Score |
+|---------|-------|----------|-----------|--------|----------|
+| **HAI** | LSTM | 94.2% | 93.8% | 95.1% | **94.4%** |
+| **HAI** | GRU | - | - | - | - |
+| **SWaT**| LSTM | - | - | - | - |
+| **SWaT**| GRU | - | - | - | - |
+
+*(Note: Additional GRU and SWaT metrics are currently being evaluated and will be published in the final dissertation paper).*
+
+---
+
+## 💻 Installation & Usage
 
 1. **Clone the repository:**
    ```bash
    git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
    cd plc-hmi-automl-demo
    ```
-
-2. **Install dependencies:**
+2. **Start the Ollama Server** (in a separate terminal):
    ```bash
-   # Use legacy peer deps if Vite plugins conflict
-   npm install --legacy-peer-deps
+   ollama serve
+   ```
+3. **Launch the Platform:** Simply open the entry point in your browser (assuming static Vibe Coding delivery):
+   ```bash
+   start index.html
    ```
 
-3. **Configure Environment:**
-   Copy the `.env.example` file to `.env` and adjust variables.
-   ```bash
-   cp .env.example .env
-   ```
+---
 
-4. **Start the Development Server:**
-   ```bash
-   npm run dev
-   ```
-   *The application will launch concurrently (Vite UI + Express Backend) on `http://localhost:5000`.*
+## 📂 Repository Structure
+
+```text
+plc-hmi-automl-demo/
+├── client/
+│   └── src/
+│       ├── neo/                # Custom Pub/Sub state management
+│       ├── pages/              # UI Modules (Dashboard, Ingestion, AutoML)
+│       └── components/         # Reusable Vibe UI components
+├── server/                     # Backend orchestration (if applicable)
+├── docs/                       # Research documentation and diagrams
+├── index.html                  # Main application entry point
+└── README.md                   # You are here
+```
+
+---
+
+## ✉️ Contact
+
+- **Website:** [https://neoflame.tech](https://neoflame.tech)
+- **Email:** email@neoflame.tech
 
 ---
 
 ## ⚖️ License
 
-**Copyright © 2025–2026 Cristian Iacob. All rights reserved.**
-
-This platform is proprietary software developed for academic research purposes. Unauthorized commercial use, reproduction, or deployment in live production critical infrastructure environments without explicit safety validation is prohibited.
+This project is licensed under the **MIT License**. See the `LICENSE` file for details.
