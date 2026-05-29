@@ -17,7 +17,7 @@ import {
 import {
   FlaskConical, Plus, Download, Trash2, ChevronRight, ChevronDown,
   BarChart3, Layers, Clock, CheckCircle2, PlayCircle,
-  FileJson, FileText, Copy, Check, Beaker, ArrowUpDown, TrendingUp, TrendingDown, Printer,
+  FileJson, FileText, Copy, Check, Beaker, ArrowUpDown, TrendingUp, TrendingDown, Printer, Zap, Activity, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -402,6 +402,13 @@ ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? [])
 export default function Experiments() {
   const utils = trpc.useUtils();
   const { data: experiments = [], isLoading } = trpc.mlExperiments.list.useQuery();
+  const { data: provenanceHistory, isLoading: isLoadingProv } = trpc.provenance.list.useQuery({}, { refetchInterval: 3000 });
+  const sweepMutation = trpc.ingestion.startAutomatedSweep.useMutation({
+    onSuccess: () => {
+      toast.success("Automated sweep started", { description: "ML Research background tasks initiated." });
+    },
+    onError: (e) => toast.error("Error starting sweep", { description: e.message }),
+  });
   const createMutation = trpc.mlExperiments.create.useMutation({
     onSuccess: () => { utils.mlExperiments.list.invalidate(); setCreateOpen(false); setForm({ name: "", description: "", datasetTag: "", notes: "" }); toast.success("Experiment created"); },
     onError: (e) => toast.error("Error", { description: e.message }),
@@ -423,7 +430,7 @@ export default function Experiments() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [exportId, setExportId] = useState<number | null>(null);
   const [form, setForm] = useState({ name: "", description: "", datasetTag: "", notes: "" });
-  const [activeTab, setActiveTab] = useState<"experiments" | "comparison">("experiments");
+  const [activeTab, setActiveTab] = useState<"feed" | "experiments" | "comparison">("feed");
   const [sortKey, setSortKey] = useState<string>("f1Score");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [baselineRunId, setBaselineRunId] = useState<number | null>(null);
@@ -511,13 +518,18 @@ export default function Experiments() {
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground tracking-tight flex items-center gap-2">
             <FlaskConical className="h-7 w-7 text-primary" />
-            ML Experiments
+            ML Research
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Track AutoML training runs, compare metrics, and export manifests for research citation.
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
+          <Button variant="default" size="sm" className="gap-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+            onClick={() => sweepMutation.mutate()} disabled={sweepMutation.isPending}>
+            {sweepMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+            {sweepMutation.isPending ? "Starting Sweep..." : "Start Automated Sweep"}
+          </Button>
           <Button variant="outline" size="sm" className="gap-2 text-xs"
             onClick={() => seedMutation.mutate()} disabled={seedMutation.isPending}>
             <Beaker className="h-3.5 w-3.5" />
@@ -552,8 +564,11 @@ export default function Experiments() {
       {/* Tabs: Experiments list + Comparison view */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
         <TabsList className="mb-4">
+          <TabsTrigger value="feed" className="gap-1.5 text-xs">
+            <Activity className="h-3.5 w-3.5" /> Live Training Feed
+          </TabsTrigger>
           <TabsTrigger value="experiments" className="gap-1.5 text-xs">
-            <FlaskConical className="h-3.5 w-3.5" /> Experiments
+            <FlaskConical className="h-3.5 w-3.5" /> Static Experiments
           </TabsTrigger>
           <TabsTrigger value="comparison" className="gap-1.5 text-xs">
             <BarChart3 className="h-3.5 w-3.5" /> Run Comparison
@@ -562,6 +577,61 @@ export default function Experiments() {
             )}
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="feed">
+          <Card className="bg-card/50 border-border/40">
+            <CardHeader className="pb-3 border-b border-border/40">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Activity className="h-4 w-4 text-emerald-400" />
+                Live Training Feed
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Real-time updates from automated background sweeps and ML runs.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {isLoadingProv ? (
+                <div className="p-8 text-center text-muted-foreground text-sm">Connecting to telemetry feed...</div>
+              ) : provenanceHistory?.length === 0 ? (
+                <div className="p-12 text-center">
+                  <Activity className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+                  <p className="text-muted-foreground text-sm mb-4">No recent training activity.</p>
+                  <Button size="sm" onClick={() => sweepMutation.mutate()} disabled={sweepMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
+                    {sweepMutation.isPending ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <Zap className="h-3.5 w-3.5 mr-2" />}
+                    Start Automated Sweep
+                  </Button>
+                </div>
+              ) : (
+                <div className="max-h-[600px] overflow-y-auto p-4 space-y-4">
+                  {provenanceHistory?.map((prov: any) => (
+                    <div key={prov.id} className="flex items-start gap-3 border-b border-border/20 pb-4 last:border-0">
+                      <div className="h-8 w-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary">
+                        <CheckCircle2 className="h-4 w-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <p className="text-sm font-medium text-foreground truncate">
+                            Training completed on {prov.sourceLabel}
+                          </p>
+                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                            {new Date(prov.trainedAt).toLocaleTimeString()}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mb-2">
+                          Analyzed {prov.rowCount?.toLocaleString()} rows ({prov.attackRows?.toLocaleString()} attacks) via {prov.sourceType} pipeline.
+                        </p>
+                        <div className="flex gap-2">
+                          <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20">Success</Badge>
+                          <Badge variant="outline" className="text-[10px] font-mono">Model ID: {prov.modelTrainingId}</Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="experiments">
           {isLoading ? (

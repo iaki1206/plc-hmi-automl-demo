@@ -34,7 +34,8 @@ import {
   User,
   LogOut,
   Scale,
-  Radar
+  Radar,
+  Bell
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -227,7 +228,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         items: [
           { href: "/features", icon: Layers, label: "Platform Features" },
           { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
-          { href: "/experiments", icon: FlaskConical, label: "Research Experiments" },
+          { href: "/experiments", icon: FlaskConical, label: "ML Research", badge: "AI" },
           { href: "/performance", icon: BarChart3, label: "Performance Metrics" },
           { href: "/evaluation", icon: Layers, label: "Model Evaluation", badge: "SHAP" },
           { href: "/baseline-analytics", icon: TrendingUp, label: "Baseline Analytics" },
@@ -476,6 +477,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
           
           <div className="flex items-center gap-4">
+            {/* Notifications & Chat */}
+            <div className="flex items-center gap-1.5 mr-2">
+              <Button variant="ghost" size="icon" className="relative hover:bg-muted text-muted-foreground hover:text-foreground">
+                <Bell className="h-4 w-4" />
+                <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+              </Button>
+              <Button variant="ghost" size="icon" className="relative hover:bg-muted text-muted-foreground hover:text-foreground" onClick={() => window.dispatchEvent(new CustomEvent('toggle-neo-chat'))}>
+                <MessageSquare className="h-4 w-4" />
+                <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              </Button>
+            </div>
+
             <div className="hidden md:block text-right">
               <p className="text-xs text-muted-foreground font-mono">CURRENT TARGET</p>
               <p className="text-sm font-bold text-primary font-display">SIEMENS S7-1500</p>

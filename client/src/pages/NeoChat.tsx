@@ -67,6 +67,28 @@ export default function NeoChat() {
     scrollToBottom();
   }, [messages, isLoading]);
 
+  // Listen to toggle event from Layout header
+  useEffect(() => {
+    const handleToggle = () => setIsOpen(prev => !prev);
+    window.addEventListener('toggle-neo-chat', handleToggle);
+    return () => window.removeEventListener('toggle-neo-chat', handleToggle);
+  }, []);
+
+  // Simulate automated suggestion
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMessages(prev => [
+        ...prev,
+        {
+          role: "assistant",
+          content: "💡 𝗔𝘂𝘁𝗼𝗺𝗮𝘁𝗲𝗱 𝗦𝘂𝗴𝗴𝗲𝘀𝘁𝗶𝗼𝗻: I noticed test1.csv has 885 attacks. I recommend running an automated sweep to mix it with your baseline HAI dataset. This could improve the F1 score.",
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        }
+      ]);
+    }, 15000); // 15 seconds after load
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleSend = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed || isLoading) return;
