@@ -1,27 +1,14 @@
-import { getDb } from '../server/db.js';
-import { mlExperiments } from '../drizzle/schema.js';
-import { eq } from 'drizzle-orm';
-import * as dotenv from 'dotenv';
-dotenv.config();
-process.env.DATABASE_URL = "mysql://neoflame:neoflame@localhost:3306/neoflame";
+import { getDb } from "../server/db";
+import { mlExperimentRuns } from "../drizzle/schema";
 
-async function run() {
+async function main() {
   const db = await getDb();
   if (!db) {
-    console.log("DB NOT AVAIL");
-    return;
+    console.error("No DB connection");
+    process.exit(1);
   }
-  try {
-    const result = await db.select({ id: mlExperiments.id })
-      .from(mlExperiments)
-      .where(eq(mlExperiments.datasetTag, 'HAI-21.03'))
-      .limit(1);
-    console.log("SUCCESS!", result);
-  } catch (err: any) {
-    console.log("ACTUAL ERROR MESSAGE:");
-    console.log(err.message);
-    if (err.cause) console.log("CAUSE:", err.cause);
-  }
+  const runs = await db.select().from(mlExperimentRuns);
+  console.log(runs);
   process.exit(0);
 }
-run();
+main();
