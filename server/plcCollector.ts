@@ -1,18 +1,18 @@
 /**
- * LMF-TR Collector
+ * OT Collector — Vendor-Agnostic
  * ---------------------------------------------------------------------------
- * Task periodic care interogează toate PLC-urile configurate și broadcastează
- * telemetria prin WebSocket. Rulează ca un scheduler cooperativ cu buget
- * de timp controlat — nu blochează event loop-ul Node.js.
+ * Task periodic care interogează toate dispozitivele OT configurate
+ * (PLC, HMI, RTU, DCS — orice vendor) și broadcastează telemetria
+ * prin WebSocket /api/ws/plc.
  *
  * Env:
- *   PLC_IDS           — CSV (ex: "S7-1500-01,S7-1500-02")
- *   PLC_COLLECTOR_MS  — interval polling (default: 2000ms)
- *   LIVE_DATA_ENABLED — "1" = date reale via MQTT/OPC-UA
+ *   OT_DEVICES          — CSV device catalog (vezi otTelemetryService.ts)
+ *   PLC_COLLECTOR_MS    — interval polling (default: 2000ms)
+ *   LIVE_DATA_ENABLED   — "1" = date reale via MQTT/OPC-UA
  */
 
 import { logger } from "./logger";
-import { generatePlcSnapshot, getAllPlcIds, type PlcTelemetrySnapshot } from "./plcS7Service";
+import { generateOtSnapshot, getConfiguredDevices } from "./plcS7Service";
 import { broadcastPlcTelemetry } from "./wsProgress";
 
 let collectorInterval: NodeJS.Timeout | null = null;
@@ -27,62 +27,54 @@ export function startPlcCollector(): void {
   if (isRunning) return;
   isRunning = true;
 
-  const plcIds = getAllPlcIds();
-  logger.info(`[LMF-TR Collector] Starting — ${plcIds.length} PLC(s) @ ${INTERVAL_MS}ms interval`, {
-    plcIds,
+  const devices = getConfiguredDevices();
+  logger.info(`[OT Collector] Starting — ${devices.length} device(s) @ ${INTERVAL_MS}ms`, {
+    devices: devices.map(d => `${d.vendor}/${d.deviceClass}:${d.deviceId}`),
     live: process.env.LIVE_DATA_ENABLED === "1",
   });
 
   collectorInterval = setInterval(async () => {
     const tickStart = Date.now();
 
-    for (const plcId of plcIds) {
+    for (const device of devices) {
       try {
-        let snapshot: PlcTelemetrySnapshot;
+        const snapshot = generateOtSnapshot(device);
+        broadcastPlcTelemetry(snapshot as any);
 
-        if (process.env.LIVE_DATA_ENABLED === "1") {
-          // Producție: deleagă la adaptoarele MQTT/OPC-UA din mqttAdapter.ts
-          // node-snap7 sau OPC-UA session citesc memoria PLC real
-          // Momentan fallback la sintezie dacă nu e configurat
-          snapshot = generatePlcSnapshot(plcId);
-          logger.debug("[LMF-TR Collector] Live mode — using synthetic fallback (configure node-snap7)", { plcId });
-        } else {
-          // Dev/Demo: telemetrie sintetică cu algoritm Welford real
-          snapshot = generatePlcSnapshot(plcId);
+        // Log evenimentele critice
+        const critical = snapshot.security_events.filter(e => e.level === "CRITICAL");
+        if (critical.length > 0) {
+          logger.warn("[OT Collector] Critical security event", {
+            deviceId: device.deviceId,
+            vendor: device.vendor,
+            events: critical.map(e => e.code),
+          });
         }
-
-        broadcastPlcTelemetry(snapshot);
-
       } catch (err: any) {
-        logger.warn("[LMF-TR Collector] Error generating snapshot", {
-          plcId,
+        logger.warn("[OT Collector] Error generating snapshot", {
+          deviceId: device.deviceId,
+          vendor: device.vendor,
           message: err?.message,
         });
       }
     }
 
     const elapsed = Date.now() - tickStart;
-    // Avertizare dacă depășim 10% din intervalul de polling
-    if (elapsed > INTERVAL_MS * 0.10) {
-      logger.debug("[LMF-TR Collector] Tick took longer than budget", {
+    if (elapsed > INTERVAL_MS * 0.15) {
+      logger.debug("[OT Collector] Tick exceeded time budget", {
         elapsed_ms: elapsed,
-        budget_ms: INTERVAL_MS * 0.10,
+        budget_ms: Math.round(INTERVAL_MS * 0.15),
       });
     }
   }, INTERVAL_MS);
 
-  logger.info("[LMF-TR Collector] Started");
+  logger.info("[OT Collector] Started");
 }
 
 export function stopPlcCollector(): void {
-  if (collectorInterval) {
-    clearInterval(collectorInterval);
-    collectorInterval = null;
-  }
+  if (collectorInterval) { clearInterval(collectorInterval); collectorInterval = null; }
   isRunning = false;
-  logger.info("[LMF-TR Collector] Stopped");
+  logger.info("[OT Collector] Stopped");
 }
 
-export function isCollectorRunning(): boolean {
-  return isRunning;
-}
+export function isCollectorRunning(): boolean { return isRunning; }

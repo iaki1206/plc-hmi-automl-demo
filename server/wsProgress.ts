@@ -11,7 +11,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "http";
 import { logger } from "./logger";
-import type { PlcTelemetrySnapshot } from "./plcS7Service";
+import type { OtTelemetrySnapshot } from "./plcS7Service";
 
 interface ProgressMessage {
   type: "progress" | "status" | "complete" | "error";
@@ -86,7 +86,7 @@ export function initWebSocketServer(httpServer: Server) {
           if (msg?.type === "safety_command" && typeof msg.plc_id === "string") {
             // Import dinamic pentru a evita circular dependency
             import("./plcS7Service").then(({ executeSafetyCommand }) => {
-              const ok = executeSafetyCommand(msg.plc_id, msg.command, msg.params);
+              const ok = executeSafetyCommand(msg.plc_id, msg.command);
               try {
                 ws.send(JSON.stringify({ type: "command_ack", plc_id: msg.plc_id, command: msg.command, success: ok }));
               } catch { /* ignore */ }
@@ -202,7 +202,7 @@ export function broadcastActiveThreats(activeThreats: number) {
 /**
  * Broadcastează un snapshot LMF-TR la toți clienții conectați pe /api/ws/plc.
  */
-export function broadcastPlcTelemetry(snapshot: PlcTelemetrySnapshot) {
+export function broadcastPlcTelemetry(snapshot: OtTelemetrySnapshot) {
   if (plcSubscribers.size === 0) return;
   const payload = JSON.stringify({ type: "plc_telemetry", data: snapshot });
   for (const client of Array.from(plcSubscribers)) {
