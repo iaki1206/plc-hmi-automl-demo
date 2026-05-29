@@ -18,6 +18,7 @@ export default function DatasetLoader() {
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvParseResult, setCsvParseResult] = useState<any>(null);
   const [csvParsing, setCsvParsing] = useState(false);
+  const [urlInput, setUrlInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch SWaT feature definitions and metadata
@@ -61,6 +62,27 @@ export default function DatasetLoader() {
     setCsvParsing(true);
     const text = await file.text();
     uploadCSVMutation.mutate({ csvContent: text, filename: file.name });
+  };
+
+  const uploadCSVFromUrlMutation = trpc.swat.uploadCSVFromUrl.useMutation({
+    onSuccess: (data) => {
+      setCsvParseResult(data);
+      setCsvParsing(false);
+      toast.success("CSV Downloaded & Parsed Successfully", {
+        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`
+      });
+    },
+    onError: (err: any) => {
+      setCsvParsing(false);
+      toast.error("Fetch/Parse Failed", { description: err.message });
+    }
+  });
+
+  const handleUrlFetch = () => {
+    if (!urlInput) return;
+    setCsvParsing(true);
+    setCsvFile(null); // Clear any previously selected file
+    uploadCSVFromUrlMutation.mutate({ url: urlInput });
   };
 
   // Generate SWaT sample data mutation
@@ -876,6 +898,35 @@ export default function DatasetLoader() {
                     <ExternalLink className="h-3 w-3" /> github.com/icsdataset/hai — Download Free
                   </a>
                 </div>
+              </div>
+
+              {/* Fetch from URL */}
+              <div className="flex items-center gap-3">
+                <input
+                  type="url"
+                  placeholder="Paste dataset URL here (e.g. https://raw.githubusercontent.com/.../test1.csv)"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  className="flex-1 px-3 py-2 bg-background border border-border rounded-md text-sm"
+                  disabled={csvParsing}
+                />
+                <Button 
+                  onClick={handleUrlFetch} 
+                  disabled={csvParsing || !urlInput}
+                  className="gap-2 bg-primary hover:bg-primary/90"
+                >
+                  {csvParsing && urlInput ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" /> Fetching...</>
+                  ) : (
+                    <><ExternalLink className="h-4 w-4" /> Fetch URL</>
+                  )}
+                </Button>
+              </div>
+
+              <div className="relative flex items-center py-2">
+                  <div className="flex-grow border-t border-border"></div>
+                  <span className="flex-shrink-0 mx-4 text-muted-foreground text-xs uppercase tracking-wide">OR</span>
+                  <div className="flex-grow border-t border-border"></div>
               </div>
 
               {/* File Upload */}

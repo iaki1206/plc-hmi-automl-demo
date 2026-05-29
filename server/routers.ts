@@ -1585,6 +1585,40 @@ export const appRouter = router({
         return swat.parseSWaTCSV(input.csvContent, input.filename);
       }),
 
+    // Fetch and parse CSV file from a URL
+    uploadCSVFromUrl: protectedProcedure
+      .input(z.object({
+        url: z.string().url(),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const response = await fetch(input.url);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch URL: ${response.status} ${response.statusText}`);
+          }
+          
+          const contentLength = response.headers.get('content-length');
+          if (contentLength && parseInt(contentLength, 10) > 300_000_000) {
+            throw new Error('File exceeds the 300MB limit');
+          }
+
+          const text = await response.text();
+          if (text.length > 300_000_000) {
+            throw new Error('Fetched content exceeds the 300MB limit');
+          }
+
+          const urlObj = new URL(input.url);
+          let filename = urlObj.pathname.split('/').pop() || 'url-upload.csv';
+          if (!filename.includes('.')) {
+            filename += '.csv';
+          }
+
+          return swat.parseSWaTCSV(text, filename);
+        } catch (error: any) {
+          throw new Error(`Error fetching or parsing CSV from URL: ${error.message}`);
+        }
+      }),
+
     // Get attack taxonomy with MITRE ATT&CK ICS mapping
     attackTaxonomy: protectedProcedure.query(() => {
       return swat.SWAT_ATTACK_TAXONOMY;
