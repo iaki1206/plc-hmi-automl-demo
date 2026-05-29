@@ -83,9 +83,9 @@ async function testBaselineMetricsTable(): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error('Database not available');
   
-  const result = await db.execute('SELECT COUNT(*) as count FROM baseline_metrics');
-  const rows = Array.isArray(result) ? result : result.rows || [];
-  const count = rows.length > 0 ? (rows[0] as any).count : 0;
+  const result: any = await db.execute('SELECT COUNT(*) as count FROM baseline_metrics');
+  const rows = Array.isArray(result) ? result[0] || result : result.rows || [];
+  const count = rows.length > 0 ? rows[0].count : 0;
   console.log(`   Found ${count} baseline metrics in database`);
 }
 
@@ -95,9 +95,9 @@ async function testDatasetTable(): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error('Database not available');
   
-  const result = await db.execute('SELECT COUNT(*) as count FROM datasets');
-  const rows = Array.isArray(result) ? result : result.rows || [];
-  const count = rows.length > 0 ? (rows[0] as any).count : 0;
+  const result: any = await db.execute('SELECT COUNT(*) as count FROM datasets');
+  const rows = Array.isArray(result) ? result[0] || result : result.rows || [];
+  const count = rows.length > 0 ? rows[0].count : 0;
   console.log(`   Found ${count} datasets in database`);
 }
 
