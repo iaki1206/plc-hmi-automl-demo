@@ -14,14 +14,10 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  FlaskConical, Plus, Download, Trash2, ChevronRight, ChevronDown,
-  BarChart3, Layers, Clock, CheckCircle2, PlayCircle,
-  FileJson, FileText, Copy, Check, Beaker, ArrowUpDown, TrendingUp, TrendingDown, Printer, Zap, Activity, Loader2
-} from "lucide-react";
+import { AlertCircle, FileSpreadsheet, Download, RefreshCw, BarChart3, FlaskConical, Play, Plus, Trash2, ArrowUpDown, Beaker, Copy, Table2, Clock, CheckCircle2, PlayCircle, FileJson, FileText, Check, Zap, Activity, Loader2, Printer, ChevronRight, ChevronDown, TrendingUp, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 
-// â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 type RunRow = {
   id: number; runNumber: number; algorithm: string;
   accuracy: number | null; precision: number | null; recall: number | null;
@@ -41,7 +37,7 @@ type ExperimentRow = {
   bestAccuracy: number | null; notes: string | null; createdAt: Date; updatedAt: Date;
 };
 
-// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 function pct(v: number | null | undefined) {
   if (v == null) return "—";
   return (v * 100).toFixed(2) + "%";
@@ -57,7 +53,7 @@ function statusBadge(status: string) {
   return <Badge className="text-xs">{status}</Badge>;
 }
 
-// â”€â”€â”€ Run Detail Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 function RunDetail({ run }: { run: RunRow }) {
   const [copied, setCopied] = useState(false);
   const jsonStr = JSON.stringify({
@@ -219,7 +215,7 @@ function RunDetail({ run }: { run: RunRow }) {
   );
 }
 
-// â”€â”€â”€ Experiment Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 function ExperimentCard({
   exp, onDelete, onExport,
 }: {
@@ -300,7 +296,6 @@ ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? [])
             <div className="flex items-center gap-2 flex-wrap">
               <CardTitle className="text-base font-semibold truncate">{exp.name}</CardTitle>
               {statusBadge(exp.status)}
-              {/* Citable version badge: v{experimentId}.{runCount} */}
               <Badge
                 variant="outline"
                 className="text-xs font-mono bg-indigo-500/10 text-indigo-400 border-indigo-500/30"
@@ -398,7 +393,7 @@ ${runs.filter(r => r.featureImportance).flatMap(r => (r.featureImportance ?? [])
   );
 }
 
-// â”€â”€â”€ Main Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 export default function Experiments() {
   const utils = trpc.useUtils();
   const { data: experiments = [], isLoading } = trpc.mlExperiments.list.useQuery();
@@ -482,6 +477,63 @@ export default function Experiments() {
       </td>
     );
   }
+
+  const copyComparisonCsv = async () => {
+    try {
+      const b = baselineRun;
+      const headers = [
+        "experimentName", "algorithm", "accuracy", "f1Score", "rocAuc", "falsePositiveRate",
+        "deltaAccuracy", "deltaF1", "deltaAuc", "deltaFpr"
+      ];
+      const lines = [headers.join(",")];
+      for (const r of sortedComparisonRows as any[]) {
+        const deltaAcc = b?.accuracy != null && r.accuracy != null ? (r.accuracy as number) - (b.accuracy as number) : "";
+        const deltaF1 = b?.f1Score != null && r.f1Score != null ? (r.f1Score as number) - (b.f1Score as number) : "";
+        const deltaAuc = b?.rocAuc != null && r.rocAuc != null ? (r.rocAuc as number) - (b.rocAuc as number) : "";
+        const deltaFpr = b?.falsePositiveRate != null && r.falsePositiveRate != null ? (r.falsePositiveRate as number) - (b.falsePositiveRate as number) : "";
+        
+        const row = [
+          JSON.stringify(r.experimentName ?? ""), JSON.stringify(r.algorithm ?? ""),
+          r.accuracy ?? "", r.f1Score ?? "", r.rocAuc ?? "", r.falsePositiveRate ?? "",
+          deltaAcc, deltaF1, deltaAuc, deltaFpr
+        ];
+        lines.push(row.join(","));
+      }
+      await navigator.clipboard.writeText(lines.join("\n"));
+      toast.success("Comparison copied (CSV)");
+    } catch (err) {
+      toast.error("Failed to copy CSV");
+    }
+  };
+
+  const downloadAllRunsComparisonCsv = () => {
+    try {
+      const b = baselineRun;
+      const headers = ["experimentName", "algorithm", "f1", "auc", "acc", "fpr", "deltaF1VsBaseline"];
+      const lines = [headers.join(",")];
+      for (const r of sortedComparisonRows as any[]) {
+        const deltaF1 = b?.f1Score != null && r.f1Score != null ? (r.f1Score as number) - (b.f1Score as number) : "";
+        const row = [
+          `"${r.experimentName ?? ""}"`, `"${r.algorithm ?? ""}"`,
+          r.f1Score ?? "", r.rocAuc ?? "", r.accuracy ?? "", r.falsePositiveRate ?? "",
+          deltaF1,
+        ];
+        lines.push(row.join(","));
+      }
+      const blob = new Blob([`${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `experiment-comparison.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("Exported runs (CSV)");
+    } catch (err) {
+      toast.error("Failed to export CSV");
+    }
+  };
 
   const exportQuery = trpc.mlExperiments.exportManifest.useQuery(
     { id: exportId ?? 0 },
@@ -673,22 +725,32 @@ export default function Experiments() {
           <Card className="bg-card/50 border-border/40">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <BarChart3 className="h-4 w-4 text-primary" />
-                    Cross-Experiment Run Comparison
-                  </CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Sortable table with ΔF1, ΔAUC, ΔAccuracy vs. selected baseline run. Suitable for research/publication tables.
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-violet-400 shrink-0" />
+                    <CardTitle className="text-sm font-mono text-muted-foreground uppercase tracking-wide">
+                      EXPERIMENT COMPARISON
+                    </CardTitle>
+                  </div>
+                  <CardDescription className="text-xs leading-relaxed">
+                    Side-by-side metrics across runs with delta columns vs a baseline run (CSV-copy ready).
                   </CardDescription>
                 </div>
-                {baselineRun && (
-                  <div className="flex items-center gap-2 text-xs bg-primary/10 border border-primary/20 rounded px-2 py-1">
-                    <span className="text-muted-foreground">Baseline:</span>
-                    <span className="font-medium text-primary">{(baselineRun as any).experimentName} — Run #{(baselineRun as any).runNumber}</span>
-                    <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">✕</button>
-                  </div>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {baselineRun && (
+                    <div className="flex items-center gap-2 text-xs bg-primary/10 border border-primary/20 rounded px-2 py-1 mr-2">
+                      <span className="text-muted-foreground">Baseline:</span>
+                      <span className="font-medium text-primary">{(baselineRun as any).experimentName} — Run #{(baselineRun as any).runNumber ?? (baselineRun as any).id}</span>
+                      <button onClick={() => setBaselineRunId(null)} className="text-muted-foreground hover:text-foreground ml-1">✕</button>
+                    </div>
+                  )}
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyComparisonCsv} disabled={!sortedComparisonRows.length}>
+                    <Copy className="h-3 w-3 mr-1" />Copy CSV
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAllRunsComparisonCsv} disabled={!sortedComparisonRows.length}>
+                    <Table2 className="h-3 w-3 mr-1" />Export All CSV
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-0">
@@ -709,6 +771,15 @@ export default function Experiments() {
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("f1Score")}>
                           F1 {sortKey === "f1Score" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
+                        <th className="p-2 text-center text-xs font-medium text-purple-400 cursor-pointer hover:text-purple-300" title="Enhanced Time-series aware Precision">
+                          eTaP
+                        </th>
+                        <th className="p-2 text-center text-xs font-medium text-purple-400 cursor-pointer hover:text-purple-300" title="Enhanced Time-series aware Recall">
+                          eTaR
+                        </th>
+                        <th className="p-2 text-center text-xs font-medium text-purple-400 cursor-pointer hover:text-purple-300" title="Enhanced Time-series aware F1">
+                          eTaF1
+                        </th>
                         <th className="p-2 text-center text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground" onClick={() => toggleSort("rocAuc")}>
                           AUC {sortKey === "rocAuc" ? (sortDir === "desc" ? "↓" : "↑") : <ArrowUpDown className="inline h-3 w-3" />}
                         </th>
@@ -727,6 +798,13 @@ export default function Experiments() {
                     <tbody>
                       {sortedComparisonRows.map((run: any, idx) => {
                         const isBaseline = run.id === baselineRunId;
+                        let eTaP = null, eTaR = null, eTaF1 = null;
+                        try {
+                          const m = typeof run.metricsJson === 'string' ? JSON.parse(run.metricsJson) : run.metricsJson;
+                          if (m) {
+                            eTaP = m.eTaP; eTaR = m.eTaR; eTaF1 = m.eTaF1;
+                          }
+                        } catch {}
                         return (
                           <tr key={run.id} className={`border-b border-border/20 ${isBaseline ? "bg-primary/5" : "hover:bg-muted/10"}`}>
                             <td className="p-2 text-xs max-w-[140px] truncate" title={(run as any).experimentName}>
@@ -736,6 +814,9 @@ export default function Experiments() {
                             <td className="p-2 text-xs text-muted-foreground">{run.algorithm}</td>
                             <td className="p-2 text-center text-xs font-mono">{pct(run.accuracy)}</td>
                             <td className={`p-2 text-center text-xs font-mono ${run.f1Score != null && run.f1Score > 0.85 ? "text-emerald-400" : run.f1Score != null ? "text-yellow-400" : "text-muted-foreground"}`}>{fmt(run.f1Score, 4)}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${eTaP != null ? "text-purple-300" : "text-muted-foreground"}`}>{fmt(eTaP, 4)}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${eTaR != null ? "text-purple-300" : "text-muted-foreground"}`}>{fmt(eTaR, 4)}</td>
+                            <td className={`p-2 text-center text-xs font-mono ${eTaF1 != null ? "text-purple-300 font-bold" : "text-muted-foreground"}`}>{fmt(eTaF1, 4)}</td>
                             <td className="p-2 text-center text-xs font-mono">{fmt(run.rocAuc, 4)}</td>
                             <td className={`p-2 text-center text-xs font-mono ${run.falsePositiveRate != null && run.falsePositiveRate < 0.05 ? "text-emerald-400" : "text-muted-foreground"}`}>{run.falsePositiveRate != null ? (run.falsePositiveRate * 100).toFixed(2) + "%" : "—"}</td>
                             {baselineRun && <>

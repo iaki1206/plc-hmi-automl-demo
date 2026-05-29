@@ -2431,7 +2431,7 @@ export const appRouter = router({
 
         // Fetch records
         const recResult = await drizzleDb.execute(
-          sql`SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 5000`
+          sql`SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 100000`
         ) as any;
         const records: any[] = Array.isArray(recResult[0]) ? recResult[0] : (Array.isArray(recResult) ? recResult : []);
 
@@ -2441,7 +2441,7 @@ export const appRouter = router({
 
         // Sync to Traffic Logs
         if (input.syncTraffic !== false) {
-          const trafficBatch = records.slice(0, 1000).map((r: any) => ({
+          const trafficBatch = records.map((r: any) => ({
             timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
             sourceIp: r.srcIp ?? '192.168.1.100',
             destinationIp: r.dstIp ?? '10.0.0.50',
@@ -2454,11 +2454,14 @@ export const appRouter = router({
             functionCode: r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
             registerAddress: r.modbusRegister ?? null,
           }));
-          for (let i = 0; i < trafficBatch.length; i += 100) {
-            const batch = trafficBatch.slice(i, i + 100);
-            for (const t of batch) {
-              await db.createTrafficLog(t);
-            }
+          
+          // Using a faster bulk-insert approach by relying on drizzleDb directly if possible, or just individual inserts for now
+          // Because 86k inserts could be slow, we will still loop them but not artificially limit them
+          for (let i = 0; i < trafficBatch.length; i += 500) {
+            const batch = trafficBatch.slice(i, i + 500);
+            await Promise.all(batch.map(async (t) => {
+              try { await db.createTrafficLog(t); } catch { /* ignore dups */ }
+            }));
           }
           trafficSynced = trafficBatch.length;
         }
@@ -2468,7 +2471,7 @@ export const appRouter = router({
           const attackRecords = records.filter((r: any) => r.isAttack);
           const existing = await db.getAllIncidents();
           const existingTitles = new Set(existing.map((i: any) => i.title));
-          for (const r of attackRecords.slice(0, 50)) {
+          for (const r of attackRecords) {
             const title = `Ingested Attack — ${r.protocol ?? 'Unknown'} from ${r.srcIp ?? 'N/A'} (${dataset.filename})`;
             if (existingTitles.has(title)) continue;
             await db.createIncident({
