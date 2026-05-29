@@ -1578,7 +1578,7 @@ export const appRouter = router({
     // Upload and parse real SWaT CSV file from iTrust
     uploadCSV: protectedProcedure
       .input(z.object({
-        csvContent: z.string().max(50_000_000), // up to ~50MB
+        csvContent: z.string().max(300_000_000), // up to ~300MB
         filename: z.string(),
       }))
       .mutation(({ input }) => {

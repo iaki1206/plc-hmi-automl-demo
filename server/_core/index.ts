@@ -217,8 +217,8 @@ async function startServer() {
 
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "210mb" }));
-  app.use(express.urlencoded({ limit: "210mb", extended: true }));
+  app.use(express.json({ limit: "300mb" }));
+  app.use(express.urlencoded({ limit: "300mb", extended: true }));
   // OAuth callback disabled
   logger.info("[Auth] Native Email verification system active");
   // Data Ingestion Hub — file upload endpoint
