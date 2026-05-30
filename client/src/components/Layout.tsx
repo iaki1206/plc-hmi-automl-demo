@@ -248,6 +248,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
+      // ── HERMES AI AGENT ───────────────────────────────────────────
+      {
+        title: "HERMES AI AGENT",
+        icon: Brain,
+        borderAccent: "border-violet-500/40",
+        dotAccent: "bg-violet-400",
+        items: [
+          { href: "/hermes", icon: LayoutDashboard, label: "Hermes Dashboard" },
+          { href: "/hermes/memory", icon: Database, label: "Memory Browser" },
+          { href: "/hermes/logs", icon: FileText, label: "Decision Logs" },
+        ],
+      },
+
       // ── GOVERNANCE ──────────────────────────────────────────────────
       {
         title: "GOVERNANCE",
