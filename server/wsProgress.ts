@@ -199,6 +199,29 @@ export function broadcastActiveThreats(activeThreats: number) {
   }
 }
 
+export function broadcastDashboardStats(stats: any) {
+  if (dashboardSubscribers.size === 0) return;
+  const payload = JSON.stringify({ type: "dashboardStats", stats });
+  for (const client of Array.from(dashboardSubscribers)) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(payload);
+    }
+  }
+}
+
+// Background loop to push real-time dashboard updates
+setInterval(async () => {
+  if (dashboardSubscribers.size === 0) return;
+  try {
+    // Dynamic import to avoid circular dependency issues
+    const { getDashboardStats } = await import("./db");
+    const stats = await getDashboardStats();
+    broadcastDashboardStats(stats);
+  } catch (error) {
+    logger.error(`[WS] Failed to broadcast dashboard stats: ${error}`);
+  }
+}, 1000);
+
 /**
  * Broadcastează un snapshot LMF-TR la toți clienții conectați pe /api/ws/plc.
  */

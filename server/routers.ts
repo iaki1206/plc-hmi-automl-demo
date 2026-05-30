@@ -34,6 +34,8 @@ import { experimentsRouter } from "./experimentsRouter";
 import { provenanceRouter } from "./provenanceRouter";
 import { settingsRouter } from "./settingsRouter";
 import { hermesRouter } from "./hermesRouter";
+import { startDemoMode, stopDemoMode, isDemoActive } from "./demoMode";
+
 
 // In-memory store for OTPs (email -> { code, expires })
 const otpStore = new Map<string, { code: string; expires: number }>();
@@ -452,6 +454,47 @@ export const appRouter = router({
 
     otIcsCorrelation: protectedProcedure.query(async () => {
       return await db.getOtIcsCorrelationData();
+    }),
+
+    seedDemoData: protectedProcedure.mutation(async ({ ctx }) => {
+      const drizzleDb = await db.getDb();
+      if (!drizzleDb) return { success: false };
+      
+      // 1. Seed some assets (PLC, HMI, Sensor)
+      await db.createAsset({
+        name: "Main SWaT PLC",
+        type: "PLC",
+        manufacturer: "Siemens",
+        model: "S7-1500",
+        ipAddress: "192.168.1.10",
+        status: "Online",
+        criticality: "Critical",
+        createdBy: ctx.user.id
+      });
+      await db.createAsset({
+        name: "Boiler HMI",
+        type: "HMI",
+        ipAddress: "192.168.1.15",
+        status: "Online",
+        criticality: "High",
+        createdBy: ctx.user.id
+      });
+
+      // 2. Generate HAI Traffic
+      const { generateHAISamples } = await import("./haiService");
+      const samples = generateHAISamples(50, 0.05); // 50 samples, 5% anomaly
+      for (const s of samples) {
+        await db.createTrafficLog({
+          timestamp: new Date(Date.now() - Math.random() * 3600000), // last hour
+          sourceIp: String(s.features.NET_SRC_IP || "10.0.0.1"),
+          destinationIp: String(s.features.NET_DST_IP || "192.168.1.10"),
+          protocol: "Modbus TCP",
+          packetSize: Math.floor((s.features.NET_OPC_RATE || 0) * 1024),
+          isAnomaly: s.label === 1,
+          anomalyScore: s.label === 1 ? 0.85 : 0.02,
+        });
+      }
+      return { success: true };
     }),
   }),
 
@@ -3302,6 +3345,21 @@ export const appRouter = router({
           }
         }
         return { seeded, message: `Lab scenario loaded — ${seeded} demo incident(s) created.` };
+      }),
+
+    startDemoMode: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        return await startDemoMode(ctx.user.id);
+      }),
+
+    stopDemoMode: protectedProcedure
+      .mutation(async () => {
+        return await stopDemoMode();
+      }),
+
+    isDemoModeActive: protectedProcedure
+      .query(async () => {
+        return { active: isDemoActive() };
       }),
   }),
 

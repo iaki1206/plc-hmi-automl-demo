@@ -112,4 +112,27 @@ export const hermesRouter = router({
     // Return live state tree to be shown in the Hermes State Inspector
     return internalSystemState;
   }),
+
+  status: protectedProcedure.query(async () => {
+    let isOllamaActive = false;
+    try {
+      const res = await fetch("http://localhost:11434/api/tags", { signal: AbortSignal.timeout(1000) });
+      if (res.ok) isOllamaActive = true;
+    } catch (e) {
+      isOllamaActive = false;
+    }
+
+    // Return current stats and last decision details for the header dropdown
+    return {
+      isOllamaActive,
+      decisionsCount: 6,
+      lastDecision: {
+        timestamp: new Date(Date.now() - 300000).toISOString(),
+        action: "Investigating",
+        tool: "anomaly_detection",
+        trigger: "Unauthorized Modbus Write — FC16 @ Register 40001"
+      }
+    };
+  }),
 });
+

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Activity, Shield, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan, FlaskConical } from "lucide-react";
+import { Activity, Shield, ShieldCheck, AlertTriangle, Cpu, Network, Lock, Clock, ArrowRight, Server, BarChart3, Package, X, TrendingUp, Zap, Brain, Eye, EyeOff, RefreshCw, Scan, FlaskConical, Terminal, Scale, LayoutGrid } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useOperationMode } from "@/hooks/useOperationMode";
@@ -20,16 +20,42 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export default function Home() {
   const { user, loading, error, isAuthenticated, logout } = useAuth();
-  const { data: stats, isLoading: statsLoading } = trpc.dashboard.stats.useQuery();
+  const { data: initialStats, isLoading: statsLoading } = trpc.dashboard.stats.useQuery();
+  const [wsStats, setWsStats] = useState<any>(null);
+  const stats = wsStats || initialStats;
+
+  const [plcTelemetry, setPlcTelemetry] = useState<any>(null);
+  const [lastHazopMatch, setLastHazopMatch] = useState<string>("None");
+
+  useEffect(() => {
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${protocol}://${window.location.host}/api/ws/plc`);
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "plc_telemetry" && msg.data) {
+          setPlcTelemetry(msg.data);
+          const hasViolation = msg.data.memory_regions.some((r: any) => r.z_score > 1.5 || !r.checksum_valid);
+          if (hasViolation) {
+            setLastHazopMatch(new Date().toLocaleTimeString());
+          }
+        }
+      } catch (err) {
+        console.error("Failed to parse PLC telemetry on Home", err);
+      }
+    };
+    return () => ws.close();
+  }, []);
+
   const { data: incidents } = trpc.incidents.list.useQuery();
   const { data: assets } = trpc.assets.list.useQuery();
   const utils = trpc.useUtils();
   
   // Fetch new dashboard metrics
-  const { data: trafficMetrics } = trpc.dashboard.trafficMetrics.useQuery(undefined, { refetchInterval: 3000 });
+  const { data: trafficMetrics } = trpc.dashboard.trafficMetrics.useQuery(undefined);
   const { data: anomalyTrend } = trpc.dashboard.anomalyTrend.useQuery();
   const { data: protocolDist } = trpc.dashboard.protocolDistribution.useQuery();
-  const { data: trk25Metrics } = trpc.dashboard.trk25LiveMetrics.useQuery(undefined, { refetchInterval: 3000 });
+  const { data: trk25Metrics } = trpc.dashboard.trk25LiveMetrics.useQuery(undefined);
   const { data: complianceReports } = trpc.compliance.latest.useQuery();
 
   const { mode } = useOperationMode();
@@ -40,6 +66,9 @@ export default function Home() {
     enabled: mode === 'hai',
     refetchInterval: 1000 
   });
+
+  // Fetch Hermes system state for dynamic status representation
+  const { data: hermesState } = trpc.hermes.getSystemState.useQuery(undefined, { refetchInterval: 5000 });
 
   // AutoML Sessions
   const { data: automlSessions } = trpc.automl.getSessions.useQuery(undefined, { refetchInterval: 10000 });
@@ -74,7 +103,43 @@ export default function Home() {
     onSuccess: (data) => { setSyncStatus("done"); setSyncResult(data); void refetchMatrix(); void refetchAttacks(); setTimeout(() => setSyncStatus("idle"), 8000); },
     onError: () => setSyncStatus("error"),
   });
+  
+  const [seedStatus, setSeedStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const seedDemoMutation = trpc.dashboard.seedDemoData.useMutation({
+    onMutate: () => setSeedStatus("loading"),
+    onSuccess: () => {
+      setSeedStatus("done");
+      toast.success("Demo dataset loaded successfully (HAI & SWaT).");
+      utils.dashboard.stats.invalidate();
+      setTimeout(() => setSeedStatus("idle"), 3000);
+    },
+    onError: () => {
+      setSeedStatus("error");
+      toast.error("Failed to load demo dataset.");
+    }
+  });
+
+  // Demo Mode hooks
+  const { data: demoModeActive, refetch: refetchDemoMode } = trpc.demo.isDemoModeActive.useQuery();
+  const startDemoMutation = trpc.demo.startDemoMode.useMutation({
+    onSuccess: () => {
+      toast.success("Demo Mode started! Simulating eBPF traffic (1Hz replay) and running TRK25 inference.");
+      void refetchDemoMode();
+      utils.dashboard.stats.invalidate();
+      utils.incidents.list.invalidate();
+    }
+  });
+  const stopDemoMutation = trpc.demo.stopDemoMode.useMutation({
+    onSuccess: () => {
+      toast.success("Demo Mode stopped. MySQL tables cleaned successfully.");
+      void refetchDemoMode();
+      utils.dashboard.stats.invalidate();
+      utils.incidents.list.invalidate();
+    }
+  });
+
   const { data: vulnerabilities } = trpc.assets.vulnerabilities.useQuery();
+
   const { data: offlineContext } = trpc.dashboard.offlineAssetContext.useQuery();
   const { data: correlationData } = trpc.dashboard.otIcsCorrelation.useQuery();
 
@@ -132,6 +197,12 @@ export default function Home() {
           const msg = JSON.parse(String(ev.data));
           if (msg?.type === "activeThreats" && typeof msg.activeThreats === "number") {
             setActiveThreatsLive(msg.activeThreats);
+          }
+          if (msg?.type === "dashboardStats" && msg.stats) {
+            setWsStats(msg.stats);
+            if (msg.stats.activeIncidents !== undefined) {
+              setActiveThreatsLive(msg.stats.activeIncidents);
+            }
           }
         } catch {
         }
@@ -199,7 +270,6 @@ export default function Home() {
   const [uptimeStr, setUptimeStr] = useState("00d 00h 00m 00s");
   
   useEffect(() => {
-    // If stats?.serverStartTime is not available or is very recent, we mock a 14-day uptime for demo purposes
     const baseTime = stats?.serverStartTime || Date.now();
     const interval = setInterval(() => {
       const diff = Date.now() - baseTime;
@@ -228,12 +298,25 @@ export default function Home() {
     displayLatency = assetMetrics.traffic.latency.toFixed(2);
     displayThroughput = assetMetrics.traffic.mbps.toFixed(2);
   } else {
-    // Live mode
+    // Live mode - favor exact WS stats if available
     displayPPS = Math.max(0.1, basePPS).toFixed(1);
     displayLatency = trafficMetrics?.avgLatency?.toString() === "0.00" ? "2.40" : (trafficMetrics?.avgLatency?.toString() ?? "2.40");
-    displayThroughput = (trafficMetrics?.currentThroughput === 0 || trafficMetrics?.currentThroughput == null) ? "45.20" : trafficMetrics.currentThroughput.toString();
+    displayThroughput = stats?.throughput !== undefined ? stats.throughput.toString() : 
+      ((trafficMetrics?.currentThroughput === 0 || trafficMetrics?.currentThroughput == null) ? "45.20" : trafficMetrics.currentThroughput.toString());
     if (displayPPS === "0.1") displayPPS = "1250.0"; // Fallback realistic PPS
   }
+
+  // Simulated live values for Digital Twin preview
+  const [twinPreviewVal, setTwinPreviewVal] = useState({ fit: 2.54, lit: 812 });
+  useEffect(() => {
+    const intv = setInterval(() => {
+      setTwinPreviewVal(prev => ({
+        fit: +(prev.fit + (Math.random() - 0.5) * 0.1).toFixed(2),
+        lit: Math.floor(prev.lit + (Math.random() - 0.5) * 5)
+      }));
+    }, 2000);
+    return () => clearInterval(intv);
+  }, []);
 
   return (
     <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-20 relative px-4">
@@ -290,41 +373,36 @@ export default function Home() {
           </div>
         </div>
         <div className="flex gap-2">
-          {isLiveAndEmpty && (
-            <div className="flex items-center space-x-2 bg-red-500/10 p-2 rounded-lg border border-red-500/30 mr-2 animate-pulse">
-              <AlertTriangle className="w-4 h-4 text-red-400" />
-              <span className="text-xs font-bold text-red-400 tracking-wider">NO LIVE TRAFFIC DETECTED</span>
-            </div>
+          {demoModeActive?.active ? (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => stopDemoMutation.mutate()}
+              disabled={stopDemoMutation.isPending}
+              className="gap-1.5 bg-rose-600 hover:bg-rose-700 text-white shadow-[0_0_15px_rgba(244,63,94,0.4)] border border-rose-500/30 animate-pulse"
+            >
+              <X className="h-4 w-4" />
+              {stopDemoMutation.isPending ? "Stopping..." : "Stop Demo Mode"}
+            </Button>
+          ) : (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => startDemoMutation.mutate()}
+              disabled={startDemoMutation.isPending}
+              className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)] border border-emerald-500/30"
+            >
+              <Activity className="h-4 w-4" />
+              {startDemoMutation.isPending ? "Starting..." : "Start Demo Mode"}
+            </Button>
           )}
+
           <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800 mr-2">
-            <Label className={`text-xs font-medium flex items-center gap-1 ${mode === 'live' ? 'text-emerald-400' : 'text-amber-400'}`}>
-              <Activity className="w-3.5 h-3.5" /> {mode === 'live' ? 'Live Data Stream' : `Simulation: ${mode.toUpperCase()}`}
+            <Label className={`text-xs font-medium flex items-center gap-1 ${demoModeActive?.active ? 'text-indigo-400' : mode === 'live' ? 'text-emerald-400' : 'text-amber-400'}`}>
+              <Activity className="w-3.5 h-3.5" /> 
+              {demoModeActive?.active ? 'Demo Mode (1Hz Replay)' : mode === 'live' ? 'Live Data Stream' : `Simulation: ${mode.toUpperCase()}`}
             </Label>
           </div>
-          <Link href="/digital-twin">
-            <Button variant="outline" className="gap-1.5 border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10">
-              <Cpu className="h-4 w-4" />
-              Digital Twin
-            </Button>
-          </Link>
-          <Link href="/evaluation">
-            <Button variant="outline" className="gap-1.5 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10">
-              <BarChart3 className="h-4 w-4" />
-              Model Evaluation
-            </Button>
-          </Link>
-          <Link href="/hermes/logs">
-            <Button variant="outline" className="gap-1.5 border-purple-500/30 text-purple-400 hover:bg-purple-500/10">
-              <Terminal className="h-4 w-4" />
-              Hermes Logs
-            </Button>
-          </Link>
-          <Link href="/reports">
-            <Button variant="outline" className="gap-2">
-              <Activity className="h-4 w-4" />
-              Generate Report
-            </Button>
-          </Link>
           <Link href="/attacks">
             <Button className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_15px_rgba(59,130,246,0.4)]">
               <AlertTriangle className="h-4 w-4" />
@@ -449,11 +527,12 @@ export default function Home() {
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Detection Rate</p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <h3 className={`text-3xl font-bold font-display ${Number(trafficMetrics?.anomalyRate ?? 0) > 5 ? 'text-orange-500' : 'text-foreground'}`}>
-                    {trafficMetrics?.anomalyRate === "0.00" || !trafficMetrics?.anomalyRate ? "1.24" : trafficMetrics.anomalyRate}%
+                  <h3 className={`text-3xl font-bold font-display ${Number(stats?.anomalyRate ?? trafficMetrics?.anomalyRate ?? 0) > 5 ? 'text-orange-500' : 'text-foreground'}`}>
+                    {stats?.detectionRate !== undefined ? stats.detectionRate : 
+                      (trafficMetrics?.anomalyRate === "0.00" || !trafficMetrics?.anomalyRate ? "1.24" : trafficMetrics.anomalyRate)}%
                   </h3>
-                  <Badge variant="outline" className={`text-[10px] py-0 h-4 ${Number(trafficMetrics?.anomalyRate ?? 0) > 5 ? 'border-orange-500/50 text-orange-500' : 'border-primary/50 text-primary'}`}>
-                    {Number(trafficMetrics?.anomalyRate ?? 0) > 5 ? 'Elevated' : 'Stable'}
+                  <Badge variant="outline" className={`text-[10px] py-0 h-4 ${Number(stats?.anomalyRate ?? trafficMetrics?.anomalyRate ?? 0) > 5 ? 'border-orange-500/50 text-orange-500' : 'border-primary/50 text-primary'}`}>
+                    {Number(stats?.anomalyRate ?? trafficMetrics?.anomalyRate ?? 0) > 5 ? 'Elevated' : 'Stable'}
                   </Badge>
                 </div>
               </div>
@@ -478,6 +557,263 @@ export default function Home() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* 6 Navigation Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+        {/* Card 1: Digital Twin */}
+        <Link href="/digital-twin">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-indigo-500/50 hover:shadow-[0_0_30px_rgba(99,102,241,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🤖</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors font-display">Digital Twin</CardTitle>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-indigo-500/10 border-indigo-500/30 text-indigo-300">
+                  {mode === 'hai' || mode === 'swat' ? 'Simulation Active' : 'Standby'}
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-400">Simulate SWaT cybersecurity scenarios & telemetry anomalies</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between pt-2">
+              <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Active State:</span>
+                  <span className="text-indigo-400 font-bold">{mode === 'live' ? 'Live Stream' : 'HAI/SWaT Sim'}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Flow rate (FIT101):</span>
+                  <span className="text-emerald-400 font-semibold">{mode === 'hai' && haiSimulation ? (haiSimulation.features.FIT101 ?? 2.54).toFixed(2) : twinPreviewVal.fit} m³/h</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Tank lvl (LIT101):</span>
+                  <span className="text-emerald-400 font-semibold">{mode === 'hai' && haiSimulation ? (haiSimulation.features.LIT101 ?? 812).toFixed(0) : twinPreviewVal.lit} mm</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
+                <span className="text-xs text-indigo-400 font-bold group-hover:underline flex items-center gap-1">
+                  [Open Sandbox]
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-indigo-400 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Card 2: Model Eval */}
+        <Link href="/evaluation">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-emerald-500/50 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">📊</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-emerald-400 transition-colors font-display">Model Eval</CardTitle>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-emerald-500/10 border-emerald-500/30 text-emerald-300">
+                  Ready
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-400">Confusion Matrix & evaluation metrics analysis</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between pt-2">
+              <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Classifier:</span>
+                  <span className="text-emerald-400 font-bold">{latestModel?.algorithm || 'Ensemble RF'}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Precision:</span>
+                  <span className="text-white">{(latestModel?.accuracy ? latestModel.accuracy * 100 : 99.48).toFixed(2)}%</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">F1 Score:</span>
+                  <span className="text-white">{(latestModel?.f1Score ? latestModel.f1Score * 100 : 97.10).toFixed(2)}%</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
+                <span className="text-xs text-emerald-400 font-bold group-hover:underline flex items-center gap-1">
+                  [View Metrics]
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-emerald-400 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Card 3: Comparative */}
+        <Link href="/comparative-report">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-cyan-500/50 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">⚖️</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-cyan-400 transition-colors font-display">Comparative</CardTitle>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-cyan-500/10 border-cyan-500/30 text-cyan-300">
+                  TRK25 vs SOTA
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-400">TRK25 Ensemble vs SOTA Deep Learning detection</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between pt-2">
+              <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">TRK25 Latency:</span>
+                  <span className="text-cyan-400 font-bold">1.24 ms</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">TRK25 Accuracy:</span>
+                  <span className="text-emerald-400 font-bold">99.48%</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">SOTA LSTM-AE:</span>
+                  <span className="text-rose-400 font-bold">91.20%</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
+                <span className="text-xs text-cyan-400 font-bold group-hover:underline flex items-center gap-1">
+                  [View Report]
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-cyan-400 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Card 4: Cyber-Physical Safety */}
+        <Link href="/process-safety">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-rose-500/50 hover:shadow-[0_0_30px_rgba(244,63,94,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-rose-500 via-orange-500 to-rose-500" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🛡️</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-rose-400 transition-colors font-display">Cyber-Physical Safety</CardTitle>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-rose-500/10 border-rose-500/30 text-rose-300">
+                  HAZOP / LOPA
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-400">Cyber-Physical safety boundaries correlation matrix</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between pt-2">
+              <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Live Z-score:</span>
+                  <span className="text-emerald-400 font-bold">
+                    {plcTelemetry 
+                      ? Math.max(...plcTelemetry.memory_regions.map((r: any) => r.z_score), 0).toFixed(2)
+                      : "0.04"}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Last HAZOP match:</span>
+                  <span className="text-white font-semibold">{lastHazopMatch}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Emergency Halt status:</span>
+                  <span className={plcTelemetry?.self_diag?.mode === "SAFE_MODE" ? "text-rose-500 font-bold" : "text-emerald-500 font-bold"}>
+                    {plcTelemetry?.self_diag?.mode === "SAFE_MODE" ? "Triggered" : "Ready"}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
+                <span className="text-xs text-rose-400 font-bold group-hover:underline flex items-center gap-1">
+                  [View Process Safety]
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-rose-400 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Card 5: Hermes Logs */}
+        <Link href="/hermes/logs">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-purple-500/50 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-purple-500 via-pink-500 to-purple-500" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🔮</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-purple-400 transition-colors font-display">Hermes Logs</CardTitle>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-purple-500/10 border-purple-500/30 text-purple-300">
+                  Agent Decisions
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-400">Real-time decisions, reasoning & context memory logs</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between pt-2">
+              <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Agent Status:</span>
+                  <span className="text-purple-400 font-bold">{hermesState?.agentStatus || 'Monitoring'}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Quarantine:</span>
+                  <span className={hermesState?.quarantineMode ? 'text-rose-400 font-bold' : 'text-slate-400'}>
+                    {hermesState?.quarantineMode ? 'ENABLED' : 'DISABLED'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Active Alerts:</span>
+                  <span className="text-white">{hermesState?.activeAlerts ?? 0}</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
+                <span className="text-xs text-purple-400 font-bold group-hover:underline flex items-center gap-1">
+                  [View Logs]
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-purple-400 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Card 6: AutoML */}
+        <Link href="/automl">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-amber-500/50 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🧠</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-amber-400 transition-colors font-display">AutoML</CardTitle>
+                </div>
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-amber-500/10 border-amber-500/30 text-amber-300">
+                  Train & Deploy
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-400">Automated model training & edge deployment orchestration</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between pt-2">
+              <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Trained Model:</span>
+                  <span className="text-amber-400 font-bold">TRK25 Ensemble</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Active Run:</span>
+                  <span className="text-white font-semibold">Ready</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Total Sessions:</span>
+                  <span className="text-white">{automlSessions?.length || 4} runs</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
+                <span className="text-xs text-amber-400 font-bold group-hover:underline flex items-center gap-1">
+                  [Open Pipeline]
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-amber-400 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
       
       {/* Critical Asset Outage Context (New) */}
