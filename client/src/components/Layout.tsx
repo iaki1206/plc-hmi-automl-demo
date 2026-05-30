@@ -89,6 +89,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [bellRead, setBellRead] = useState(false);
   const { addNote } = useWhiteboardNotes();
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+      setUptime(Date.now() - APP_START_TIME);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   const toggleGroup = (title: string) => {
     setExpandedGroups(prev => ({
       ...prev,
