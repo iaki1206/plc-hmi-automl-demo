@@ -2258,53 +2258,52 @@ export async function getOtTopologyNodes(): Promise<any[]> {
   }
   
   if (results.length === 0) {
-    return [
-      {
-        id: 1, ipAddress: "192.168.1.254", macAddress: "00:1A:2B:99:88:77",
-        hostname: "pfSense-FW", deviceType: "Firewall", vendor: "Palo Alto",
-        protocol: "HTTPS", isAuthorized: true, isActive: true,
-        firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
-        lastSeen: new Date().toISOString(), riskScore: 0.1, location: "DMZ"
-      },
-      {
-        id: 2, ipAddress: "192.168.1.1", macAddress: "00:1A:2B:11:22:33",
-        hostname: "Core-SW-01", deviceType: "Switch", vendor: "Cisco",
-        protocol: "SSH", isAuthorized: true, isActive: true,
-        firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
-        lastSeen: new Date().toISOString(), riskScore: 0.5, location: "Level 2"
-      },
-      {
-        id: 3, ipAddress: "192.168.1.10", macAddress: "00:1A:2B:3C:4D:5E",
-        hostname: "Siemens-S7-Main", deviceType: "PLC", vendor: "Siemens",
-        protocol: "S7comm", isAuthorized: true, isActive: true,
-        connectedToSwitch: "Core-SW-01", switchPort: "Fa0/1",
-        firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
-        lastSeen: new Date().toISOString(), riskScore: 2.1, location: "Level 1"
-      },
-      {
-        id: 4, ipAddress: "192.168.1.15", macAddress: "00:1A:2B:3C:4D:5F",
-        hostname: "HMI-Boiler", deviceType: "HMI", vendor: "Schneider",
-        protocol: "Modbus TCP", isAuthorized: true, isActive: true,
-        connectedToSwitch: "Core-SW-01", switchPort: "Fa0/2",
-        firstSeen: new Date(Date.now() - 15 * 24 * 3600000).toISOString(),
-        lastSeen: new Date().toISOString(), riskScore: 1.2, location: "Level 0"
-      },
-      {
-        id: 5, ipAddress: "10.0.0.50", macAddress: "00:1A:2B:AA:BB:CC",
-        hostname: "RTU-Pump-A", deviceType: "RTU", vendor: "ABB",
-        protocol: "DNP3", isAuthorized: true, isActive: true,
-        firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
-        lastSeen: new Date().toISOString(), riskScore: 0.8, location: "Level 1"
-      },
-      {
-        id: 6, ipAddress: "192.168.1.201", macAddress: "44:55:66:77:88:99",
-        hostname: "Unknown-Device", deviceType: "Unknown", vendor: "Raspberry Pi",
-        protocol: "HTTP, SSH", isAuthorized: false, isActive: true,
-        connectedToSwitch: "Core-SW-01", switchPort: "Fa0/5",
-        firstSeen: new Date(Date.now() - 2 * 3600000).toISOString(),
-        lastSeen: new Date().toISOString(), riskScore: 8.5, location: "Level 2"
-      }
-    ];
+    const mockNodes = [];
+    mockNodes.push({
+      id: 1, ipAddress: "192.168.1.254", macAddress: "00:1A:2B:99:88:77",
+      hostname: "pfSense-FW", deviceType: "Firewall", vendor: "Palo Alto",
+      protocol: "HTTPS", isAuthorized: true, isActive: true,
+      firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
+      lastSeen: new Date().toISOString(), riskScore: 0.1, location: "DMZ"
+    });
+    mockNodes.push({
+      id: 2, ipAddress: "192.168.1.1", macAddress: "00:1A:2B:11:22:33",
+      hostname: "Core-SW-01", deviceType: "Switch", vendor: "Cisco",
+      protocol: "SSH", isAuthorized: true, isActive: true,
+      firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
+      lastSeen: new Date().toISOString(), riskScore: 0.5, location: "Level 2"
+    });
+
+    const vendors = ["Siemens", "Schneider", "Rockwell", "ABB", "Omron"];
+    const deviceTypes = ["PLC", "HMI", "RTU", "Sensor", "Actuator"];
+    const protocols = ["S7comm", "Modbus TCP", "EtherNet/IP", "DNP3", "FINS"];
+    const levels = ["Level 0", "Level 1", "Level 2"];
+
+    for (let i = 3; i <= 130; i++) {
+      const isRogue = Math.random() > 0.95;
+      const dType = deviceTypes[i % deviceTypes.length];
+      const vendor = vendors[i % vendors.length];
+      const octet4 = (i % 250) + 2;
+      
+      mockNodes.push({
+        id: i, 
+        ipAddress: `10.10.1.${octet4}`, 
+        macAddress: `00:1A:2B:${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}:${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}:${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}`,
+        hostname: isRogue ? "Unknown-Node" : `${vendor}-${dType}-${i}`, 
+        deviceType: isRogue ? "Unknown" : dType, 
+        vendor: isRogue ? "Generic" : vendor,
+        protocol: isRogue ? "HTTP, SSH" : protocols[i % protocols.length], 
+        isAuthorized: !isRogue, 
+        isActive: Math.random() > 0.1,
+        connectedToSwitch: "Core-SW-01", 
+        switchPort: `Fa0/${(i % 48) + 1}`,
+        firstSeen: new Date(Date.now() - (Math.random() * 30) * 24 * 3600000).toISOString(),
+        lastSeen: new Date(Date.now() - (Math.random() * 2) * 3600000).toISOString(), 
+        riskScore: isRogue ? 7.5 + Math.random()*2.5 : Math.random() * 2, 
+        location: levels[i % levels.length]
+      });
+    }
+    return mockNodes;
   }
   return results;
 }
