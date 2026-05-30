@@ -69,11 +69,51 @@ export default function Product() {
           <Card className="bg-slate-900/60 border-white/10">
             <CardHeader className="pb-2">
               <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
-                <CheckCircle className="w-4 h-4" /> Neo AI Copilot
+                <CheckCircle className="w-4 h-4" /> Hermes Agentic Copilot
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-slate-400 text-sm">Context-aware LLM assistant guiding operators through data ingestion, AutoML, and OT attack simulations.</p>
+              <p className="text-slate-400 text-sm">Agentic OT defense with tool execution, reasoning trace viewer, memory key-value browser, and custom skill registry.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Process Safety & HAZOP
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">Real-time physics-informed process limits validation, cross-correlated with SIF/LOPA matrix to eliminate false alerts.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Zero-Trust Segmentation
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">IEC 62443 zone partitioning and conduit status control with automated dynamic isolation of compromised assets.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Deep OT Discovery & DPI
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">Kernel-space eBPF collector and Astraea DPI engine supporting Modbus TCP, DNP3, OPC-UA, and Siemens S7.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Process Digital Twin
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">SWaT process simulation sandbox for offline verification of attacks, hardening actions, and control logic checks.</p>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/60 border-white/10">
@@ -120,19 +160,19 @@ export default function Product() {
           <div className="relative">
             <div className="absolute -left-[30px] top-1.5 w-3 h-3 rounded-full bg-rose-500 ring-4 ring-slate-950" />
             <h4 className="text-rose-400 font-bold mb-1">Q1 2026 — Foundation</h4>
-            <p className="text-slate-300 text-sm">✅ Modbus TCP support | ✅ Basic dashboard | ✅ Research paper</p>
+            <p className="text-slate-300 text-sm">✅ Modbus TCP support | ✅ Basic dashboard | ✅ Research paper | ✅ Hermes reasoning loop prototype</p>
           </div>
           
           <div className="relative">
             <div className="absolute -left-[30px] top-1.5 w-3 h-3 rounded-full bg-rose-500 ring-4 ring-slate-950" />
             <h4 className="text-rose-400 font-bold mb-1">Q2 2026 — Expansion</h4>
-            <p className="text-slate-300 text-sm">✅ AutoML training pipeline | ✅ Data Ingestion Engine | 🔄 DNP3 protocol support | 🔄 OPC-UA parser</p>
+            <p className="text-slate-300 text-sm">✅ AutoML training pipeline | ✅ Data Ingestion Engine | ✅ DNP3 protocol support | ✅ OPC-UA parser | ✅ Process Safety HAZOP engine | ✅ Zero-Trust conduit controls</p>
           </div>
 
           <div className="relative">
             <div className="absolute -left-[30px] top-1.5 w-3 h-3 rounded-full bg-slate-800 border-2 border-rose-500 ring-4 ring-slate-950" />
             <h4 className="text-white font-bold mb-1">Q3 2026 — Integration</h4>
-            <p className="text-slate-400 text-sm">⏳ REST API | ⏳ SIEM integrations (Splunk, QRadar) | ⏳ Kubernetes deployment</p>
+            <p className="text-slate-400 text-sm">⏳ Hermes multi-agent collaboration | ⏳ NIS2 / IEC 62443 compliance auto-report generator | ⏳ SIEM integrations (Splunk, QRadar)</p>
           </div>
 
           <div className="relative">

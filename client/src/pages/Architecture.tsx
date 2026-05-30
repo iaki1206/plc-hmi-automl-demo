@@ -210,15 +210,15 @@ export default function Architecture() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
                         <p className="text-xs font-semibold text-indigo-400 mb-1">API & tRPC Router Layer</p>
-                        <p className="text-xs text-slate-400">API endpoints split across <code className="text-indigo-300">server/routes.ts</code> and <code className="text-indigo-300">server/ingestionRoutes.ts</code> with Zod validation. Handles everything from syncToModules to bulk ingestBatch.</p>
+                        <p className="text-xs text-slate-400">API endpoints split across <code className="text-indigo-300">server/routes.ts</code> and <code className="text-indigo-300">server/hermesRouter.ts</code> with Zod validation. Handles everything from system status checks to agent chat execution.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
                         <p className="text-xs font-semibold text-indigo-400 mb-1">Express Middleware Stack</p>
                         <p className="text-xs text-slate-400">Helmet (CSP, HSTS), express-rate-limit, bcrypt session auth, cors with allowlist. Secondary ADMIN_PIN layer on audit routes.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-indigo-400 mb-1">Neo Copilot RAG</p>
-                        <p className="text-xs text-slate-400"><code className="text-indigo-300">server/neoRoutes.ts</code> dynamically injects app context (system architecture, ML results) into system prompts for the LLM assistant.</p>
+                        <p className="text-xs font-semibold text-indigo-400 mb-1">Hermes Agentic Copilot</p>
+                        <p className="text-xs text-slate-400"><code className="text-indigo-300">server/hermesRouter.ts</code> drives an Ollama-backed local LLM (Qwen-2.5-7B) utilizing a tool-execution loop to query system health, retrieve network logs, or check PLC status.</p>
                       </div>
                     </div>
                   </CardContent>
@@ -255,6 +255,8 @@ export default function Architecture() {
                           <li><code className="text-violet-300">experiments</code> — AutoML run sessions with hyperparameters &amp; dataset refs</li>
                           <li><code className="text-violet-300">assets</code> — OT device inventory (IP, firmware, Purdue layer)</li>
                           <li><code className="text-violet-300">incidents</code> — correlated security events with MITRE ATT&amp;CK tags</li>
+                          <li><code className="text-violet-300">hermes_memory</code> — short-term and long-term key-value storage for the agent</li>
+                          <li><code className="text-violet-300">hermes_logs</code> — execution traces, reasoning steps, and tool outputs</li>
                           <li><code className="text-violet-300">whiteboard_notes</code> — 48h TTL shift handovers &amp; retained intel</li>
                           <li><code className="text-violet-300">audit_log</code> — immutable operator action trail</li>
                         </ul>
@@ -300,8 +302,8 @@ export default function Architecture() {
                         <p className="text-xs text-slate-400">The <code className="text-amber-300">/traffic</code> page subscribes to a dedicated WebSocket channel that emits each parsed packet event in real-time as it exits the ingestion pipeline.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-amber-400 mb-1">Neo Copilot &amp; TTL Handover</p>
-                        <p className="text-xs text-slate-400">The NeoAgent Ollama-backed bot assists with interactive RAG workflows, whilst the Whiteboard module provides real-time state sync with an automated 48-hour expiration logic.</p>
+                        <p className="text-xs font-semibold text-amber-400 mb-1">Hermes Real-time Updates</p>
+                        <p className="text-xs text-slate-400">WebSocket streams deliver the agent's real-time reasoning progress, tool logs, and state updates directly to the Hermes chat and memory dashboard.</p>
                       </div>
                     </div>
                   </CardContent>

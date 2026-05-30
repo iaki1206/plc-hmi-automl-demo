@@ -496,8 +496,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="mx-2 text-border">|</span>
               <OperationModeToggle />
               <span className="mx-2 text-border">|</span>
-              UPTIME: {formatUptime(uptime)}
-              <span className="mx-2 text-border">|</span>
               <span className="text-primary font-mono">{currentTime.toLocaleTimeString()}</span>
             </div>
           </div>

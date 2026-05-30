@@ -24,7 +24,10 @@ const PERFORMANCE_DATA = [
 const FEATURES_MATRIX = [
   { feature: "Real-time ML Detection",     nf: true,  cl: true,  no: true,  dr: true  },
   { feature: "Astraea Ensemble Architecture", nf: true,  cl: false, no: false, dr: false },
-  { feature: "Physics-Informed Constraints",  nf: true,  cl: false, no: false, dr: false },
+  { feature: "Physics-Informed Constraints (HAZOP)",  nf: true,  cl: false, no: false, dr: false },
+  { feature: "Agentic Copilot with Reasoning Traces",  nf: true,  cl: false, no: false, dr: false },
+  { feature: "Memory Browser & Skill Registry",  nf: true,  cl: false, no: false, dr: false },
+  { feature: "Zero-Trust Segmentation & Isolation",  nf: true,  cl: false, no: false, dr: false },
   { feature: "Explainable AI (XAI) mapping",  nf: true,  cl: false, no: false, dr: false },
   { feature: "Immutable Audit (Hash Chain)", nf: true,  cl: false, no: false, dr: false },
   { feature: "Automated Compliance (IEC)",    nf: true,  cl: true,  no: true,  dr: false },

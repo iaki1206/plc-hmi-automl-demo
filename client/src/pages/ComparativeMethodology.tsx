@@ -231,7 +231,7 @@ export default function ComparativeMethodology() {
           </div>
           <p className="text-sm text-muted-foreground">
             Multi-dimensional comparison of TRK25 Ensemble, Random Forest, and XGBoost on the HAI 21.03 dataset.
-            Evaluated across AUC-ROC, F1-Score, training efficiency, memory footprint, and explainability.
+            Evaluated across AUC-ROC, F1-Score, training efficiency, memory footprint, and explainability. These metrics and Meta-SHAP attribution weights are consumed by the Hermes Copilot to formulate reasoning traces.
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
