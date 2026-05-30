@@ -9,11 +9,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import DatasetPipeline from "@/components/DatasetPipeline";
+
 export default function DatasetLoader() {
   const [sampleCount, setSampleCount] = useState(1000);
   const [attackRatio, setAttackRatio] = useState(0.12);
   const [generatedStats, setGeneratedStats] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "features" | "mapping" | "attacks" | "hai" | "nsl-kdd" | "cicids" | "upload">("overview");
+  const [activeTab, setActiveTab] = useState<"pipeline" | "overview" | "features" | "mapping" | "attacks" | "hai" | "nsl-kdd" | "cicids" | "upload">("pipeline");
   const [haiStats, setHaiStats] = useState<any>(null);
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvParseResult, setCsvParseResult] = useState<any>(null);
@@ -308,7 +310,7 @@ export default function DatasetLoader() {
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-border flex-wrap">
-        {(["overview", "features", "mapping", "attacks", "hai", "nsl-kdd", "cicids", "upload"] as const).map((tab) => (
+        {(["pipeline", "overview", "features", "mapping", "attacks", "hai", "nsl-kdd", "cicids", "upload"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -318,10 +320,15 @@ export default function DatasetLoader() {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab === "mapping" ? "TRK25 Mapping" : tab === "hai" ? "HAI 22.04" : tab === "nsl-kdd" ? "NSL-KDD" : tab === "cicids" ? "CICIDS-2017" : tab === "upload" ? "Upload Real CSV" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab === "pipeline" ? "Ingestion Pipeline (Academic)" : tab === "mapping" ? "TRK25 Mapping" : tab === "hai" ? "HAI 22.04" : tab === "nsl-kdd" ? "NSL-KDD" : tab === "cicids" ? "CICIDS-2017" : tab === "upload" ? "Upload Real CSV" : tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
+
+      {/* Pipeline Tab */}
+      {activeTab === "pipeline" && (
+        <DatasetPipeline />
+      )}
 
       {/* Overview Tab */}
       {activeTab === "overview" && (

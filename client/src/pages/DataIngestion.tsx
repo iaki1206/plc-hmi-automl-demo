@@ -145,8 +145,8 @@ export default function DataIngestion() {
             <p className="text-muted-foreground mt-1">Ingest raw telemetry, PCAPs, PDFs or GitHub links to feed the Dataset Loader.</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => window.location.href = '/dataset-loader'}>
-              <Database className="w-4 h-4 mr-2" /> Go to Dataset Loader
+            <Button variant="outline" className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10" onClick={() => window.location.href = '/dataset-loader'}>
+              <Brain className="w-4 h-4 mr-2" /> View Academic Ingestion Pipeline
             </Button>
           </div>
         </div>
