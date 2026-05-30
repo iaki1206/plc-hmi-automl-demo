@@ -263,7 +263,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/about", icon: User, label: "About The Author" },
           { href: "/research", icon: BookOpen, label: "Research Paper" },
           { href: "/blog", icon: FileText, label: "Development Blog" },
-          { href: "/roadmap", icon: FileText, label: "Platform Roadmap" },
+          { href: "/product", icon: Package, label: "Product Offerings" },
           { href: "/architecture", icon: Layers, label: "Architecture" },
           { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
           { href: "/comparative-report", icon: BarChart3, label: "Comparative Report" },
