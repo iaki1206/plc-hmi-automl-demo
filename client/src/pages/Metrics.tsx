@@ -91,11 +91,11 @@ export default function Metrics() {
     if (anomalyTrendData.length > 0) {
       return anomalyTrendData.slice(-12).map((d: any, i: number) => ({
         time: d.time,
-        latency: d.latency ?? parseFloat(trafficMetrics?.avgLatency ?? '4.2') + (Math.sin(i * 0.8) * 0.5),
+        latency: d.latency ?? parseFloat(String(trafficMetrics?.avgLatency ?? '4.2')) + (Math.sin(i * 0.8) * 0.5),
       }));
     }
     // Derive from live traffic metric
-    const base = parseFloat(trafficMetrics?.avgLatency ?? '4.2');
+    const base = parseFloat(String(trafficMetrics?.avgLatency ?? '4.2'));
     return Array.from({ length: 7 }, (_, i) => ({
       time: `${String(i * 5).padStart(2, '0')}:00`,
       latency: +(base + (Math.sin(i * 0.7) * 0.8)).toFixed(2),

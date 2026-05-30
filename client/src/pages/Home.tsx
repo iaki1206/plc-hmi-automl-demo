@@ -230,7 +230,7 @@ export default function Home() {
   } else {
     // Live mode
     displayPPS = Math.max(0.1, basePPS).toFixed(1);
-    displayLatency = trafficMetrics?.avgLatency === "0.00" ? "2.40" : (trafficMetrics?.avgLatency ?? "2.40");
+    displayLatency = trafficMetrics?.avgLatency?.toString() === "0.00" ? "2.40" : (trafficMetrics?.avgLatency?.toString() ?? "2.40");
     displayThroughput = (trafficMetrics?.currentThroughput === 0 || trafficMetrics?.currentThroughput == null) ? "45.20" : trafficMetrics.currentThroughput.toString();
     if (displayPPS === "0.1") displayPPS = "1250.0"; // Fallback realistic PPS
   }
