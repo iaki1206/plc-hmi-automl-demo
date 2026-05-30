@@ -32,9 +32,10 @@ export interface EdgeInferenceTelemetry {
 }
 
 const mockOfflineModels: OfflineModelVersion[] = [
+  { versionId: "v3.2.0-TRK25", algorithm: "TRK25 Soft-Voting Ensemble", binarySizeKb: 95.0, testAccuracy: 0.971, confusionMatrix: { tp: 935, fp: 10, tn: 4520, fn: 11 }, createdAt: new Date().toISOString() },
   { versionId: "v3.0.1-prod", algorithm: "Isolation Forest (Distilled)", binarySizeKb: 14.2, testAccuracy: 0.942, confusionMatrix: { tp: 890, fp: 12, tn: 4500, fn: 45 }, createdAt: new Date(Date.now() - 86400000 * 2).toISOString() },
   { versionId: "v3.0.2-rc1", algorithm: "Random Forest (Pruned Edge)", binarySizeKb: 22.4, testAccuracy: 0.951, confusionMatrix: { tp: 902, fp: 18, tn: 4480, fn: 33 }, createdAt: new Date(Date.now() - 86400000).toISOString() },
-  { versionId: "v3.1.0-beta", algorithm: "XGBoost (8-bit Quantized)", binarySizeKb: 28.5, testAccuracy: 0.968, confusionMatrix: { tp: 920, fp: 8, tn: 4510, fn: 15 }, createdAt: new Date().toISOString() },
+  { versionId: "v3.1.0-beta", algorithm: "XGBoost (8-bit Quantized)", binarySizeKb: 28.5, testAccuracy: 0.968, confusionMatrix: { tp: 920, fp: 8, tn: 4510, fn: 15 }, createdAt: new Date(Date.now() - 86400000 * 3).toISOString() },
 ];
 
 const SOTA_LEADERBOARD = [
@@ -65,7 +66,7 @@ const PIPELINE_STEPS = [
 
 export default function AutoMLPage() {
   const [activeTab, setActiveTab] = useState<"pipeline" | "registry" | "edge">("pipeline");
-  const [selectedModelId, setSelectedModelId] = useState<string>("v3.0.2-rc1");
+  const [selectedModelId, setSelectedModelId] = useState<string>("v3.2.0-TRK25");
 
   // Backend trpc hooks
   const { data: exps, refetch } = trpc.mlExperiments.list.useQuery(undefined, { refetchInterval: 10000 });
@@ -278,6 +279,7 @@ export default function AutoMLPage() {
                 <div>
                   <label className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-2 block">Algorithm Ensemble</label>
                   <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline" className="bg-purple-500/20 text-purple-300 border-purple-500/30">TRK25 Ensemble</Badge>
                     <Badge variant="outline" className="bg-indigo-500/20 text-indigo-300 border-indigo-500/30">Random Forest</Badge>
                     <Badge variant="outline" className="bg-indigo-500/20 text-indigo-300 border-indigo-500/30">XGBoost</Badge>
                     <Badge variant="outline" className="bg-slate-800 text-slate-400 border-slate-700">LSTM-AE</Badge>
