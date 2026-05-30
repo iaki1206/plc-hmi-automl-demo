@@ -27,16 +27,16 @@ interface Message {
 
 const QUICK_PROMPTS = [
   {
+    label: "Research Guide",
+    prompt: "Cum creez un nou proiect de research pas cu pas în NeoFlame? Ce trebuie să fac pentru ingestie, scanare, învățare și export?",
+  },
+  {
     label: "OT Protocols",
     prompt: "Explain Modbus TCP vs DNP3 security weaknesses and how to secure them.",
   },
   {
     label: "IEC 62443",
     prompt: "What are the core principles of network segmentation and zone protection in IEC 62443?",
-  },
-  {
-    label: "TRK25 Anomaly",
-    prompt: "How does the TRK25 module detect anomalies using network traffic features?",
   },
   {
     label: "App State",
