@@ -413,12 +413,12 @@ export default function Architecture() {
 
             <Card className="bg-rose-950/20 border-rose-500/20">
               <CardHeader>
-                <CardTitle className="text-lg text-rose-400">3. Mathematical Latency of Hoeffding Trees in "Stealth" Attacks</CardTitle>
+                <CardTitle className="text-lg text-rose-400">3. Batch ML Latency in Ensemble Soft-Voting</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
-                <p>The Hoeffding Tree algorithm (used in the adaptive layer) utilizes the Hoeffding mathematical bound to decide when to split a node based on the accumulated data volume (n).</p>
-                <p><strong className="text-rose-300">The Real Problem:</strong> In the case of a subtle False Data Injection attack (where sensor values are modified by only 0.5% over several hours), the statistical distribution changes extremely slowly.</p>
-                <p><strong className="text-rose-300">Functional Failure:</strong> For the equation to allow a node split that classifies the anomaly, a massive number of packets is required. During this time window (window of vulnerability), the physical process may already be irreversibly compromised (e.g., bearing seizure or pipeline overpressure), although the algorithm is still collecting data to achieve statistical certainty. Hoeffding trees are slow at detecting low-dynamic anomalies.</p>
+                <p>The TRK25 Ensemble (Random Forest, XGBoost, Isolation Forest) relies on batch processing and offline training epochs to define decision boundaries.</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> In the case of a subtle False Data Injection attack (where sensor values are modified incrementally over several hours), the anomaly might slide just under the static threshold of the current model version.</p>
+                <p><strong className="text-rose-300">Functional Failure:</strong> Because the ensemble does not learn strictly online (per packet), the models are completely static between training windows. A low and slow attacker can bypass the static boundaries, resulting in late detection or a complete miss if the attack is highly dynamic.</p>
               </CardContent>
             </Card>
 
@@ -464,9 +464,9 @@ export default function Architecture() {
                     </tr>
                     <tr>
                       <td className="p-3 border border-rose-500/20 font-semibold text-rose-200">ML Engine</td>
-                      <td className="p-3 border border-rose-500/20">Hoeffding bound latency.</td>
-                      <td className="p-3 border border-rose-500/20">Low and Slow attack.</td>
-                      <td className="p-3 border border-rose-500/20">Late detection. Alert appears after physical equipment destruction.</td>
+                      <td className="p-3 border border-rose-500/20">Batch training boundaries.</td>
+                      <td className="p-3 border border-rose-500/20">Low and Slow dynamic attack.</td>
+                      <td className="p-3 border border-rose-500/20">Late detection. Alert may appear after physical equipment destruction.</td>
                     </tr>
                     <tr>
                       <td className="p-3 border border-rose-500/20 font-semibold text-rose-200">Data Buffer</td>
