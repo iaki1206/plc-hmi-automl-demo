@@ -25,25 +25,6 @@ interface Message {
   timestamp: string;
 }
 
-const QUICK_PROMPTS = [
-  {
-    label: "Research Guide",
-    prompt: "Cum creez un nou proiect de research pas cu pas în NeoFlame? Ce trebuie să fac pentru ingestie, scanare, învățare și export?",
-  },
-  {
-    label: "OT Protocols",
-    prompt: "Explain Modbus TCP vs DNP3 security weaknesses and how to secure them.",
-  },
-  {
-    label: "IEC 62443",
-    prompt: "What are the core principles of network segmentation and zone protection in IEC 62443?",
-  },
-  {
-    label: "App State",
-    prompt: "Care este starea curentă a aplicației? Avem alerte sau incidente active în acest moment?",
-  }
-];
-
 const NEO_API_KEY = "neo-neoflame-secret-key-2026";
 
 const getPageContext = () => {
@@ -67,7 +48,7 @@ export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hello! I'm Neo, your assistant for OT Cybersecurity, Industrial Networking, and Machine Learning. I monitor this application in real-time, so feel free to ask me about active security alerts, network assets, AutoML experiments, or any ICS security concepts. Cum te pot ajuta astăzi?",
+      content: "Salut! Eu sunt Neo. Cu ce te pot ajuta astăzi?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -89,21 +70,6 @@ export default function NeoChat() {
     const handleToggle = () => setIsOpen(prev => !prev);
     window.addEventListener('toggle-neo-chat', handleToggle);
     return () => window.removeEventListener('toggle-neo-chat', handleToggle);
-  }, []);
-
-  // Simulate automated suggestion
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setMessages(prev => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "💡 𝗔𝘂𝘁𝗼𝗺𝗮𝘁𝗲𝗱 𝗦𝘂𝗴𝗴𝗲𝘀𝘁𝗶𝗼𝗻: I noticed test1.csv has 885 attacks. I recommend running an automated sweep to mix it with your baseline HAI dataset. This could improve the F1 score.",
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        }
-      ]);
-    }, 15000); // 15 seconds after load
-    return () => clearTimeout(timer);
   }, []);
 
   const handleSend = async (textToSend: string) => {
@@ -270,23 +236,6 @@ export default function NeoChat() {
           </CardContent>
 
           <div className="p-3 border-t border-border/50 bg-slate-950 shrink-0 space-y-3">
-            {messages.length === 1 && (
-              <div className="">
-                <div className="grid grid-cols-1 gap-2">
-                  {QUICK_PROMPTS.slice(0, 2).map((item, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handleSend(item.prompt)}
-                      className="text-left p-2 rounded-lg border border-border/40 bg-card/40 hover:border-violet-500/40 hover:bg-violet-500/5 text-[11px] text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-between group"
-                    >
-                      <span className="truncate">{item.label}</span>
-                      <ArrowRight className="h-3 w-3 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <div className="flex gap-2">
               <Textarea
                 placeholder="Ask Neo..."
