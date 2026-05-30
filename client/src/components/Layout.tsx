@@ -497,16 +497,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <Bell className="h-4 w-4" />
                 {!bellRead && <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse"></span>}
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="relative gap-2 border-indigo-500/30 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300 transition-colors shadow-[0_0_15px_rgba(99,102,241,0.15)]" 
-                onClick={() => window.dispatchEvent(new CustomEvent('toggle-neo-chat'))}
-              >
-                <Brain className="h-4 w-4" />
-                <span className="hidden sm:inline font-mono text-[11px] font-bold tracking-wider">HERMES COPILOT</span>
-                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              </Button>
             </div>
 
             <div className="hidden md:block text-right">

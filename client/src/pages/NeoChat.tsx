@@ -123,7 +123,7 @@ export default function NeoChat() {
         "Modbus TCP lacks built-in encryption and authentication, which makes it highly vulnerable to command injection and unauthorized register writes. Deep packet inspection (DPI) via Astraea is recommended to monitor Level 1/2 traffic.",
         "IEC 62443 establishes zones and conduits to segment the network, isolating critical control loops (like PLCs) from general enterprise traffic to prevent lateral movement during a security breach.",
         "The TRK25 module monitors 25 key packet features (such as inter-arrival times, sequence deltas, and payload entropy) to detect protocol drift and identify malicious traffic anomalies.",
-        "Pentru a vedea alertele active, accesează pagina 'Security Incidents'. Monitorizarea în timp real detectează modificările neautorizate de setpoint sau flooding-ul pe porturile industriale (e.g., Modbus 502, DNP3 20000)."
+        "To view active alerts, access the 'Security Incidents' page. Real-time monitoring detects unauthorized setpoint modifications or flooding on industrial ports (e.g., Modbus 502, DNP3 20000)."
       ];
       const randomResponse = mockResponses[Math.floor(Math.random() * mockResponses.length)];
       
@@ -166,7 +166,7 @@ export default function NeoChat() {
             <div className="flex items-center gap-2">
               <Brain className="h-5 w-5 text-primary" />
               <CardTitle className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                Neo Copilot
+                Hermes Copilot
               </CardTitle>
             </div>
             <div className="flex items-center gap-1">
@@ -227,7 +227,7 @@ export default function NeoChat() {
                 </div>
                 <div className="p-3 rounded-lg border bg-slate-900/40 border-slate-800/80 text-sm text-muted-foreground flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
-                  Hermes procesează contextul...
+                  Hermes is processing context...
                 </div>
               </div>
             )}
@@ -254,7 +254,7 @@ export default function NeoChat() {
 
             <div className="flex gap-2">
               <Textarea
-                placeholder="Întreabă Hermes despre anomalii, context, sau execuție skills..."
+                placeholder="Ask Hermes about anomalies, context, or skill execution..."
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -280,8 +280,8 @@ export default function NeoChat() {
       {!isOpen && (
         <Button 
           onClick={() => setIsOpen(true)}
-          className="h-14 w-14 rounded-full shadow-2xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center relative group"
-          title="Open Neo Copilot"
+          className="h-14 w-14 rounded-full shadow-2xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center relative group"
+          title="Open Hermes Copilot"
         >
           <MessageCircle className="h-6 w-6" />
           <span className="absolute -top-1 -right-1 flex h-3 w-3">
