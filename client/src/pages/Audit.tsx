@@ -1,32 +1,119 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { 
   FileText, ShieldCheck, Lock, Clock, Search, 
   Filter, Download, Database, CheckCircle2, 
-  AlertTriangle, Fingerprint, Activity, Terminal, Trash2
+  AlertTriangle, Fingerprint, Activity, Terminal, Trash2,
+  Mail, KeyRound, ArrowRight, RotateCcw, Eye, EyeOff, Send
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { toast } from "sonner";
+
+type AuthStep = "email" | "otp" | "done";
 
 const AuditTrail: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return sessionStorage.getItem("audit_authenticated") === "true";
   });
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
 
-  const handleUnlock = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password === "Iaki@1973") {
-      sessionStorage.setItem("audit_authenticated", "true");
-      setIsAuthenticated(true);
-      setError("");
-    } else {
-      setError("Invalid access credentials. Event log access denied.");
+  // 2-step auth state
+  const [step, setStep] = useState<AuthStep>("email");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [countdown, setCountdown] = useState(0);
+  const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  // tRPC mutations
+  const requestOtpMutation = trpc.audit.requestAuditOtp.useMutation({
+    onSuccess: () => {
+      setStep("otp");
+      setCountdown(60);
+      setAuthError("");
+      toast.success(`Cod trimis la ${email}. Verifică inbox-ul (și spam).`);
+    },
+    onError: (err) => {
+      setAuthError(err.message);
     }
+  });
+
+  const verifyOtpMutation = trpc.audit.verifyAuditOtp.useMutation({
+    onSuccess: (data) => {
+      sessionStorage.setItem("audit_authenticated", "true");
+      sessionStorage.setItem("audit_email", data.email);
+      sessionStorage.setItem("audit_token", data.sessionToken);
+      setIsAuthenticated(true);
+      toast.success("Acces autorizat. Bun venit în Audit Trail.");
+    },
+    onError: (err) => {
+      setAuthError(err.message);
+    }
+  });
+
+  // Countdown timer for resend
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [countdown]);
+
+  // Handle OTP digit input
+  const handleOtpChange = (idx: number, val: string) => {
+    const digit = val.replace(/\D/g, "").slice(-1);
+    const next = [...otp];
+    next[idx] = digit;
+    setOtp(next);
+    setAuthError("");
+    if (digit && idx < 5) {
+      otpRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (idx: number, e: React.KeyboardEvent) => {
+    if (e.key === "Backspace" && !otp[idx] && idx > 0) {
+      otpRefs.current[idx - 1]?.focus();
+      const next = [...otp];
+      next[idx - 1] = "";
+      setOtp(next);
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent) => {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (pasted.length === 6) {
+      setOtp(pasted.split(""));
+      e.preventDefault();
+    }
+  };
+
+  const handleRequestOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    requestOtpMutation.mutate({ email });
+  };
+
+  const handleVerifyOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    const code = otp.join("");
+    if (code.length !== 6) {
+      setAuthError("Introdu toate cele 6 cifre ale codului.");
+      return;
+    }
+    verifyOtpMutation.mutate({ email, otp: code, password });
+  };
+
+  const handleResend = () => {
+    if (countdown > 0) return;
+    setOtp(["", "", "", "", "", ""]);
+    setAuthError("");
+    requestOtpMutation.mutate({ email });
   };
 
   const utils = trpc.useUtils();
@@ -104,52 +191,200 @@ const AuditTrail: React.FC = () => {
     return (
       <div className="min-h-[85vh] flex items-center justify-center p-4 relative overflow-hidden font-sans">
         {/* Background glowing decorations */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute top-1/3 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-purple-500/10 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-500/8 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute top-1/3 left-1/4 w-[300px] h-[300px] bg-purple-500/8 rounded-full blur-[100px] pointer-events-none" />
 
-        <Card className="w-full max-w-md bg-slate-950/60 border border-white/10 backdrop-blur-2xl shadow-2xl relative z-10 overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
-          <CardHeader className="text-center pt-8 pb-4">
-            <div className="mx-auto h-16 w-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(99,102,241,0.1)]">
-              <Lock className="w-8 h-8 text-indigo-400 animate-pulse drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
-            </div>
-            <CardTitle className="text-2xl font-bold tracking-tight text-white font-display">
-              Protected Audit Trail
-            </CardTitle>
-            <CardDescription className="text-slate-400 text-xs mt-2 px-4">
-              Cryptographic integrity records require administrative authorization to view. Please enter the access key.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-8 pb-8">
-            <form onSubmit={handleUnlock} className="space-y-4">
-              <div className="space-y-2">
-                <Input
-                  type="password"
-                  placeholder="Enter access credentials..."
-                  className="h-11 bg-black/40 border-white/10 text-white placeholder-slate-500 text-center tracking-widest focus-visible:ring-indigo-500"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setError("");
-                  }}
-                  autoFocus
-                />
+        <div className="w-full max-w-md space-y-4 relative z-10">
+
+          {/* Step indicator */}
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <div className={`flex items-center gap-1.5 text-[11px] font-mono font-bold transition-colors ${step === "email" ? "text-indigo-400" : "text-emerald-400"}`}>
+              <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "email" ? "border-indigo-400 bg-indigo-400/10" : "border-emerald-400 bg-emerald-400/10"}`}>
+                {step === "email" ? "1" : <CheckCircle2 className="w-3 h-3" />}
               </div>
-              {error && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs justify-center animate-shake">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
-              <Button
-                type="submit"
-                className="w-full h-11 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold tracking-wider uppercase text-xs rounded-lg transition-all duration-300 transform hover:scale-[1.01] shadow-[0_0_20px_rgba(99,102,241,0.2)]"
-              >
-                Authenticate Session
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+              Email
+            </div>
+            <div className={`w-8 h-px transition-colors ${step === "otp" ? "bg-indigo-400" : "bg-slate-800"}`} />
+            <div className={`flex items-center gap-1.5 text-[11px] font-mono font-bold transition-colors ${step === "otp" ? "text-indigo-400" : "text-slate-600"}`}>
+              <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "otp" ? "border-indigo-400 bg-indigo-400/10" : "border-slate-700 bg-slate-900"}`}>
+                2
+              </div>
+              Verificare
+            </div>
+          </div>
+
+          <Card className="bg-slate-950/70 border border-white/10 backdrop-blur-2xl shadow-2xl overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
+
+            {/* ── STEP 1: Email ─────────────────────────────────────────── */}
+            {step === "email" && (
+              <>
+                <CardHeader className="text-center pt-8 pb-4">
+                  <div className="mx-auto h-16 w-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(99,102,241,0.15)]">
+                    <Lock className="w-8 h-8 text-indigo-400 drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
+                  </div>
+                  <CardTitle className="text-xl font-bold tracking-tight text-white font-display">
+                    Immutable Audit Trail
+                  </CardTitle>
+                  <CardDescription className="text-slate-400 text-xs mt-2 px-2 leading-relaxed">
+                    Acces restricționat. Introdu emailul tău — vei primi un cod de verificare cu 6 cifre. Accesul este loggat.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="px-8 pb-8">
+                  <form onSubmit={handleRequestOtp} className="space-y-4">
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                      <Input
+                        type="email"
+                        placeholder="email@example.com"
+                        required
+                        autoFocus
+                        value={email}
+                        onChange={e => { setEmail(e.target.value); setAuthError(""); }}
+                        className="h-11 pl-10 bg-black/40 border-white/10 text-white placeholder-slate-600 focus-visible:ring-indigo-500"
+                      />
+                    </div>
+
+                    {authError && (
+                      <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>{authError}</span>
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      disabled={requestOtpMutation.isPending || !email}
+                      className="w-full h-11 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold tracking-wider uppercase text-xs rounded-lg transition-all shadow-[0_0_20px_rgba(99,102,241,0.2)] gap-2"
+                    >
+                      {requestOtpMutation.isPending ? (
+                        <Activity className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                      {requestOtpMutation.isPending ? "Se trimite..." : "Trimite codul"}
+                    </Button>
+
+                    <p className="text-center text-[10px] text-slate-600 leading-relaxed">
+                      📌 Emailul tău este înregistrat ca tracker de acces. Codul expiră în 10 minute.
+                    </p>
+                  </form>
+                </CardContent>
+              </>
+            )}
+
+            {/* ── STEP 2: OTP + Password ────────────────────────────────── */}
+            {step === "otp" && (
+              <>
+                <CardHeader className="text-center pt-8 pb-4">
+                  <div className="mx-auto h-16 w-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(99,102,241,0.15)]">
+                    <KeyRound className="w-8 h-8 text-indigo-400 drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
+                  </div>
+                  <CardTitle className="text-xl font-bold tracking-tight text-white font-display">
+                    Verificare în 2 pași
+                  </CardTitle>
+                  <CardDescription className="text-slate-400 text-xs mt-1.5 leading-relaxed">
+                    Cod trimis la <span className="text-indigo-400 font-mono">{email}</span>
+                    <br />Introdu codul + parola de acces.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="px-8 pb-8">
+                  <form onSubmit={handleVerifyOtp} className="space-y-5">
+
+                    {/* OTP digit boxes */}
+                    <div className="space-y-2">
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold text-center">Cod OTP (6 cifre)</p>
+                      <div className="flex gap-2 justify-center" onPaste={handleOtpPaste}>
+                        {otp.map((digit, idx) => (
+                          <input
+                            key={idx}
+                            ref={el => { otpRefs.current[idx] = el; }}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={digit}
+                            onChange={e => handleOtpChange(idx, e.target.value)}
+                            onKeyDown={e => handleOtpKeyDown(idx, e)}
+                            className={`w-11 h-14 text-center text-xl font-bold font-mono rounded-lg border bg-black/50 text-white transition-all outline-none
+                              ${digit ? "border-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.3)]" : "border-white/10"}
+                              focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/30`}
+                            autoFocus={idx === 0}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Password field */}
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Parolă acces</p>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Parola de acces..."
+                          value={password}
+                          onChange={e => { setPassword(e.target.value); setAuthError(""); }}
+                          className="h-11 pl-10 pr-10 bg-black/40 border-white/10 text-white placeholder-slate-600 tracking-widest focus-visible:ring-indigo-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(v => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {authError && (
+                      <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>{authError}</span>
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      disabled={verifyOtpMutation.isPending || otp.join("").length !== 6 || !password}
+                      className="w-full h-11 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold tracking-wider uppercase text-xs rounded-lg transition-all shadow-[0_0_20px_rgba(99,102,241,0.2)] gap-2"
+                    >
+                      {verifyOtpMutation.isPending ? (
+                        <Activity className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ShieldCheck className="w-4 h-4" />
+                      )}
+                      {verifyOtpMutation.isPending ? "Se verifică..." : "Autentifică sesiunea"}
+                    </Button>
+
+                    {/* Resend + back */}
+                    <div className="flex items-center justify-between text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => { setStep("email"); setOtp(["","","","","",""]); setAuthError(""); }}
+                        className="text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1"
+                      >
+                        <ArrowRight className="w-3 h-3 rotate-180" /> Schimbă emailul
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={countdown > 0 || requestOtpMutation.isPending}
+                        className={`flex items-center gap-1 transition-colors ${countdown > 0 ? "text-slate-600 cursor-not-allowed" : "text-indigo-400 hover:text-indigo-300"}`}
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        {countdown > 0 ? `Retrimite în ${countdown}s` : "Retrimite codul"}
+                      </button>
+                    </div>
+                  </form>
+                </CardContent>
+              </>
+            )}
+          </Card>
+
+          <p className="text-center text-[10px] text-slate-700 font-mono">
+            IEC 62443-4-2 • WORM Compliant • Access Logged
+          </p>
+        </div>
       </div>
     );
   }

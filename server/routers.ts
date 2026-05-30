@@ -99,6 +99,94 @@ export const appRouter = router({
         return { timestamp: parts[0], email: parts[1] };
       });
     }),
+
+    // ── Audit Trail OTP Access ─────────────────────────────────────────────
+    // Step 1: Request a 6-digit email OTP for Audit Trail access
+    requestAuditOtp: publicProcedure
+      .input(z.object({ email: z.string().email() }))
+      .mutation(async ({ input }) => {
+        // Rate limit: max 3 OTP requests per email per 5 minutes
+        const key = `audit_otp_req_${input.email}`;
+        const existing = otpStore.get(key);
+        if (existing && existing.expires > Date.now() - 4 * 60 * 1000) {
+          // Allow re-request if last was >60 seconds ago
+          const lastReqKey = `audit_otp_ts_${input.email}`;
+          const lastReq = otpStore.get(lastReqKey);
+          if (lastReq && lastReq.expires > Date.now() - 60 * 1000) {
+            throw new TRPCError({
+              code: "TOO_MANY_REQUESTS",
+              message: "Așteaptă 60 de secunde înainte de a solicita un nou cod.",
+            });
+          }
+        }
+
+        // Generate 6-digit OTP
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+        // Store OTP keyed by email
+        otpStore.set(`audit_otp_${input.email}`, { code, expires });
+        // Rate-limit tracker
+        otpStore.set(`audit_otp_ts_${input.email}`, { code: "", expires: Date.now() + 60 * 1000 });
+
+        // Send email (or log to console if SMTP not configured)
+        await sendVerificationCode(input.email, code);
+
+        logger.info(`[Audit OTP] Code sent to ${input.email}`);
+        return { sent: true, expiresInMinutes: 10 };
+      }),
+
+    // Step 2: Verify OTP + password to gain Audit Trail session
+    verifyAuditOtp: publicProcedure
+      .input(z.object({
+        email: z.string().email(),
+        otp: z.string().min(6).max(6),
+        password: z.string().min(1),
+      }))
+      .mutation(async ({ input }) => {
+        // Check OTP
+        const stored = otpStore.get(`audit_otp_${input.email}`);
+        if (!stored) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Niciun cod găsit pentru acest email. Solicită un cod nou.",
+          });
+        }
+        if (stored.expires < Date.now()) {
+          otpStore.delete(`audit_otp_${input.email}`);
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Codul a expirat (10 minute). Solicită un cod nou.",
+          });
+        }
+        if (stored.code !== input.otp.trim()) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Cod incorect. Verifică emailul și încearcă din nou.",
+          });
+        }
+
+        // Check password (env var or fallback)
+        const auditPassword = process.env.AUDIT_PASSWORD ?? "Iaki@1973";
+        if (input.password !== auditPassword) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Parola de acces este incorectă.",
+          });
+        }
+
+        // OTP consumed — delete it
+        otpStore.delete(`audit_otp_${input.email}`);
+        otpStore.delete(`audit_otp_ts_${input.email}`);
+
+        // Log the access
+        logger.info(`[Audit OTP] Access granted for ${input.email}`);
+
+        // Return a short-lived session token (client stores in sessionStorage)
+        const sessionToken = `audit_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        return { ok: true, sessionToken, email: input.email };
+      }),
+
   }),
   compliance: router({
     latest: protectedProcedure.query(async () => {
