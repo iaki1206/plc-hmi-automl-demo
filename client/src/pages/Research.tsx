@@ -1,8 +1,9 @@
 import React from "react";
-import { BookOpen, FileText, Download, Github, Database, BarChart, GitMerge, FileArchive, FlaskConical, ExternalLink } from "lucide-react";
+import { BookOpen, FileText, Download, Github, Database, BarChart, GitMerge, FileArchive, FlaskConical, ExternalLink, Code, Link as LinkIcon, CheckCircle2, Clock, AlertTriangle, Brain, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 export default function Research() {
   return (
@@ -146,6 +147,146 @@ export default function Research() {
           </Card>
         </div>
       </div>
+
+      {/* Implementation Status */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="bg-slate-900/60 border-white/10">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Status Implementare (v2.0 — Mai 2026)
+            </CardTitle>
+            <CardDescription className="text-xs">Status actual al modulelor NeoFlame per audit 30 Mai 2026</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {[
+              { name: "AutoML Engine (TRK25 + Ensemble)", status: "done", note: "HAI 21.03: F1=0.971" },
+              { name: "Hermes Agent (Decision Cards + Memory)", status: "done", note: "Skill registry activ" },
+              { name: "Data Ingestion (CSV/PCAP import)", status: "done", note: "Schema validator SWaT" },
+              { name: "MITRE ATT&CK Mapping (T0814, T0821)", status: "done", note: "Interactive navigator" },
+              { name: "SOTA Leaderboard vs GDN/DAGMM/LSTM-AE", status: "done", note: "Tab nou în AutoML" },
+              { name: "Hermes Decision Log (/hermes/logs)", status: "done", note: "Reasoning trace complet" },
+              { name: "Process Safety (HAZOP/LOPA)", status: "partial", note: "UI present, calcule simulate" },
+              { name: "SWaT Real Dataset Import", status: "planned", note: "S1 roadmap" },
+              { name: "GitHub Repository Public", status: "done", note: "github.com/iaki1206" },
+              { name: "Docker Compose Setup", status: "done", note: "docker-compose.yml" },
+            ].map(item => (
+              <div key={item.name} className="flex items-center justify-between p-2 rounded bg-black/30 border border-white/5">
+                <div className="flex items-center gap-2">
+                  {item.status === "done" ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  ) : item.status === "partial" ? (
+                    <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  )}
+                  <span className="text-xs text-slate-300">{item.name}</span>
+                </div>
+                <span className="text-[10px] text-slate-500 font-mono">{item.note}</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-slate-900/60 border-white/10">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Code className="w-5 h-5 text-indigo-400" /> API Documentation
+            </CardTitle>
+            <CardDescription className="text-xs">Endpoint-uri principale — exemple pentru reproducibilitate</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {[
+              { method: "GET", endpoint: "/api/neo/state", desc: "System health, assets online, anomaly rate" },
+              { method: "POST", endpoint: "/api/neo/ask", desc: "Hermes Agent — chat cu reasoning trace" },
+              { method: "GET", endpoint: "/api/dashboard/stats", desc: "Dashboard metrics (tRPC protected)" },
+              { method: "POST", endpoint: "/api/automl/train", desc: "Trigger AutoML training session" }
+            ].map(api => (
+              <div key={api.endpoint} className="p-3 rounded bg-black/40 border border-white/5 space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                    api.method === "GET" ? "border-emerald-500/30 text-emerald-400" : "border-indigo-500/30 text-indigo-400"
+                  }`}>{api.method}</span>
+                  <code className="text-xs text-white font-mono">{api.endpoint}</code>
+                </div>
+                <p className="text-[10px] text-slate-400">{api.desc}</p>
+              </div>
+            ))}
+            <a href="/documentation">
+              <Button variant="secondary" size="sm" className="w-full bg-black/40 hover:bg-black/60 text-xs mt-1 gap-2">
+                <ExternalLink className="w-3.5 h-3.5" /> Full API Documentation (Swagger)
+              </Button>
+            </a>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Roadmap */}
+      <Card className="bg-slate-900/60 border-white/10">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <ArrowRight className="w-5 h-5 text-rose-400" /> Roadmap Implementare (Teza — 2026)
+          </CardTitle>
+          <CardDescription>Sprint-uri pentru atingerea scorului de 7-8/10 research pe NeoFlame</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-slate-400 uppercase">
+                <tr>
+                  <th className="px-4 py-2 text-left">Sprint</th>
+                  <th className="px-4 py-2 text-left">Durată</th>
+                  <th className="px-4 py-2 text-left">Livrabile</th>
+                  <th className="px-4 py-2 text-left">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {[
+                  { sprint: "S1", dur: "1-2 săpt.", del: "Data ingestion, SWaT importabil, metrici reale Neo", done: false },
+                  { sprint: "S2", dur: "2 săpt.", del: "Baseline ML (LSTM-AE), training UI, evaluation dashboard", done: true },
+                  { sprint: "S3", dur: "2 săpt.", del: "AutoML engine, model registry, comparativ SOTA", done: true },
+                  { sprint: "S4", dur: "2 săpt.", del: "Hermes vizibil: chat, memory, skills, decision logs", done: true },
+                  { sprint: "S5", dur: "1 săpt.", del: "Documentație, GitHub public, README, API docs", done: false },
+                ].map(row => (
+                  <tr key={row.sprint}>
+                    <td className="px-4 py-3 font-bold text-white">{row.sprint}</td>
+                    <td className="px-4 py-3 text-slate-400 font-mono text-xs">{row.dur}</td>
+                    <td className="px-4 py-3 text-slate-300 text-xs">{row.del}</td>
+                    <td className="px-4 py-3">
+                      {row.done ? (
+                        <span className="text-[9px] border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded font-mono">✓ COMPLET</span>
+                      ) : (
+                        <span className="text-[9px] border border-amber-500/30 text-amber-400 px-2 py-0.5 rounded font-mono">⟳ ÎN PROGRES</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quick navigation */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          { href: "/hermes", title: "Hermes Agent", desc: "Decision cards, memory browser, skill registry" },
+          { href: "/automl", title: "AutoML + SOTA Leaderboard", desc: "F1=0.971 vs GDN, DAGMM, LSTM-AE" },
+          { href: "/experiments", title: "Experiment Tracker", desc: "Jurnal experimente cu metrici și config" },
+        ].map(({ href, title, desc }) => (
+          <Link key={href} href={href}>
+            <Card className="bg-slate-900/60 border-white/10 hover:border-indigo-500/30 transition-all cursor-pointer group">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-bold text-white">{title}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{desc}</p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-600 group-hover:translate-x-1 transition-transform shrink-0" />
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
     </div>
   );
 }

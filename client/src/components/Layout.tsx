@@ -237,6 +237,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
           { href: "/dataset-loader", icon: Database, label: "Dataset Manager" },
           { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
+          { href: "/hermes", icon: Brain, label: "Hermes Agent", badge: "AI" },
         ],
       },
 

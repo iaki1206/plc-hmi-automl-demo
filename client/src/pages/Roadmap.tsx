@@ -105,6 +105,43 @@ export default function Roadmap() {
           ))}
         </div>
       </div>
+
+      <div className="mt-16 pt-8 border-t border-white/10">
+        <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+          💰 Monetization Strategy & Future Pricing
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="bg-emerald-950/20 border-emerald-500/30">
+            <CardHeader>
+              <CardTitle className="text-lg text-emerald-400">Current Phase (Beta)</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-slate-300 space-y-2">
+              <p><strong>100% Free.</strong> Currently, the platform is free for academic research, personal testing, and early adopters.</p>
+              <p>We are focused on community feedback, hardening the AutoML models, and perfecting the eBPF ingestion pipelines.</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-indigo-950/20 border-indigo-500/30">
+            <CardHeader>
+              <CardTitle className="text-lg text-indigo-400">Post-Launch (Traffic-Based)</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-slate-300 space-y-2">
+              <p><strong>Cloud/SaaS Subscription.</strong> Once the platform generates stable traffic and the cloud infrastructure scales, a basic monthly subscription will be introduced.</p>
+              <p>This covers server bandwidth, database hosting, and LLM API costs for the Neo Copilot.</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-rose-950/20 border-rose-500/30">
+            <CardHeader>
+              <CardTitle className="text-lg text-rose-400">Premium / Enterprise</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-slate-300 space-y-2">
+              <p><strong>Commercial Licenses.</strong> Aimed at factories and ICS integrators. Includes hardware appliances (Edge IoT), SLA 24/7 support, and Custom Protocol Parsers.</p>
+              <p>Special integration with physical SIEM solutions (Fortinet, Splunk).</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

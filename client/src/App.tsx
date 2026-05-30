@@ -65,6 +65,9 @@ const BlogPostSerialisationMechanism = lazy(
 const Documentation = lazy(() => import("./pages/Documentation"));
 const MitreAttack = lazy(() => import("./pages/MitreAttack"));
 const Roadmap = lazy(() => import("./pages/Roadmap"));
+const Hermes = lazy(() => import("./pages/Hermes"));
+const HermesMemory = lazy(() => import("./pages/HermesMemory"));
+const HermesLogs = lazy(() => import("./pages/HermesLogs"));
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -147,6 +150,9 @@ function Router() {
           <Route path="/documentation" component={Documentation} />
           <Route path="/mitre" component={MitreAttack} />
           <Route path="/roadmap" component={Roadmap} />
+          <Route path="/hermes" component={Hermes} />
+          <Route path="/hermes/memory" component={HermesMemory} />
+          <Route path="/hermes/logs" component={HermesLogs} />
 
           <Route path="/runbooks">{() => <RunbookViewer />}</Route>
           <Route path="/whitepaper" component={Whitepaper} />
