@@ -48,7 +48,7 @@ export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hello! I'm Neo. How can I assist you today?",
+      content: "Hello, I'm Hermes Copilot. How can I assist you today?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -95,7 +95,7 @@ export default function NeoChat() {
         },
         body: JSON.stringify({
           prompt: trimmed,
-          context: `${getPageContext()} The platform targets anomaly detection in ICS/OT network traffic using TRK25 features and a soft-voting ensemble (RandomForest, XGBoost, IsolationForest) evaluated on the HAI 21.03 dataset. Respond in English or Romanian depending on the user's query language.`,
+          context: `${getPageContext()} The platform targets anomaly detection in ICS/OT network traffic using TRK25 features and a soft-voting ensemble (RandomForest, XGBoost, IsolationForest) evaluated on the HAI 21.03 dataset. Respond in English.`,
         }),
       });
 

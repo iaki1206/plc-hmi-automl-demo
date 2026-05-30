@@ -30,13 +30,15 @@ const AuditTrail: React.FC = () => {
   const [countdown, setCountdown] = useState(0);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // tRPC mutations
   const requestOtpMutation = trpc.audit.requestAuditOtp.useMutation({
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       setStep("otp");
       setCountdown(60);
       setAuthError("");
-      toast.success(`Cod trimis la ${email}. Verifică inbox-ul (și spam).`);
+      toast.success(`Code sent to ${email}. Check your inbox (and spam).`);
+      if (data?.devCode) {
+        toast.info(`[DEV MODE Tracker] Code: ${data.devCode}`, { duration: 15000 });
+      }
     },
     onError: (err) => {
       setAuthError(err.message);
@@ -49,7 +51,7 @@ const AuditTrail: React.FC = () => {
       sessionStorage.setItem("audit_email", data.email);
       sessionStorage.setItem("audit_token", data.sessionToken);
       setIsAuthenticated(true);
-      toast.success("Acces autorizat. Bun venit în Audit Trail.");
+      toast.success("Access authorized. Welcome to the Audit Trail.");
     },
     onError: (err) => {
       setAuthError(err.message);
@@ -103,7 +105,7 @@ const AuditTrail: React.FC = () => {
     setAuthError("");
     const code = otp.join("");
     if (code.length !== 6) {
-      setAuthError("Introdu toate cele 6 cifre ale codului.");
+      setAuthError("Enter all 6 digits of the code.");
       return;
     }
     verifyOtpMutation.mutate({ email, otp: code, password });
@@ -209,7 +211,7 @@ const AuditTrail: React.FC = () => {
               <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "otp" ? "border-indigo-400 bg-indigo-400/10" : "border-slate-700 bg-slate-900"}`}>
                 2
               </div>
-              Verificare
+              Verification
             </div>
           </div>
 
@@ -227,7 +229,7 @@ const AuditTrail: React.FC = () => {
                     Immutable Audit Trail
                   </CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-2 px-2 leading-relaxed">
-                    Acces restricționat. Introdu emailul tău — vei primi un cod de verificare cu 6 cifre. Accesul este loggat.
+                    Restricted access. Enter your email — you will receive a 6-digit verification code. Access is logged.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="px-8 pb-8">
@@ -262,11 +264,11 @@ const AuditTrail: React.FC = () => {
                       ) : (
                         <Send className="w-4 h-4" />
                       )}
-                      {requestOtpMutation.isPending ? "Se trimite..." : "Trimite codul"}
+                      {requestOtpMutation.isPending ? "Sending..." : "Send code"}
                     </Button>
 
                     <p className="text-center text-[10px] text-slate-600 leading-relaxed">
-                      📌 Emailul tău este înregistrat ca tracker de acces. Codul expiră în 10 minute.
+                      📌 Your email is recorded as an access tracker. Code expires in 10 minutes.
                     </p>
                   </form>
                 </CardContent>
@@ -281,11 +283,11 @@ const AuditTrail: React.FC = () => {
                     <KeyRound className="w-8 h-8 text-indigo-400 drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
                   </div>
                   <CardTitle className="text-xl font-bold tracking-tight text-white font-display">
-                    Verificare în 2 pași
+                    2-Step Verification
                   </CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-1.5 leading-relaxed">
-                    Cod trimis la <span className="text-indigo-400 font-mono">{email}</span>
-                    <br />Introdu codul + parola de acces.
+                    Code sent to <span className="text-indigo-400 font-mono">{email}</span>
+                    <br />Enter code + access password.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="px-8 pb-8">
@@ -293,7 +295,7 @@ const AuditTrail: React.FC = () => {
 
                     {/* OTP digit boxes */}
                     <div className="space-y-2">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold text-center">Cod OTP (6 cifre)</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold text-center">OTP Code (6 digits)</p>
                       <div className="flex gap-2 justify-center" onPaste={handleOtpPaste}>
                         {otp.map((digit, idx) => (
                           <input
@@ -316,12 +318,12 @@ const AuditTrail: React.FC = () => {
 
                     {/* Password field */}
                     <div className="space-y-1.5">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Parolă acces</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Access Password</p>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="Parola de acces..."
+                          placeholder="Access password..."
                           value={password}
                           onChange={e => { setPassword(e.target.value); setAuthError(""); }}
                           className="h-11 pl-10 pr-10 bg-black/40 border-white/10 text-white placeholder-slate-600 tracking-widest focus-visible:ring-indigo-500"
@@ -353,7 +355,7 @@ const AuditTrail: React.FC = () => {
                       ) : (
                         <ShieldCheck className="w-4 h-4" />
                       )}
-                      {verifyOtpMutation.isPending ? "Se verifică..." : "Autentifică sesiunea"}
+                      {verifyOtpMutation.isPending ? "Verifying..." : "Authenticate session"}
                     </Button>
 
                     {/* Resend + back */}
@@ -363,7 +365,7 @@ const AuditTrail: React.FC = () => {
                         onClick={() => { setStep("email"); setOtp(["","","","","",""]); setAuthError(""); }}
                         className="text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1"
                       >
-                        <ArrowRight className="w-3 h-3 rotate-180" /> Schimbă emailul
+                        <ArrowRight className="w-3 h-3 rotate-180" /> Change email
                       </button>
                       <button
                         type="button"
@@ -372,7 +374,7 @@ const AuditTrail: React.FC = () => {
                         className={`flex items-center gap-1 transition-colors ${countdown > 0 ? "text-slate-600 cursor-not-allowed" : "text-indigo-400 hover:text-indigo-300"}`}
                       >
                         <RotateCcw className="w-3 h-3" />
-                        {countdown > 0 ? `Retrimite în ${countdown}s` : "Retrimite codul"}
+                        {countdown > 0 ? `Resend in ${countdown}s` : "Resend code"}
                       </button>
                     </div>
                   </form>

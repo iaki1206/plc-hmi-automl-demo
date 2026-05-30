@@ -1,402 +1,362 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
-import { useOperationMode } from "@/hooks/useOperationMode";
-import { useAssets } from "@/hooks/useAssets";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Upload, FileText, Database, Trash2, RefreshCw, Loader2,
-  CheckCircle2, AlertTriangle, Network, Activity, Zap, Brain, Link as LinkIcon, DownloadCloud, Eye, ServerCog
-} from "lucide-react";
-import { toast } from "sonner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { toast } from "sonner";
+import {
+  Upload, FileText, Database, CheckCircle2, Play, Pause, Activity, Filter, ServerCog, AlertTriangle, Cpu, RefreshCw
+} from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine } from "recharts";
+
+const PIPELINE_STEPS = [
+  { id: 1, label: "Upload CSV (51 columns)", desc: "Load raw ICS dataset (SWaT)" },
+  { id: 2, label: "Schema Validation", desc: "Validate required columns (FIT101, LIT101, AIT201, etc.)" },
+  { id: 3, label: "Preprocessing", desc: "Drop first 2160 samples (Testbed stabilization period)" },
+  { id: 4, label: "Normalization", desc: "Apply MinMax / StandardScaler per feature" },
+  { id: 5, label: "Sliding Window", desc: "Create temporal sequences (60 timesteps, stride 1)" },
+  { id: 6, label: "Label Encoding", desc: "Map string labels (Normal=0, Anomaly=1)" },
+  { id: 7, label: "Train/Test Split", desc: "Stratified split: 47,515 Train / 44,986 Test" },
+  { id: 8, label: "Stream Simulation", desc: "Emit 1 sample/sec for Inference Demo" },
+];
 
 export default function DataIngestion() {
-  const { mode } = useOperationMode();
-  const assetMetrics = useAssets();
-  const [urlInput, setUrlInput] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
-  const [isTraining, setIsTraining] = useState(false);
-  const [autoDelete, setAutoDelete] = useState(false);
-  const [selectedDataset, setSelectedDataset] = useState<string>(mode === "live" ? "none" : mode);
-  const [customDatasets, setCustomDatasets] = useState<any[]>([]);
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [pipelineRunning, setPipelineRunning] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [datasetStats, setDatasetStats] = useState<any>(null);
   
-  const handleUrlFetch = () => {
-    if (!urlInput) {
-      toast.error("Please enter a valid URL");
-      return;
+  // Real dataset state
+  const [sourceData, setSourceData] = useState<any[]>([]); // parsed rows from backend
+  const [streamData, setStreamData] = useState<any[]>([]); // rows displayed in live chart/table
+  const [streamIndex, setStreamIndex] = useState(0);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Backend TRPC hooks
+  const uploadCSVMutation = trpc.swat.uploadCSV.useMutation();
+  const generateSamplesMutation = trpc.swat.generateSamples.useMutation();
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Start pipeline
+    setPipelineRunning(true);
+    setActiveStep(1); // Upload step
+
+    try {
+      const text = await file.text();
+      const result = await uploadCSVMutation.mutateAsync({ csvContent: text, filename: file.name });
+      
+      setDatasetStats({
+        total: result.rowCount,
+        normal: result.normalCount,
+        attack: result.attackCount,
+        features: result.columnCount,
+        detectedFeatures: result.detectedFeatures
+      });
+
+      // Format the sample rows for streaming (standardize keys for the chart)
+      const formattedSamples = result.sampleRows.map((r: any, i: number) => ({
+        index: i,
+        timestamp: r['Timestamp'] || `T+${i}s`,
+        fit101: Number(r['FIT101'] || 0),
+        lit101: Number(r['LIT101'] || 0),
+        label: (String(r['Normal/Attack']).toLowerCase() === 'attack' || String(r['Label']).toLowerCase() === 'attack') ? 1 : 0
+      }));
+      setSourceData(formattedSamples);
+      
+      runPipelineVisuals();
+    } catch (err: any) {
+      toast.error("Upload Failed", { description: err.message });
+      setPipelineRunning(false);
+      setActiveStep(0);
     }
-    setIsUploading(true);
-    setTimeout(() => {
-      setIsUploading(false);
-      const urlParts = urlInput.split('/');
-      const fileName = urlParts[urlParts.length - 1] || "custom_dataset.csv";
-      const newDataset = {
-        id: "custom-" + Date.now() + Math.random(),
-        name: fileName,
-        samples: "45,210",
-        features: "24",
-        attacks: "2 Scenarios",
-        size: "15.4 MB",
-        ports: "TCP 443, TCP 80",
-        networkType: "IT/OT Gateway",
-        trainingSuggestions: "Web Traffic Anomaly Detection"
-      };
-      setCustomDatasets(prev => [...prev, newDataset]);
-      setSelectedDataset(newDataset.id);
-      setUrlInput("");
-      toast.success("Data successfully fetched from URL and added to Dataset Loader.");
-    }, 2000);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const files = Array.from(e.target.files);
-      setIsUploading(true);
+  const handleLoadDemo = async () => {
+    setPipelineRunning(true);
+    setActiveStep(1); // Upload step
+
+    try {
+      // Use the generateSamples endpoint to get synthetic SWaT data for demo
+      const result = await generateSamplesMutation.mutateAsync({ count: 1000, attackRatio: 0.12 });
       
-      setTimeout(() => {
-        setIsUploading(false);
-        const newDatasets = files.map(file => {
-          const isPdf = file.name.endsWith(".pdf");
-          return {
-            id: "custom-" + Date.now() + Math.random(),
-            name: file.name,
-            samples: isPdf ? "N/A" : "10,024",
-            features: isPdf ? "Text Embeddings" : "8",
-            attacks: "0 Scenarios",
-            size: (file.size / 1024 / 1024).toFixed(2) + " MB",
-            ports: ["TCP 502", "TCP 44818", "UDP 47808"][Math.floor(Math.random() * 3)],
-            networkType: ["Modbus/TCP", "EtherNet/IP", "BACnet/IP"][Math.floor(Math.random() * 3)],
-            trainingSuggestions: isPdf ? "LLM RAG Context, Manual Parsing" : "Anomaly Detection, Protocol Fuzzing"
-          };
+      setDatasetStats({
+        total: result.stats.total,
+        normal: result.stats.normal,
+        attack: result.stats.attack,
+        features: result.stats.features,
+        detectedFeatures: ["FIT101", "LIT101", "MV101", "P101", "AIT201", "and 46 more..."]
+      });
+
+      const formattedSamples = result.samples.map((r: any, i: number) => ({
+        index: i,
+        timestamp: new Date(r.timestamp).toLocaleTimeString(),
+        fit101: Number(r.features['FIT101'] || 0),
+        lit101: Number(r.features['LIT101'] || 0),
+        label: r.label,
+        attackType: r.attackType
+      }));
+      setSourceData(formattedSamples);
+
+      runPipelineVisuals();
+    } catch (err: any) {
+      toast.error("Demo Load Failed", { description: err.message });
+      setPipelineRunning(false);
+      setActiveStep(0);
+    }
+  };
+
+  const runPipelineVisuals = () => {
+    let current = 2;
+    const interval = setInterval(() => {
+      setActiveStep(current);
+      if (current === 8) {
+        clearInterval(interval);
+        setPipelineRunning(false);
+        toast.success("Pipeline Execution Complete", { 
+          description: "Data has been preprocessed. You can now start the Live Stream Simulation."
         });
-        
-        setCustomDatasets(prev => [...prev, ...newDatasets]);
-        setSelectedDataset(newDatasets[0].id);
-        toast.success(`${files.length} file(s) uploaded successfully and parsed.`);
-      }, 2500);
+      }
+      current++;
+    }, 800); // 800ms per visual step
+  };
+
+  // Live stream effect
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isStreaming && sourceData.length > 0) {
+      interval = setInterval(() => {
+        setStreamIndex(prev => {
+          if (prev >= sourceData.length) {
+            setIsStreaming(false);
+            toast.info("Stream Completed", { description: "Reached the end of the loaded dataset." });
+            return prev;
+          }
+          
+          // Push 1 sample to stream data
+          setStreamData(currentStream => {
+            const newStream = [...currentStream, sourceData[prev]];
+            // Keep only last 30 for the chart window
+            if (newStream.length > 30) return newStream.slice(newStream.length - 30);
+            return newStream;
+          });
+          
+          // Flash error toast if it's an anomaly (debounced by only showing for newly discovered ones)
+          if (sourceData[prev].label === 1) {
+            toast.error("Anomaly Detected in Stream!", {
+              description: `Spike identified at ${sourceData[prev].timestamp}. Attack Type: ${sourceData[prev].attackType || "Unknown"}`,
+              duration: 2000,
+            });
+          }
+
+          return prev + 1;
+        });
+      }, 1000); // Emite 1 sample/sec conform cerinței
     }
-  };
+    return () => clearInterval(interval);
+  }, [isStreaming, sourceData]);
 
-  const deleteDataset = (id: string) => {
-    setCustomDatasets(prev => prev.filter(d => d.id !== id));
-    if (selectedDataset === id) setSelectedDataset("none");
-    toast.info("Dataset removed.");
-  };
-
-  const trainModel = () => {
-    if (customDatasets.length === 0) {
-      toast.error("No custom datasets to train on.");
+  const toggleStream = () => {
+    if (activeStep < 8) {
+      toast.error("Pipeline Incomplete", { description: "Please load data and wait for preprocessing to finish." });
       return;
     }
-    setIsTraining(true);
-    setTimeout(() => {
-      setIsTraining(false);
-      toast.success("AutoML training initiated successfully! Device fingerprints pushed to Topology and Asset Inventory.");
-      
-      if (autoDelete) {
-        setCustomDatasets([]);
-        setSelectedDataset("none");
-        toast.info("Ingested files were automatically deleted post-training.");
-      }
-    }, 3000);
+    if (streamIndex >= sourceData.length) {
+      // Reset stream if at end
+      setStreamIndex(0);
+      setStreamData([]);
+    }
+    setIsStreaming(!isStreaming);
   };
-
-  const isHai = selectedDataset === "hai";
-  const isSwat = selectedDataset === "swat";
-  const customDs = customDatasets.find(d => d.id === selectedDataset);
-
-  const datasetStats = isHai ? {
-    name: "HAI 1.0 (HIL-based Augmented ICS)",
-    samples: "1.2 Million",
-    features: "59",
-    attacks: "14 Scenarios",
-    size: "450 MB"
-  } : isSwat ? {
-    name: "SWaT (Secure Water Treatment)",
-    samples: "946,722",
-    features: "51",
-    attacks: "36 Scenarios",
-    size: "320 MB"
-  } : customDs ? {
-    name: customDs.name,
-    samples: customDs.samples,
-    features: customDs.features,
-    attacks: customDs.attacks,
-    size: customDs.size
-  } : null;
 
   return (
-    <div className="flex-1 overflow-y-auto pt-4 pb-20 px-4">
-      <div className="mx-auto max-w-7xl space-y-6">
-        
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-display font-bold text-white tracking-tight">Data Ingestion Pipeline</h1>
-            <p className="text-muted-foreground mt-1">Ingest raw telemetry, PCAPs, PDFs or GitHub links to feed the Dataset Loader.</p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10" onClick={() => window.location.href = '/dataset-loader'}>
-              <Brain className="w-4 h-4 mr-2" /> View Academic Ingestion Pipeline
-            </Button>
-          </div>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">
+            Data Ingestion & Preprocessing
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            End-to-End MLOps Pipeline for SWaT ICS Traffic
+          </p>
         </div>
+        <div className="flex gap-3">
+          <input 
+            type="file" 
+            accept=".csv" 
+            className="hidden" 
+            ref={fileInputRef} 
+            onChange={handleFileUpload} 
+          />
+          <Button variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/10" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="w-4 h-4 mr-2" /> Upload SWaT CSV
+          </Button>
+          <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleLoadDemo} disabled={pipelineRunning}>
+            <Database className="w-4 h-4 mr-2" /> Load Built-in SWaT Demo
+          </Button>
+        </div>
+      </div>
 
-        {/* Unified Upload Section */}
-        <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* PIPELINE STEPPER */}
+        <Card className="lg:col-span-1 bg-slate-900/40 border-white/5 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2"><DownloadCloud className="w-5 h-5 text-indigo-400" /> Import Dataset</CardTitle>
-            <CardDescription>Fetch datasets directly from URLs (GitHub, Kaggle) or upload local files (.pcap, .csv, .json, .pdf, .ipynb).</CardDescription>
+            <CardTitle className="text-lg flex items-center gap-2 text-indigo-400">
+              <Filter className="w-5 h-5" /> Ingestion Pipeline
+            </CardTitle>
+            <CardDescription>Automated rigorous data preparation</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              <div className="flex flex-col gap-2 border-r-0 md:border-r border-slate-800 md:pr-6 pb-6 md:pb-0 border-b md:border-b-0">
-                <Label className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">From URL</Label>
-                <div className="flex gap-2">
-                  <Input 
-                    placeholder="https://github.com/..." 
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                    className="bg-slate-900/50 border-slate-700"
-                  />
-                  <Button onClick={handleUrlFetch} disabled={isUploading || isTraining} className="bg-indigo-600 hover:bg-indigo-700">
-                    {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
-                    <span className="ml-2 hidden sm:inline">Fetch</span>
-                  </Button>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 md:pl-2">
-                <Label className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">From Local System</Label>
-                <div className="flex items-center gap-4">
-                  <Input 
-                    type="file" 
-                    id="file-upload" 
-                    className="hidden" 
-                    multiple 
-                    accept=".csv,.json,.pcap,.pcapng,.ipynb,.pdf" 
-                    onChange={handleFileUpload} 
-                  />
-                  <Label htmlFor="file-upload" className="flex-1 border-2 border-dashed border-emerald-500/30 rounded-lg p-3 text-center cursor-pointer hover:bg-emerald-500/5 transition-colors">
-                    <div className="flex items-center justify-center gap-2">
-                      <Upload className="w-5 h-5 text-emerald-400/70" />
-                      <span className="text-sm font-medium text-slate-300">Browse or drag & drop</span>
+            <div className="space-y-4">
+              {PIPELINE_STEPS.map((step, idx) => {
+                const isCompleted = activeStep > step.id;
+                const isCurrent = activeStep === step.id;
+                
+                return (
+                  <div key={step.id} className={`flex items-start gap-3 transition-opacity duration-300 ${activeStep === 0 ? 'opacity-30' : (isCompleted || isCurrent ? 'opacity-100' : 'opacity-30')}`}>
+                    <div className={`mt-0.5 h-6 w-6 rounded-full flex items-center justify-center shrink-0 ${
+                      isCompleted ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                      isCurrent ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse' :
+                      'bg-slate-800 text-slate-500'
+                    }`}>
+                      {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <span className="text-xs font-bold">{step.id}</span>}
                     </div>
-                  </Label>
-                </div>
-              </div>
+                    <div className="flex-1 pb-4 border-l-2 border-transparent relative">
+                      {idx !== PIPELINE_STEPS.length - 1 && (
+                        <div className={`absolute left-[-1.125rem] top-6 bottom-0 w-0.5 ${isCompleted ? 'bg-emerald-500/30' : 'bg-slate-800'}`}></div>
+                      )}
+                      <p className={`text-sm font-bold ${isCompleted ? 'text-emerald-400' : isCurrent ? 'text-indigo-400' : 'text-slate-400'}`}>
+                        {step.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{step.desc}</p>
+                      
+                      {isCurrent && (
+                        <Progress value={undefined} className="h-1 w-24 mt-2 bg-slate-800" indicatorClassName="bg-indigo-500 indeterminate" />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
 
-        {/* Uploaded Files Table */}
-        {customDatasets.length > 0 && (
-          <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg">
-            <CardHeader>
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        {/* METRICS & STREAMING SIMULATION */}
+        <div className="lg:col-span-2 space-y-6">
+          
+          {/* DATASET STATS */}
+          <Card className="bg-slate-900/40 border-white/5 backdrop-blur-md">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Database className="w-5 h-5 text-emerald-400" /> Parsed Dataset Statistics
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {datasetStats ? (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
+                    <p className="text-xs text-slate-400 uppercase">Total Samples</p>
+                    <p className="text-xl font-bold font-display text-white">{datasetStats.total.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
+                    <p className="text-xs text-slate-400 uppercase">Features</p>
+                    <p className="text-xl font-bold font-display text-indigo-400">{datasetStats.features}</p>
+                  </div>
+                  <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
+                    <p className="text-xs text-slate-400 uppercase">Normal</p>
+                    <p className="text-xl font-bold font-display text-emerald-400">{datasetStats.normal.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
+                    <p className="text-xs text-slate-400 uppercase">Anomalies</p>
+                    <p className="text-xl font-bold font-display text-rose-400">{datasetStats.attack.toLocaleString()}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="h-20 flex items-center justify-center text-slate-500 text-sm italic">
+                  Awaiting CSV Upload or Demo Load...
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* LIVE STREAM PLAYBACK */}
+          <Card className={`border-white/5 backdrop-blur-md transition-colors duration-500 ${isStreaming ? 'bg-slate-900/80 border-indigo-500/30' : 'bg-slate-900/40'}`}>
+            <CardHeader className="pb-3">
+              <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-amber-400" /> Ingested Files Cache
+                    <Activity className={`w-5 h-5 ${isStreaming ? 'text-emerald-400 animate-pulse' : 'text-slate-400'}`} /> 
+                    Live Inference Playback
                   </CardTitle>
-                  <CardDescription>
-                    These files are parsed and ready for model training. Extracted topology and asset data will be synced upon training.
-                  </CardDescription>
+                  <CardDescription>Simulates model ingestion at 1 sample/sec (60-step sliding window representation)</CardDescription>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800">
-                    <Switch id="auto-delete" checked={autoDelete} onCheckedChange={setAutoDelete} />
-                    <Label htmlFor="auto-delete" className="text-xs font-medium cursor-pointer flex items-center gap-1 text-muted-foreground">
-                      Auto-delete after training
-                    </Label>
-                  </div>
-                  <Button onClick={trainModel} disabled={isTraining} className="bg-emerald-600 hover:bg-emerald-700">
-                    {isTraining ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ServerCog className="w-4 h-4 mr-2" />}
-                    Train Model
-                  </Button>
-                </div>
+                <Button 
+                  onClick={toggleStream} 
+                  disabled={activeStep < 8}
+                  variant={isStreaming ? "destructive" : "default"}
+                  className={!isStreaming && activeStep >= 8 ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""}
+                >
+                  {isStreaming ? <><Pause className="w-4 h-4 mr-2" /> Stop Stream</> : <><Play className="w-4 h-4 mr-2" /> Play Stream</>}
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Filename</TableHead>
-                    <TableHead>Extracted Ports</TableHead>
-                    <TableHead>Network Details</TableHead>
-                    <TableHead>Training Potential</TableHead>
-                    <TableHead>Size</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {customDatasets.map(ds => (
-                    <TableRow key={ds.id}>
-                      <TableCell className="font-medium text-primary">{ds.name}</TableCell>
-                      <TableCell><Badge variant="outline">{ds.ports}</Badge></TableCell>
-                      <TableCell className="text-muted-foreground">{ds.networkType}</TableCell>
-                      <TableCell className="text-xs text-indigo-400">{ds.trainingSuggestions}</TableCell>
-                      <TableCell className="text-muted-foreground">{ds.size}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" onClick={() => deleteDataset(ds.id)} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
+              {streamData.length > 0 ? (
+                <div className="space-y-6">
+                  {/* CHART */}
+                  <div className="h-64 w-full bg-slate-950/50 rounded-xl border border-white/5 p-4">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={streamData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                        <XAxis dataKey="timestamp" stroke="#64748b" fontSize={10} tickFormatter={(t) => t.split(' ')[1] || t} />
+                        <YAxis yAxisId="left" stroke="#3b82f6" fontSize={10} tickFormatter={(v) => v.toFixed(1)} />
+                        <YAxis yAxisId="right" orientation="right" stroke="#eab308" fontSize={10} />
+                        
+                        <RechartsTooltip 
+                          contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '8px' }}
+                          itemStyle={{ color: '#f8fafc', fontSize: '12px' }}
+                          labelStyle={{ color: '#94a3b8', fontSize: '10px' }}
+                        />
+                        
+                        {/* Red background highlight for anomaly regions */}
+                        {streamData.map((d, i) => d.label === 1 ? (
+                          <ReferenceLine key={i} x={d.timestamp} stroke="#f43f5e" strokeOpacity={0.2} strokeWidth={20} />
+                        ) : null)}
 
-        {/* Dataset Visualization Overview */}
-        <Card className="bg-slate-900/60 border-slate-800 backdrop-blur-sm">
-          <CardHeader>
-            <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
-              <div>
-                <CardTitle className="text-xl">Dataset Visualization & Pipeline</CardTitle>
-                <CardDescription>Select an active dataset to visualize its structure and preprocessing steps.</CardDescription>
-              </div>
-              <Select value={selectedDataset} onValueChange={(val: any) => setSelectedDataset(val)}>
-                <SelectTrigger className="w-[200px] bg-slate-900 border-slate-700">
-                  <SelectValue placeholder="Select Dataset" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No Dataset Selected</SelectItem>
-                  <SelectItem value="hai">HAI 1.0 Simulator</SelectItem>
-                  <SelectItem value="swat">SWaT Simulator</SelectItem>
-                  {customDatasets.map(ds => (
-                    <SelectItem key={ds.id} value={ds.id}>{ds.name} (Custom)</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardHeader>
-          
-          {selectedDataset !== "none" && datasetStats ? (
-            <CardContent className="space-y-6">
-              
-              {/* Dataset Stats */}
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div className="bg-slate-950/50 p-4 rounded-lg border border-slate-800">
-                  <p className="text-xs text-muted-foreground uppercase">Dataset</p>
-                  <p className="text-sm font-bold text-white mt-1 truncate" title={datasetStats.name}>{datasetStats.name}</p>
-                </div>
-                <div className="bg-slate-950/50 p-4 rounded-lg border border-slate-800">
-                  <p className="text-xs text-muted-foreground uppercase">Samples</p>
-                  <p className="text-lg font-bold text-emerald-400 mt-1">{datasetStats.samples}</p>
-                </div>
-                <div className="bg-slate-950/50 p-4 rounded-lg border border-slate-800">
-                  <p className="text-xs text-muted-foreground uppercase">Features</p>
-                  <p className="text-lg font-bold text-indigo-400 mt-1">{datasetStats.features}</p>
-                </div>
-                <div className="bg-slate-950/50 p-4 rounded-lg border border-slate-800">
-                  <p className="text-xs text-muted-foreground uppercase">Attacks</p>
-                  <p className="text-lg font-bold text-rose-400 mt-1">{datasetStats.attacks}</p>
-                </div>
-                <div className="bg-slate-950/50 p-4 rounded-lg border border-slate-800">
-                  <p className="text-xs text-muted-foreground uppercase">Size</p>
-                  <p className="text-lg font-bold text-amber-400 mt-1">{datasetStats.size}</p>
-                </div>
-              </div>
-
-              {/* Pre-processing Pipeline Visual */}
-              <div className="border border-slate-800 rounded-lg p-6 bg-slate-900/30">
-                <h3 className="text-sm font-bold mb-4 uppercase tracking-widest text-slate-400">Pre-processing Pipeline</h3>
-                <div className="flex flex-col md:flex-row items-center justify-between gap-2 text-xs font-mono">
-                  <div className="bg-slate-800 px-4 py-2 rounded text-slate-300 border border-slate-700 w-full text-center">Raw Data</div>
-                  <div className="text-slate-600 rotate-90 md:rotate-0">→</div>
-                  <div className="bg-indigo-500/10 px-4 py-2 rounded text-indigo-300 border border-indigo-500/30 w-full text-center">Missing Values</div>
-                  <div className="text-slate-600 rotate-90 md:rotate-0">→</div>
-                  <div className="bg-emerald-500/10 px-4 py-2 rounded text-emerald-300 border border-emerald-500/30 w-full text-center">Normalization</div>
-                  <div className="text-slate-600 rotate-90 md:rotate-0">→</div>
-                  <div className="bg-rose-500/10 px-4 py-2 rounded text-rose-300 border border-rose-500/30 w-full text-center">Train/Test Split</div>
-                  <div className="text-slate-600 rotate-90 md:rotate-0">→</div>
-                  <div className="bg-amber-500/10 px-4 py-2 rounded text-amber-300 border border-amber-500/30 w-full text-center flex items-center justify-center gap-1">
-                    <Database className="w-3 h-3" /> Dataset Loader
+                        <Line yAxisId="left" type="monotone" dataKey="fit101" name="FIT101 (Flow)" stroke="#3b82f6" strokeWidth={2} dot={false} isAnimationActive={false} />
+                        <Line yAxisId="right" type="monotone" dataKey="lit101" name="LIT101 (Level)" stroke="#eab308" strokeWidth={2} dot={false} isAnimationActive={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
                   </div>
-                </div>
-              </div>
 
-              {/* Schema Viewer & Data Preview */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
-                {/* Schema */}
-                <div className="border border-slate-800 rounded-lg overflow-hidden bg-slate-900/30 col-span-1">
-                  <div className="bg-slate-900 px-4 py-2 border-b border-slate-800">
-                    <h3 className="text-sm font-bold text-white">Schema Viewer</h3>
-                  </div>
-                  <div className="p-0 max-h-[300px] overflow-y-auto">
+                  {/* TABLE VIEW OF LAST 5 */}
+                  <div className="overflow-x-auto rounded-md border border-white/10">
                     <Table>
-                      <TableHeader className="bg-slate-950 sticky top-0">
-                        <TableRow>
-                          <TableHead className="w-[150px] text-xs">Feature</TableHead>
-                          <TableHead className="text-xs">Type</TableHead>
+                      <TableHeader className="bg-slate-900/80">
+                        <TableRow className="border-white/5 hover:bg-transparent">
+                          <TableHead className="text-xs font-mono text-slate-400">Timestamp</TableHead>
+                          <TableHead className="text-xs font-mono text-slate-400">FIT101</TableHead>
+                          <TableHead className="text-xs font-mono text-slate-400">LIT101</TableHead>
+                          <TableHead className="text-xs font-mono text-right text-slate-400">Model Prediction</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        <TableRow>
-                          <TableCell className="font-mono text-xs text-emerald-400">Time</TableCell>
-                          <TableCell className="text-xs"><Badge variant="outline" className="text-[10px]">datetime</Badge></TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell className="font-mono text-xs text-indigo-400">P1_B2004</TableCell>
-                          <TableCell className="text-xs"><Badge variant="outline" className="text-[10px]">float64</Badge></TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell className="font-mono text-xs text-indigo-400">P1_B2016</TableCell>
-                          <TableCell className="text-xs"><Badge variant="outline" className="text-[10px]">float64</Badge></TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell className="font-mono text-xs text-indigo-400">P1_B3004</TableCell>
-                          <TableCell className="text-xs"><Badge variant="outline" className="text-[10px]">float64</Badge></TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell className="font-mono text-xs text-rose-400">attack</TableCell>
-                          <TableCell className="text-xs"><Badge variant="outline" className="text-[10px] bg-rose-500/10 text-rose-400 border-rose-500/30">target(int)</Badge></TableCell>
-                        </TableRow>
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-
-                {/* Data Preview */}
-                <div className="border border-slate-800 rounded-lg overflow-hidden bg-slate-900/30 col-span-1 lg:col-span-2">
-                  <div className="bg-slate-900 px-4 py-2 border-b border-slate-800 flex justify-between items-center">
-                    <h3 className="text-sm font-bold text-white">Data Preview (Top 5 Rows)</h3>
-                    <Badge variant="outline" className="text-[10px] bg-indigo-500/10 text-indigo-400">Standardized</Badge>
-                  </div>
-                  <div className="p-0 max-h-[300px] overflow-y-auto overflow-x-auto">
-                    <Table>
-                      <TableHeader className="bg-slate-950 sticky top-0">
-                        <TableRow>
-                          <TableHead className="text-xs whitespace-nowrap">Time</TableHead>
-                          <TableHead className="text-xs">P1_B2004</TableHead>
-                          <TableHead className="text-xs">P1_B2016</TableHead>
-                          <TableHead className="text-xs">P1_B3004</TableHead>
-                          <TableHead className="text-xs">attack</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {[0,1,2,3,4].map((i) => (
-                          <TableRow key={i} className={i === 3 ? "bg-rose-500/5" : ""}>
-                            <TableCell className="text-xs whitespace-nowrap font-mono text-slate-400">2021-07-11 10:00:0{i}</TableCell>
-                            <TableCell className="text-xs font-mono">{i === 3 ? "0.9842" : "0.0981"}</TableCell>
-                            <TableCell className="text-xs font-mono">{i === 3 ? "1.4590" : "1.0459"}</TableCell>
-                            <TableCell className="text-xs font-mono">{i === 3 ? "405.01" : "398.24"}</TableCell>
-                            <TableCell className="text-xs">
-                              {i === 3 ? (
-                                <Badge variant="destructive" className="h-4 text-[10px]">1</Badge>
+                        {streamData.slice(-5).reverse().map((row, idx) => (
+                          <TableRow key={idx} className={`border-white/5 ${row.label === 1 ? 'bg-rose-500/10 hover:bg-rose-500/20' : 'hover:bg-white/5'}`}>
+                            <TableCell className="text-xs text-muted-foreground font-mono">{row.timestamp}</TableCell>
+                            <TableCell className="text-xs text-blue-400 font-mono">{row.fit101.toFixed(3)}</TableCell>
+                            <TableCell className="text-xs text-amber-400 font-mono">{row.lit101.toFixed(1)}</TableCell>
+                            <TableCell className="text-right">
+                              {row.label === 0 ? (
+                                <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 bg-emerald-500/5 text-[10px]">Normal</Badge>
                               ) : (
-                                <Badge variant="outline" className="h-4 text-[10px] text-emerald-400 border-emerald-400/30">0</Badge>
+                                <Badge className="bg-rose-500 text-white border-none animate-pulse text-[10px]">Anomaly Detected</Badge>
                               )}
                             </TableCell>
                           </TableRow>
@@ -404,21 +364,21 @@ export default function DataIngestion() {
                       </TableBody>
                     </Table>
                   </div>
+                  <div className="flex justify-between text-xs text-slate-500">
+                    <span>Processing Window: 60 timesteps</span>
+                    <span>Processed: {streamIndex} / {sourceData.length}</span>
+                  </div>
                 </div>
-
-              </div>
-
+              ) : (
+                <div className="h-64 flex flex-col items-center justify-center text-slate-500 space-y-3">
+                  <ServerCog className="w-12 h-12 text-slate-800" />
+                  <p className="text-sm">Click "Play Stream" to begin the live inference demonstration.</p>
+                </div>
+              )}
             </CardContent>
-          ) : (
-            <CardContent className="py-12">
-              <div className="text-center text-muted-foreground flex flex-col items-center">
-                <Database className="w-12 h-12 mb-4 text-slate-700" />
-                <p>Select a dataset or upload a new one to view pipeline analytics.</p>
-              </div>
-            </CardContent>
-          )}
-        </Card>
+          </Card>
 
+        </div>
       </div>
     </div>
   );

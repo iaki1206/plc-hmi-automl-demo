@@ -28,7 +28,7 @@ const MEMORY_PATTERNS: MemoryPattern[] = [
     id: "pat-001",
     type: "pattern",
     title: "Modbus Scan Pattern — T0846",
-    description: "Secvență de interogări Modbus funcții FC3/FC16 cu inter-arrival time < 5ms și adresare secvențială de registre. Caracteristic pentru scanere automate sau recunoaștere de rețea. Detectat pe baza a 47 incidente confirmate.",
+    description: "Modbus FC3/FC16 query sequence with inter-arrival time < 5ms and sequential register addressing. Characteristic for automated scanners or network reconnaissance. Detected based on 47 confirmed incidents.",
     confidence: 94.2,
     occurrences: 247,
     lastSeen: new Date(Date.now() - 3600000).toISOString(),
@@ -40,7 +40,7 @@ const MEMORY_PATTERNS: MemoryPattern[] = [
     id: "pat-002",
     type: "rule",
     title: "Setpoint Anomaly Rule — Pump Station 4",
-    description: "Temperatura pompei P-4 depășind 75°C (baseline: 68°C ± 2°C) corelată cu flux redus FT-202 < 0.015 m³/s. Regula extrasă din HAZOP mapping. SIF PSH-401 se activează la 90°C.",
+    description: "Pump P-4 temperature exceeding 75°C (baseline: 68°C ± 2°C) correlated with reduced flow FT-202 < 0.015 m³/s. Rule extracted from HAZOP mapping. SIF PSH-401 activates at 90°C.",
     confidence: 97.8,
     occurrences: 12,
     lastSeen: new Date(Date.now() - 900000).toISOString(),
@@ -52,7 +52,7 @@ const MEMORY_PATTERNS: MemoryPattern[] = [
     id: "pat-003",
     type: "decision",
     title: "Operator Feedback: False Positive — AIT201 Drift",
-    description: "Drift normal al senzorului AIT201 (±3.5%) clasificat incorect ca anomalie de modelul Isolation Forest. Operatorul a marcat ca False Positive. Hermes a actualizat threshold-ul pentru acest senzor de la σ=2.5 la σ=3.8.",
+    description: "Normal drift of AIT201 sensor (±3.5%) incorrectly classified as anomaly by the Isolation Forest model. Operator flagged as False Positive. Hermes updated the threshold for this sensor from σ=2.5 to σ=3.8.",
     confidence: 88.1,
     occurrences: 8,
     lastSeen: new Date(Date.now() - 86400000).toISOString(),
@@ -64,7 +64,7 @@ const MEMORY_PATTERNS: MemoryPattern[] = [
     id: "pat-004",
     type: "baseline",
     title: "Baseline Normal — Modbus TCP Port 502",
-    description: "Profil normal trafic Modbus: IAT=12ms ± 3ms, payload entropy=[2.1-2.8] bits, packet size=[66-98] bytes, funcții predominante: FC3(42%), FC16(31%), FC1(27%). Calculat pe 30 de zile de date normale.",
+    description: "Normal Modbus traffic profile: IAT=12ms ± 3ms, payload entropy=[2.1-2.8] bits, packet size=[66-98] bytes, predominant functions: FC3(42%), FC16(31%), FC1(27%). Calculated over 30 days of normal data.",
     confidence: 99.1,
     occurrences: 946722,
     lastSeen: new Date(Date.now() - 1800000).toISOString(),
@@ -76,7 +76,7 @@ const MEMORY_PATTERNS: MemoryPattern[] = [
     id: "pat-005",
     type: "pattern",
     title: "DNP3 Replay Attack Pattern — T0830",
-    description: "Pachete DNP3 cu sequence numbers incrementate neobișnuit (jump > 50) și timestamp dublu față de sesiunea anterioară. Pattern consistent cu replay attacks. Detectat în 3 sesiuni de training adversarial.",
+    description: "DNP3 packets with unusually incremented sequence numbers (jump > 50) and double the timestamp of the previous session. Pattern consistent with replay attacks. Detected in 3 adversarial training sessions.",
     confidence: 78.4,
     occurrences: 15,
     lastSeen: new Date(Date.now() - 172800000).toISOString(),
@@ -88,7 +88,7 @@ const MEMORY_PATTERNS: MemoryPattern[] = [
     id: "pat-006",
     type: "rule",
     title: "IEC 62443 Zone Crossing — Deprecated",
-    description: "Regula de detecție cross-zone communication (IT→OT) bazată pe subnet classification. Înlocuită cu regula mai precisă bazată pe protocol fingerprinting.",
+    description: "Cross-zone communication (IT→OT) detection rule based on subnet classification. Replaced by more precise rule based on protocol fingerprinting.",
     confidence: 61.2,
     occurrences: 3,
     lastSeen: new Date(Date.now() - 864000000).toISOString(),
@@ -106,10 +106,10 @@ const TYPE_COLORS = {
 };
 
 const TYPE_LABELS = {
-  rule: "Regulă HAZOP",
-  pattern: "Pattern ML",
-  decision: "Feedback Operator",
-  baseline: "Profil Baseline"
+  rule: "HAZOP Rule",
+  pattern: "ML Pattern",
+  decision: "Operator Feedback",
+  baseline: "Baseline Profile"
 };
 
 export default function HermesMemoryPage() {
@@ -141,7 +141,7 @@ export default function HermesMemoryPage() {
         <div className="flex items-center gap-4">
           <Link href="/hermes">
             <Button variant="ghost" size="sm" className="gap-2 text-slate-400 hover:text-white">
-              <ArrowLeft className="h-4 w-4" /> Înapoi la Hermes
+              <ArrowLeft className="h-4 w-4" /> Back to Hermes
             </Button>
           </Link>
         </div>
@@ -154,7 +154,7 @@ export default function HermesMemoryPage() {
             </div>
             <div>
               <h1 className="text-xl font-display font-bold text-white">Hermes Memory Browser</h1>
-              <p className="text-sm text-slate-400">Vizualizare a tot ce Hermes a "învățat": reguli extrase, pattern-uri ML, feedback operator, profile baseline.</p>
+              <p className="text-sm text-slate-400">Visualization of everything Hermes has "learned": extracted rules, ML patterns, operator feedback, baseline profiles.</p>
             </div>
           </div>
         </div>
@@ -162,10 +162,10 @@ export default function HermesMemoryPage() {
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: "Total Memorii", value: stats.total, color: "text-white", icon: Database },
+            { label: "Total Memories", value: stats.total, color: "text-white", icon: Database },
             { label: "Active", value: stats.active, color: "text-emerald-400", icon: TrendingUp },
-            { label: "Pattern-uri ML", value: stats.patterns, color: "text-purple-400", icon: Zap },
-            { label: "Reguli HAZOP", value: stats.rules, color: "text-cyan-400", icon: Shield }
+            { label: "ML Patterns", value: stats.patterns, color: "text-purple-400", icon: Zap },
+            { label: "HAZOP Rules", value: stats.rules, color: "text-cyan-400", icon: Shield }
           ].map(({ label, value, color, icon: Icon }) => (
             <div key={label} className="p-4 rounded-lg bg-slate-900/60 border border-slate-800 flex items-center gap-3">
               <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center">
@@ -184,7 +184,7 @@ export default function HermesMemoryPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
-              placeholder="Caută în memorie... (pattern, tag, keyword)"
+              placeholder="Search memory... (pattern, tag, keyword)"
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9 bg-slate-900/50 border-slate-700"
@@ -199,7 +199,7 @@ export default function HermesMemoryPage() {
                 onClick={() => setFilterType(type)}
                 className={`text-xs capitalize border-slate-700 ${filterType === type ? "bg-indigo-500/20 border-indigo-500/30 text-indigo-300" : "text-slate-400 hover:text-slate-300"}`}
               >
-                {type === "all" ? "Toate" : TYPE_LABELS[type]}
+                {type === "all" ? "All" : TYPE_LABELS[type]}
               </Button>
             ))}
           </div>
@@ -232,7 +232,7 @@ export default function HermesMemoryPage() {
 
                     <button onClick={() => setExpandedId(expandedId === pattern.id ? null : pattern.id)}
                       className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
-                      {expandedId === pattern.id ? "Restrânge" : "Citește tot"}
+                      {expandedId === pattern.id ? "Collapse" : "Read more"}
                       <ChevronRight className={`w-3 h-3 transition-transform ${expandedId === pattern.id ? "rotate-90" : ""}`} />
                     </button>
 
@@ -254,12 +254,12 @@ export default function HermesMemoryPage() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Apariții</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Occurrences</p>
                       <p className="text-sm font-bold text-white font-mono">{pattern.occurrences.toLocaleString()}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider flex items-center gap-1 justify-end">
-                        <Clock className="w-2.5 h-2.5" /> Ultima dată
+                        <Clock className="w-2.5 h-2.5" /> Last Seen
                       </p>
                       <p className="text-[10px] font-mono text-slate-400">
                         {format(new Date(pattern.lastSeen), "dd MMM HH:mm")}
@@ -275,7 +275,7 @@ export default function HermesMemoryPage() {
         {filtered.length === 0 && (
           <div className="text-center py-12 text-slate-500">
             <Brain className="h-12 w-12 mx-auto mb-4 opacity-20" />
-            <p>Nu s-au găsit rezultate pentru "{search}"</p>
+            <p>No results found for "{search}"</p>
           </div>
         )}
       </div>

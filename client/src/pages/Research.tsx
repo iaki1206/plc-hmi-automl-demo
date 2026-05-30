@@ -153,19 +153,19 @@ export default function Research() {
         <Card className="bg-slate-900/60 border-white/10">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Status Implementare (v2.0 — Mai 2026)
+              <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Implementation Status (v2.0 — May 2026)
             </CardTitle>
-            <CardDescription className="text-xs">Status actual al modulelor NeoFlame per audit 30 Mai 2026</CardDescription>
+            <CardDescription className="text-xs">Current status of NeoFlame modules per May 30, 2026 audit</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {[
               { name: "AutoML Engine (TRK25 + Ensemble)", status: "done", note: "HAI 21.03: F1=0.971" },
-              { name: "Hermes Agent (Decision Cards + Memory)", status: "done", note: "Skill registry activ" },
-              { name: "Data Ingestion (CSV/PCAP import)", status: "done", note: "Schema validator SWaT" },
+              { name: "Hermes Agent (Decision Cards + Memory)", status: "done", note: "Active skill registry" },
+              { name: "Data Ingestion (CSV/PCAP import)", status: "done", note: "SWaT schema validator" },
               { name: "MITRE ATT&CK Mapping (T0814, T0821)", status: "done", note: "Interactive navigator" },
-              { name: "SOTA Leaderboard vs GDN/DAGMM/LSTM-AE", status: "done", note: "Tab nou în AutoML" },
-              { name: "Hermes Decision Log (/hermes/logs)", status: "done", note: "Reasoning trace complet" },
-              { name: "Process Safety (HAZOP/LOPA)", status: "partial", note: "UI present, calcule simulate" },
+              { name: "SOTA Leaderboard vs GDN/DAGMM/LSTM-AE", status: "done", note: "New tab in AutoML" },
+              { name: "Hermes Decision Log (/hermes/logs)", status: "done", note: "Full reasoning trace" },
+              { name: "Process Safety (HAZOP/LOPA)", status: "partial", note: "UI present, simulated math" },
               { name: "SWaT Real Dataset Import", status: "planned", note: "S1 roadmap" },
               { name: "GitHub Repository Public", status: "done", note: "github.com/iaki1206" },
               { name: "Docker Compose Setup", status: "done", note: "docker-compose.yml" },
@@ -192,12 +192,12 @@ export default function Research() {
             <CardTitle className="text-lg flex items-center gap-2">
               <Code className="w-5 h-5 text-indigo-400" /> API Documentation
             </CardTitle>
-            <CardDescription className="text-xs">Endpoint-uri principale — exemple pentru reproducibilitate</CardDescription>
+            <CardDescription className="text-xs">Main endpoints — examples for reproducibility</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {[
               { method: "GET", endpoint: "/api/neo/state", desc: "System health, assets online, anomaly rate" },
-              { method: "POST", endpoint: "/api/neo/ask", desc: "Hermes Agent — chat cu reasoning trace" },
+              { method: "POST", endpoint: "/api/neo/ask", desc: "Hermes Agent — chat with reasoning trace" },
               { method: "GET", endpoint: "/api/dashboard/stats", desc: "Dashboard metrics (tRPC protected)" },
               { method: "POST", endpoint: "/api/automl/train", desc: "Trigger AutoML training session" }
             ].map(api => (
@@ -224,9 +224,9 @@ export default function Research() {
       <Card className="bg-slate-900/60 border-white/10">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
-            <ArrowRight className="w-5 h-5 text-rose-400" /> Roadmap Implementare (Teza — 2026)
+            <ArrowRight className="w-5 h-5 text-rose-400" /> Implementation Roadmap (Thesis — 2026)
           </CardTitle>
-          <CardDescription>Sprint-uri pentru atingerea scorului de 7-8/10 research pe NeoFlame</CardDescription>
+          <CardDescription>Sprints towards achieving 7-8/10 research score on NeoFlame</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -234,18 +234,18 @@ export default function Research() {
               <thead className="text-xs text-slate-400 uppercase">
                 <tr>
                   <th className="px-4 py-2 text-left">Sprint</th>
-                  <th className="px-4 py-2 text-left">Durată</th>
-                  <th className="px-4 py-2 text-left">Livrabile</th>
+                  <th className="px-4 py-2 text-left">Duration</th>
+                  <th className="px-4 py-2 text-left">Deliverables</th>
                   <th className="px-4 py-2 text-left">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {[
-                  { sprint: "S1", dur: "1-2 săpt.", del: "Data ingestion, SWaT importabil, metrici reale Neo", done: false },
-                  { sprint: "S2", dur: "2 săpt.", del: "Baseline ML (LSTM-AE), training UI, evaluation dashboard", done: true },
-                  { sprint: "S3", dur: "2 săpt.", del: "AutoML engine, model registry, comparativ SOTA", done: true },
-                  { sprint: "S4", dur: "2 săpt.", del: "Hermes vizibil: chat, memory, skills, decision logs", done: true },
-                  { sprint: "S5", dur: "1 săpt.", del: "Documentație, GitHub public, README, API docs", done: false },
+                  { sprint: "S1", dur: "1-2 wks", del: "Data ingestion, importable SWaT, real Neo metrics", done: false },
+                  { sprint: "S2", dur: "2 wks", del: "Baseline ML (LSTM-AE), training UI, evaluation dashboard", done: true },
+                  { sprint: "S3", dur: "2 wks", del: "AutoML engine, model registry, SOTA comparison", done: true },
+                  { sprint: "S4", dur: "2 wks", del: "Visible Hermes: chat, memory, skills, decision logs", done: true },
+                  { sprint: "S5", dur: "1 wk", del: "Documentation, public GitHub, README, API docs", done: false },
                 ].map(row => (
                   <tr key={row.sprint}>
                     <td className="px-4 py-3 font-bold text-white">{row.sprint}</td>
@@ -253,9 +253,9 @@ export default function Research() {
                     <td className="px-4 py-3 text-slate-300 text-xs">{row.del}</td>
                     <td className="px-4 py-3">
                       {row.done ? (
-                        <span className="text-[9px] border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded font-mono">✓ COMPLET</span>
+                        <span className="text-[9px] border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded font-mono">✓ COMPLETE</span>
                       ) : (
-                        <span className="text-[9px] border border-amber-500/30 text-amber-400 px-2 py-0.5 rounded font-mono">⟳ ÎN PROGRES</span>
+                        <span className="text-[9px] border border-amber-500/30 text-amber-400 px-2 py-0.5 rounded font-mono">⟳ IN PROGRESS</span>
                       )}
                     </td>
                   </tr>
@@ -271,7 +271,7 @@ export default function Research() {
         {[
           { href: "/hermes", title: "Hermes Agent", desc: "Decision cards, memory browser, skill registry" },
           { href: "/automl", title: "AutoML + SOTA Leaderboard", desc: "F1=0.971 vs GDN, DAGMM, LSTM-AE" },
-          { href: "/experiments", title: "Experiment Tracker", desc: "Jurnal experimente cu metrici și config" },
+          { href: "/experiments", title: "Experiment Tracker", desc: "Experiment log with metrics and config" },
         ].map(({ href, title, desc }) => (
           <Link key={href} href={href}>
             <Card className="bg-slate-900/60 border-white/10 hover:border-indigo-500/30 transition-all cursor-pointer group">

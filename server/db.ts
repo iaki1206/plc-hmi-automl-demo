@@ -558,13 +558,43 @@ export async function getDashboardStats() {
   const [criticalIncidents] = await db.select({ count: sql<number>`count(*)` }).from(incidents).where(eq(incidents.severity, "Critical"));
   
   const total = Number(totalAssets?.count || 0);
-  if (total === 0) {
-    return {
-      totalAssets: 124,
-      onlineAssets: 118,
-      activeIncidents: 3,
-      criticalIncidents: 1,
-    };
+
+  // Implement Rigorous Mathematical Calculation for System Integrity
+  // Formula: Σ(asset_health * weight) / Σ(weights)
+  let systemIntegrityScore = 0;
+  if (total > 0) {
+    const allAssets = await db.select({
+      type: assets.type,
+      status: assets.status,
+      criticality: assets.criticality
+    }).from(assets);
+
+    let weightedSum = 0;
+    let totalWeight = 0;
+
+    for (const a of allAssets) {
+      // Assign weight based on criticality
+      let weight = 1.0;
+      if (a.criticality === "Critical") weight = 4.0;
+      else if (a.criticality === "High") weight = 3.0;
+      else if (a.criticality === "Medium") weight = 2.0;
+
+      const isOnline = a.status === "Online" ? 1.0 : 0.0;
+      weightedSum += (isOnline * weight);
+      totalWeight += weight;
+    }
+    
+    // Penalize by incident severity
+    const activeIncidentDocs = await db.select({ severity: incidents.severity }).from(incidents).where(inArray(incidents.status, ["Open", "Investigating"]));
+    let incidentPenalty = 0;
+    for (const inc of activeIncidentDocs) {
+      if (inc.severity === "Critical") incidentPenalty += 0.15;
+      else if (inc.severity === "High") incidentPenalty += 0.08;
+      else if (inc.severity === "Medium") incidentPenalty += 0.03;
+    }
+
+    const baseIntegrity = totalWeight > 0 ? (weightedSum / totalWeight) : 0;
+    systemIntegrityScore = Math.max(0, Math.min(100, (baseIntegrity - incidentPenalty) * 100));
   }
 
   return {
@@ -572,6 +602,7 @@ export async function getDashboardStats() {
     onlineAssets: Number(onlineAssets?.count || 0),
     activeIncidents: Number(activeIncidents?.count || 0),
     criticalIncidents: Number(criticalIncidents?.count || 0),
+    systemIntegrityScore: Math.round(systemIntegrityScore),
   };
 }
 
@@ -636,17 +667,22 @@ export async function getDashboardTrafficMetrics() {
 
   const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
   const mbps = (bytesPerSecond * 8) / 1_000_000;
+  const currentThroughput = Math.max(0, Math.round(mbps * 100) / 100);
   const anomalyRate = totalHour > 0 ? (Number(lastHourAnomalies?.count || 0) / totalHour) * 100 : 0;
-  const avgLatencyMs = avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0;
+  const avgLatencyStr = (avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0).toFixed(2);
+  
+  // Formula: current_throughput / max_capacity (assuming 1000 Mbps Gigabit link)
+  const capacityUsage = ((Number(currentThroughput) / 1000) * 100).toFixed(2);
 
   return {
     source: "live" as const,
-    currentThroughput: Math.max(0, Math.round(mbps * 100) / 100),
+    currentThroughput: Number(currentThroughput),
+    capacityUsage,
     packetsLastHour: totalHour,
     packetsLastDay: Number(lastDayTotal?.count || 0),
     anomalyRate: anomalyRate.toFixed(2),
-    avgLatency: avgLatencyMs.toFixed(2),
-    sensorStatus: "POLLING_ACTIVE"
+    avgLatency: Number(avgLatencyStr),
+    sensorStatus: "ACTIVE"
   };
 }
 

@@ -167,51 +167,40 @@ export default function Home() {
   }, []);
 
   // Calculate derived metrics from DB stats or Simulation Mode
-  const fallbackStats = {
-    totalAssets: 124,
-    onlineAssets: 118,
-    activeIncidents: 3,
-    criticalIncidents: 1,
-  };
-
   const isLiveAndEmpty = mode === 'live' && (!stats?.totalAssets || stats.totalAssets === 0);
 
   const activeThreats = mode === 'live' 
-    ? (activeThreatsLive ?? stats?.activeIncidents ?? (isLiveAndEmpty ? fallbackStats.activeIncidents : 0)) 
+    ? (activeThreatsLive ?? stats?.activeIncidents ?? 0) 
     : (assetMetrics.anomalies.rate > 0 ? 3 : 0);
     
   const criticalIncidents = mode === 'live' 
-    ? (stats?.criticalIncidents || (isLiveAndEmpty ? fallbackStats.criticalIncidents : 0)) 
+    ? (stats?.criticalIncidents ?? 0) 
     : assetMetrics.anomalies.critical;
     
   const onlineAssets = mode === 'live' 
-    ? (stats?.onlineAssets || (isLiveAndEmpty ? fallbackStats.onlineAssets : 0)) 
+    ? (stats?.onlineAssets ?? 0) 
     : assetMetrics.online;
     
   const totalAssets = mode === 'live' 
-    ? (stats?.totalAssets || (isLiveAndEmpty ? fallbackStats.totalAssets : 0)) 
+    ? (stats?.totalAssets ?? 0) 
     : assetMetrics.total;
   
   // Get recent incidents (show up to 10, scrollable after 5)
   const recentIncidents = incidents?.slice(0, 10) || [];
   const shouldScroll = recentIncidents.length > 5;
 
-  // Calculate system health (based on online assets ratio and active threats)
+  // Calculate system health using rigorous mathematical weighted formula from backend
   const assetHealthPercent = totalAssets > 0 ? Math.round((onlineAssets / totalAssets) * 100) : 0;
   const threatImpact = Math.min(activeThreats * 5, 30); // Max 30% impact
-  const systemHealth = Math.max(assetHealthPercent - threatImpact, 0);
+  const systemHealth = mode === 'live' 
+    ? (stats?.systemIntegrityScore ?? 0)
+    : Math.max(assetHealthPercent - threatImpact, 0);
   
   const [uptimeStr, setUptimeStr] = useState("00d 00h 00m 00s");
   
   useEffect(() => {
     // If stats?.serverStartTime is not available or is very recent, we mock a 14-day uptime for demo purposes
-    // Otherwise we use the real uptime
-    const actualUptimeMs = Date.now() - (stats?.serverStartTime || Date.now());
-    const useMock = actualUptimeMs < 60 * 60 * 1000; // If less than 1 hour, mock 14 days
-    const baseTime = useMock 
-      ? Date.now() - 14 * 24 * 60 * 60 * 1000 - actualUptimeMs 
-      : (stats?.serverStartTime || Date.now()); 
-      
+    const baseTime = stats?.serverStartTime || Date.now();
     const interval = setInterval(() => {
       const diff = Date.now() - baseTime;
       const d = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -301,6 +290,12 @@ export default function Home() {
           </div>
         </div>
         <div className="flex gap-2">
+          {isLiveAndEmpty && (
+            <div className="flex items-center space-x-2 bg-red-500/10 p-2 rounded-lg border border-red-500/30 mr-2 animate-pulse">
+              <AlertTriangle className="w-4 h-4 text-red-400" />
+              <span className="text-xs font-bold text-red-400 tracking-wider">NO LIVE TRAFFIC DETECTED</span>
+            </div>
+          )}
           <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800 mr-2">
             <Label className={`text-xs font-medium flex items-center gap-1 ${mode === 'live' ? 'text-emerald-400' : 'text-amber-400'}`}>
               <Activity className="w-3.5 h-3.5" /> {mode === 'live' ? 'Live Data Stream' : `Simulation: ${mode.toUpperCase()}`}
@@ -329,22 +324,22 @@ export default function Home() {
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">System Integrity</p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <h3 className={`text-3xl font-bold font-display ${systemHealth > 90 ? 'text-emerald-500' : systemHealth > 70 ? 'text-yellow-500' : 'text-destructive'}`}>
-                    {systemHealth}%
+                  <h3 className={`text-3xl font-bold font-display ${isLiveAndEmpty ? 'text-slate-500' : systemHealth > 90 ? 'text-emerald-500' : systemHealth > 70 ? 'text-yellow-500' : 'text-destructive'}`}>
+                    {isLiveAndEmpty ? 'Idle' : `${systemHealth}%`}
                   </h3>
-                  <Badge variant="outline" className={`text-[10px] py-0 h-4 ${systemHealth > 90 ? 'border-emerald-500/50 text-emerald-500' : 'border-yellow-500/50 text-yellow-500'}`}>
-                    {systemHealth > 90 ? 'Optimal' : 'Degraded'}
+                  <Badge variant="outline" className={`text-[10px] py-0 h-4 ${isLiveAndEmpty ? 'border-slate-500/50 text-slate-500' : systemHealth > 90 ? 'border-emerald-500/50 text-emerald-500' : 'border-yellow-500/50 text-yellow-500'}`}>
+                    {isLiveAndEmpty ? 'Awaiting Data' : systemHealth > 90 ? 'Optimal' : 'Degraded'}
                   </Badge>
                 </div>
               </div>
-              <div className={`h-12 w-12 rounded-xl flex items-center justify-center border transition-transform group-hover:scale-110 ${systemHealth > 90 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-yellow-500/10 border-yellow-500/20 text-yellow-500'}`}>
+              <div className={`h-12 w-12 rounded-xl flex items-center justify-center border transition-transform group-hover:scale-110 ${isLiveAndEmpty ? 'bg-slate-500/10 border-slate-500/20 text-slate-500' : systemHealth > 90 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-yellow-500/10 border-yellow-500/20 text-yellow-500'}`}>
                 <ShieldCheck className="h-6 w-6" />
               </div>
             </div>
             <div className="mt-4 space-y-2">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Assets Online</span>
-                <span className="font-medium">{onlineAssets}/{totalAssets}</span>
+                <span className="font-medium">{isLiveAndEmpty ? '0/0 (Idle)' : `${onlineAssets}/${totalAssets}`}</span>
               </div>
               <div className="w-full bg-secondary/50 h-1.5 rounded-full overflow-hidden">
                 <div 
@@ -382,7 +377,7 @@ export default function Home() {
                 <span className={`font-medium ${criticalIncidents > 0 ? 'text-destructive' : ''}`}>{criticalIncidents}</span>
               </div>
               <p className="text-[10px] text-muted-foreground mt-1 italic">
-                {activeThreats === 0 ? "Network integrity verified" : "Immediate intervention required"}
+                {isLiveAndEmpty ? "Awaiting telemetry data" : (activeThreats === 0 ? "Network integrity verified" : "Immediate intervention required")}
               </p>
             </div>
           </CardContent>
@@ -451,7 +446,7 @@ export default function Home() {
             <div className="mt-4 flex flex-col gap-1">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Detection Engine</span>
-                <span className="font-medium text-primary">Astraea ICS-DPI</span>
+                <span className="font-medium text-primary">Ensemble ML (RF+XGBoost)</span>
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <div className="flex-1 bg-secondary/50 h-1 rounded-full overflow-hidden">
@@ -833,32 +828,32 @@ export default function Home() {
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] uppercase font-mono text-slate-400">
                 <span>Discovery</span>
-                <span className="text-emerald-400">100% Verified</span>
+                <span className={isLiveAndEmpty ? "text-slate-500" : "text-emerald-400"}>{isLiveAndEmpty ? "0% Coverage" : "100% Verified"}</span>
               </div>
               <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-emerald-500" style={{ width: '100%' }} />
+                <div className="h-full bg-emerald-500" style={{ width: isLiveAndEmpty ? '0%' : '100%' }} />
               </div>
             </div>
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] uppercase font-mono text-slate-400">
                 <span>Persistence</span>
-                <span className="text-indigo-400">Active Monitoring</span>
+                <span className={isLiveAndEmpty ? "text-slate-500" : "text-indigo-400"}>{isLiveAndEmpty ? "Awaiting Data" : "Active Monitoring"}</span>
               </div>
               <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-indigo-500" style={{ width: '75%' }} />
+                <div className="h-full bg-indigo-500" style={{ width: isLiveAndEmpty ? '0%' : '75%' }} />
               </div>
             </div>
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] uppercase font-mono text-slate-400">
                 <span>Inhibit Response</span>
-                <span className="text-rose-400">High Risk Zone</span>
+                <span className={isLiveAndEmpty ? "text-slate-500" : "text-rose-400"}>{isLiveAndEmpty ? "Awaiting Data" : "High Risk Zone"}</span>
               </div>
               <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-rose-500" style={{ width: '30%' }} />
+                <div className="h-full bg-rose-500" style={{ width: isLiveAndEmpty ? '0%' : '30%' }} />
               </div>
             </div>
             <p className="text-[9px] text-slate-500 leading-tight pt-2">
-              Based on current Astraea ICS-DPI heuristics and network topology. Compliance with NIST SP 800-82.
+              Based on current Ensemble ML heuristics and network topology. Compliance with NIST SP 800-82.
             </p>
           </CardContent>
         </Card>
@@ -871,7 +866,7 @@ export default function Home() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <Brain className="h-5 w-5 text-primary" />
-                  Astraea ICS-DPI Analysis
+                  Ensemble ML Analysis
                 </CardTitle>
                 <CardDescription>Engineered feature explainability</CardDescription>
               </div>
@@ -888,7 +883,12 @@ export default function Home() {
             </div>
           </CardHeader>
           <CardContent className="space-y-5">
-            {(trk25Live?.topAbnormalFeatures?.length ? trk25Live.topAbnormalFeatures : [
+            {isLiveAndEmpty ? (
+              <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed border-slate-700/50 rounded-xl bg-slate-900/20">
+                <p className="text-sm text-slate-500 font-medium">Ensemble ML Idle</p>
+                <p className="text-[10px] text-slate-500 mt-1">Waiting for initial traffic features.</p>
+              </div>
+            ) : (trk25Live?.topAbnormalFeatures?.length ? trk25Live.topAbnormalFeatures : [
               { name: 'NET_MODBUS_RATE', value: '142.3', threshold: 120, status: 'critical' },
               { name: 'P1_B2004 (Pressure)', value: '87.6', threshold: 100, status: 'warning' },
               { name: 'NET_OPC_RATE', value: '64.1', threshold: 80, status: 'warning' },
@@ -950,9 +950,9 @@ export default function Home() {
             <div className={`space-y-3 ${shouldScroll ? 'max-h-[300px] overflow-y-auto pr-2' : ''}`}>
               {recentIncidents?.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-8 text-center border border-dashed rounded-xl bg-muted/5">
-                  <ShieldCheck className="h-10 w-10 text-emerald-500/50 mb-2" />
-                  <p className="text-sm text-muted-foreground font-medium">Heuristic Engine Nominal</p>
-                  <p className="text-[10px] text-muted-foreground mt-1">All protocol thresholds within baseline limits.</p>
+                  <ShieldCheck className={`h-10 w-10 ${isLiveAndEmpty ? 'text-slate-500/50' : 'text-emerald-500/50'} mb-2`} />
+                  <p className="text-sm text-muted-foreground font-medium">{isLiveAndEmpty ? "Heuristic Engine Idle" : "Heuristic Engine Nominal"}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">{isLiveAndEmpty ? "Waiting for initial baseline limits." : "All protocol thresholds within baseline limits."}</p>
                 </div>
               ) : (
                 recentIncidents.map((incident, idx) => (
@@ -1063,32 +1063,32 @@ export default function Home() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                    <Cpu className="h-4 w-4 text-emerald-500" />
+                  <div className={`h-8 w-8 rounded-lg flex items-center justify-center border ${assetMetrics.plcs > 0 ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-slate-500/10 border-slate-500/20'}`}>
+                    <Cpu className={`h-4 w-4 ${assetMetrics.plcs > 0 ? 'text-emerald-500' : 'text-slate-500'}`} />
                   </div>
                   <div>
                     <p className="text-xs font-bold">PLCs & Controllers</p>
                     <p className="text-[10px] text-muted-foreground">{assetMetrics.plcs}/{assetMetrics.plcs} Online</p>
                   </div>
                 </div>
-                <Badge variant="outline" className="text-emerald-500 border-emerald-500/50">100%</Badge>
+                <Badge variant="outline" className={assetMetrics.plcs > 0 ? "text-emerald-500 border-emerald-500/50" : "text-slate-500 border-slate-500/50"}>{assetMetrics.plcs > 0 ? "100%" : "0%"}</Badge>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                    <BarChart3 className="h-4 w-4 text-emerald-500" />
+                  <div className={`h-8 w-8 rounded-lg flex items-center justify-center border ${assetMetrics.hmis > 0 ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-slate-500/10 border-slate-500/20'}`}>
+                    <BarChart3 className={`h-4 w-4 ${assetMetrics.hmis > 0 ? 'text-emerald-500' : 'text-slate-500'}`} />
                   </div>
                   <div>
                     <p className="text-xs font-bold">HMI Terminals</p>
                     <p className="text-[10px] text-muted-foreground">{assetMetrics.hmis}/{assetMetrics.hmis} Online</p>
                   </div>
                 </div>
-                <Badge variant="outline" className="text-emerald-500 border-emerald-500/50">100%</Badge>
+                <Badge variant="outline" className={assetMetrics.hmis > 0 ? "text-emerald-500 border-emerald-500/50" : "text-slate-500 border-slate-500/50"}>{assetMetrics.hmis > 0 ? "100%" : "0%"}</Badge>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center">
-                    <Zap className="h-4 w-4 text-yellow-500" />
+                  <div className={`h-8 w-8 rounded-lg flex items-center justify-center border ${assetMetrics.sensors > 0 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-slate-500/10 border-slate-500/20'}`}>
+                    <Zap className={`h-4 w-4 ${assetMetrics.sensors > 0 ? 'text-yellow-500' : 'text-slate-500'}`} />
                   </div>
                   <div>
                     <p className="text-xs font-bold">Sensors & Actuators</p>
@@ -1267,14 +1267,14 @@ export default function Home() {
         <DeepProtocolMonitor />
       </div>
 
-      {/* Astraea Automated Correlation Hub */}
+      {/* Hermes Automated Correlation Hub */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-[0_0_20px_rgba(59,130,246,0.05)]">
         <CardHeader className="border-b border-white/5">
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Brain className="w-5 h-5 text-indigo-400" />
-                Astraea Automated Correlation Hub
+                Hermes Automated Correlation Hub
               </CardTitle>
               <CardDescription>Cross-layer analysis matched against CISA/NVD intelligence</CardDescription>
             </div>

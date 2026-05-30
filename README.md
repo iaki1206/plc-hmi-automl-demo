@@ -7,7 +7,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Hermes AI](https://img.shields.io/badge/Agent-Hermes_AI-blue?style=for-the-badge&logo=openai)](https://neoflame.tech)
 [![Model](https://img.shields.io/badge/Model-qwen2.5:7b--64k-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
-[![Neo](https://img.shields.io/badge/State-Neo-purple?style=for-the-badge)](#)
 
 ---
 
@@ -19,7 +18,7 @@
 
 ## 📖 Overview
 
-NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the Hermes AI agent running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom `Neo` state management core, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis.
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom TRPC backend, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards.
 
 ---
 
@@ -28,7 +27,8 @@ NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecu
 | Module | Route | Description |
 |---|---|---|
 | **Dashboard** | `/` | Real-time overview of the system state, assets, and active anomaly alerts. |
-| **Data Ingestion** | `/data-ingestion` | Ingest, parse, and visualize datasets (PCAP, CSV, JSON) into the pipeline. |
+| **Data Ingestion** | `/data-ingestion` | 8-step rigorous SWaT ingestion pipeline, real CSV parsing, and live Inference Playback (1 sample/sec). |
+| **Hermes Copilot** | `/hermes` | AI Agent interface with live chat, Reasoning Traces, and the **Hermes State Inspector** for JSON system state diffs. |
 | **AutoML Engine** | `/automl` | Train and optimize detection models using automated machine learning workflows. |
 | **Experiments** | `/experiments` | Execute controlled cyber-physical perturbations and evaluate model inference overhead. |
 
@@ -38,10 +38,10 @@ NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecu
 
 | Component | Technology | Description |
 |---|---|---|
-| **AI Agent** | Hermes AI | Autonomous agent orchestrating anomaly workflows. |
+| **AI Agent** | Hermes Copilot | Autonomous agent orchestrating anomaly workflows, tool calling, and active OT compliance evaluation. |
 | **LLM Model** | Ollama (`qwen2.5:7b-64k`) | Local, deterministic language model optimized for agentic tool calling (64k context). |
-| **State Management** | Neo | Custom Pub/Sub vanilla JS core for global state synchronization. |
-| **Frontend Strategy** | Vibe Coding | Fully handcrafted, manual UI without bloated commercial frameworks. |
+| **Backend API** | tRPC & Express | End-to-end type-safe API for serving ML models and handling Hermes agent inference state. |
+| **Frontend Strategy** | React & Tailwind | Fully handcrafted UI emphasizing real-time Recharts visualizations and strict algorithmic adherence. |
 | **Training Data** | HAI 1.0 & SWaT | Rigorous, peer-reviewed industrial datasets for model validation. |
 
 ---
@@ -52,29 +52,40 @@ NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecu
 ┌─────────────────────────────────────────┐
 │         Ollama Server                   │
 │    ┌─────────────────────────────┐      │
-│    │   qwen2.5:7b-64k          │      │
+│    │   qwen2.5:7b-64k            │      │
 │    │   (custom Modelfile)        │      │
 │    │   - num_ctx: 64000          │      │
 │    └─────────────────────────────┘      │
 │              ↑                          │
 │    ┌─────────┴──────────┐               │
-│    │   Hermes Agent     │               │
-│    │   (Nous Research)  │               │
-│    │   - Skills system  │               │
-│    │   - Memory         │               │
-│    │   - Tool calling   │               │
-│    └─────────────────────┘               │
+│    │  Hermes Copilot    │               │
+│    │  - Chat & Reasoning│               │
+│    │  - Tool calling    │               │
+│    │  - Memory & State  │               │
+│    └────────────────────┘               │
 │              ↑                          │
 │    ┌─────────┴──────────┐               │
-│    │        Neo          │               │
-│    │   (State Core)      │               │
-│    └─────────────────────┘               │
+│    │    tRPC Backend    │               │
+│    │ (Data Ingestion &  │               │
+│    │  Compliance Core)  │               │
+│    └────────────────────┘               │
 │              ↑                          │
 │    ┌─────────┴──────────┐               │
-│    │    Vibe Coding UI   │               │
-│    └─────────────────────┘               │
+│    │    React UI Client │               │
+│    └────────────────────┘               │
 └─────────────────────────────────────────┘
 ```
+
+---
+
+## 🛡️ Hermes OT Compliance Skills
+
+Hermes comes natively equipped with a dynamically loaded skill registry ensuring alignment with global cybersecurity frameworks:
+
+- **IEC 62443 Compliance:** Verifies OT architecture alignment with zones and conduits standards.
+- **NIS2 Reporting:** Formats critical OT alerts for EU NIS2 Directive rapid reporting (under 24h).
+- **NIST SP 800-82 Rev.3:** Enforces security controls specifically mapped for Industrial Control Systems.
+- **ISO 27001 OT Audit:** Correlates ICS traffic logs for Information Security Management audits.
 
 ---
 
@@ -99,42 +110,19 @@ To run the Hermes AI engine locally, you must configure Ollama, pull the require
    ```bash
    ollama serve
    ```
-5. **Configure Hermes:** In your Hermes configuration (`~/.hermes/config.yaml`), point the agent to the custom endpoint:
-   ```yaml
-   model:
-     default: qwen2.5-7b-64k
-     provider: custom
-     base_url: http://localhost:11434/v1
-     context_length: 64000
-   ```
 
 ---
 
-## 📊 Datasets
+## 📊 Datasets & Ingestion
 
-NeoFlame relies on standard academic datasets to benchmark detection rates against industrial processes:
+NeoFlame relies on standard academic datasets to benchmark detection rates against industrial processes. The platform features an **Interactive Ingestion Pipeline** demonstrating:
+1. Schema Validation (FIT101, LIT101)
+2. Stabilization Dropping (2,160 samples)
+3. MinMax Normalization & Sliding Window (60 timesteps)
+4. Label Encoding & Stratified Split
 
-- **[HAI 1.0 (HIL-based Augmented ICS)](https://github.com/icsdataset/hai)** 
-  - **Size:** 1.2M samples (7 days)
-  - **Features:** 86 process variables
-  - **Anomalies:** ~10% attack data
-- **[SWaT (Secure Water Treatment)](https://github.com/icsdataset/swat)**
-  - **Size:** 496K samples (11 days)
-  - **Features:** 51 process variables
-  - **Anomalies:** ~10% attack data
-
----
-
-## 📈 Benchmark Results
-
-| Dataset | Model | Accuracy | Precision | Recall | F1-Score |
-|---------|-------|----------|-----------|--------|----------|
-| **HAI** | LSTM | 94.2% | 93.8% | 95.1% | **94.4%** |
-| **HAI** | GRU | - | - | - | - |
-| **SWaT**| LSTM | - | - | - | - |
-| **SWaT**| GRU | - | - | - | - |
-
-*(Note: Additional GRU and SWaT metrics are currently being evaluated and will be published in the final dissertation paper).*
+- **[HAI 1.0 (HIL-based Augmented ICS)](https://github.com/icsdataset/hai)** (1.2M samples, 86 features)
+- **[SWaT (Secure Water Treatment)](https://github.com/icsdataset/swat)** (496K samples, 51 features)
 
 ---
 
@@ -145,31 +133,16 @@ NeoFlame relies on standard academic datasets to benchmark detection rates again
    git clone https://github.com/iaki1206/plc-hmi-automl-demo.git
    cd plc-hmi-automl-demo
    ```
-2. **Start the Ollama Server** (in a separate terminal):
+2. **Start the backend and frontend:**
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. **Start the Ollama Server** (in a separate terminal):
    ```bash
    ollama serve
    ```
-3. **Launch the Platform:** Simply open the entry point in your browser (assuming static Vibe Coding delivery):
-   ```bash
-   start index.html
-   ```
-
----
-
-## 📂 Repository Structure
-
-```text
-plc-hmi-automl-demo/
-├── client/
-│   └── src/
-│       ├── neo/                # Custom Pub/Sub state management
-│       ├── pages/              # UI Modules (Dashboard, Ingestion, AutoML)
-│       └── components/         # Reusable Vibe UI components
-├── server/                     # Backend orchestration (if applicable)
-├── docs/                       # Research documentation and diagrams
-├── index.html                  # Main application entry point
-└── README.md                   # You are here
-```
+4. **Launch the Platform:** Open `http://localhost:5000` in your browser.
 
 ---
 

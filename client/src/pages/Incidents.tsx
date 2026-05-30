@@ -729,49 +729,61 @@ export default function Incidents() {
                   </TabsContent>
 
                   <TabsContent value="mitre" className="space-y-4">
-                    <div className="bg-slate-900/50 border border-indigo-500/30 rounded-xl p-5">
-                      <div className="flex justify-between items-start mb-4">
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <Badge variant="outline" className="font-mono text-[10px] bg-slate-800 text-slate-300">
-                              T0821
-                            </Badge>
-                            <Badge className="bg-rose-500/20 text-rose-400">DETECTED</Badge>
+                    {(() => {
+                      const desc = selectedIncident?.description || "";
+                      const mitreMatch = desc.match(/\*\*MITRE Mapping:\*\* (T\d+) - (.*?) \((.*?)\)/);
+                      const mitreId = mitreMatch ? mitreMatch[1] : "T0821";
+                      const mitreTechnique = mitreMatch ? mitreMatch[2] : "Exploit Public-Facing Application";
+                      const mitreTactic = mitreMatch ? mitreMatch[3] : "Initial Access";
+                      const impactMatch = desc.match(/\*\*Impact:\*\* (.*)/);
+                      const impact = impactMatch ? impactMatch[1] : "VOLTZYTE observed exploiting CVE-2023-XXXX against Modicon PLCs using this technique to gain initial access to the OT perimeter.";
+
+                      return (
+                        <div className="bg-slate-900/50 border border-indigo-500/30 rounded-xl p-5">
+                          <div className="flex justify-between items-start mb-4">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <Badge variant="outline" className="font-mono text-[10px] bg-slate-800 text-slate-300">
+                                  {mitreId}
+                                </Badge>
+                                <Badge className="bg-rose-500/20 text-rose-400">DETECTED</Badge>
+                              </div>
+                              <h3 className="text-lg font-bold text-white">{mitreTechnique}</h3>
+                              <p className="text-sm text-slate-400">Tactic: {mitreTactic}</p>
+                            </div>
+                            <a 
+                              href={`https://attack.mitre.org/techniques/${mitreId}/`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                            >
+                              MITRE Profile <ExternalLink className="w-3 h-3" />
+                            </a>
                           </div>
-                          <h3 className="text-lg font-bold text-white">Exploit Public-Facing Application</h3>
-                          <p className="text-sm text-slate-400">Tactic: Initial Access (TA0108)</p>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            <div className="bg-slate-800/50 p-4 rounded-lg">
+                              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <Info className="w-3 h-3" /> Real-World Impact
+                              </h4>
+                              <p className="text-sm text-slate-300">
+                                <strong>{impact}</strong>
+                              </p>
+                            </div>
+                            <div className="bg-indigo-500/10 border border-indigo-500/20 p-4 rounded-lg">
+                              <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <Shield className="w-3 h-3" /> Recommended Mitigations
+                              </h4>
+                              <ul className="text-sm text-indigo-100 space-y-1 list-disc list-inside">
+                                <li>M0801: Minimize OT Exposure (Isolate from IT)</li>
+                                <li>M0804: Restrict Web-Based Management Interfaces</li>
+                                <li>M0807: Segment Control Network</li>
+                              </ul>
+                            </div>
+                          </div>
                         </div>
-                        <a 
-                          href="https://attack.mitre.org/techniques/T0821/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-                        >
-                          MITRE Profile <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                        <div className="bg-slate-800/50 p-4 rounded-lg">
-                          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-2">
-                            <Info className="w-3 h-3" /> Real-World Campaigns
-                          </h4>
-                          <p className="text-sm text-slate-300">
-                            <strong>VOLTZYTE</strong> observed exploiting CVE-2023-XXXX against Modicon PLCs using this technique to gain initial access to the OT perimeter.
-                          </p>
-                        </div>
-                        <div className="bg-indigo-500/10 border border-indigo-500/20 p-4 rounded-lg">
-                          <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
-                            <Shield className="w-3 h-3" /> Recommended Mitigations
-                          </h4>
-                          <ul className="text-sm text-indigo-100 space-y-1 list-disc list-inside">
-                            <li>M0801: Minimize OT Exposure (Isolate from IT)</li>
-                            <li>M0804: Restrict Web-Based Management Interfaces</li>
-                            <li>M0807: Segment Control Network</li>
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
+                      );
+                    })()}
                   </TabsContent>
 
                   <TabsContent value="risk" className="space-y-4">

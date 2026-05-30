@@ -31,7 +31,7 @@ const DECISION_LOGS: DecisionLog[] = [
     timestamp: new Date(Date.now() - 300000).toISOString(),
     trigger: "Unauthorized Modbus Write — FC16 @ Register 40001",
     triggerType: "ML Anomaly",
-    reasoning: "Random Forest confidence: 94.2%. Feature importanță: payload_entropy (0.38), iat_mean (0.31), pkt_size (0.18). Anomalie detectată prin comparare cu baseline 30z. Pattern similar cu T0846 (Point & Tag Identification).",
+    reasoning: "Random Forest confidence: 94.2%. Feature importance: payload_entropy (0.38), iat_mean (0.31), pkt_size (0.18). Anomaly detected by comparing with 30d baseline. Pattern similar to T0846 (Point & Tag Identification).",
     action: "Investigating",
     outcome: "Pending",
     mitreCode: "T0821",
@@ -45,7 +45,7 @@ const DECISION_LOGS: DecisionLog[] = [
     timestamp: new Date(Date.now() - 900000).toISOString(),
     trigger: "Critical Temperature Setpoint — P4 Pump: 82°C",
     triggerType: "Heuristic",
-    reasoning: "HAZOP rule HZOP-012 declanșată: T_pump > T_baseline+2σ AND flow_FT202 < 0.015. Corelat cu modificare setpoint de la HMI-02 la 10:31:45. SIF PSH-401 va activa la 90°C în ~8 minute dacă nu se intervine.",
+    reasoning: "HAZOP rule HZOP-012 triggered: T_pump > T_baseline+2σ AND flow_FT202 < 0.015. Correlated with setpoint modification from HMI-02 at 10:31:45. SIF PSH-401 will activate at 90°C in ~8 minutes if no intervention.",
     action: "Investigating",
     outcome: "True Positive",
     mitreCode: "T0814",
@@ -59,7 +59,7 @@ const DECISION_LOGS: DecisionLog[] = [
     timestamp: new Date(Date.now() - 3600000).toISOString(),
     trigger: "AIT201 Sensor Drift — Value: 0.0019 (Normal: 0.0022)",
     triggerType: "Threshold",
-    reasoning: "Izolation Forest anomaly score: 0.73 (threshold: 0.75). Sub threshold, dar Hermes a escaladat pe baza corelației cu T_env crescut cu 4°C. Feedback anterior operator: drift AIT201 normal în condiții similare.",
+    reasoning: "Isolation Forest anomaly score: 0.73 (threshold: 0.75). Below threshold, but Hermes escalated based on correlation with T_env increased by 4°C. Previous operator feedback: AIT201 drift is normal under similar conditions.",
     action: "Ignored",
     outcome: "False Positive",
     confidence: 62.1,
@@ -72,7 +72,7 @@ const DECISION_LOGS: DecisionLog[] = [
     timestamp: new Date(Date.now() - 7200000).toISOString(),
     trigger: "DNP3 Scan — Sequential Register Queries from 10.0.0.50",
     triggerType: "ML Anomaly",
-    reasoning: "Pattern recunoscut din memoria Hermes: DNP3 sequential scan cu IAT < 3ms. Confidence 89.3%. IP sursă 10.0.0.50 nu există în asset registry — device necunoscut. Regula asset_discovery activată.",
+    reasoning: "Pattern recognized from Hermes memory: DNP3 sequential scan with IAT < 3ms. Confidence 89.3%. Source IP 10.0.0.50 does not exist in asset registry — unknown device. asset_discovery rule activated.",
     action: "Isolated",
     outcome: "True Positive",
     mitreCode: "T0846",
@@ -86,7 +86,7 @@ const DECISION_LOGS: DecisionLog[] = [
     timestamp: new Date(Date.now() - 10800000).toISOString(),
     trigger: "AutoML Model Drift — F1 Score scăzut de la 0.971 la 0.924",
     triggerType: "Threshold",
-    reasoning: "Model drift detector (ADWIN) a detectat schimbare semnificativă în distribuția datelor. Ultimele 500 de pachete au caracteristici deviante față de training set. Hermes recomandă re-antrenare pe date recente.",
+    reasoning: "Model drift detector (ADWIN) detected a significant change in data distribution. The last 500 packets have deviant characteristics compared to the training set. Hermes recommends retraining on recent data.",
     action: "Escalated",
     outcome: "Unconfirmed",
     confidence: 78.4,
@@ -99,7 +99,7 @@ const DECISION_LOGS: DecisionLog[] = [
     timestamp: new Date(Date.now() - 86400000).toISOString(),
     trigger: "Modbus Flood — 2,847 req/sec from 192.168.100.22",
     triggerType: "ML Anomaly",
-    reasoning: "Traffic rate 237× baseline (12 req/sec normal). XGBoost confidence: 98.1%. Packet size constant: 66 bytes (GET request). Sursa 192.168.100.22 identificată ca laptop inginer în zona DMZ — posibil test sau atac.",
+    reasoning: "Traffic rate 237× baseline (12 req/sec normal). XGBoost confidence: 98.1%. Packet size constant: 66 bytes (GET request). Source 192.168.100.22 identified as engineer laptop in DMZ zone — possible test or attack.",
     action: "Isolated",
     outcome: "True Positive",
     mitreCode: "T0814",
@@ -158,7 +158,7 @@ export default function HermesLogsPage() {
         <div className="flex items-center gap-4">
           <Link href="/hermes">
             <Button variant="ghost" size="sm" className="gap-2 text-slate-400 hover:text-white">
-              <ArrowLeft className="h-4 w-4" /> Înapoi la Hermes
+              <ArrowLeft className="h-4 w-4" /> Back to Hermes
             </Button>
           </Link>
         </div>
@@ -171,7 +171,7 @@ export default function HermesLogsPage() {
             </div>
             <div>
               <h1 className="text-xl font-display font-bold text-white">Hermes Decision Log</h1>
-              <p className="text-sm text-slate-400">Jurnal cronologic complet al tuturor deciziilor Hermes: trigger, reasoning, acțiune, outcome și feedback.</p>
+              <p className="text-sm text-slate-400">Complete chronological log of all Hermes decisions: trigger, reasoning, action, outcome, and feedback.</p>
             </div>
           </div>
         </div>
@@ -179,7 +179,7 @@ export default function HermesLogsPage() {
         {/* Stats Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="p-4 rounded-lg bg-slate-900/60 border border-slate-800">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Total Decizii</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Total Decisions</p>
             <p className="text-2xl font-bold text-white font-display">{stats.total}</p>
           </div>
           <div className="p-4 rounded-lg bg-slate-900/60 border border-emerald-500/20">
@@ -191,7 +191,7 @@ export default function HermesLogsPage() {
             <p className="text-2xl font-bold text-rose-400 font-display">{stats.falsePositive}</p>
           </div>
           <div className="p-4 rounded-lg bg-slate-900/60 border border-indigo-500/20">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Precizie</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Precision</p>
             <p className="text-2xl font-bold text-indigo-400 font-display">{precision.toFixed(0)}%</p>
           </div>
         </div>
@@ -201,18 +201,18 @@ export default function HermesLogsPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
-              placeholder="Caută trigger, asset, MITRE code..."
+              placeholder="Search trigger, asset, MITRE code..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9 bg-slate-900/50 border-slate-700"
             />
           </div>
           <div className="flex gap-2 flex-wrap">
-            <span className="flex items-center text-xs text-slate-500 mr-1"><Filter className="w-3 h-3 mr-1" /> Acțiune:</span>
+            <span className="flex items-center text-xs text-slate-500 mr-1"><Filter className="w-3 h-3 mr-1" /> Action:</span>
             {["all", "Isolated", "Investigating", "Ignored", "Escalated"].map(a => (
               <Button key={a} variant="outline" size="sm" onClick={() => setFilterAction(a)}
                 className={`text-xs border-slate-700 ${filterAction === a ? "bg-indigo-500/20 border-indigo-500/30 text-indigo-300" : "text-slate-400"}`}>
-                {a === "all" ? "Toate" : a}
+                {a === "all" ? "All" : a}
               </Button>
             ))}
           </div>
@@ -267,12 +267,12 @@ export default function HermesLogsPage() {
                     {expandedId === log.id && (
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5 mt-2">
                         <p className="text-[10px] font-mono text-indigo-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                          <Brain className="w-3 h-3" /> Reasoning Trace Complet
+                          <Brain className="w-3 h-3" /> Complete Reasoning Trace
                         </p>
                         <p className="text-xs text-slate-300 leading-relaxed">{log.reasoning}</p>
                         {log.feedbackGiven && (
                           <p className="text-[10px] text-emerald-400 font-mono mt-2">
-                            ✓ Feedback operator înregistrat — utilizat în learning loop
+                            ✓ Operator feedback recorded — used in learning loop
                           </p>
                         )}
                       </div>
@@ -283,7 +283,7 @@ export default function HermesLogsPage() {
                       className="text-[10px] text-slate-500 hover:text-indigo-400 flex items-center gap-1 transition-colors"
                     >
                       {expandedId === log.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                      {expandedId === log.id ? "Ascunde reasoning" : "Arată reasoning trace"}
+                      {expandedId === log.id ? "Hide reasoning" : "Show reasoning trace"}
                     </button>
                   </div>
                 </div>
@@ -295,7 +295,7 @@ export default function HermesLogsPage() {
         {filtered.length === 0 && (
           <div className="text-center py-12 text-slate-500">
             <History className="h-12 w-12 mx-auto mb-4 opacity-20" />
-            <p>Nu s-au găsit intrări pentru criteriile selectate</p>
+            <p>No entries found for the selected criteria</p>
           </div>
         )}
       </div>

@@ -113,16 +113,40 @@ export const experimentsRouter = router({
           .orderBy(desc(mlExperimentRuns.runNumber))
           .limit(1);
         const nextRun = (existing[0]?.runNumber ?? 0) + 1;
+
+        // Implement Rigorous Mathematical Formulas for ML Metrics
+        let { tp, fp, tn, fn, accuracy, precision, recall, f1Score } = input;
+        
+        if (tp != null && fp != null && tn != null && fn != null) {
+          const total = tp + fp + tn + fn;
+          if (total > 0) {
+            // Accuracy: (TP + TN) / total
+            accuracy = (tp + tn) / total;
+          }
+          if ((tp + fp) > 0) {
+            // Precision: TP / (TP + FP)
+            precision = tp / (tp + fp);
+          }
+          if ((tp + fn) > 0) {
+            // Detection Rate (Recall): TP / (TP + FN)
+            recall = tp / (tp + fn);
+          }
+          if (precision != null && recall != null && (precision + recall) > 0) {
+            // F1 Score: 2 * (Precision * Recall) / (Precision + Recall)
+            f1Score = 2 * (precision * recall) / (precision + recall);
+          }
+        }
+
         const [result] = await drizzleDb.insert(mlExperimentRuns).values({
           experimentId: input.experimentId,
           runNumber: nextRun,
           algorithm: input.algorithm,
           hyperparams: input.hyperparams ?? null,
           dataSources: input.dataSources ?? null,
-          tp: input.tp ?? null, fp: input.fp ?? null,
-          tn: input.tn ?? null, fn: input.fn ?? null,
-          accuracy: input.accuracy ?? null, precision: input.precision ?? null,
-          recall: input.recall ?? null, f1Score: input.f1Score ?? null,
+          tp: tp ?? null, fp: fp ?? null,
+          tn: tn ?? null, fn: fn ?? null,
+          accuracy: accuracy ?? null, precision: precision ?? null,
+          recall: recall ?? null, f1Score: f1Score ?? null,
           rocAuc: input.rocAuc ?? null, falsePositiveRate: input.falsePositiveRate ?? null,
           durationSeconds: input.durationSeconds ?? null,
           featureImportance: input.featureImportance ?? null,
