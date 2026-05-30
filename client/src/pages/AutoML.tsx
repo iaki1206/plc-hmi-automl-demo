@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 export interface OfflineModelVersion {
   versionId: string;
-  algorithm: "1D-CNN" | "Isolation Forest" | "Hoeffding Tree" | "Naive Bayes";
+  algorithm: string;
   binarySizeKb: number;
   testAccuracy: number;
   confusionMatrix: { tp: number; fp: number; tn: number; fn: number };
@@ -27,9 +27,9 @@ export interface EdgeInferenceTelemetry {
 }
 
 const mockOfflineModels: OfflineModelVersion[] = [
-  { versionId: "v2.1.0-prod", algorithm: "Isolation Forest", binarySizeKb: 14.2, testAccuracy: 0.942, confusionMatrix: { tp: 890, fp: 12, tn: 4500, fn: 45 }, createdAt: new Date(Date.now() - 86400000 * 2).toISOString() },
-  { versionId: "v2.1.1-rc1", algorithm: "Hoeffding Tree", binarySizeKb: 8.4, testAccuracy: 0.951, confusionMatrix: { tp: 902, fp: 18, tn: 4480, fn: 33 }, createdAt: new Date(Date.now() - 86400000).toISOString() },
-  { versionId: "v2.2.0-beta", algorithm: "1D-CNN", binarySizeKb: 28.5, testAccuracy: 0.968, confusionMatrix: { tp: 920, fp: 8, tn: 4510, fn: 15 }, createdAt: new Date().toISOString() },
+  { versionId: "v3.0.1-prod", algorithm: "Isolation Forest (Distilled)", binarySizeKb: 14.2, testAccuracy: 0.942, confusionMatrix: { tp: 890, fp: 12, tn: 4500, fn: 45 }, createdAt: new Date(Date.now() - 86400000 * 2).toISOString() },
+  { versionId: "v3.0.2-rc1", algorithm: "Random Forest (Pruned Edge)", binarySizeKb: 22.4, testAccuracy: 0.951, confusionMatrix: { tp: 902, fp: 18, tn: 4480, fn: 33 }, createdAt: new Date(Date.now() - 86400000).toISOString() },
+  { versionId: "v3.1.0-beta", algorithm: "XGBoost (8-bit Quantized)", binarySizeKb: 28.5, testAccuracy: 0.968, confusionMatrix: { tp: 920, fp: 8, tn: 4510, fn: 15 }, createdAt: new Date().toISOString() },
 ];
 
 export default function AutoMLPage() {
@@ -37,7 +37,7 @@ export default function AutoMLPage() {
   
   // State for Server-Side MLOps
   const [models] = useState<OfflineModelVersion[]>(mockOfflineModels);
-  const [selectedModelId, setSelectedModelId] = useState<string>("v2.1.1-rc1");
+  const [selectedModelId, setSelectedModelId] = useState<string>("v3.0.2-rc1");
 
   // State for Live Edge Inference
   const [telemetryStream, setTelemetryStream] = useState<EdgeInferenceTelemetry[]>([]);
