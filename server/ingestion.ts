@@ -689,7 +689,7 @@ export async function parseAndPersistIngestedDataset(params: {
   drizzleDb: any;
   datasetId: number;
   buffer: Buffer;
-  fileType: "pcap" | "csv" | "json";
+  fileType: "pcap" | "csv" | "json" | "pdf";
   filename: string;
   onProgress?: (msg: { datasetId: number; progress: number; message: string; status: string; rowsParsed?: number; totalRows?: number }) => void;
 }): Promise<{ recordsInserted: number; attackCount: number; normalCount: number }> {

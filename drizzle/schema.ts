@@ -597,7 +597,7 @@ export type InsertHaiSensorReading = typeof haiSensorReadings.$inferInsert;
 export const ingestedDatasets = mysqlTable("ingested_datasets", {
   id: int("id").autoincrement().primaryKey(),
   filename: varchar("filename", { length: 255 }).notNull(),
-  fileType: mysqlEnum("fileType", ["pcap", "csv", "json"]).notNull(),
+  fileType: mysqlEnum("fileType", ["pcap", "csv", "json", "pdf"]).notNull(),
   fileSizeBytes: int("fileSizeBytes").notNull(),
   fileHash: varchar("fileHash", { length: 128 }),
   s3Key: varchar("s3Key", { length: 512 }),          // S3 storage key for the raw file
