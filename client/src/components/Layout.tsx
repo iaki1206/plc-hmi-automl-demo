@@ -260,13 +260,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         borderAccent: "border-purple-500/40",
         dotAccent: "bg-purple-400",
         items: [
+          { href: "/about", icon: User, label: "About The Author" },
           { href: "/research", icon: BookOpen, label: "Research Paper" },
+          { href: "/blog", icon: FileText, label: "Development Blog" },
+          { href: "/roadmap", icon: FileText, label: "Platform Roadmap" },
+          { href: "/architecture", icon: Layers, label: "Architecture" },
           { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
           { href: "/comparative-report", icon: BarChart3, label: "Comparative Report" },
-          { href: "/architecture", icon: Layers, label: "Architecture" },
-          { href: "/roadmap", icon: FileText, label: "Platform Roadmap" },
-          { href: "/about", icon: User, label: "About The Author" },
-          { href: "/blog", icon: FileText, label: "Development Blog" },
         ],
       },
     ];
