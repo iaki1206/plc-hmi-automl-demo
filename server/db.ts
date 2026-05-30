@@ -1,5 +1,5 @@
 import { eq, desc, and, gte, lte, sql, inArray, ne } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
+import { drizzle, MySql2Database } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { logger } from "./logger";
 import { 
@@ -36,7 +36,7 @@ import {
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
-let _db: any = null;
+let _db: MySql2Database<any> | null = null;
 let _dbUnavailableUntilMs: number | null = null;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
