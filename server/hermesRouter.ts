@@ -1,6 +1,7 @@
 import { router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
+import { ENV } from "./_core/env";
 
 // Simulated memory state to allow the state inspector to show changes
 let internalSystemState = {
@@ -116,7 +117,7 @@ export const hermesRouter = router({
   status: protectedProcedure.query(async () => {
     let isOllamaActive = false;
     try {
-      const res = await fetch("http://localhost:11434/api/tags", { signal: AbortSignal.timeout(1000) });
+      const res = await fetch(`${ENV.ollamaBaseUrl}/api/tags`, { signal: AbortSignal.timeout(1000) });
       if (res.ok) isOllamaActive = true;
     } catch (e) {
       isOllamaActive = false;

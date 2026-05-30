@@ -12,7 +12,7 @@ export const ENV = {
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   demoSeedAllowed: process.env.DEMO_SEED_ALLOWED === "1",
-  host: process.env.HOST ?? (process.env.NODE_ENV === "production" ? "127.0.0.1" : "localhost"),
+  host: process.env.HOST ?? (process.env.NODE_ENV === "production" ? "0.0.0.0" : "localhost"),
   preferredPort: Number(process.env.PORT ?? 3000),
   corsAllowlist: (process.env.CORS_ALLOWLIST ?? "")
     .split(",")
