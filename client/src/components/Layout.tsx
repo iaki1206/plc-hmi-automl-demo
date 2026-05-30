@@ -513,7 +513,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* GLOBAL FOOTER - Only show on Research & Academia pages */}
-          {(location === "/research" || location === "/whitepaper" || location === "/about" || location.startsWith("/blog")) && (
+          {["/research", "/whitepaper", "/about", "/product", "/architecture", "/comparative-report"].includes(location) || location.startsWith("/blog") ? (
             <footer className="mt-20 border-t border-white/5 bg-slate-950/50 pt-12 pb-8 px-6 lg:px-12 w-full max-w-7xl mx-auto relative z-10">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div>
@@ -527,20 +527,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <div>
                   <h4 className="text-white font-bold text-sm mb-4">🔬 Research</h4>
                   <ul className="space-y-2 text-sm">
-                    <li><a href="/research#paper" className="text-slate-400 hover:text-white transition-colors">Paper & Abstract</a></li>
-                    <li><a href="https://github.com/iaki1206/plc-hmi-automl-demo" className="text-slate-400 hover:text-white transition-colors">GitHub Repository</a></li>
-                    <li><a href="/research#datasets" className="text-slate-400 hover:text-white transition-colors">Datasets</a></li>
-                    <li><a href="/research#benchmarks" className="text-slate-400 hover:text-white transition-colors">Benchmarks</a></li>
+                    <li><Link href="/research" className="text-slate-400 hover:text-white transition-colors">Paper & Abstract</Link></li>
+                    <li><Link href="/architecture" className="text-slate-400 hover:text-white transition-colors">Platform Architecture</Link></li>
+                    <li><Link href="/whitepaper" className="text-slate-400 hover:text-white transition-colors">Technical Whitepaper</Link></li>
+                    <li><Link href="/comparative-report" className="text-slate-400 hover:text-white transition-colors">Comparative Report</Link></li>
                   </ul>
                 </div>
 
                 <div>
                   <h4 className="text-white font-bold text-sm mb-4">🚀 Product</h4>
                   <ul className="space-y-2 text-sm">
-                    <li><a href="/product#features" className="text-slate-400 hover:text-white transition-colors">Features Overview</a></li>
-                    <li><a href="/product#roadmap" className="text-slate-400 hover:text-white transition-colors">Product Roadmap</a></li>
-                    <li><a href="/product#pilot" className="text-slate-400 hover:text-white transition-colors">Pilot Program</a></li>
-                    <li><a href="/documentation" className="text-slate-400 hover:text-white transition-colors">Documentation</a></li>
+                    <li><Link href="/product" className="text-slate-400 hover:text-white transition-colors">Product Offerings</Link></li>
+                    <li><a href="/product#roadmap" className="text-slate-400 hover:text-white transition-colors">Platform Roadmap</a></li>
+                    <li><a href="/product#pilot" className="text-slate-400 hover:text-white transition-colors">Enterprise Pilot Program</a></li>
+                    <li><a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">GitHub Repository</a></li>
                   </ul>
                 </div>
 
@@ -560,12 +560,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   © 2026 NeoFlame — Research Project by Cristian Iacob | 
                   <Link href="/research" className="hover:text-slate-300 ml-2">Research</Link> • 
                   <Link href="/product" className="hover:text-slate-300 mx-1">Product</Link> • 
-                  <Link href="/ecosystem" className="hover:text-slate-300 mx-1">Docs</Link> • 
+                  <Link href="/architecture" className="hover:text-slate-300 mx-1">Architecture</Link> • 
                   <Link href="/about" className="hover:text-slate-300 mx-1">About</Link>
                 </p>
               </div>
             </footer>
-          )}
+          ) : null}
         </main>
       </div>
     </div>
