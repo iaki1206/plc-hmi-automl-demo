@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { OperationModeToggle } from "./OperationModeToggle";
+import { Whiteboard, useWhiteboardNotes } from "./Whiteboard";
 
 // App start time — fixed when the module first loads
 const APP_START_TIME = Date.now();
@@ -83,6 +84,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const logoutMutation = trpc.auth.logout.useMutation();
   const [activeThreatsLive, setActiveThreatsLive] = useState<number | null>(null);
   const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
+
+  const [researchBannerDismissed, setResearchBannerDismissed] = useState(false);
+  const [bellRead, setBellRead] = useState(false);
+  const { addNote } = useWhiteboardNotes();
 
   const toggleGroup = (title: string) => {
     setExpandedGroups(prev => ({
@@ -427,15 +432,28 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* GLOBAL RESEARCH BANNER - Only show on Research & Academia pages */}
-        {(location === "/research" || location === "/whitepaper" || location === "/about" || location.startsWith("/blog")) && (
-          <div className="w-full bg-gradient-to-r from-slate-900 to-slate-800 border-b border-rose-500/30 py-2 px-4 text-center text-xs flex flex-wrap justify-center items-center gap-2 z-50 shadow-md">
-            <span className="text-rose-400 font-bold flex items-center gap-2"><FlaskConical className="w-3 h-3" /> Master's Research Project in OT Cybersecurity</span>
-            <span className="text-slate-600 hidden sm:inline">|</span>
-            <Link href="/research" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">Read the Paper</Link>
-            <span className="text-slate-600 hidden sm:inline">•</span>
-            <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">View Code</a>
-            <span className="text-slate-600 hidden sm:inline">•</span>
-            <Link href="/about" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">About the Researcher</Link>
+        {(location === "/research" || location === "/whitepaper" || location === "/about" || location.startsWith("/blog")) && !researchBannerDismissed && (
+          <div className="w-full bg-gradient-to-r from-slate-900 to-slate-800 border-b border-rose-500/30 py-2 px-4 text-center text-xs flex flex-wrap justify-between items-center gap-2 z-50 shadow-md">
+            <div className="flex flex-wrap items-center gap-2 justify-center mx-auto">
+              <span className="text-rose-400 font-bold flex items-center gap-2"><FlaskConical className="w-3 h-3" /> Master's Research Project in OT Cybersecurity</span>
+              <span className="text-slate-600 hidden sm:inline">|</span>
+              <Link href="/research" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">Read the Paper</Link>
+              <span className="text-slate-600 hidden sm:inline">•</span>
+              <a href="https://github.com/iaki1206/plc-hmi-automl-demo" target="_blank" rel="noreferrer" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">View Code</a>
+              <span className="text-slate-600 hidden sm:inline">•</span>
+              <Link href="/about" className="text-rose-400 hover:text-white transition-colors underline decoration-rose-500/30 underline-offset-2">About the Researcher</Link>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" className="h-6 text-[10px] text-slate-400 hover:text-indigo-400" onClick={() => {
+                addNote("Master's Research Project in OT Cybersecurity - https://github.com/iaki1206/plc-hmi-automl-demo");
+                setResearchBannerDismissed(true);
+              }}>
+                Save to Whiteboard
+              </Button>
+              <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-slate-400 hover:text-rose-400" onClick={() => setResearchBannerDismissed(true)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         )}
         
@@ -465,9 +483,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-4">
             {/* Notifications & Chat */}
             <div className="flex items-center gap-1.5 mr-2">
-              <Button variant="ghost" size="icon" className="relative hover:bg-muted text-muted-foreground hover:text-foreground">
+              <Button variant="ghost" size="icon" className="relative hover:bg-muted text-muted-foreground hover:text-foreground" onClick={() => setBellRead(true)}>
                 <Bell className="h-4 w-4" />
-                <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                {!bellRead && <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse"></span>}
               </Button>
               <Button variant="ghost" size="icon" className="relative hover:bg-muted text-muted-foreground hover:text-foreground" onClick={() => window.dispatchEvent(new CustomEvent('toggle-neo-chat'))}>
                 <MessageSquare className="h-4 w-4" />
@@ -480,9 +498,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <p className="text-sm font-bold text-primary font-display">SIEMENS S7-1500</p>
             </div>
             <div className="h-8 w-px bg-border mx-2 hidden md:block"></div>
-            <Button variant="outline" size="sm" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive">
-              EMERGENCY STOP
-            </Button>
+            <Whiteboard />
           </div>
         </header>
 
