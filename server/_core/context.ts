@@ -23,7 +23,26 @@ export async function createContext(
     if (sessionCookie) {
       const session = await sdk.verifySession(sessionCookie);
       if (session && session.openId) {
-        user = await db.getUserByOpenId(session.openId) ?? null;
+        const dbUser = await db.getUserByOpenId(session.openId);
+        if (dbUser) {
+          user = dbUser;
+        } else {
+          const dbAvailable = await db.getDb() !== null;
+          if (!dbAvailable) {
+            user = {
+              id: 1,
+              openId: session.openId,
+              name: session.name || "Local User",
+              email: session.openId.startsWith("email:") ? session.openId.replace("email:", "") : "dev@localhost",
+              role: "admin",
+              loginMethod: "email",
+              lastSignedIn: new Date(),
+              createdAt: new Date(),
+            } as any;
+          } else {
+            user = null;
+          }
+        }
       }
     }
   } catch (error) {

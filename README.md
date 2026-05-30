@@ -306,9 +306,8 @@ Guidelines for pre-defence preparation:
 
 ---
 
+
 ## ⚖️ License
 
 This project is licensed under the **MIT License**. See the `LICENSE` file for details.
 
-### What is the MIT License?
-The MIT License is a permissive, open-source licence. It grants anyone free permission to use, copy, modify, merge, publish, and distribute this software for academic, research, or commercial purposes. It is standard practice for open-source research platforms, ensuring complete transparency and reproducibility for peer review.

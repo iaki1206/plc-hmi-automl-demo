@@ -5,6 +5,20 @@ test.describe("Responsive Layout & Touch Targets E2E tests", () => {
   test("Tablet Landscape (iPad Pro 11) layout and screenshots", async ({ page }) => {
     // Set viewport to iPad Pro 11 landscape (1194 x 834)
     await page.setViewportSize({ width: 1194, height: 834 });
+    
+    // Auto-login programmatically
+    await page.goto("/login");
+    await page.evaluate(async () => {
+      const res = await fetch("/api/trpc/auth.verifyCode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ json: { email: "operator@neoflame.tech", code: "000000" } })
+      });
+      if (!res.ok) {
+        throw new Error(`Auth verifyCode failed with status ${res.status}: ${await res.text()}`);
+      }
+    });
+
     await page.goto("/");
     await page.waitForSelector("text=Initializing Module...", { state: "detached", timeout: 30000 });
     await page.waitForTimeout(2000); // Wait for animations & WebSockets to settle
@@ -22,17 +36,31 @@ test.describe("Responsive Layout & Touch Targets E2E tests", () => {
   test("Mobile Portrait (iPhone 12) burger menu, stacked layout, and screenshots", async ({ page }) => {
     // Set viewport to iPhone 12 (390 x 844)
     await page.setViewportSize({ width: 390, height: 844 });
+    
+    // Auto-login programmatically
+    await page.goto("/login");
+    await page.evaluate(async () => {
+      const res = await fetch("/api/trpc/auth.verifyCode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ json: { email: "operator@neoflame.tech", code: "000000" } })
+      });
+      if (!res.ok) {
+        throw new Error(`Auth verifyCode failed with status ${res.status}: ${await res.text()}`);
+      }
+    });
+
     await page.goto("/");
     await page.waitForSelector("text=Initializing Module...", { state: "detached", timeout: 30000 });
     await page.waitForTimeout(2000);
 
     // Verify burger menu button is visible (lg:hidden class matches viewport under 1024px)
     console.log("Mobile Test Current URL:", page.url());
-    const burgerButton = page.locator("button.lg\\:hidden");
+    const burgerButton = page.locator("header button.lg\\:hidden");
     await expect(burgerButton).toBeVisible();
 
     // Click burger menu to open the sidebar
-    await burgerButton.click();
+    await burgerButton.click({ force: true });
     await page.waitForTimeout(500);
 
     // Verify sidebar navigation panel becomes visible

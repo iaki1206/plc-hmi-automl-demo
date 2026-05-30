@@ -384,10 +384,9 @@ export default function Home() {
           {demoModeActive?.active ? (
             <Button
               variant="default"
-              size="sm"
               onClick={() => stopDemoMutation.mutate()}
               disabled={stopDemoMutation.isPending}
-              className="gap-1.5 bg-rose-600 hover:bg-rose-700 text-white shadow-[0_0_15px_rgba(244,63,94,0.4)] border border-rose-500/30 animate-pulse"
+              className="h-10 gap-1.5 bg-rose-600 hover:bg-rose-700 text-white shadow-[0_0_15px_rgba(244,63,94,0.4)] border border-rose-500/30 animate-pulse"
             >
               <X className="h-4 w-4" />
               {stopDemoMutation.isPending ? "Stopping..." : "Stop Demo Mode"}
@@ -395,10 +394,9 @@ export default function Home() {
           ) : (
             <Button
               variant="default"
-              size="sm"
               onClick={() => startDemoMutation.mutate()}
               disabled={startDemoMutation.isPending}
-              className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)] border border-emerald-500/30"
+              className="h-10 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)] border border-emerald-500/30"
             >
               <Activity className="h-4 w-4" />
               {startDemoMutation.isPending ? "Starting..." : "Start Demo Mode"}
