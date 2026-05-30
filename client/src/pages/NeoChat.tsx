@@ -48,7 +48,7 @@ export default function NeoChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Salut! Eu sunt Neo. Cu ce te pot ajuta astăzi?",
+      content: "Hello! I'm Neo. How can I assist you today?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
