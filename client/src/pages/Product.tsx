@@ -66,6 +66,46 @@ export default function Product() {
               <p className="text-slate-400 text-sm">Real-time visualisation, asset topology mapping, and automated incident response workflows.</p>
             </CardContent>
           </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Neo AI Copilot
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">Context-aware LLM assistant guiding operators through data ingestion, AutoML, and OT attack simulations.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Multi-format Data Ingestion
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">Bulk upload and parse PCAP, CSV, JSON, and PDF files directly into the research pipeline.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Interactive OT Topology
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">Real-time asset mapping with detailed node inspection (IP, MAC, Firmware) and threat simulation capabilities.</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-slate-900/60 border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-rose-400 flex items-center gap-2 text-base">
+                <CheckCircle className="w-4 h-4" /> Operational Whiteboard
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-400 text-sm">Shift handover notes and alert preservation with auto-expiring 48h TTL logic.</p>
+            </CardContent>
+          </Card>
         </div>
       </section>
 
@@ -84,9 +124,9 @@ export default function Product() {
           </div>
           
           <div className="relative">
-            <div className="absolute -left-[30px] top-1.5 w-3 h-3 rounded-full bg-slate-800 border-2 border-rose-500 ring-4 ring-slate-950" />
-            <h4 className="text-white font-bold mb-1">Q2 2026 — Expansion</h4>
-            <p className="text-slate-400 text-sm">🔄 DNP3 protocol support | 🔄 OPC-UA parser | 🔄 AutoML training pipeline</p>
+            <div className="absolute -left-[30px] top-1.5 w-3 h-3 rounded-full bg-rose-500 ring-4 ring-slate-950" />
+            <h4 className="text-rose-400 font-bold mb-1">Q2 2026 — Expansion</h4>
+            <p className="text-slate-300 text-sm">✅ AutoML training pipeline | ✅ Data Ingestion Engine | 🔄 DNP3 protocol support | 🔄 OPC-UA parser</p>
           </div>
 
           <div className="relative">

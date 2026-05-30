@@ -12,7 +12,11 @@ const ROADMAP_ITEMS = [
       "Process-Aware Security (HAZOP/LOPA Integration)",
       "Zero Trust Microsegmentation Engine",
       "Astraea DPI Matrix (450+ Protocol Parsers)",
-      "Digital Twin What-If Sandbox"
+      "Digital Twin What-If Sandbox",
+      "Neo AI Copilot (Context-Aware LLM Assistant)",
+      "Multi-format Data Ingestion Pipeline (PCAP, CSV, JSON, PDF)",
+      "Interactive Asset Topology with Live Inspection",
+      "Operational Whiteboard & Session Handovers"
     ]
   },
   {
