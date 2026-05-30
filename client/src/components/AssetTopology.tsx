@@ -167,7 +167,8 @@ export default function AssetTopology({ assets }: AssetTopologyProps) {
     return connections;
   }, [safe]);
 
-  const targetIds = selectedAsset ? (mockConnections[selectedAsset.id] || []) : [];
+  const targetIdsStr = selectedAsset ? JSON.stringify(mockConnections[selectedAsset.id] || []) : "[]";
+  const targetIds = useMemo(() => JSON.parse(targetIdsStr) as number[], [targetIdsStr]);
 
   const updateLines = () => {
     if (!selectedAsset || !containerRef.current) {
