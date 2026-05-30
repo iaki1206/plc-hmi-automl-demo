@@ -174,12 +174,12 @@ export default function Architecture() {
                         <p className="text-xs text-slate-400">Attaches at the kernel NIC driver level via XDP. Zero-copy packet inspection at line rate — no user-space context switches for hot-path DPI.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-cyan-400 mb-1">Protocol Dissectors</p>
-                        <p className="text-xs text-slate-400">Native dissectors for Modbus TCP, PROFINET, DNP3, OPC-UA, S7 Comm, and MQTT. Extracts function codes, register addresses, coil ranges, and session state.</p>
+                        <p className="text-xs font-semibold text-cyan-400 mb-1">Multi-format Data Ingestion</p>
+                        <p className="text-xs text-slate-400">REST API supports bulk upload and offline parsing of PCAP, CSV, JSON, and PDF datasets via Multer and Node.js streams.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-cyan-400 mb-1">Ring Buffer → Node.js</p>
-                        <p className="text-xs text-slate-400">Parsed frames are written to a lock-free ring buffer shared via <code className="text-cyan-300">perf_event_array</code>. The Node.js ingestion worker polls and batches at 500 ms intervals.</p>
+                        <p className="text-xs font-semibold text-cyan-400 mb-1">Protocol Dissectors</p>
+                        <p className="text-xs text-slate-400">Native dissectors for Modbus TCP, PROFINET, DNP3, OPC-UA, S7 Comm, and MQTT. Extracts function codes, register addresses, coil ranges, and session state.</p>
                       </div>
                     </div>
                   </CardContent>
@@ -209,16 +209,16 @@ export default function Architecture() {
                   <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-indigo-400 mb-1">tRPC Router Layer</p>
-                        <p className="text-xs text-slate-400">All API procedures are defined in <code className="text-indigo-300">server/routers.ts</code> with full Zod input validation. Mutations include <code className="text-indigo-300">syncToModules</code>, <code className="text-indigo-300">saveExperiment</code>, and <code className="text-indigo-300">ingestBatch</code>.</p>
+                        <p className="text-xs font-semibold text-indigo-400 mb-1">API & tRPC Router Layer</p>
+                        <p className="text-xs text-slate-400">API endpoints split across <code className="text-indigo-300">server/routes.ts</code> and <code className="text-indigo-300">server/ingestionRoutes.ts</code> with Zod validation. Handles everything from syncToModules to bulk ingestBatch.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
                         <p className="text-xs font-semibold text-indigo-400 mb-1">Express Middleware Stack</p>
                         <p className="text-xs text-slate-400">Helmet (CSP, HSTS), express-rate-limit, bcrypt session auth, cors with allowlist. Secondary ADMIN_PIN layer on audit routes.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-indigo-400 mb-1">Ingestion Worker</p>
-                        <p className="text-xs text-slate-400"><code className="text-indigo-300">server/ingestion.ts</code> normalises raw packet fields, maps Modbus function codes &amp; register addresses, and writes to <code className="text-indigo-300">traffic_logs</code> in 500 ms micro-batches.</p>
+                        <p className="text-xs font-semibold text-indigo-400 mb-1">Neo Copilot RAG</p>
+                        <p className="text-xs text-slate-400"><code className="text-indigo-300">server/neoRoutes.ts</code> dynamically injects app context (system architecture, ML results) into system prompts for the LLM assistant.</p>
                       </div>
                     </div>
                   </CardContent>
@@ -255,6 +255,7 @@ export default function Architecture() {
                           <li><code className="text-violet-300">experiments</code> — AutoML run sessions with hyperparameters &amp; dataset refs</li>
                           <li><code className="text-violet-300">assets</code> — OT device inventory (IP, firmware, Purdue layer)</li>
                           <li><code className="text-violet-300">incidents</code> — correlated security events with MITRE ATT&amp;CK tags</li>
+                          <li><code className="text-violet-300">whiteboard_notes</code> — 48h TTL shift handovers &amp; retained intel</li>
                           <li><code className="text-violet-300">audit_log</code> — immutable operator action trail</li>
                         </ul>
                       </div>
@@ -299,8 +300,8 @@ export default function Architecture() {
                         <p className="text-xs text-slate-400">The <code className="text-amber-300">/traffic</code> page subscribes to a dedicated WebSocket channel that emits each parsed packet event in real-time as it exits the ingestion pipeline.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-black/40 border border-white/5">
-                        <p className="text-xs font-semibold text-amber-400 mb-1">NeoAgent Telegram</p>
-                        <p className="text-xs text-slate-400">The NeoAgent Ollama-backed bot forwards high-severity alerts to a Telegram administration channel with natural-language narration of each event for insider-threat deterrence.</p>
+                        <p className="text-xs font-semibold text-amber-400 mb-1">Neo Copilot &amp; TTL Handover</p>
+                        <p className="text-xs text-slate-400">The NeoAgent Ollama-backed bot assists with interactive RAG workflows, whilst the Whiteboard module provides real-time state sync with an automated 48-hour expiration logic.</p>
                       </div>
                     </div>
                   </CardContent>
