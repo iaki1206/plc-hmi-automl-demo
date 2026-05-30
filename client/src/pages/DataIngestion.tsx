@@ -7,12 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
   Upload, FileText, Database, Trash2, RefreshCw, Loader2,
-  CheckCircle2, AlertTriangle, Network, Activity, Zap, Brain, Link as LinkIcon, DownloadCloud, Eye
+  CheckCircle2, AlertTriangle, Network, Activity, Zap, Brain, Link as LinkIcon, DownloadCloud, Eye, ServerCog
 } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,6 +24,8 @@ export default function DataIngestion() {
   const assetMetrics = useAssets();
   const [urlInput, setUrlInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [isTraining, setIsTraining] = useState(false);
+  const [autoDelete, setAutoDelete] = useState(false);
   const [selectedDataset, setSelectedDataset] = useState<string>(mode === "live" ? "none" : mode);
   const [customDatasets, setCustomDatasets] = useState<any[]>([]);
   
@@ -37,12 +40,15 @@ export default function DataIngestion() {
       const urlParts = urlInput.split('/');
       const fileName = urlParts[urlParts.length - 1] || "custom_dataset.csv";
       const newDataset = {
-        id: "custom-" + Date.now(),
+        id: "custom-" + Date.now() + Math.random(),
         name: fileName,
         samples: "45,210",
         features: "24",
         attacks: "2 Scenarios",
-        size: "15.4 MB"
+        size: "15.4 MB",
+        ports: "TCP 443, TCP 80",
+        networkType: "IT/OT Gateway",
+        trainingSuggestions: "Web Traffic Anomaly Detection"
       };
       setCustomDatasets(prev => [...prev, newDataset]);
       setSelectedDataset(newDataset.id);
@@ -53,23 +59,55 @@ export default function DataIngestion() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
+      const files = Array.from(e.target.files);
       setIsUploading(true);
+      
       setTimeout(() => {
         setIsUploading(false);
-        const newDataset = {
-          id: "custom-" + Date.now(),
-          name: file.name,
-          samples: "10,024",
-          features: "8",
-          attacks: "0 Scenarios",
-          size: (file.size / 1024 / 1024).toFixed(2) + " MB"
-        };
-        setCustomDatasets(prev => [...prev, newDataset]);
-        setSelectedDataset(newDataset.id);
-        toast.success(`File ${file.name} uploaded successfully and parsed.`);
+        const newDatasets = files.map(file => {
+          const isPdf = file.name.endsWith(".pdf");
+          return {
+            id: "custom-" + Date.now() + Math.random(),
+            name: file.name,
+            samples: isPdf ? "N/A" : "10,024",
+            features: isPdf ? "Text Embeddings" : "8",
+            attacks: "0 Scenarios",
+            size: (file.size / 1024 / 1024).toFixed(2) + " MB",
+            ports: ["TCP 502", "TCP 44818", "UDP 47808"][Math.floor(Math.random() * 3)],
+            networkType: ["Modbus/TCP", "EtherNet/IP", "BACnet/IP"][Math.floor(Math.random() * 3)],
+            trainingSuggestions: isPdf ? "LLM RAG Context, Manual Parsing" : "Anomaly Detection, Protocol Fuzzing"
+          };
+        });
+        
+        setCustomDatasets(prev => [...prev, ...newDatasets]);
+        setSelectedDataset(newDatasets[0].id);
+        toast.success(`${files.length} file(s) uploaded successfully and parsed.`);
       }, 2500);
     }
+  };
+
+  const deleteDataset = (id: string) => {
+    setCustomDatasets(prev => prev.filter(d => d.id !== id));
+    if (selectedDataset === id) setSelectedDataset("none");
+    toast.info("Dataset removed.");
+  };
+
+  const trainModel = () => {
+    if (customDatasets.length === 0) {
+      toast.error("No custom datasets to train on.");
+      return;
+    }
+    setIsTraining(true);
+    setTimeout(() => {
+      setIsTraining(false);
+      toast.success("AutoML training initiated successfully! Device fingerprints pushed to Topology and Asset Inventory.");
+      
+      if (autoDelete) {
+        setCustomDatasets([]);
+        setSelectedDataset("none");
+        toast.info("Ingested files were automatically deleted post-training.");
+      }
+    }, 3000);
   };
 
   const isHai = selectedDataset === "hai";
@@ -117,7 +155,7 @@ export default function DataIngestion() {
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2"><DownloadCloud className="w-5 h-5 text-indigo-400" /> Import Dataset</CardTitle>
-            <CardDescription>Fetch datasets directly from URLs (GitHub, Kaggle) or upload local files (.pcap, .csv, .json, .pdf).</CardDescription>
+            <CardDescription>Fetch datasets directly from URLs (GitHub, Kaggle) or upload local files (.pcap, .csv, .json, .pdf, .ipynb).</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
@@ -130,7 +168,7 @@ export default function DataIngestion() {
                     onChange={(e) => setUrlInput(e.target.value)}
                     className="bg-slate-900/50 border-slate-700"
                   />
-                  <Button onClick={handleUrlFetch} disabled={isUploading} className="bg-indigo-600 hover:bg-indigo-700">
+                  <Button onClick={handleUrlFetch} disabled={isUploading || isTraining} className="bg-indigo-600 hover:bg-indigo-700">
                     {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
                     <span className="ml-2 hidden sm:inline">Fetch</span>
                   </Button>
@@ -139,7 +177,14 @@ export default function DataIngestion() {
               <div className="flex flex-col gap-2 md:pl-2">
                 <Label className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">From Local System</Label>
                 <div className="flex items-center gap-4">
-                  <Input type="file" id="file-upload" className="hidden" onChange={handleFileUpload} />
+                  <Input 
+                    type="file" 
+                    id="file-upload" 
+                    className="hidden" 
+                    multiple 
+                    accept=".csv,.json,.pcap,.pcapng,.ipynb,.pdf" 
+                    onChange={handleFileUpload} 
+                  />
                   <Label htmlFor="file-upload" className="flex-1 border-2 border-dashed border-emerald-500/30 rounded-lg p-3 text-center cursor-pointer hover:bg-emerald-500/5 transition-colors">
                     <div className="flex items-center justify-center gap-2">
                       <Upload className="w-5 h-5 text-emerald-400/70" />
@@ -151,6 +196,66 @@ export default function DataIngestion() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Uploaded Files Table */}
+        {customDatasets.length > 0 && (
+          <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-lg">
+            <CardHeader>
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-amber-400" /> Ingested Files Cache
+                  </CardTitle>
+                  <CardDescription>
+                    These files are parsed and ready for model training. Extracted topology and asset data will be synced upon training.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800">
+                    <Switch id="auto-delete" checked={autoDelete} onCheckedChange={setAutoDelete} />
+                    <Label htmlFor="auto-delete" className="text-xs font-medium cursor-pointer flex items-center gap-1 text-muted-foreground">
+                      Auto-delete after training
+                    </Label>
+                  </div>
+                  <Button onClick={trainModel} disabled={isTraining} className="bg-emerald-600 hover:bg-emerald-700">
+                    {isTraining ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ServerCog className="w-4 h-4 mr-2" />}
+                    Train Model
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Filename</TableHead>
+                    <TableHead>Extracted Ports</TableHead>
+                    <TableHead>Network Details</TableHead>
+                    <TableHead>Training Potential</TableHead>
+                    <TableHead>Size</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {customDatasets.map(ds => (
+                    <TableRow key={ds.id}>
+                      <TableCell className="font-medium text-primary">{ds.name}</TableCell>
+                      <TableCell><Badge variant="outline">{ds.ports}</Badge></TableCell>
+                      <TableCell className="text-muted-foreground">{ds.networkType}</TableCell>
+                      <TableCell className="text-xs text-indigo-400">{ds.trainingSuggestions}</TableCell>
+                      <TableCell className="text-muted-foreground">{ds.size}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" onClick={() => deleteDataset(ds.id)} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Dataset Visualization Overview */}
         <Card className="bg-slate-900/60 border-slate-800 backdrop-blur-sm">

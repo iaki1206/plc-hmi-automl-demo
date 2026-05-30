@@ -25,10 +25,10 @@ const upload = multer({
   limits: { fileSize: 300 * 1024 * 1024 }, // 300 MB
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if ([".pcap", ".pcapng", ".csv", ".json", ".ipynb"].includes(ext)) {
+    if ([".pcap", ".pcapng", ".csv", ".json", ".ipynb", ".pdf"].includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, and IPYNB are accepted."));
+      cb(new Error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, IPYNB, and PDF are accepted."));
     }
   },
 });
@@ -59,7 +59,7 @@ async function requireAuth(req: Request, res: Response): Promise<number | null> 
   }
 }
 
-type IngestionJob = { datasetId: number; buffer: Buffer; fileType: "pcap" | "csv" | "json"; filename: string };
+type IngestionJob = { datasetId: number; buffer: Buffer; fileType: "pcap" | "csv" | "json" | "pdf"; filename: string };
 
 const ingestionQueue: IngestionJob[] = [];
 let ingestionActive = 0;
@@ -129,7 +129,7 @@ export function registerIngestionRoutes(app: Express) {
     const { originalname, buffer, size } = req.file;
     const ext = path.extname(originalname).toLowerCase().replace(".", "");
     // .ipynb is a JSON superset — treat as json for parsing purposes
-    const fileType = (ext === "pcapng" ? "pcap" : ext === "ipynb" ? "json" : ext) as "pcap" | "csv" | "json";
+    const fileType = (ext === "pcapng" ? "pcap" : ext === "ipynb" ? "json" : ext) as "pcap" | "csv" | "json" | "pdf";
     const fileHash = crypto.createHash("sha256").update(buffer).digest("hex");
 
     const drizzleDb = await getDb();

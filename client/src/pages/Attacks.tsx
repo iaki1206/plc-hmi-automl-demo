@@ -3,7 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, ShieldAlert, Zap, Lock, FileWarning, CheckCircle2, Database, BarChart3, Activity } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertTriangle, ShieldAlert, Zap, Lock, FileWarning, CheckCircle2, Database, BarChart3, Activity, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AttackVisualization from "@/components/AttackVisualization";
 import { useReports, Report } from "@/contexts/ReportContext";
@@ -11,7 +16,7 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
-const scenarios = [
+const defaultScenarios = [
   { id: "modbus-write", title: "Unauthorized Modbus Write", description: "Attacker attempts to write to holding registers without proper authentication.", severity: "High", type: "Integrity", icon: Lock, color: "text-destructive", bgColor: "bg-destructive/10", borderColor: "border-destructive/20" },
   { id: "dos-flood", title: "PLC Denial of Service", description: "High-frequency packet flood targeting the PLC's communication port.", severity: "Critical", type: "Availability", icon: Zap, color: "text-orange-500", bgColor: "bg-orange-500/10", borderColor: "border-orange-500/20" },
   { id: "mitm", title: "Man-in-the-Middle", description: "Interception and modification of HMI read responses.", severity: "High", type: "Confidentiality", icon: ShieldAlert, color: "text-purple-500", bgColor: "bg-purple-500/10", borderColor: "border-purple-500/20" },
@@ -23,12 +28,19 @@ const scenarioToIncidentType: Record<string, string> = {
 };
 
 export default function Attacks() {
+  const [scenarios, setScenarios] = useState(defaultScenarios);
   const [activeAttack, setActiveAttack] = useState<string | null>(null);
   const [simulationProgress, setSimulationProgress] = useState(0);
   const [logs, setLogs] = useState<string[]>([]);
   const { addReport } = useReports();
   const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
+
+  // Create new simulation state
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newScenario, setNewScenario] = useState({
+    title: "", description: "", severity: "High", type: "Integrity"
+  });
 
   // Fetch real attack patterns from ingested data
   const { data: attackData } = trpc.ingestion.attackPatterns.useQuery(undefined, { staleTime: 30000 });
@@ -37,6 +49,34 @@ export default function Attacks() {
   const topIps = attackData?.topAttackerIps ?? [];
 
   const createIncidentMutation = trpc.incidents.create.useMutation({ onSuccess: () => utils.incidents.list.invalidate() });
+
+  const handleCreateScenario = () => {
+    if (!newScenario.title || !newScenario.description) {
+      toast.error("Please fill in the title and description.");
+      return;
+    }
+    const id = "custom-" + Date.now();
+    const colorOpts = [
+      { color: "text-rose-500", bgColor: "bg-rose-500/10", borderColor: "border-rose-500/20" },
+      { color: "text-amber-500", bgColor: "bg-amber-500/10", borderColor: "border-amber-500/20" },
+      { color: "text-indigo-500", bgColor: "bg-indigo-500/10", borderColor: "border-indigo-500/20" }
+    ];
+    const c = colorOpts[Math.floor(Math.random() * colorOpts.length)];
+    
+    setScenarios(prev => [...prev, {
+      id,
+      title: newScenario.title,
+      description: newScenario.description,
+      severity: newScenario.severity,
+      type: newScenario.type,
+      icon: Activity,
+      ...c
+    }]);
+    
+    setNewScenario({ title: "", description: "", severity: "High", type: "Integrity" });
+    setIsDialogOpen(false);
+    toast.success("New attack simulation created.");
+  };
 
   const startSimulation = (id: string) => {
     if (activeAttack) return;
@@ -160,13 +200,69 @@ export default function Attacks() {
           <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">Attack Simulation</h1>
           <p className="text-muted-foreground mt-1">Simulate attacks using real patterns from ingested datasets.</p>
         </div>
-        {attackData && (
-          <div className="flex items-center gap-4 text-sm">
-            <Badge variant="outline" className="gap-1"><Database className="h-3 w-3" />{attackData.datasets} datasets</Badge>
-            <Badge variant="outline" className="gap-1 text-destructive border-destructive/30"><AlertTriangle className="h-3 w-3" />{attackData.totalAttacks.toLocaleString()} attacks</Badge>
-            <Badge variant="outline" className="gap-1"><Activity className="h-3 w-3" />{patterns.length} patterns</Badge>
-          </div>
-        )}
+        <div className="flex items-center gap-4 text-sm">
+          {attackData && (
+            <>
+              <Badge variant="outline" className="gap-1"><Database className="h-3 w-3" />{attackData.datasets} datasets</Badge>
+              <Badge variant="outline" className="gap-1 text-destructive border-destructive/30"><AlertTriangle className="h-3 w-3" />{attackData.totalAttacks.toLocaleString()} attacks</Badge>
+              <Badge variant="outline" className="gap-1"><Activity className="h-3 w-3" />{patterns.length} patterns</Badge>
+            </>
+          )}
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2 ml-4">
+                <Plus className="h-4 w-4" /> Create New Simulation
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Create Attack Simulation</DialogTitle>
+                <DialogDescription>
+                  Define a new custom attack scenario.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-2">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input value={newScenario.title} onChange={e => setNewScenario(prev => ({...prev, title: e.target.value}))} placeholder="E.g. S7Comm Stop Request" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Description</Label>
+                  <Textarea value={newScenario.description} onChange={e => setNewScenario(prev => ({...prev, description: e.target.value}))} placeholder="Detailed behavior of the attack..." />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Severity</Label>
+                    <Select value={newScenario.severity} onValueChange={v => setNewScenario(prev => ({...prev, severity: v}))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Low">Low</SelectItem>
+                        <SelectItem value="Medium">Medium</SelectItem>
+                        <SelectItem value="High">High</SelectItem>
+                        <SelectItem value="Critical">Critical</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Type</Label>
+                    <Select value={newScenario.type} onValueChange={v => setNewScenario(prev => ({...prev, type: v}))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Integrity">Integrity</SelectItem>
+                        <SelectItem value="Availability">Availability</SelectItem>
+                        <SelectItem value="Confidentiality">Confidentiality</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleCreateScenario}>Save Simulation</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {/* Real Attack Pattern Fingerprints from Ingested Data */}
