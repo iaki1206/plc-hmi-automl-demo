@@ -301,6 +301,24 @@ export default function Home() {
               <Activity className="w-3.5 h-3.5" /> {mode === 'live' ? 'Live Data Stream' : `Simulation: ${mode.toUpperCase()}`}
             </Label>
           </div>
+          <Link href="/digital-twin">
+            <Button variant="outline" className="gap-1.5 border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10">
+              <Cpu className="h-4 w-4" />
+              Digital Twin
+            </Button>
+          </Link>
+          <Link href="/evaluation">
+            <Button variant="outline" className="gap-1.5 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10">
+              <BarChart3 className="h-4 w-4" />
+              Model Evaluation
+            </Button>
+          </Link>
+          <Link href="/hermes/logs">
+            <Button variant="outline" className="gap-1.5 border-purple-500/30 text-purple-400 hover:bg-purple-500/10">
+              <Terminal className="h-4 w-4" />
+              Hermes Logs
+            </Button>
+          </Link>
           <Link href="/reports">
             <Button variant="outline" className="gap-2">
               <Activity className="h-4 w-4" />
