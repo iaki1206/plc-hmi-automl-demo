@@ -48,6 +48,9 @@ const ZeroTrust = lazy(() => import("./pages/ZeroTrust"));
 const ProcessSafety = lazy(() => import("./pages/ProcessSafety"));
 const AutonomousHardening = lazy(() => import("./pages/AutonomousHardening"));
 const CrossProtocol = lazy(() => import("./pages/CrossProtocol"));
+const Ablation = lazy(() => import("./pages/Ablation"));
+const TransferLearning = lazy(() => import("./pages/TransferLearning"));
+const Sensitivity = lazy(() => import("./pages/Sensitivity"));
 const DigitalTwin = lazy(() => import("./pages/DigitalTwin"));
 const Ecosystem = lazy(() => import("./pages/Ecosystem"));
 const Architecture = lazy(() => import("./pages/Architecture"));
@@ -115,6 +118,9 @@ function Router() {
 
           <Route path="/dataset-loader" component={DatasetLoader} />
           <Route path="/adversarial" component={AdversarialRobustness} />
+          <Route path="/ablation" component={Ablation} />
+          <Route path="/transfer-learning" component={TransferLearning} />
+          <Route path="/sensitivity" component={Sensitivity} />
           <Route path="/attack-taxonomy" component={AttackTaxonomy} />
           <Route path="/hai-dataset" component={HaiDatasetExplorer} />
           <Route path="/data-ingestion" component={DataIngestion} />

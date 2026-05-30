@@ -35,7 +35,9 @@ import {
   LogOut,
   Scale,
   Radar,
-  Bell
+  Bell,
+  ArrowRightLeft,
+  Sliders
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -291,6 +293,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/architecture", icon: Layers, label: "Architecture" },
           { href: "/whitepaper", icon: FileText, label: "Technical Whitepaper" },
           { href: "/comparative-report", icon: BarChart3, label: "Comparative Report" },
+          { href: "/ablation", icon: Layers, label: "Ablation Studies" },
+          { href: "/transfer-learning", icon: ArrowRightLeft, label: "Transfer Learning" },
+          { href: "/sensitivity", icon: Sliders, label: "Sensitivity Analysis" },
+          { href: "/adversarial", icon: Shield, label: "Adversarial Robustness" },
         ],
       },
     ];

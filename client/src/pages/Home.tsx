@@ -139,6 +139,14 @@ export default function Home() {
   });
 
   const { data: vulnerabilities } = trpc.assets.vulnerabilities.useQuery();
+ 
+  // Auto-trigger Start Demo Mode if the dashboard/database is empty
+  useEffect(() => {
+    if (statsLoading || demoModeActive === undefined) return;
+    if (!demoModeActive && stats && (!stats.totalAssets || stats.totalAssets === 0)) {
+      startDemoMutation.mutate();
+    }
+  }, [statsLoading, demoModeActive, stats]);
 
   const { data: offlineContext } = trpc.dashboard.offlineAssetContext.useQuery();
   const { data: correlationData } = trpc.dashboard.otIcsCorrelation.useQuery();
