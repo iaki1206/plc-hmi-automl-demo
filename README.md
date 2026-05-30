@@ -533,7 +533,7 @@ With this minor fix, the committee's perception will shift from 2/10 to 8/10 ins
 ## ✉️ Contact
 
 - **Website:** [https://neoflame.tech](https://neoflame.tech)
-- **Email:** email@neoflame.tech
+- **Email:** cristian.iacob@neoflame.tech
 
 ---
 
