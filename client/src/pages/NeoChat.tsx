@@ -198,7 +198,7 @@ export default function NeoChat() {
                 <div key={i} className={`flex gap-3 max-w-[85%] ${isAssistant ? "mr-auto" : "ml-auto flex-row-reverse"}`}>
                   <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border ${
                     isAssistant 
-                      ? "bg-primary/10 border-primary/30 text-primary" 
+                      ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400" 
                       : "bg-violet-950/40 border-violet-500/30 text-violet-400"
                   }`}>
                     {isAssistant ? <Brain className="h-4 w-4" /> : <User className="h-4 w-4" />}
@@ -222,12 +222,12 @@ export default function NeoChat() {
             
             {isLoading && (
               <div className="flex gap-3 max-w-[85%] mr-auto">
-                <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border bg-primary/10 border-primary/30 text-primary animate-pulse">
+                <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border bg-indigo-500/10 border-indigo-500/30 text-indigo-400 animate-pulse">
                   <Brain className="h-4 w-4" />
                 </div>
                 <div className="p-3 rounded-lg border bg-slate-900/40 border-slate-800/80 text-sm text-muted-foreground flex items-center gap-2">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  Neo is thinking...
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
+                  Hermes procesează contextul...
                 </div>
               </div>
             )}
@@ -236,23 +236,42 @@ export default function NeoChat() {
           </CardContent>
 
           <div className="p-3 border-t border-border/50 bg-slate-950 shrink-0 space-y-3">
+            {/* Quick Links to Hermes Capabilities */}
+            <div className="flex flex-wrap gap-2 pt-1 pb-2">
+              <a href="/hermes" className="text-[10px] flex items-center gap-1 font-mono text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 px-2 py-1 rounded transition-colors border border-indigo-500/20">
+                <ShieldAlert className="h-3 w-3" /> Learning Loop
+              </a>
+              <a href="/hermes" className="text-[10px] flex items-center gap-1 font-mono text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-1 rounded transition-colors border border-emerald-500/20">
+                <Sparkles className="h-3 w-3" /> /skills
+              </a>
+              <a href="/hermes/memory" className="text-[10px] flex items-center gap-1 font-mono text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 px-2 py-1 rounded transition-colors border border-purple-500/20">
+                <Brain className="h-3 w-3" /> /memory
+              </a>
+              <a href="/hermes/logs" className="text-[10px] flex items-center gap-1 font-mono text-slate-400 bg-slate-500/10 hover:bg-slate-500/20 px-2 py-1 rounded transition-colors border border-slate-500/20">
+                <Terminal className="h-3 w-3" /> /logs
+              </a>
+            </div>
+
             <div className="flex gap-2">
               <Textarea
-                placeholder="Ask Neo..."
+                placeholder="Întreabă Hermes despre anomalii, context, sau execuție skills..."
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 rows={1}
-                className="resize-none min-h-[40px] bg-black/40 border-border/50 focus-visible:ring-primary/40 focus-visible:ring-offset-0 text-sm"
+                className="resize-none min-h-[40px] bg-black/40 border-border/50 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-0 text-sm"
               />
               <Button 
                 onClick={() => handleSend(input)} 
                 disabled={isLoading || !input.trim()}
                 size="icon"
-                className="bg-blue-600 hover:bg-blue-700 text-white shrink-0 h-[40px] w-[40px]"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 h-[40px] w-[40px]"
               >
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
+            </div>
+            <div className="text-center">
+              <span className="text-[10px] text-muted-foreground font-mono">Hermes Autonomous ICS Agent (Nous Research Architecture)</span>
             </div>
           </div>
         </Card>
