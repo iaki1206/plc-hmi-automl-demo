@@ -64,6 +64,7 @@ const BlogPostSerialisationMechanism = lazy(
 );
 const Documentation = lazy(() => import("./pages/Documentation"));
 const MitreAttack = lazy(() => import("./pages/MitreAttack"));
+const Roadmap = lazy(() => import("./pages/Roadmap"));
 import { TourProvider } from "./components/GuidedTour";
 
 function NotFound() {
@@ -145,6 +146,7 @@ function Router() {
           />
           <Route path="/documentation" component={Documentation} />
           <Route path="/mitre" component={MitreAttack} />
+          <Route path="/roadmap" component={Roadmap} />
 
           <Route path="/runbooks">{() => <RunbookViewer />}</Route>
           <Route path="/whitepaper" component={Whitepaper} />
