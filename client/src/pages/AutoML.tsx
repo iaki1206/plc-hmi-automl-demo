@@ -218,7 +218,12 @@ export default function AutoMLPage() {
             <GitBranch className="w-4 h-4" /> Training Pipeline
           </button>
           <button 
-            onClick={() => setActiveTab("registry")}
+            onClick={() => {
+              setActiveTab("registry");
+              if (currentStepIdx >= 6) {
+                setCurrentStepIdx(7);
+              }
+            }}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${activeTab === "registry" ? "bg-blue-500/20 text-blue-300 border border-blue-500/30 shadow-inner" : "text-slate-400 hover:text-slate-300"}`}
           >
             <Database className="w-4 h-4" /> Model Registry
@@ -413,7 +418,7 @@ export default function AutoMLPage() {
                       </table>
                     </div>
                     <div className="mt-4 flex gap-2">
-                       <Button variant="outline" size="sm" onClick={() => setActiveTab("registry")} className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10">
+                       <Button variant="outline" size="sm" onClick={() => { setActiveTab("registry"); setCurrentStepIdx(7); }} className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10">
                          Export Model to Registry <ArrowRight className="w-4 h-4 ml-2" />
                        </Button>
                     </div>
