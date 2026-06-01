@@ -4,6 +4,14 @@ on:
   push:
     branches: [develop]
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      SSH_HOST_STAGING:
+        required: true
+      SSH_USER:
+        required: true
+      SSH_PRIVATE_KEY_STAGING:
+        required: true
 
 jobs:
   deploy:
