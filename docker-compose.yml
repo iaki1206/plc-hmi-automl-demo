@@ -20,7 +20,7 @@ services:
     networks:
       - neoflame-net
 
-    command: ["sh", "-lc", "npm run db:push && node dist/index.js"]
+    command: ["sh", "-lc", "yes '' | npm run db:push && node dist/index.js"]
 
   db:
     image: mysql:8
