@@ -55,7 +55,11 @@ jobs:
             # Deploy
             echo "⬇️ Pull staging..."
             git pull origin develop
-            npm ci --production
+            npm ci
+            
+            echo "📦 Pushing database schema..."
+            npm run db:push
+            
             npm run build
             
             # Zero-downtime reload

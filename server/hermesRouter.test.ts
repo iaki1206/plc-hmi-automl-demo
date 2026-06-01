@@ -14,6 +14,7 @@ function createMockContext(): TrpcContext {
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
+      auditPin: null,
     },
     req: {
       protocol: "https",
