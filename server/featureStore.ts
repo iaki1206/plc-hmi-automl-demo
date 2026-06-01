@@ -171,8 +171,8 @@ async function computeOtNetworkFeatures(
     `) as Promise<any>,
     drizzleDb.execute(sql`
       SELECT
-        AVG(anomaly_score) as avg_score,
-        MAX(anomaly_score) as max_score,
+        AVG(anomalyScore) as avg_score,
+        MAX(anomalyScore) as max_score,
         COUNT(*) as total_packets
       FROM traffic_logs
       WHERE source_ip = ${entityId}
@@ -226,11 +226,11 @@ async function computeTemporalFeatures(
 
   const [r1h, r24h] = await Promise.all([
     drizzleDb.execute(sql`
-      SELECT AVG(anomaly_score) as avg1h, STDDEV(anomaly_score) as std1h
+      SELECT AVG(anomalyScore) as avg1h, STDDEV(anomalyScore) as std1h
       FROM traffic_logs WHERE source_ip = ${entityId} AND timestamp BETWEEN ${t1h} AND ${asOfTime}
     `) as Promise<any>,
     drizzleDb.execute(sql`
-      SELECT AVG(anomaly_score) as avg24h, STDDEV(anomaly_score) as std24h
+      SELECT AVG(anomalyScore) as avg24h, STDDEV(anomalyScore) as std24h
       FROM traffic_logs WHERE source_ip = ${entityId} AND timestamp BETWEEN ${t24h} AND ${asOfTime}
     `) as Promise<any>,
   ]);

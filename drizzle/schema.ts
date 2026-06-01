@@ -172,8 +172,8 @@ export const trafficLogs = mysqlTable("traffic_logs", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, (t) => ({
   idx_traffic_timestamp: uniqueIndex("traffic_logs_timestamp_idx").on(t.timestamp, t.id),
-  idx_traffic_ips: uniqueIndex("traffic_logs_ips_idx").on(t.sourceIp, t.destinationIp, t.timestamp),
-  idx_traffic_anomaly: uniqueIndex("traffic_logs_anomaly_idx").on(t.isAnomaly, t.timestamp),
+  idx_traffic_ips: index("traffic_logs_ips_idx").on(t.sourceIp, t.destinationIp, t.timestamp),
+  idx_traffic_anomaly: index("traffic_logs_anomaly_idx").on(t.isAnomaly, t.timestamp),
 }));
 
 export type TrafficLog = typeof trafficLogs.$inferSelect;

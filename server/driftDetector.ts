@@ -137,14 +137,14 @@ async function fetchAnomalyScores(from: Date, to: Date): Promise<number[]> {
   if (!drizzleDb) return [];
 
   const result = await drizzleDb.execute(sql`
-    SELECT anomaly_score FROM traffic_logs
+    SELECT anomalyScore FROM traffic_logs
     WHERE timestamp BETWEEN ${from} AND ${to}
-      AND anomaly_score IS NOT NULL
+      AND anomalyScore IS NOT NULL
     LIMIT 5000
   `) as any;
 
   const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => Number(r.anomaly_score)).filter((v) => !isNaN(v));
+  return rows.map((r) => Number(r.anomalyScore)).filter((v) => !isNaN(v));
 }
 
 async function fetchPacketSizes(from: Date, to: Date): Promise<number[]> {
@@ -262,7 +262,7 @@ export async function runDriftDetection(
   const sizePSI     = calculatePSI(baselineSizes, currentSizes);
 
   const featureDrift = [
-    { feature: "anomaly_score", psi: scorePSI, severity: psiSeverity(scorePSI) },
+    { feature: "anomalyScore", psi: scorePSI, severity: psiSeverity(scorePSI) },
     { feature: "packet_size",   psi: sizePSI,  severity: psiSeverity(sizePSI)  },
   ];
 
