@@ -168,12 +168,20 @@ export const appRouter = router({
           });
         }
 
-        // Check password (env var or fallback)
-        const auditPassword = process.env.AUDIT_PASSWORD ?? "Iaki@1973";
-        if (input.password !== auditPassword) {
+        // Check PIN assigned to this specific user or fallback to global password
+        const user = await db.getUserByOpenId(`email:${input.email}`);
+        const userPin = user?.auditPin ?? (input.email.toLowerCase().includes("iaki") || input.email === "operator@neoflame.tech" ? "120673" : undefined);
+        
+        const enteredCred = input.password.trim();
+        const globalPassword = process.env.AUDIT_PASSWORD ?? "Iaki@1973";
+
+        const isPinMatch = userPin && enteredCred === userPin;
+        const isPasswordMatch = enteredCred === globalPassword;
+
+        if (!isPinMatch && !isPasswordMatch) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "Parola de acces este incorectă.",
+            message: "Codul PIN unic sau parola de acces este incorectă.",
           });
         }
 
@@ -236,12 +244,24 @@ export const appRouter = router({
         // Upsert user
         const openId = `email:${input.email}`;
         await logEmailToCsv(input.email); // Collect email in CSV
+
+        const existingUser = await db.getUserByOpenId(openId);
+        let auditPin = existingUser?.auditPin;
+        if (!auditPin) {
+          if (input.email.toLowerCase().includes("iaki") || input.email === "operator@neoflame.tech") {
+            auditPin = process.env.AUDIT_PIN ?? "120673";
+          } else {
+            auditPin = String(Math.floor(100000 + Math.random() * 900000));
+          }
+        }
+
         await db.upsertUser({
           openId,
           email: input.email,
           name: input.email.split("@")[0],
           loginMethod: "email",
           lastSignedIn: new Date(),
+          auditPin,
         });
         
         let user = await db.getUserByOpenId(openId);
@@ -260,6 +280,7 @@ export const appRouter = router({
             lastSignedIn: new Date(),
             createdAt: new Date(),
             updatedAt: new Date(),
+            auditPin,
           };
         }
         

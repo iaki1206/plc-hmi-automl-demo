@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { 
   FileText, ShieldCheck, Lock, Clock, Search, 
   Filter, Download, Database, CheckCircle2, 
@@ -16,6 +17,8 @@ import { toast } from "sonner";
 type AuthStep = "email" | "otp" | "done";
 
 const AuditTrail: React.FC = () => {
+  const { user } = useAuth();
+  const [showPin, setShowPin] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return sessionStorage.getItem("audit_authenticated") === "true";
   });
@@ -287,7 +290,7 @@ const AuditTrail: React.FC = () => {
                   </CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-1.5 leading-relaxed">
                     Code sent to <span className="text-indigo-400 font-mono">{email}</span>
-                    <br />Enter code + access password.
+                    <br />Enter code + unique access PIN.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="px-8 pb-8">
@@ -316,14 +319,35 @@ const AuditTrail: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Password field */}
+                    {/* Unique PIN banner */}
+                    {user?.auditPin && (
+                      <div className="p-3 bg-indigo-500/5 border border-indigo-500/20 rounded-lg flex items-center justify-between text-xs text-slate-400">
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-[9px] text-indigo-400 uppercase tracking-wider block">PIN-ul tău unic de audit</span>
+                          <span className="font-mono text-sm tracking-wider font-semibold text-indigo-300">
+                            {showPin ? user.auditPin : "••••••"}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2.5 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 font-mono text-[10px] uppercase font-bold"
+                          onClick={() => setShowPin(!showPin)}
+                        >
+                          {showPin ? "Ascunde" : "Afișează"}
+                        </Button>
+                      </div>
+                    )}
+
+                    {/* Password/PIN field */}
                     <div className="space-y-1.5">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Access Password</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Access PIN</p>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="Access password..."
+                          placeholder="Enter your 6-digit PIN..."
                           value={password}
                           onChange={e => { setPassword(e.target.value); setAuthError(""); }}
                           className="h-11 pl-10 pr-10 bg-black/40 border-white/10 text-white placeholder-slate-600 tracking-widest focus-visible:ring-indigo-500"
