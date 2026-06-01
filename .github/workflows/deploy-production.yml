@@ -50,8 +50,8 @@ jobs:
             echo "🔄 Docker compose rebuild app..."
             docker compose build app
             docker compose stop app || true
-            docker compose rm -f app || true
-            docker compose up -d app
+            docker rm -f neoflame-app || true
+            docker compose up -d --remove-orphans app
             
             # Health check
             sleep 5

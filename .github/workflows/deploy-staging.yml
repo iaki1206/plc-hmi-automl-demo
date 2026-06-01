@@ -63,8 +63,8 @@ jobs:
             echo "🔄 Docker compose rebuild app..."
             docker compose -f docker-compose.prod.yml build app
             docker compose -f docker-compose.prod.yml stop app || true
-            docker compose -f docker-compose.prod.yml rm -f app || true
-            docker compose -f docker-compose.prod.yml up -d app
+            docker rm -f neoflame-app-staging || true
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans app
             
             echo "🎉 Staging Deployment Success!"
           EOF
