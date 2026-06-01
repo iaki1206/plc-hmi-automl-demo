@@ -52,7 +52,12 @@ jobs:
             docker compose up -d --remove-orphans
             
             # Health check
-            sleep 5
+            echo "⏳ Waiting for app to start..."
+            for i in 1 2 3 4 5 6; do
+              curl -f http://localhost:3000/api/neo/status && break
+              echo "Retrying in 5 seconds..."
+              sleep 5
+            done
             curl -f http://localhost:3000/api/neo/status || exit 1
             
             echo "🎉 Success!"

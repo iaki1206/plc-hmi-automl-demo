@@ -31,7 +31,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-lc", "yes '' | npm run db:push && node dist/index.js"]
+    command: ["sh", "-lc", "npm run db:push || true; node dist/index.js"]
     networks:
       - neoflame-net
     healthcheck:
