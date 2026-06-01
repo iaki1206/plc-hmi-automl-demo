@@ -80,6 +80,10 @@ jobs:
           docker compose -f docker-compose.prod.yml build app
 
           echo "==> Restarting app..."
+          # Clean up any existing conflicting containers
+          docker compose -f docker-compose.prod.yml stop app || true
+          docker compose -f docker-compose.prod.yml rm -f app || true
+          docker ps -a --filter "name=neoflame-app" -q | xargs -r docker rm -f || true
           docker compose -f docker-compose.prod.yml up -d
 
           echo "==> Cleaning old images..."

@@ -97,6 +97,9 @@ fi
 info "Rebuilding NeoFlame app container (DB + Caddy stay up)..."
 cd "$PROJECT_DIR"
 docker compose build app 2>&1 | tail -10
+docker compose stop app || true
+docker compose rm -f app || true
+docker ps -a --filter "name=neoflame-app" -q | xargs -r docker rm -f || true
 docker compose up -d app
 success "Container restarted!"
 
