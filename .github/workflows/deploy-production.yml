@@ -37,31 +37,25 @@ jobs:
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
             
-            cd /var/www/neoflame
+            cd /root/plc-hmi-automl-demo
             
-            # Backup
-            echo "📦 Backup..."
-            tar -czf backups/backup-$(date +%Y%m%d-%H%M%S).tar.gz . \
-              --exclude='node_modules' --exclude='backups'
-            ls -t backups/ | tail -n +6 | xargs -r rm
-            
-            # Deploy
+            # Pull latest changes
             echo "⬇️ Pull..."
             git pull origin main
-            npm ci
             
             echo "📦 Pushing database schema..."
-            npm run db:push
+            docker exec neoflame-app npm run db:push
             
-            npm run build
-            
-            # Zero-downtime reload
-            echo "🔄 PM2 reload..."
-            pm2 reload neoflame --update-env
+            # Rebuild and restart the app container
+            echo "🔄 Docker compose rebuild app..."
+            docker compose build app
+            docker compose stop app || true
+            docker compose rm -f app || true
+            docker compose up -d app
             
             # Health check
             sleep 5
-            curl -f http://localhost:3000/health || exit 1
+            curl -f http://localhost:3000/api/neo/status || exit 1
             
             echo "🎉 Success!"
           EOF

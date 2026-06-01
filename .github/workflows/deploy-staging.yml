@@ -50,21 +50,21 @@ jobs:
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST_STAGING }} << 'EOF'
             
-            cd /var/www/neoflame-staging
+            cd /root/plc-hmi-automl-demo-staging
             
             # Deploy
             echo "⬇️ Pull staging..."
             git pull origin develop
-            npm ci
             
             echo "📦 Pushing database schema..."
-            npm run db:push
+            docker exec neoflame-app-staging npm run db:push || true
             
-            npm run build
-            
-            # Zero-downtime reload
-            echo "🔄 PM2 reload..."
-            pm2 reload neoflame-staging --update-env
+            # Rebuild and restart the app container
+            echo "🔄 Docker compose rebuild app..."
+            docker compose -f docker-compose.prod.yml build app
+            docker compose -f docker-compose.prod.yml stop app || true
+            docker compose -f docker-compose.prod.yml rm -f app || true
+            docker compose -f docker-compose.prod.yml up -d app
             
             echo "🎉 Staging Deployment Success!"
           EOF
