@@ -56,15 +56,13 @@ jobs:
             echo "⬇️ Pull staging..."
             git pull origin develop
             
-            echo "📦 Pushing database schema..."
-            docker exec neoflame-app-staging npm run db:push || true
-            
+
             # Rebuild and restart the app container
             echo "🔄 Docker compose rebuild app..."
             docker compose -f docker-compose.prod.yml build app
             docker compose -f docker-compose.prod.yml stop app || true
             docker rm -f neoflame-app-staging || true
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans app
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
             
             echo "🎉 Staging Deployment Success!"
           EOF

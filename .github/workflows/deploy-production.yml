@@ -43,15 +43,13 @@ jobs:
             echo "⬇️ Pull..."
             git pull origin main
             
-            echo "📦 Pushing database schema..."
-            docker exec neoflame-app npm run db:push
-            
+
             # Rebuild and restart the app container
             echo "🔄 Docker compose rebuild app..."
             docker compose build app
             docker compose stop app || true
             docker rm -f neoflame-app || true
-            docker compose up -d --remove-orphans app
+            docker compose up -d --remove-orphans
             
             # Health check
             sleep 5
