@@ -4,7 +4,7 @@
 ### ICS Anomaly Detection Platform
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](https://neoflame.tech)
 [![Hermes AI](https://img.shields.io/badge/Agent-Hermes_AI-blue?style=for-the-badge&logo=openai)](https://neoflame.tech)
 [![Model](https://img.shields.io/badge/Model-qwen2.5:7b--64k-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
 [![Tests](https://github.com/iaki1206/plc-hmi-automl-demo/workflows/CI%20Test%20Suite/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions)
@@ -309,5 +309,5 @@ Guidelines for pre-defence preparation:
 
 ## ⚖️ License
 
-This project is licensed under the **MIT License**. See the `LICENSE` file for details.
+Proprietary / All Rights Reserved.
 
