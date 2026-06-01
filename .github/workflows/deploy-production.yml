@@ -9,9 +9,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: 📥 Checkout
-        uses: actions/checkout@v4
-
       - name: 🔍 Validate SSH Secrets
         run: |
           if [ -z "${{ secrets.SSH_PRIVATE_KEY }}" ]; then
@@ -32,43 +29,35 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: 🐳 Build Docker image in CI
+      - name: 🚀 Deploy on VPS (Fast Git Pull)
         run: |
-          docker build -t neoflame-app:latest .
-
-      - name: 📦 Transfer image to VPS
-        run: |
-          docker save neoflame-app:latest | gzip | \
-            ssh -o StrictHostKeyChecking=no \
-              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-              'gunzip | docker load'
-
-      - name: 🚀 Deploy on VPS
-        run: |
+          # Fără apostroafe la EOF pentru a permite interpolarea variabilelor GitHub
           ssh -o StrictHostKeyChecking=no \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
 
             cd /root/plc-hmi-automl-demo
 
-            # Pull only the compose config files (no app code needed)
+            # Setăm URL-ul folosind token-ul de securitate temporar oferit de GitHub Actions
+            git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+            
+            echo "⬇️ Pulling latest changes..."
             git fetch origin main
-            git checkout origin/main -- docker-compose.yml
+            git reset --hard origin/main
 
-            # Tag image to match what docker-compose expects
-            docker tag neoflame-app:latest plc-hmi-automl-demo-app:latest
-
-            # Restart container with new image
+            echo "🔄 Docker compose rebuild app..."
+            docker compose build app
             docker compose stop app || true
             docker rm -f neoflame-app || true
             docker compose up -d --remove-orphans
 
-            # Health check with retries
             echo "⏳ Waiting for app to start..."
+            # Evadăm variabila \$i pentru ca Bash-ul de pe VPS să o interpreteze corect
             for i in 1 2 3 4 5 6 7 8 9 10; do
               curl -sf http://localhost:3000/api/neo/status && break
-              echo "Retrying in 5 seconds... ($i/10)"
+              echo "Retrying in 5 seconds... (\$i/10)"
               sleep 5
             done
+            
             if ! curl -sf http://localhost:3000/api/neo/status; then
               echo "❌ Healthcheck failed. Docker logs:"
               docker logs --tail 100 neoflame-app
