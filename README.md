@@ -17,9 +17,9 @@
 
 ---
 
-## 📖 Overview
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards. 
 
-NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards.
+To ensure industrial-grade security, the production and staging VPS instances are isolated and accessible only via a private **Tailscale VPN** overlay network. This configuration guarantees that deployment and administrative SSH channels are not exposed to the public internet.
 
 ---
 
