@@ -32,33 +32,48 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: 🚀 Deploy to VPS
+      - name: 🐳 Build Docker image in CI
+        run: |
+          docker build -t neoflame-app:latest .
+
+      - name: 📦 Transfer image to VPS
+        run: |
+          docker save neoflame-app:latest | gzip | \
+            ssh -o StrictHostKeyChecking=no \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              'gunzip | docker load'
+
+      - name: 🚀 Deploy on VPS
         run: |
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
-            
-            cd /root/plc-hmi-automl-demo
-            
-            # Pull latest changes
-            echo "⬇️ Pull..."
-            git pull origin main
-            
 
-            # Rebuild and restart the app container
-            echo "🔄 Docker compose rebuild app..."
-            docker compose build app
+            cd /root/plc-hmi-automl-demo
+
+            # Pull only the compose config files (no app code needed)
+            git fetch origin main
+            git checkout origin/main -- docker-compose.yml
+
+            # Tag image to match what docker-compose expects
+            docker tag neoflame-app:latest plc-hmi-automl-demo-app:latest
+
+            # Restart container with new image
             docker compose stop app || true
             docker rm -f neoflame-app || true
             docker compose up -d --remove-orphans
-            
-            # Health check
+
+            # Health check with retries
             echo "⏳ Waiting for app to start..."
-            for i in 1 2 3 4 5 6; do
-              curl -f http://localhost:3000/api/neo/status && break
-              echo "Retrying in 5 seconds..."
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              curl -sf http://localhost:3000/api/neo/status && break
+              echo "Retrying in 5 seconds... ($i/10)"
               sleep 5
             done
-            curl -f http://localhost:3000/api/neo/status || exit 1
-            
-            echo "🎉 Success!"
+            if ! curl -sf http://localhost:3000/api/neo/status; then
+              echo "❌ Healthcheck failed. Docker logs:"
+              docker logs --tail 100 neoflame-app
+              exit 1
+            fi
+
+            echo "🎉 Deployment successful!"
           EOF
