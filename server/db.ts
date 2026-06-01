@@ -566,33 +566,42 @@ export async function getDashboardStats() {
     uptime: process.uptime(),
   };
   
-  // 1. Assets metrics
-  const [totalAssets] = await drizzleDb.select({ count: sql<number>`count(*)` }).from(assets);
-  const [onlineAssets] = await drizzleDb.select({ count: sql<number>`count(*)` }).from(assets).where(eq(assets.status, "Online"));
-  const [activeIncidents] = await drizzleDb.select({ count: sql<number>`count(*)` }).from(incidents).where(inArray(incidents.status, ["Open", "Investigating"]));
-  const [criticalIncidents] = await drizzleDb.select({ count: sql<number>`count(*)` }).from(incidents).where(eq(incidents.severity, "Critical"));
-  
-  const total = Number(totalAssets?.count || 0);
-  const online = Number(onlineAssets?.count || 0);
-
-  // 2. Anomaly Rate & Throughput (Last hour)
   const now = Date.now();
   const lastHour = new Date(now - 60 * 60_000);
   const lastMinute = new Date(now - 60_000);
 
-  const [lastHourTotal] = await drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastHour));
-  const [lastHourAnomalies] = await drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true)));
-  
+  const [
+    [totalAssets],
+    [onlineAssets],
+    [activeIncidents],
+    [criticalIncidents],
+    [lastHourTotal],
+    [lastHourAnomalies],
+    [bytesLastMinute],
+    [latestModel]
+  ] = await Promise.all([
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(assets),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(assets).where(eq(assets.status, "Online")),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(incidents).where(inArray(incidents.status, ["Open", "Investigating"])),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(incidents).where(eq(incidents.severity, "Critical")),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastHour)),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true))),
+    drizzleDb.select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastMinute)),
+    drizzleDb.select().from(modelTraining).where(eq(modelTraining.status, "Completed")).orderBy(desc(modelTraining.createdAt)).limit(1)
+  ]);
+
+  const total = Number(totalAssets?.count || 0);
+  const online = Number(onlineAssets?.count || 0);
+
+  // 2. Anomaly Rate & Throughput (Last hour)
   const totalHour = Number(lastHourTotal?.count || 0);
   const anomalyRateDec = totalHour > 0 ? Number(lastHourAnomalies?.count || 0) / totalHour : 0;
   const anomalyRatePct = anomalyRateDec * 100;
 
-  const [bytesLastMinute] = await drizzleDb.select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastMinute));
   const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
   const throughputMbps = (bytesPerSecond * 8) / 1_000_000;
 
   // 3. Detection Rate from experiments (latest completed model)
-  const [latestModel] = await drizzleDb.select().from(modelTraining).where(eq(modelTraining.status, "Completed")).orderBy(desc(modelTraining.createdAt)).limit(1);
   const detectionRate = latestModel?.accuracy ? latestModel.accuracy * 100 : 98.4;
 
   // 4. System Integrity Score
@@ -634,15 +643,19 @@ export async function getDashboardTrafficMetrics() {
   const lastHour = new Date(now - 60 * 60_000);
   const lastDay = new Date(now - 24 * 60 * 60_000);
 
-  const [lastDayTotal] = await drizzleDb
-    .select({ count: sql<number>`count(*)` })
-    .from(trafficLogs)
-    .where(gte(trafficLogs.timestamp, lastDay));
-
-  const [lastHourTotal] = await drizzleDb
-    .select({ count: sql<number>`count(*)` })
-    .from(trafficLogs)
-    .where(gte(trafficLogs.timestamp, lastHour));
+  const [
+    [lastDayTotal],
+    [lastHourTotal],
+    [lastHourAnomalies],
+    [bytesLastMinute],
+    [avgIat]
+  ] = await Promise.all([
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastDay)),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastHour)),
+    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true))),
+    drizzleDb.select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastMinute)),
+    drizzleDb.select({ avg: sql<number>`AVG(${trk25Features.interArrivalTime})` }).from(trk25Features).where(gte(trk25Features.timestamp, lastMinute))
+  ]);
 
   const totalHour = Number(lastHourTotal?.count || 0);
 
@@ -659,21 +672,6 @@ export async function getDashboardTrafficMetrics() {
       sensorStatus: "POLLING_ACTIVE" // Confirms engine is running even with 0 traffic
     };
   }
-
-  const [lastHourAnomalies] = await drizzleDb
-    .select({ count: sql<number>`count(*)` })
-    .from(trafficLogs)
-    .where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true)));
-
-  const [bytesLastMinute] = await drizzleDb
-    .select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` })
-    .from(trafficLogs)
-    .where(gte(trafficLogs.timestamp, lastMinute));
-
-  const [avgIat] = await drizzleDb
-    .select({ avg: sql<number>`AVG(${trk25Features.interArrivalTime})` })
-    .from(trk25Features)
-    .where(gte(trk25Features.timestamp, lastMinute));
 
   const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
   const mbps = (bytesPerSecond * 8) / 1_000_000;

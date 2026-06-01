@@ -72,6 +72,8 @@ const queryClient = new QueryClient({
       },
       retryDelay: (attemptIndex) => Math.min(500 * 2 ** attemptIndex, 8000),
       refetchOnWindowFocus: false,
+      staleTime: 10000,
+      gcTime: 300000,
     },
     mutations: {
       retry: (failureCount, error) => {
