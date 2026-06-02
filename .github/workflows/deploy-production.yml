@@ -9,18 +9,13 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
       - name: 🔍 Validate SSH Secrets
         run: |
           if [ -z "${{ secrets.SSH_PRIVATE_KEY }}" ]; then
             echo "❌ ERROR: SSH_PRIVATE_KEY secret is not set or is empty." >&2
-            exit 1
-          fi
-          if [ -z "${{ secrets.SSH_USER }}" ]; then
-            echo "❌ ERROR: SSH_USER secret is not set or is empty." >&2
-            exit 1
-          fi
-          if [ -z "${{ secrets.SSH_HOST }}" ]; then
-            echo "❌ ERROR: SSH_HOST secret is not set or is empty." >&2
             exit 1
           fi
 
@@ -29,32 +24,32 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: 🚀 Deploy on VPS (Fast Git Pull)
+      - name: 📂 Sync Source Code via Rsync
         run: |
-          # Fără apostroafe la EOF pentru a permite interpolarea variabilelor GitHub
-          ssh -o StrictHostKeyChecking=no \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+          # Sync all files except git and local dev folders
+          rsync -avz --delete \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude 'dist' \
+            -e "ssh -o StrictHostKeyChecking=no" \
+            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/root/plc-hmi-automl-demo/
 
+      - name: 🚀 Deploy on VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
             cd /root/plc-hmi-automl-demo
-
-            # Setăm URL-ul folosind token-ul de securitate temporar oferit de GitHub Actions
-            git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-            
-            echo "⬇️ Pulling latest changes..."
-            git fetch origin main
-            git reset --hard origin/main
 
             echo "🔄 Docker compose rebuild app..."
             docker compose build app
+            
             docker compose stop app || true
             docker rm -f neoflame-app || true
             docker compose up -d --remove-orphans
 
             echo "⏳ Waiting for app to start..."
-            # Evadăm variabila \$i pentru ca Bash-ul de pe VPS să o interpreteze corect
             for i in 1 2 3 4 5 6 7 8 9 10; do
               curl -sf http://localhost:3000/api/neo/status && break
-              echo "Retrying in 5 seconds... (\$i/10)"
+              echo "Retrying in 5 seconds... ($i/10)"
               sleep 5
             done
             
