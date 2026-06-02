@@ -90,6 +90,18 @@ Hermes comes natively equipped with a dynamically loaded skill registry ensuring
 
 ---
 
+## 🧠 Hermes Memory OS (Context-Aware Retrieval)
+
+Hermes is equipped with a background pattern extraction engine and a vector database (Qdrant) to maintain persistent memory of past OT incidents, network anomalies, and operator feedback. This architecture prevents the agent from forgetting historical context during prolonged monitoring sessions.
+
+**How to Activate Memory OS Mode:**
+1. Navigate to the **Hermes Dashboard** from the main sidebar.
+2. Select the **Chat** tab to open the *Live Command & Control* interface.
+3. In the top-right corner of the chat window, toggle the **Memory OS Mode** switch to **ON** (green).
+4. When activated, Hermes will transparently query the Qdrant vector database using semantic search, injecting relevant historical facts and incident patterns into its context window before responding to your queries.
+
+---
+
 ## 🤖 Ollama Setup
 
 To run the Hermes AI engine locally, you must configure Ollama, pull the required model, and critically, **expand the context window to 64,000 tokens** to support agentic tool calling.
