@@ -27,10 +27,10 @@ jobs:
       - name: 📦 Package and Transfer Source Code
         run: |
           # Package all files except git and local dev folders
-          tar -czf deploy.tar.gz --exclude='.git' --exclude='node_modules' --exclude='dist' .
+          tar -czf /tmp/deploy.tar.gz --exclude='.git' --exclude='node_modules' --exclude='dist' .
           
           # Transfer to VPS
-          scp -o StrictHostKeyChecking=no deploy.tar.gz ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/deploy.tar.gz
+          scp -o StrictHostKeyChecking=no /tmp/deploy.tar.gz ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/deploy.tar.gz
           
           # Extract on VPS
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
