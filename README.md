@@ -90,9 +90,9 @@ Hermes comes natively equipped with a dynamically loaded skill registry ensuring
 
 ---
 
-## 🧠 Hermes Memory OS (Context-Aware Retrieval)
+## 🧠 Hermes Memory OS (7-Layer Cognitive Architecture)
 
-Hermes is equipped with a background pattern extraction engine and a vector database (Qdrant) to maintain persistent memory of past OT incidents, network anomalies, and operator feedback. This architecture prevents the agent from forgetting historical context during prolonged monitoring sessions.
+Inspired by the [memory-os](https://github.com/ClaudioDrews/memory-os) architecture, Hermes is equipped with a 7-layer background pattern extraction engine and a vector database (Qdrant). This architecture provides persistent, multi-tiered memory (Working, Episodic, Semantic, Procedural, etc.) of past OT incidents, network anomalies, and operator feedback. This prevents the agent from forgetting historical context and allows it to "learn" from the ICS environment over time.
 
 **How to Activate Memory OS Mode:**
 1. Navigate to the **Hermes Dashboard** from the main sidebar.
