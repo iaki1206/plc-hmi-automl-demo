@@ -24,15 +24,20 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: 📂 Sync Source Code via Rsync
+      - name: 📦 Package and Transfer Source Code
         run: |
-          # Sync all files except git and local dev folders
-          rsync -avz --delete \
-            --exclude '.git' \
-            --exclude 'node_modules' \
-            --exclude 'dist' \
-            -e "ssh -o StrictHostKeyChecking=no" \
-            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/root/plc-hmi-automl-demo/
+          # Package all files except git and local dev folders
+          tar -czf deploy.tar.gz --exclude='.git' --exclude='node_modules' --exclude='dist' .
+          
+          # Transfer to VPS
+          scp -o StrictHostKeyChecking=no deploy.tar.gz ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/deploy.tar.gz
+          
+          # Extract on VPS
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+            mkdir -p /root/plc-hmi-automl-demo
+            tar -xzf /tmp/deploy.tar.gz -C /root/plc-hmi-automl-demo
+            rm /tmp/deploy.tar.gz
+          EOF
 
       - name: 🚀 Deploy on VPS
         run: |
