@@ -890,3 +890,31 @@ export const mlExperimentRuns = mysqlTable("ml_experiment_runs", {
 export type MlExperimentRun = typeof mlExperimentRuns.$inferSelect;
 export type InsertMlExperimentRun = typeof mlExperimentRuns.$inferInsert;
 
+// ==================== HERMES MEMORY SYSTEM ====================
+export const hermesSessions = mysqlTable("hermes_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: varchar("sessionId", { length: 128 }).notNull().unique(),
+  topic: varchar("topic", { length: 255 }),
+  summary: text("summary"),
+  messageCount: int("messageCount").default(0).notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  lastUpdatedAt: timestamp("lastUpdatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type HermesSession = typeof hermesSessions.$inferSelect;
+export type InsertHermesSession = typeof hermesSessions.$inferInsert;
+
+export const hermesFacts = mysqlTable("hermes_facts", {
+  id: int("id").autoincrement().primaryKey(),
+  entityName: varchar("entityName", { length: 128 }).notNull(),
+  factText: text("factText").notNull(),
+  trustScore: float("trustScore").default(0.5).notNull(), // 0 to 1
+  sourceType: varchar("sourceType", { length: 64 }), // e.g. "chat", "traffic_pattern"
+  sourceReference: varchar("sourceReference", { length: 128 }), // e.g. sessionId or incidentId
+  extractedAt: timestamp("extractedAt").defaultNow().notNull(),
+  lastAccessedAt: timestamp("lastAccessedAt").defaultNow().notNull(),
+});
+
+export type HermesFact = typeof hermesFacts.$inferSelect;
+export type InsertHermesFact = typeof hermesFacts.$inferInsert;
+

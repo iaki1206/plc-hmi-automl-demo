@@ -9,7 +9,7 @@ import {
   CheckCircle2, X, ChevronRight, Activity, Database, Cpu,
   BookOpen, Zap, Network, ShieldAlert, ToggleLeft, ToggleRight,
   MessageSquare, History, Settings, ArrowRight, TrendingDown,
-  User, Code, Book
+  User, Code, Book, Link as LinkIcon
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -40,7 +40,9 @@ export default function HermesPage() {
       reasoning: "Agent initialization. Loading backend skills (IEC 62443, NIS2, NIST, ISO). Analyzing system state."
     }
   ]);
-  const [activeTab, setActiveTab] = useState<"skills" | "state">("skills");
+  const [activeTab, setActiveTab] = useState<"chat" | "skills" | "state">("chat");
+  const [memoryOsMode, setMemoryOsMode] = useState(false);
+  const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // tRPC Hooks
@@ -50,6 +52,38 @@ export default function HermesPage() {
   const { data: systemState, refetch: refetchState } = trpc.hermes.getSystemState.useQuery(undefined, {
     refetchInterval: activeTab === "state" ? 2000 : false,
   });
+
+  const chatMutation = trpc.hermes.chat.useMutation();
+  const chatMemoryMutation = trpc.hermesMemory.chatWithMemory.useMutation();
+
+  const handleSendMessage = async () => {
+    if (!inputValue.trim()) return;
+    
+    const userMessage: Message = {
+      role: "user",
+      content: inputValue,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setInputValue("");
+
+    try {
+      let res;
+      if (memoryOsMode) {
+        res = await chatMemoryMutation.mutateAsync({ message: userMessage.content });
+      } else {
+        res = await chatMutation.mutateAsync({ message: userMessage.content });
+      }
+      setMessages(prev => [...prev, res as Message]);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to communicate with Hermes.");
+    }
+  };
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   return (
     <div className="flex flex-col h-[calc(100vh-6rem)] animate-in fade-in duration-500">
@@ -73,7 +107,10 @@ export default function HermesPage() {
           </div>
         </div>
 
-        <div className="flex bg-slate-900/50 p-1 rounded-lg border border-white/5">
+        <div className="flex bg-slate-900/50 p-1 rounded-lg border border-white/5 items-center">
+          <Button variant={activeTab === "chat" ? "secondary" : "ghost"} size="sm" onClick={() => setActiveTab("chat")} className={activeTab === "chat" ? "bg-slate-800" : ""}>
+            <MessageSquare className="w-4 h-4 mr-2" /> Chat
+          </Button>
           <Button variant={activeTab === "skills" ? "secondary" : "ghost"} size="sm" onClick={() => setActiveTab("skills")} className={activeTab === "skills" ? "bg-slate-800" : ""}>
             <Sparkles className="w-4 h-4 mr-2" /> Skill Registry
           </Button>
@@ -84,6 +121,108 @@ export default function HermesPage() {
       </div>
 
       <div className="flex-1 overflow-hidden">
+        {activeTab === "chat" && (
+          <Card className="h-full bg-slate-900/40 border-white/5 flex flex-col backdrop-blur-md">
+            <CardHeader className="border-b border-white/5 shrink-0 flex flex-row items-center justify-between pb-3">
+              <div>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Brain className="w-5 h-5 text-indigo-400" />
+                  Live Command & Control
+                </CardTitle>
+                <CardDescription>Interact with Hermes Copilot</CardDescription>
+              </div>
+              <div className="flex items-center gap-3 bg-slate-950 px-3 py-1.5 rounded-lg border border-white/10">
+                <span className="text-xs font-semibold text-slate-300">Memory OS Mode</span>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setMemoryOsMode(!memoryOsMode)}
+                  className="h-8 w-8 hover:bg-transparent"
+                >
+                  {memoryOsMode ? <ToggleRight className="w-6 h-6 text-emerald-400" /> : <ToggleLeft className="w-6 h-6 text-slate-500" />}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col p-4 overflow-hidden gap-4">
+              <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                {messages.map((m, idx) => (
+                  <div key={idx} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    {m.role === 'assistant' && (
+                      <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30 shrink-0">
+                        <Brain className="w-4 h-4 text-indigo-400" />
+                      </div>
+                    )}
+                    <div className={`flex flex-col max-w-[80%] ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
+                      <div className={`p-3 rounded-2xl ${m.role === 'user' ? 'bg-indigo-500 text-white rounded-tr-sm' : 'bg-slate-800 text-slate-200 rounded-tl-sm border border-white/5'}`}>
+                        {m.content}
+                      </div>
+                      
+                      {m.role === 'assistant' && m.reasoning && (
+                        <div className="mt-2 text-xs text-slate-400 bg-slate-950 p-2 rounded-lg border border-white/5 w-full">
+                          <div className="flex items-center gap-1 mb-1 font-semibold text-indigo-300">
+                            <Activity className="w-3 h-3" /> Agent Reasoning Trace
+                          </div>
+                          {m.reasoning}
+                          {m.toolsUsed && m.toolsUsed.length > 0 && (
+                            <div className="mt-2 pt-2 border-t border-white/5 flex gap-2 flex-wrap">
+                              {m.toolsUsed.map(t => (
+                                <Badge key={t} variant="outline" className="text-[10px] bg-indigo-500/10 text-indigo-300 border-indigo-500/20">
+                                  {t}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <span className="text-[10px] text-slate-500 mt-1">{m.timestamp}</span>
+                    </div>
+                    {m.role === 'user' && (
+                      <div className="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center shrink-0">
+                        <User className="w-4 h-4 text-slate-300" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {(chatMutation.isPending || chatMemoryMutation.isPending) && (
+                  <div className="flex gap-3 justify-start">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30 shrink-0">
+                      <Brain className="w-4 h-4 text-indigo-400 animate-pulse" />
+                    </div>
+                    <div className="bg-slate-800 p-3 rounded-2xl rounded-tl-sm border border-white/5">
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              <div className="pt-2">
+                <div className="relative">
+                  <Textarea 
+                    value={inputValue}
+                    onChange={e => setInputValue(e.target.value)}
+                    placeholder={memoryOsMode ? "Message Hermes (Memory OS active)..." : "Message Hermes Copilot..."}
+                    className="min-h-[60px] max-h-[150px] pr-12 bg-slate-950 border-white/10 resize-none"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendMessage();
+                      }
+                    }}
+                  />
+                  <Button 
+                    size="icon" 
+                    className="absolute bottom-2 right-2 h-8 w-8 bg-indigo-500 hover:bg-indigo-600"
+                    onClick={handleSendMessage}
+                    disabled={!inputValue.trim() || chatMutation.isPending || chatMemoryMutation.isPending}
+                  >
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         {activeTab === "state" && (
           <Card className="h-full bg-slate-950 border-white/5 flex flex-col">
             <CardHeader className="border-b border-white/5 shrink-0">

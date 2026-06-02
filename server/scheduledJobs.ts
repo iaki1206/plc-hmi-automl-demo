@@ -13,6 +13,7 @@ import { startLiveDataAdapters, stopLiveDataAdapters } from "./mqttAdapter";
 import { runEnsembleOnRecentTraffic, ensureEnsembleColumns } from "./adaptive/ensembleEngine";
 import { runDemoTwinEvaluation } from "./digitalTwin";
 import { syncIcsRawData } from "./icsRawDataFetcher";
+import { extractPatternsInBackground } from "./memory/memoryExtractor";
 
 /**
  * Scheduled Jobs Service
@@ -796,6 +797,8 @@ export function initializeScheduledJobs() {
   // Seed topology + run initial AI scan after short delay (DB needs to be ready)
   setTimeout(() => { void seedTopologyNodes(); }, 3000);
   setTimeout(() => { void runInitialAiScan(); }, 8000);
+  // Memory Extractor Job (Every 15 mins)
+  setInterval(() => { void extractPatternsInBackground(); }, 15 * 60 * 1000);
   // ICS Raw Data Sync — fetch real OT/ICS advisories from CISA, NVD, CIRCL
   // First sync at startup (after 10s), then every 6 hours
   setTimeout(() => { void syncIcsRawData(true); }, 10_000);

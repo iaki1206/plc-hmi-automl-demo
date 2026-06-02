@@ -34,6 +34,7 @@ import { experimentsRouter } from "./experimentsRouter";
 import { provenanceRouter } from "./provenanceRouter";
 import { settingsRouter } from "./settingsRouter";
 import { hermesRouter } from "./hermesRouter";
+import { hermesMemoryRouter } from "./hermesMemoryRouter";
 import { startDemoMode, stopDemoMode, isDemoActive } from "./demoMode";
 
 
@@ -3412,6 +3413,7 @@ export const appRouter = router({
 
   // ==================== HERMES AI AGENT ====================
   hermes: hermesRouter,
+  hermesMemory: hermesMemoryRouter,
 });
 export type AppRouter = typeof appRouter;
 

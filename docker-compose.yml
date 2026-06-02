@@ -103,12 +103,36 @@ services:
     networks:
       - neoflame-net
 
+  qdrant:
+    image: qdrant/qdrant:v1.1.0
+    container_name: neoflame-qdrant
+    restart: always
+    ports:
+      - "6333:6333"
+    volumes:
+      - neoflame-qdrant-data:/qdrant/storage
+    networks:
+      - neoflame-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: neoflame-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - neoflame-redis-data:/data
+    networks:
+      - neoflame-net
+
 networks:
   neoflame-net:
     driver: bridge
 
 volumes:
   mysql_data:
+  neoflame-qdrant-data:
+  neoflame-redis-data:
   mysql_backups:
   caddy_data:
   caddy_config:
