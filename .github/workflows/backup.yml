@@ -14,14 +14,17 @@ jobs:
       - uses: actions/checkout@v4
       
       - name: 💾 Create artifact
+        id: vars
         run: |
-          tar -czf backup-$(date +%Y%m%d).tar.gz \
+          DATE=$(date +%Y%m%d)
+          echo "date=${DATE}" >> $GITHUB_OUTPUT
+          tar -czf backup-${DATE}.tar.gz \
             client/ server/ package.json README.md
       
       - name: 📤 Upload to GitHub Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: backup-$(date +%Y%m%d)
+          tag_name: backup-${{ steps.vars.outputs.date }}
           files: backup-*.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
