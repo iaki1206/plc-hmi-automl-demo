@@ -130,11 +130,32 @@ services:
       context: ./hermes-agent
       dockerfile: Dockerfile
     container_name: neoflame-hermes-agent
+    networks:
+      neoflame-net: null
     restart: always
     volumes:
-      - hermes_data:/opt/data
+      - type: volume
+        source: hermes_data
+        target: /opt/data
+        volume: {}
+
+  hermes-updater:
+    build:
+      context: .
+      dockerfile: docker/hermes-updater/Dockerfile
+    container_name: neoflame-hermes-updater
     networks:
-      - neoflame-net
+      neoflame-net: null
+    restart: always
+    volumes:
+      - type: bind
+        source: ./
+        target: /app
+        bind: {}
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind: {}
 
 networks:
   neoflame-net:

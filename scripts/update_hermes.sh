@@ -4,10 +4,9 @@ set -e
 # ==========================================
 # Auto-Update Script for Hermes Agent
 # ==========================================
-# Rulează acest script din rădăcina proiectului (sau prin cron pe VPS)
-# crontab example: 0 3 * * 0 /var/www/neoflame/scripts/update_hermes.sh >> /var/log/update_hermes.log 2>&1
+# Acest script este acum rulat automat din containerul "hermes-updater"
 
-PROJECT_DIR=$(dirname $(dirname $(readlink -f $0)))
+PROJECT_DIR="/app"
 HERMES_DIR="$PROJECT_DIR/hermes-agent"
 
 echo "[$(date -u +%Y%m%dT%H%M%SZ)] Începere actualizare Hermes Agent..."
