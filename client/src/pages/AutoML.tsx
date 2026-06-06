@@ -106,9 +106,16 @@ export default function AutoMLPage() {
   const [isIngesting, setIsIngesting] = useState(false);
   const [lossData, setLossData] = useState<{ epoch: number; trainLoss: number; valLoss: number }[]>([]);
   
-  // Data Ingestion queries
-  const { data: recentTraffic, isLoading: isTrafficLoading } = trpc.traffic.getRecent.useQuery({ limit: 8 });
-  
+  // Data Ingestion — real imported datasets
+  const [selectedDatasetId, setSelectedDatasetId] = useState<number | undefined>(undefined);
+  const { data: ingestionStats } = trpc.ingestion.stats.useQuery();
+  const { data: datasetList, isLoading: isDatasetsLoading } = trpc.ingestion.listDatasets.useQuery();
+  const { data: recordsData, isLoading: isRecordsLoading } = trpc.ingestion.getRecords.useQuery(
+    { datasetId: selectedDatasetId, limit: 12 },
+    { refetchInterval: false }
+  );
+  const records = recordsData?.rows ?? [];
+
   // Hyperparameters
   const [nEstimators, setNEstimators] = useState([150]);
   const [maxDepth, setMaxDepth] = useState([8]);
@@ -291,23 +298,71 @@ export default function AutoMLPage() {
 
           {currentStepIdx === 0 && (
             <div className="grid grid-cols-1 gap-6 pt-6 animate-in slide-in-from-bottom-4">
+              {/* Stats row */}
+              <div className="grid grid-cols-3 gap-4">
+                <Card className="bg-gradient-to-br from-indigo-900/40 to-indigo-800/20 border-indigo-500/30">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-3xl font-bold text-indigo-300">{ingestionStats?.totalDatasets ?? 0}</p>
+                    <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">Datasets Imported</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border-emerald-500/30">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-3xl font-bold text-emerald-300">{(ingestionStats?.totalRows ?? 0).toLocaleString()}</p>
+                    <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">Total Records</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-gradient-to-br from-red-900/40 to-red-800/20 border-red-500/30">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-3xl font-bold text-red-300">{(ingestionStats?.totalAttackRows ?? 0).toLocaleString()}</p>
+                    <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">Attack Records</p>
+                  </CardContent>
+                </Card>
+              </div>
+
               <Card className="bg-slate-900/60 border-slate-800 shadow-xl">
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
                     <CardTitle className="text-lg flex items-center gap-2">
-                      <Database className="w-5 h-5 text-indigo-400" /> Data Ingestion
+                      <Database className="w-5 h-5 text-indigo-400" /> Data Ingestion — ICS Datasets
                     </CardTitle>
-                    <CardDescription>Previewing raw PLC traffic logs from Timescale/MySQL (Docker Database)</CardDescription>
+                    <CardDescription>Seturi de date reale SWaT A12 &amp; BATADAL importate din Docker</CardDescription>
                   </div>
-                  <Button 
-                    onClick={simulateIngestionPipeline} 
-                    disabled={isIngesting || isTrafficLoading}
+                  <Button
+                    onClick={simulateIngestionPipeline}
+                    disabled={isIngesting || isDatasetsLoading}
                     className="bg-indigo-600 hover:bg-indigo-700 shadow-[0_0_15px_rgba(79,70,229,0.3)]"
                   >
-                    {isIngesting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Play className="w-4 h-4 mr-2" /> Start Pipeline & Preprocessing</>}
+                    {isIngesting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Play className="w-4 h-4 mr-2" /> Start Pipeline &amp; Preprocessing</>}
                   </Button>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
+                  {/* Dataset selector chips */}
+                  <div className="flex flex-wrap gap-2 pb-3 border-b border-slate-800">
+                    <button
+                      onClick={() => setSelectedDatasetId(undefined)}
+                      className={`px-3 py-1 text-xs rounded-full border transition-all ${ selectedDatasetId === undefined ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300' : 'border-slate-700 text-slate-400 hover:text-slate-300'}`}
+                    >
+                      All
+                    </button>
+                    {isDatasetsLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-slate-500" />
+                    ) : datasetList && datasetList.length > 0 ? (
+                      datasetList.map((ds: any) => (
+                        <button
+                          key={ds.id}
+                          onClick={() => setSelectedDatasetId(ds.id)}
+                          className={`px-3 py-1 text-xs rounded-full border transition-all ${ selectedDatasetId === ds.id ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300' : 'border-slate-700 text-slate-400 hover:text-slate-300'}`}
+                        >
+                          {ds.filename} <span className="text-slate-500 ml-1">({Number(ds.totalRows).toLocaleString()} rows)</span>
+                        </button>
+                      ))
+                    ) : (
+                      <span className="text-xs text-slate-500">No datasets imported yet — run Docker importer first.</span>
+                    )}
+                  </div>
+
+                  {/* Records table */}
                   <div className="overflow-x-auto rounded border border-slate-800">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider">
@@ -316,28 +371,37 @@ export default function AutoMLPage() {
                           <th className="p-3">Source IP</th>
                           <th className="p-3">Dest IP</th>
                           <th className="p-3">Protocol</th>
-                          <th className="p-3">Function Code</th>
-                          <th className="p-3">Register</th>
-                          <th className="p-3">Size</th>
+                          <th className="p-3">Frame Len</th>
+                          <th className="p-3">Flow Rate</th>
+                          <th className="p-3">Byte Rate</th>
+                          <th className="p-3">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/50 bg-slate-900/50">
-                        {isTrafficLoading ? (
-                          <tr><td colSpan={7} className="p-4 text-center text-slate-500"><Loader2 className="w-4 h-4 animate-spin mx-auto" /></td></tr>
-                        ) : recentTraffic && recentTraffic.length > 0 ? (
-                          recentTraffic.map((log: any) => (
-                            <tr key={log.id} className="hover:bg-slate-800/30">
-                              <td className="p-3 text-slate-400 font-mono">{format(new Date(log.timestamp), "HH:mm:ss.SSS")}</td>
-                              <td className="p-3 text-slate-300 font-mono">{log.sourceIp}</td>
-                              <td className="p-3 text-slate-300 font-mono">{log.destinationIp}</td>
-                              <td className="p-3"><Badge variant="outline" className="bg-indigo-500/10 text-indigo-400 border-indigo-500/20">{log.protocol}</Badge></td>
-                              <td className="p-3 text-slate-300">{log.functionCode || "-"}</td>
-                              <td className="p-3 text-slate-400 font-mono">{log.registerAddress || "-"}</td>
-                              <td className="p-3 text-slate-400">{log.packetSize}B</td>
+                        {isRecordsLoading ? (
+                          <tr><td colSpan={8} className="p-4 text-center text-slate-500"><Loader2 className="w-4 h-4 animate-spin mx-auto" /></td></tr>
+                        ) : records.length > 0 ? (
+                          records.map((rec: any) => (
+                            <tr key={rec.id} className={`hover:bg-slate-800/30 ${rec.isAttack ? 'border-l-2 border-red-500/50' : ''}`}>
+                              <td className="p-3 text-slate-400 font-mono">{rec.timestamp ? format(new Date(rec.timestamp), 'HH:mm:ss') : '-'}</td>
+                              <td className="p-3 text-slate-300 font-mono">{rec.srcIp ?? '-'}</td>
+                              <td className="p-3 text-slate-300 font-mono">{rec.dstIp ?? '-'}</td>
+                              <td className="p-3"><Badge variant="outline" className="bg-indigo-500/10 text-indigo-400 border-indigo-500/20">{rec.protocol ?? '-'}</Badge></td>
+                              <td className="p-3 text-slate-400">{rec.frameLength ?? '-'}</td>
+                              <td className="p-3 text-slate-300 font-mono">{rec.packetRate != null ? rec.packetRate.toFixed(3) : '-'}</td>
+                              <td className="p-3 text-slate-300 font-mono">{rec.byteRate != null ? rec.byteRate.toFixed(3) : '-'}</td>
+                              <td className="p-3">
+                                {rec.isAttack
+                                  ? <Badge className="bg-red-500/20 text-red-400 border-red-500/30">⚠ Attack</Badge>
+                                  : <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20">Normal</Badge>
+                                }
+                              </td>
                             </tr>
                           ))
                         ) : (
-                          <tr><td colSpan={7} className="p-4 text-center text-slate-500">No data found in database.</td></tr>
+                          <tr><td colSpan={8} className="p-4 text-center text-slate-500">
+                            {isDatasetsLoading ? 'Loading...' : 'No records — run the Docker importer: docker compose -f docker-compose.datasets.yml up --build'}
+                          </td></tr>
                         )}
                       </tbody>
                     </table>

@@ -1,0 +1,37 @@
+# docker-compose.datasets.yml
+# Builds and runs the ICS dataset importer container.
+# Mounts C:/Users/iaki/Desktop/Resurse as read-only /datasets.
+# Connects to the existing neoflame-db container via the shared Docker network.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.datasets.yml up dataset-importer --build
+
+services:
+  dataset-importer:
+    build:
+      context: ./docker/dataset-importer
+      dockerfile: Dockerfile
+    container_name: neoflame-dataset-importer
+    restart: "no"
+    environment:
+      - DB_HOST=neoflame-db
+      - DB_PORT=3306
+      - MYSQL_USER=${MYSQL_USER:-neoflame}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-neoflame}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
+      - DATASETS_PATH=/datasets
+      - BATCH_SIZE=1000
+    volumes:
+      - type: bind
+        source: C:/Users/iaki/Desktop/Resurse
+        target: /datasets
+        read_only: true
+    ports:
+      - "5001:5001"
+    networks:
+      - neoflame-net
+
+networks:
+  neoflame-net:
+    external: true
+    name: neoflame20_neoflame-net
