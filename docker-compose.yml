@@ -10,6 +10,8 @@ services:
       - PORT=${PORT:-3000}
       - NODE_ENV=production
       - JWT_SECRET=${JWT_SECRET:-change-me}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - HERMES_MODEL=qwen2.5-coder:7b
     depends_on:
       db:
         condition: service_healthy
@@ -157,6 +159,26 @@ services:
         target: /var/run/docker.sock
         bind: {}
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: neoflame-ollama
+    restart: always
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - neoflame-net
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: neoflame-ollama-init
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    depends_on:
+      - ollama
+    networks:
+      - neoflame-net
+    command: ["sh", "-c", "sleep 10 && ollama pull qwen2.5-coder:7b"]
+
 networks:
   neoflame-net:
     driver: bridge
@@ -170,3 +192,5 @@ volumes:
   caddy_config:
   tailscale_data:
   hermes_data:
+  ollama_models:
+

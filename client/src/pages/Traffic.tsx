@@ -1119,7 +1119,7 @@ export default function Traffic() {
                   {hermesPatternLoading ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Analysing {packets.filter(p => p.isAnomaly).length} anomalies with qwen2.5-coder:1.5b…
+                      Analysing {packets.filter(p => p.isAnomaly).length} anomalies with qwen2.5-coder:7b…
                     </div>
                   ) : (
                     <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans max-h-64 overflow-y-auto">
