@@ -45,6 +45,10 @@ jobs:
             cd /root/plc-hmi-automl-demo
 
             echo "🔄 Docker compose rebuild app..."
+            if [ ! -d "hermes-agent" ]; then
+              echo "Cloning hermes-agent..."
+              git clone https://github.com/NousResearch/hermes-agent.git
+            fi
             docker compose build app
             
             docker compose stop app || true
