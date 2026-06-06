@@ -817,7 +817,7 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
 
   try {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+    const timeout = setTimeout(() => ctrl.abort(), 300_000);
 
     const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
       method: "POST",
@@ -937,7 +937,7 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
 
   try {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+    const timeout = setTimeout(() => ctrl.abort(), 300_000);
 
     const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
       method: "POST",
@@ -971,7 +971,7 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
     logger.error(`[Hermes Drift Explain] Error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
-      error: isAbort ? "Hermes timed out (45s)" : err?.message,
+      error: isAbort ? "Hermes timed out (300s)" : err?.message,
       hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
     });
   }
@@ -993,7 +993,7 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
         algorithm: "Isolation Forest",
         hyperparameters: { contamination: 0.05, n_estimators: 100 },
         metrics: { f1Score: 0.78, accuracy: 0.99, precision: 0.72, recall: 0.85, auc: 0.91 },
-        datasetSize: 45000,
+        datasetSize: 300000,
         trainingDurationMs: 38000,
       },
     });
@@ -1029,7 +1029,7 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
 
   try {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+    const timeout = setTimeout(() => ctrl.abort(), 300_000);
 
     const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
       method: "POST",
@@ -1063,7 +1063,7 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
     logger.error(`[Hermes AutoML Insight] Error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
-      error: isAbort ? "Hermes timed out (45s)" : err?.message,
+      error: isAbort ? "Hermes timed out (300s)" : err?.message,
       hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
     });
   }
@@ -1118,7 +1118,7 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
 
   try {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 45_000);
+    const timeout = setTimeout(() => ctrl.abort(), 300_000);
 
     const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/chat`, {
       method: "POST",
@@ -1159,7 +1159,7 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
     logger.error(`[Hermes Pattern Suggest] Error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
-      error: isAbort ? "Hermes timed out (45s)" : err?.message,
+      error: isAbort ? "Hermes timed out (300s)" : err?.message,
       hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
     });
   }
