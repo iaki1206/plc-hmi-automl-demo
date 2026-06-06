@@ -177,7 +177,7 @@ services:
       - ollama
     networks:
       - neoflame-net
-    command: ["sh", "-c", "sleep 10 && ollama pull qwen2.5-coder:7b"]
+    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5-coder:7b"]
 
 networks:
   neoflame-net:
