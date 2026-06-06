@@ -396,6 +396,44 @@ def parse_batadal_row(row, dataset_id):
         "water_infrastructure_attack" if is_attack else None,
     )
 
+def parse_wadi_row(row, dataset_id):
+    date_str = (row.get("Date ") or "").strip()
+    time_str = (row.get("Time") or "").strip()
+    ts = None
+    if date_str and time_str:
+        raw_ts = f"{date_str} {time_str}"
+        for fmt in ("%m/%d/%y %H:%M:%S.000", "%m/%d/%y %H:%M:%S", "%m/%d/%Y %H:%M:%S.000", "%m/%d/%Y %H:%M:%S"):
+            try:
+                ts = datetime.strptime(raw_ts, fmt)
+                break
+            except Exception:
+                continue
+    if ts is None:
+        return None
+
+    att = (row.get("Attack LABLE (1:No Attack, -1:Attack)") or "1").strip()
+    try:
+        is_attack = 1 if int(float(att)) == -1 else 0
+    except Exception:
+        is_attack = 0
+
+    flow1 = f(row.get("1_FIT_001_PV"))
+    level1 = f(row.get("1_LT_001_PV"))
+    pressure1 = f(row.get("2_PIT_001_PV"))
+
+    return (
+        dataset_id, ts,
+        "192.168.1.10", "192.168.1.1", 502, 50000,
+        "Modbus TCP",
+        int(level1 * 10) if level1 else None,
+        pressure1, flow1, flow1,
+        1, 40001,
+        float(is_attack) * 0.95 if is_attack else None,
+        is_attack,
+        "wadi_water_distribution_attack" if is_attack else None,
+    )
+
+
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
@@ -433,6 +471,19 @@ def main():
             total_imported += n
     else:
         msg = f"No BATADAL CSVs at: {DATASETS_PATH}/Batadal"
+        print(f"[importer] ⚠ {msg}")
+        state["errors"].append(msg)
+
+    # ── 3. WADI ───────────────────────────────────────────────────────────────
+    wadi_glob = os.path.join(DATASETS_PATH, "WADI", "WADI_attackdataLABLE.csv")
+    wadi_files = glob.glob(wadi_glob)
+    if wadi_files:
+        for fp in wadi_files:
+            fname = os.path.basename(fp)
+            n, _ = import_dataset(conn, fp, f"WADI {fname}", "Modbus TCP", parse_wadi_row)
+            total_imported += n
+    else:
+        msg = f"No WADI CSVs at: {wadi_glob}"
         print(f"[importer] ⚠ {msg}")
         state["errors"].append(msg)
 
