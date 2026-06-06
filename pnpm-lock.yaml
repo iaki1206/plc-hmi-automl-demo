@@ -6,8 +6,6 @@ settings:
 
 overrides:
   tailwindcss>nanoid: 3.3.7
-  axios: 1.13.5
-  drizzle-orm: 0.45.2
   tar: 7.5.11
   path-to-regexp: 0.1.13
   minimatch: 9.0.7
