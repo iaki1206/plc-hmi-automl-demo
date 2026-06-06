@@ -21,7 +21,7 @@ export default function BlogPostDissertation() {
         </div>
         
         <h1 className="text-3xl md:text-5xl font-display font-bold tracking-tight text-white mb-6 leading-tight">
-          Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning: Design, Implementation, and Critical Evaluation of the NeoFlame Framework
+          Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning: Design, Implementation, and Critical Evaluation of the Hermes Framework
         </h1>
         
         <div className="flex items-center gap-4 text-sm text-slate-400 mb-8 border-b border-white/10 pb-8">
@@ -96,7 +96,7 @@ export default function BlogPostDissertation() {
 
         <h2 className="text-2xl font-bold text-white mt-12 mb-4 border-l-4 border-indigo-500 pl-4">Limitations & Future Work</h2>
         <p>
-          Although the NeoFlame LTR-MF framework has been rigorously evaluated using Siemens PLCSIM Advanced under realistic attack scenarios on emulated S7-1500-class CPUs, all experiments were conducted in a high-fidelity simulation environment rather than on physical PLC hardware. As a result, the reported detection rates, response latencies, and resource overhead may not fully capture platform-specific effects such as I/O jitter, operating system scheduling, and interactions with real field devices that occur in production installations. These results should therefore be interpreted as evidence of technical feasibility under simulated conditions, with future work explicitly targeting hardware-in-the-loop and on-site trials to validate and refine the framework under real industrial operating conditions.
+          Although the Hermes LTR-MF framework has been rigorously evaluated using Siemens PLCSIM Advanced under realistic attack scenarios on emulated S7-1500-class CPUs, all experiments were conducted in a high-fidelity simulation environment rather than on physical PLC hardware. As a result, the reported detection rates, response latencies, and resource overhead may not fully capture platform-specific effects such as I/O jitter, operating system scheduling, and interactions with real field devices that occur in production installations. These results should therefore be interpreted as evidence of technical feasibility under simulated conditions, with future work explicitly targeting hardware-in-the-loop and on-site trials to validate and refine the framework under real industrial operating conditions.
         </p>
         <p>
           The experimental evaluation presented in this work has been conducted exclusively in a high-fidelity simulation environment (Siemens PLCSIM Advanced) emulating S7-1500-class programmable logic controllers under representative industrial workloads and attack scenarios. While this approach enables fine-grained instrumentation and cycle-accurate timing, it does not capture the full spectrum of non-idealities inherent to physical deployments, including I/O jitter, field-device interaction effects, vendor-specific operating system scheduling artefacts, and plant-specific network conditions. Consequently, the reported detection rates, response latencies, and resource overhead should be interpreted as evidence of technical feasibility under controlled simulated conditions rather than as definitive guarantees of in-situ performance across diverse industrial environments. Bridging this external-validity gap constitutes an explicit objective of future work, which will focus on hardware-in-the-loop validation and on-site trials in operational industrial control systems.
@@ -119,7 +119,7 @@ export default function BlogPostDissertation() {
             For a deep dive into the mathematical models, incremental learning algorithms, and IEC 61508 / 62443 compliance analysis, download the complete dissertation.
           </p>
           <div className="flex justify-center">
-            <a href="/NeoFlame_Framework_IEEE.pdf" target="_blank" rel="noopener noreferrer">
+            <a href="/HermesFlame_Framework_IEEE.pdf" target="_blank" rel="noopener noreferrer">
               <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8">
                 <Download className="w-4 h-4 mr-2" /> Download PDF
               </Button>

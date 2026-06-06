@@ -6,19 +6,19 @@ import { useState } from "react";
 import HelpTooltip from "../components/HelpTooltip";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const NEO_API_KEY = import.meta.env.VITE_NEO_API_KEY || "development-key-only";
-const NEO_BASE = "/api/neo";
+const HERMES_API_KEY = import.meta.env.VITE_HERMES_API_KEY || "development-key-only";
+const HERMES_BASE = "/api/hermes";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const PERFORMANCE_DATA = [
-  { metric: "F1 Score",           neoflame: 89.15, claroty: 82,   nozomi: 80,   dragos: 84,   unit: "%" },
-  { metric: "AUC-ROC",            neoflame: 96.22, claroty: 92,   nozomi: 90,   dragos: 93,   unit: "%" },
-  { metric: "Precision",          neoflame: 91.4,  claroty: 85,   nozomi: 83,   dragos: 87,   unit: "%" },
-  { metric: "Recall",             neoflame: 87.5,  claroty: 79,   nozomi: 78,   dragos: 81,   unit: "%" },
-  { metric: "False Positive Rate",neoflame: 2.1,   claroty: 5.2,  nozomi: 6.1,  dragos: 4.5,  unit: "%" },
-  { metric: "MTTD (avg)",         neoflame: 1.8,   claroty: 6.1,  nozomi: 7.3,  dragos: 5.8,  unit: "min" },
-  { metric: "Protocols Supported",neoflame: 15,    claroty: 18,   nozomi: 15,   dragos: 10,   unit: "" },
-  { metric: "Deployment Hours",   neoflame: 2,     claroty: 720,  nozomi: 336,  dragos: 1080,  unit: "" },
+  { metric: "F1 Score",           hermes: 89.15, claroty: 82,   nozomi: 80,   dragos: 84,   unit: "%" },
+  { metric: "AUC-ROC",            hermes: 96.22, claroty: 92,   nozomi: 90,   dragos: 93,   unit: "%" },
+  { metric: "Precision",          hermes: 91.4,  claroty: 85,   nozomi: 83,   dragos: 87,   unit: "%" },
+  { metric: "Recall",             hermes: 87.5,  claroty: 79,   nozomi: 78,   dragos: 81,   unit: "%" },
+  { metric: "False Positive Rate",hermes: 2.1,   claroty: 5.2,  nozomi: 6.1,  dragos: 4.5,  unit: "%" },
+  { metric: "MTTD (avg)",         hermes: 1.8,   claroty: 6.1,  nozomi: 7.3,  dragos: 5.8,  unit: "min" },
+  { metric: "Protocols Supported",hermes: 15,    claroty: 18,   nozomi: 15,   dragos: 10,   unit: "" },
+  { metric: "Deployment Hours",   hermes: 2,     claroty: 720,  nozomi: 336,  dragos: 1080,  unit: "" },
 ];
 
 const FEATURES_MATRIX = [
@@ -37,7 +37,7 @@ const FEATURES_MATRIX = [
 interface RoiInput { sites: number; incidentsPerYear: number; costPerIncident: number; analystSalary: number; fteSaved: number }
 
 function calcRoi(input: RoiInput): { annual: number; threeYear: number; payback: number; roi: number } {
-  const licenseCost = 35000; // Annual NeoFlame license
+  const licenseCost = 35000; // Annual Hermes license
   const implementCost = 5000;
   const incidentSavings = input.incidentsPerYear * input.costPerIncident * 0.85; // 85% reduction with Astraea
   const fteSavings = input.fteSaved * input.analystSalary * 0.6; // 60% efficiency gain with XAI
@@ -73,7 +73,7 @@ export default function Whitepaper() {
   const [roi, setRoi]   = useState<RoiInput>({ sites: 1, incidentsPerYear: 8, costPerIncident: 50000, analystSalary: 85000, fteSaved: 1 });
 
   const roiResult = calcRoi(roi);
-  const maxByMetric = PERFORMANCE_DATA.map(d => Math.max(d.neoflame, d.claroty, d.nozomi, d.dragos));
+  const maxByMetric = PERFORMANCE_DATA.map(d => Math.max(d.hermes, d.claroty, d.nozomi, d.dragos));
 
   const tabs = [
     { id: "performance",  label: "📊 HAI 21.03 Benchmark" },
@@ -88,7 +88,7 @@ export default function Whitepaper() {
       {/* Header */}
       <div className="text-center space-y-2 pb-8 border-b border-white/5">
         <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-indigo-400">Technical Whitepaper · 2026 Q1</p>
-        <h1 className="text-4xl font-display font-bold text-white tracking-tight">NeoFlame Industrial Protection</h1>
+        <h1 className="text-4xl font-display font-bold text-white tracking-tight">Hermes Industrial Protection</h1>
         <p className="text-slate-500 max-w-2xl mx-auto text-sm">
           Deep Packet Inspection & Adaptive ICS Optimisation: A technical analysis on HAI 21.03 and competitive landscape.
         </p>
@@ -114,7 +114,7 @@ export default function Whitepaper() {
             <div className="space-y-4">
               <h2 className="text-2xl font-bold text-white">Multi-Layer Heuristic & Statistical Defence</h2>
               <p className="text-sm leading-relaxed text-slate-400">
-                Unlike generic IDS solutions that rely on single-model inference, NeoFlame utilizes the <strong>Astraea Ensemble</strong>. 
+                Unlike generic IDS solutions that rely on single-model inference, Hermes utilizes the <strong>Astraea Ensemble</strong>. 
                 This architecture combines three distinct mathematical approaches to validate every network packet:
               </p>
               <ul className="space-y-3">
@@ -166,7 +166,7 @@ export default function Whitepaper() {
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-                  {["Metric","NeoFlame","Claroty","Nozomi","Dragos"].map((h, i) => (
+                  {["Metric","Hermes","Claroty","Nozomi","Dragos"].map((h, i) => (
                     <th key={h} style={{ padding: "10px 12px", textAlign: i === 0 ? "left" : "center", fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{h}</th>
                   ))}
                 </tr>
@@ -181,7 +181,7 @@ export default function Whitepaper() {
                         {row.metric}
                       </td>
                       {[
-                        { v: row.neoflame, color: "#3b82f6" },
+                        { v: row.hermes, color: "#3b82f6" },
                         { v: row.claroty,  color: "#8b5cf6" },
                         { v: row.nozomi,   color: "#f59e0b" },
                         { v: row.dragos,   color: "#ef4444" },
@@ -205,7 +205,7 @@ export default function Whitepaper() {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-                {["Feature","NeoFlame","Claroty","Nozomi","Dragos"].map((h, i) => (
+                {["Feature","Hermes","Claroty","Nozomi","Dragos"].map((h, i) => (
                   <th key={h} style={{ padding: "10px 16px", textAlign: i === 0 ? "left" : "center", fontSize: 11, color: "rgba(255,255,255,0.4)", textTransform: "uppercase" }}>
                     {h}
                   </th>
@@ -279,7 +279,7 @@ export default function Whitepaper() {
               sector: "🏭 Manufacturing",
               title: "Automotive Tier-1 Supplier — Germany",
               challenge: "12 PLC-controlled assembly lines, no OT visibility. IT team suspected insider threat.",
-              solution: "NeoFlame deployed in passive mode. Identified 3 unauthorized devices and 1 misconfigured RTU within 24h.",
+              solution: "Hermes deployed in passive mode. Identified 3 unauthorized devices and 1 misconfigured RTU within 24h.",
               results: ["MTTD reduced from 72h to 4.2 min", "False positive rate: 3.8% vs 18% with rule-based IDS"],
               metric: "94% MTTD Improvement",
             },
@@ -303,7 +303,7 @@ export default function Whitepaper() {
               sector: "💧 Water Treatment",
               title: "Municipal Water Authority — Netherlands",
               challenge: "Complex SCADA + 47 remote RTUs. Regulatory pressure post-Oldsmar (Florida) incident.",
-              solution: "Full NeoFlame + SOAR integration. Automated VLAN isolation for rogue devices.",
+              solution: "Full Hermes + SOAR integration. Automated VLAN isolation for rogue devices.",
               results: ["47 RTUs monitored from central HMI", "Rogue device auto-quarantined in 8 seconds", "Compliance: NIST CSF Tier 3 achieved", "3 attack attempts detected and contained"],
               metric: "8-Second Auto-Quarantine",
             },

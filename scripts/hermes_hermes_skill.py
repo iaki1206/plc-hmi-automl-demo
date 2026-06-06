@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-neo_neoflame_skill.py — NeoFlame integration skill for Neo Bot
+neo_neoflame_skill.py — HermesFlame integration skill for Hermes Bot
 ==============================================================
 Install on VPS:
   pip install requests schedule
 
-Usage in Neo:
-  from neo_neoflame_skill import NeoFlameSkill
-  skill = NeoFlameSkill()
+Usage in Hermes:
+  from neo_neoflame_skill import HermesFlameSkill
+  skill = HermesFlameSkill()
   skill.start_monitor()   # starts autonomous polling every 60s
 """
 
@@ -22,18 +22,18 @@ from typing import Optional, Callable
 
 # ─── Configuration ────────────────────────────────────────────────────────────
 NEOFLAME_BASE   = os.getenv("NEOFLAME_BASE_URL", "https://neoflame.tech")
-NEO_API_KEY     = os.getenv("NEO_API_KEY", "neo-neoflame-secret-key-2026")
-POLL_INTERVAL   = int(os.getenv("NEO_POLL_INTERVAL_S", "60"))
-AUTO_CORRECT_THRESHOLD_SIGMA = float(os.getenv("NEO_AUTO_CORRECT_SIGMA", "3.0"))
-APPROVAL_THRESHOLD_SIGMA     = float(os.getenv("NEO_APPROVAL_SIGMA", "4.0"))
+HERMES_API_KEY     = os.getenv("HERMES_API_KEY", "hermes-neoflame-secret-key-2026")
+POLL_INTERVAL   = int(os.getenv("HERMES_POLL_INTERVAL_S", "60"))
+AUTO_CORRECT_THRESHOLD_SIGMA = float(os.getenv("HERMES_AUTO_CORRECT_SIGMA", "3.0"))
+APPROVAL_THRESHOLD_SIGMA     = float(os.getenv("HERMES_APPROVAL_SIGMA", "4.0"))
 
-logging.basicConfig(level=logging.INFO, format="[NeoFlame] %(asctime)s %(levelname)s %(message)s")
+logging.basicConfig(level=logging.INFO, format="[HermesFlame] %(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
 
-class NeoFlameSkill:
+class HermesFlameSkill:
     """
-    Autonomous Neo ↔ NeoFlame skill.
+    Autonomous Hermes ↔ HermesFlame skill.
     - Polls alerts every POLL_INTERVAL seconds
     - Notifies user only for important events
     - Requests approval for critical actions
@@ -50,7 +50,7 @@ class NeoFlameSkill:
         ask_approval_fn — function that asks user YES/NO and returns bool
         """
         self.base     = NEOFLAME_BASE.rstrip("/")
-        self.headers  = {"X-Neo-Key": NEO_API_KEY, "Content-Type": "application/json"}
+        self.headers  = {"X-Hermes-Key": HERMES_API_KEY, "Content-Type": "application/json"}
         self.notify   = notify_fn or (lambda msg: log.info(f"[NOTIFY] {msg}"))
         self.ask      = ask_approval_fn or (lambda msg, id: True)
         self._seen_alerts: set[int] = set()
@@ -79,19 +79,19 @@ class NeoFlameSkill:
     # ── Skill: Status check ───────────────────────────────────────────────────
 
     def get_status(self) -> dict:
-        """Returns NeoFlame status. Can be called at any time by Neo."""
-        data = self._get("/api/neo/status")
+        """Returns HermesFlame status. Can be called at any time by Hermes."""
+        data = self._get("/api/hermes/status")
         if not data:
-            return {"ok": False, "error": "NeoFlame unreachable"}
+            return {"ok": False, "error": "HermesFlame unreachable"}
         return data
 
     def format_status_message(self) -> str:
         s = self.get_status()
         if not s.get("ok"):
-            return "🔴 NeoFlame OFFLINE — cannot retrieve status"
+            return "🔴 HermesFlame OFFLINE — cannot retrieve status"
         emoji = {"OPERATIONAL": "🟢", "DEGRADED": "🟡", "CRITICAL": "🔴"}.get(s.get("system_status",""), "⚪")
         return (
-            f"{emoji} *NeoFlame Status*\n"
+            f"{emoji} *HermesFlame Status*\n"
             f"Status: {s.get('system_status')}\n"
             f"Open incidents: {s.get('open_incidents', 0)}\n"
             f"  🔴 Critical: {s.get('critical', 0)}\n"
@@ -103,7 +103,7 @@ class NeoFlameSkill:
 
     def check_alerts(self) -> list[dict]:
         """Checks for new alerts. Returns only unseen ones."""
-        data = self._get("/api/neo/alerts")
+        data = self._get("/api/hermes/alerts")
         if not data or not data.get("ok"):
             return []
 
@@ -130,7 +130,7 @@ class NeoFlameSkill:
 
     def approve_incident(self, incident_id: int, note: str = "") -> bool:
         """Approves a proposed correction. Called after user confirmation."""
-        result = self._post(f"/api/neo/approve/{incident_id}", {
+        result = self._post(f"/api/hermes/approve/{incident_id}", {
             "approved": True,
             "approved_by": "user_via_neo",
             "note": note
@@ -139,7 +139,7 @@ class NeoFlameSkill:
 
     def reject_incident(self, incident_id: int, note: str = "") -> bool:
         """Rejects a proposed correction."""
-        result = self._post(f"/api/neo/approve/{incident_id}", {
+        result = self._post(f"/api/hermes/approve/{incident_id}", {
             "approved": False,
             "approved_by": "user_via_neo",
             "note": note
@@ -151,7 +151,7 @@ class NeoFlameSkill:
     def ingest_ot_reading(self, device: str, register: str, value: float,
                           protocol: str = "modbus", quality: str = "good") -> dict:
         """Sends a passively captured process value."""
-        return self._post("/api/neo/ot-ingest", {
+        return self._post("/api/hermes/ot-ingest", {
             "device": device,
             "register": register,
             "value": value,
@@ -164,13 +164,13 @@ class NeoFlameSkill:
 
     def get_baseline(self, device: str) -> dict:
         """Returns the ML baseline for a device/protocol."""
-        return self._get(f"/api/neo/baseline/{device}") or {}
+        return self._get(f"/api/hermes/baseline/{device}") or {}
 
     # ── Skill: Capabilities discovery ────────────────────────────────────────
 
     def discover_capabilities(self) -> dict:
-        """Neo discovers what NeoFlame can do. Useful at installation."""
-        return self._get("/api/neo/capabilities") or {}
+        """Hermes discovers what HermesFlame can do. Useful at installation."""
+        return self._get("/api/hermes/capabilities") or {}
 
     # ── Autonomous monitor (main loop) ────────────────────────────────────────
 
@@ -188,7 +188,7 @@ class NeoFlameSkill:
             if now_dt.hour >= 7 and last_status_date != now_dt.date():
                 status = self.get_status()
                 if not status.get("ok"):
-                    self.notify("🔴 *NeoFlame OFFLINE!* Cannot reach API. Check Tailscale connection.")
+                    self.notify("🔴 *HermesFlame OFFLINE!* Cannot reach API. Check Tailscale connection.")
                 elif status.get("system_status") == "CRITICAL":
                     current_total = status.get('open_incidents', 0)
                     current_critical = status.get('critical', 0)
@@ -199,7 +199,7 @@ class NeoFlameSkill:
                         uptime_h = status.get('uptime_seconds', 0) // 3600
                         uptime_m = (status.get('uptime_seconds', 0) % 3600) // 60
                         self.notify(
-                            f"🚨 NeoFlame Monitor\n\n"
+                            f"🚨 HermesFlame Monitor\n\n"
                             f"Sistem CRITICAL (status persistent)\n"
                             f"📊 {current_total} incidente deschise ({current_critical} Critical, {current_high} High)\n"
                             f"Uptime: {uptime_h}h {uptime_m}m | {now_dt.strftime('%H:%M:%S')}\n\n"
@@ -230,7 +230,7 @@ class NeoFlameSkill:
                 elif alert.get("auto_correctable"):
                     # Handle autonomously, notify user
                     log.info(f"Alert #{alert['id']} ({severity}) — autonomous handling")
-                    ok = self.approve_incident(alert["id"], note="auto-corrected by Neo")
+                    ok = self.approve_incident(alert["id"], note="auto-corrected by Hermes")
                     if ok:
                         self.notify(
                             f"✅ *Auto-correction applied*\n"
@@ -254,13 +254,13 @@ class NeoFlameSkill:
         self._running = True
         t = threading.Thread(target=self._monitor_loop, daemon=True)
         t.start()
-        log.info("NeoFlame monitor started in background")
+        log.info("HermesFlame monitor started in background")
         return t
 
     def stop_monitor(self):
         """Stops the monitor."""
         self._running = False
-        log.info("NeoFlame monitor stopped")
+        log.info("HermesFlame monitor stopped")
 
 
 # ─── Dependency installer ─────────────────────────────────────────────────────
@@ -285,27 +285,27 @@ def check_and_install_dependencies():
 
 
 def test_connection():
-    """Tests the connection to NeoFlame. Run this script directly to verify."""
-    print(f"\n🔌 Testing connection to NeoFlame: {NEOFLAME_BASE}")
-    skill = NeoFlameSkill()
+    """Tests the connection to HermesFlame. Run this script directly to verify."""
+    print(f"\n🔌 Testing connection to HermesFlame: {NEOFLAME_BASE}")
+    skill = HermesFlameSkill()
 
     # Test 1: Status (no auth)
-    print("\n1️⃣  GET /api/neo/status (no auth)...")
+    print("\n1️⃣  GET /api/hermes/status (no auth)...")
     status = skill.get_status()
     print(json.dumps(status, indent=2, default=str))
 
     # Test 2: Capabilities
-    print("\n2️⃣  GET /api/neo/capabilities...")
+    print("\n2️⃣  GET /api/hermes/capabilities...")
     caps = skill.discover_capabilities()
     print(json.dumps(caps, indent=2, default=str))
 
     # Test 3: Alerts (with auth)
-    print("\n3️⃣  GET /api/neo/alerts (with X-Neo-Key)...")
-    alerts = skill._get("/api/neo/alerts")
+    print("\n3️⃣  GET /api/hermes/alerts (with X-Hermes-Key)...")
+    alerts = skill._get("/api/hermes/alerts")
     print(json.dumps(alerts, indent=2, default=str))
 
     if status.get("ok"):
-        print(f"\n✅ Connection OK! NeoFlame is {status.get('system_status')}")
+        print(f"\n✅ Connection OK! HermesFlame is {status.get('system_status')}")
     else:
         print(f"\n❌ Connection FAILED. Check: {NEOFLAME_BASE} and Tailscale network.")
 

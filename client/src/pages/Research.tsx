@@ -11,10 +11,10 @@ export default function Research() {
       {/* Header */}
       <div id="paper" className="text-center space-y-4 mb-8">
         <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">Academic Research</Badge>
-        <h1 className="text-4xl font-display font-bold tracking-tight text-white uppercase">Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning: Design, Implementation, and Critical Evaluation of the NeoFlame Framework</h1>
+        <h1 className="text-4xl font-display font-bold tracking-tight text-white uppercase">Anomaly Detection in PLC-HMI Environments Using Automated Machine Learning: Design, Implementation, and Critical Evaluation of the Hermes Framework</h1>
         <p className="text-xl text-muted-foreground">Bridging the gap between Machine Learning anomaly detection and deterministic safety engineering in ICS environments.</p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-          <a href="/NeoFlame_Cristian-Iacob.pdf" target="_blank" rel="noreferrer">
+          <a href="/HermesFlame_Cristian-Iacob.pdf" target="_blank" rel="noreferrer">
             <Button className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-8 shadow-lg shadow-emerald-900/20">
               <Download className="w-4 h-4 mr-2" /> Download PDF
             </Button>
@@ -40,16 +40,16 @@ export default function Research() {
               Industrial control systems (ICS) — especially programmable logic controller (PLC) and human-machine interface (HMI) components that together constitute the functional heart of most ICSs — have become attractive targets for sophisticated cyber-adversaries. As IT-OT convergence has exposed these systems — whose design has traditionally been based on engineering objectives other than security — to a threat landscape for which they were never designed to defend themselves against, it is little surprise that such systems have already suffered numerous breaches — for example, those documented in recent reports of attacks against water treatment plants, transportation agencies, etc.
             </p>
             <p>
-              This dissertation documents the development and testing of <strong>NeoFlame</strong>, a web-based security-monitoring and anomalous-event-detection tool specifically designed to address this weakness by applying automated machine-learning (AutoML) techniques to real-time traffic analysis from the communication stream between the PLC/HMI component(s) of an ICS.
+              This dissertation documents the development and testing of <strong>Hermes</strong>, a web-based security-monitoring and anomalous-event-detection tool specifically designed to address this weakness by applying automated machine-learning (AutoML) techniques to real-time traffic analysis from the communication stream between the PLC/HMI component(s) of an ICS.
             </p>
             <p>
-              NeoFlame is composed of sixteen different modules that provide a complete end-to-end solution: asset management; live traffic capture; attack simulation; autoML-based ensemble model training; SHAP-based explanation; adversarial robustness assessment; and MITRE ATT&CK for ICS Threat Mapping. The analytical core of NeoFlame is a new feature-engineering tool called <strong>TRK25</strong> that automatically generates 25 statistically derived Modbus-TCP-traffic-stream features per packet in real time and feeds the resultant 25-dimensional vectors into an ensemble-classifier consisting of Random Forest-, XGBoost-, and Isolation Forest components.
+              Hermes is composed of sixteen different modules that provide a complete end-to-end solution: asset management; live traffic capture; attack simulation; autoML-based ensemble model training; SHAP-based explanation; adversarial robustness assessment; and MITRE ATT&CK for ICS Threat Mapping. The analytical core of Hermes is a new feature-engineering tool called <strong>TRK25</strong> that automatically generates 25 statistically derived Modbus-TCP-traffic-stream features per packet in real time and feeds the resultant 25-dimensional vectors into an ensemble-classifier consisting of Random Forest-, XGBoost-, and Isolation Forest components.
             </p>
             <p>
-              The performance of NeoFlame was tested using the <strong>HAI 21.03 benchmark dataset</strong> (Shin et al., 2021). The HAI 21.03 benchmark dataset contains actual Modbus-TCP traffic from a hardware-in-the-loop testbed containing 43,201 sensor reads, five actual attack windows and therefore represents the most realistic way possible to evaluate the effectiveness of any Modbus-TCP traffic-analysis tool in detecting anomalous behaviour.
+              The performance of Hermes was tested using the <strong>HAI 21.03 benchmark dataset</strong> (Shin et al., 2021). The HAI 21.03 benchmark dataset contains actual Modbus-TCP traffic from a hardware-in-the-loop testbed containing 43,201 sensor reads, five actual attack windows and therefore represents the most realistic way possible to evaluate the effectiveness of any Modbus-TCP traffic-analysis tool in detecting anomalous behaviour.
             </p>
             <p>
-              Therefore, one of the principal contributions of this dissertation is that NeoFlame demonstrates how machine learning-based Anomaly Detection can be successfully implemented in Operational Technology (OT)-based environments. However, as with all research projects, there are also some limitations associated with this study — for example, three of the modules included within NeoFlame remain currently unimplemented. Finally, since the HAI 21.03 dataset only contains synthetic Modbus-TCP traffic generated by a simulator, we have no means of validating that our results would generalise to real-world network conditions.
+              Therefore, one of the principal contributions of this dissertation is that Hermes demonstrates how machine learning-based Anomaly Detection can be successfully implemented in Operational Technology (OT)-based environments. However, as with all research projects, there are also some limitations associated with this study — for example, three of the modules included within Hermes remain currently unimplemented. Finally, since the HAI 21.03 dataset only contains synthetic Modbus-TCP traffic generated by a simulator, we have no means of validating that our results would generalise to real-world network conditions.
             </p>
           </CardContent>
         </Card>
@@ -109,7 +109,7 @@ export default function Research() {
                       <td className="px-4 py-2 text-right text-rose-400">8.1%</td>
                     </tr>
                     <tr className="bg-indigo-500/10">
-                      <td className="px-4 py-2 font-bold text-indigo-400">NeoFlame (Process-Aware)</td>
+                      <td className="px-4 py-2 font-bold text-indigo-400">Hermes (Process-Aware)</td>
                       <td className="px-4 py-2 text-right font-bold text-emerald-400">0.96</td>
                       <td className="px-4 py-2 text-right font-bold text-emerald-400">1.2%</td>
                     </tr>
@@ -155,7 +155,7 @@ export default function Research() {
             <CardTitle className="text-lg flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Implementation Status (v2.0 — May 2026)
             </CardTitle>
-            <CardDescription className="text-xs">Current status of NeoFlame modules per May 30, 2026 audit</CardDescription>
+            <CardDescription className="text-xs">Current status of Hermes modules per May 30, 2026 audit</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {[
@@ -196,8 +196,8 @@ export default function Research() {
           </CardHeader>
           <CardContent className="space-y-3">
             {[
-              { method: "GET", endpoint: "/api/neo/state", desc: "System health, assets online, anomaly rate" },
-              { method: "POST", endpoint: "/api/neo/ask", desc: "Hermes Agent — chat with reasoning trace" },
+              { method: "GET", endpoint: "/api/hermes/state", desc: "System health, assets online, anomaly rate" },
+              { method: "POST", endpoint: "/api/hermes/ask", desc: "Hermes Agent — chat with reasoning trace" },
               { method: "GET", endpoint: "/api/dashboard/stats", desc: "Dashboard metrics (tRPC protected)" },
               { method: "POST", endpoint: "/api/automl/train", desc: "Trigger AutoML training session" }
             ].map(api => (
@@ -226,7 +226,7 @@ export default function Research() {
           <CardTitle className="text-lg flex items-center gap-2">
             <ArrowRight className="w-5 h-5 text-rose-400" /> Implementation Roadmap (Thesis — 2026)
           </CardTitle>
-          <CardDescription>Sprints towards achieving 7-8/10 research score on NeoFlame</CardDescription>
+          <CardDescription>Sprints towards achieving 7-8/10 research score on Hermes</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -241,7 +241,7 @@ export default function Research() {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {[
-                  { sprint: "S1", dur: "1-2 wks", del: "Data ingestion, importable SWaT, real Neo metrics", done: false },
+                  { sprint: "S1", dur: "1-2 wks", del: "Data ingestion, importable SWaT, real Hermes metrics", done: false },
                   { sprint: "S2", dur: "2 wks", del: "Baseline ML (LSTM-AE), training UI, evaluation dashboard", done: true },
                   { sprint: "S3", dur: "2 wks", del: "AutoML engine, model registry, SOTA comparison", done: true },
                   { sprint: "S4", dur: "2 wks", del: "Visible Hermes: chat, memory, skills, decision logs", done: true },

@@ -9,7 +9,7 @@ export default function Ecosystem() {
     <div className="p-6 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold tracking-tight text-white">NeoFlame Ecosystem & Community</h1>
+          <h1 className="text-3xl font-display font-bold tracking-tight text-white">Hermes Ecosystem & Community</h1>
           <p className="text-muted-foreground mt-1">Access developer portals, open-source integrations, certifications, and our technical community.</p>
         </div>
       </div>
@@ -48,7 +48,7 @@ export default function Ecosystem() {
             <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 mb-4 group-hover:bg-emerald-500/20 transition-colors">
               <GraduationCap className="w-6 h-6 text-emerald-400" />
             </div>
-            <CardTitle>NeoFlame Academy</CardTitle>
+            <CardTitle>Hermes Academy</CardTitle>
             <CardDescription>Certified training programs for operators, SOC analysts, and auditors.</CardDescription>
           </CardHeader>
           <CardContent>

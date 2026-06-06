@@ -1,6 +1,6 @@
-# NeoFlame LTR-MF Evaluation Report (NeoFlame 2026c)
+# HermesFlame LTR-MF Evaluation Report (HermesFlame 2026c)
 
-This report presents the empirical evaluation results of the **Learning-based Threat Recognition and Memory Framework (LTR-MF)** implemented within the NeoFlame platform. Testing was conducted using the **KAIST HAI 21.03 benchmark dataset** to measure the accuracy, response latency, and operational overhead of the co-resident PLC security engine.
+This report presents the empirical evaluation results of the **Learning-based Threat Recognition and Memory Framework (LTR-MF)** implemented within the HermesFlame platform. Testing was conducted using the **KAIST HAI 21.03 benchmark dataset** to measure the accuracy, response latency, and operational overhead of the co-resident PLC security engine.
 
 ---
 

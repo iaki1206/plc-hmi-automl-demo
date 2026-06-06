@@ -49,7 +49,7 @@ export default function Blog() {
     <div className="p-6 space-y-8 max-w-4xl mx-auto">
       <div className="text-center space-y-4 mb-10">
         <h1 className="text-4xl font-display font-bold tracking-tight text-white">Development Blog</h1>
-        <p className="text-xl text-muted-foreground">Thoughts, technical deep-dives, and progress updates on building NeoFlame.</p>
+        <p className="text-xl text-muted-foreground">Thoughts, technical deep-dives, and progress updates on building Hermes.</p>
       </div>
 
       <div className="space-y-6">

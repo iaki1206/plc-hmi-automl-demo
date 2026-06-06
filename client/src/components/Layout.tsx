@@ -596,7 +596,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <footer className="mt-20 border-t border-white/5 bg-slate-950/50 pt-12 pb-8 px-6 lg:px-12 w-full max-w-7xl mx-auto relative z-10">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div>
-                  <h4 className="text-rose-400 font-bold text-lg mb-4 flex items-center gap-2">🔥 NeoFlame</h4>
+                  <h4 className="text-rose-400 font-bold text-lg mb-4 flex items-center gap-2">🔥 Hermes</h4>
                   <p className="text-slate-400 text-sm leading-relaxed">
                     Master's Research Project in OT Cybersecurity.<br/><br/>
                     Building open tools for industrial security. From research to production.
@@ -629,14 +629,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <li><Link href="/about" className="text-slate-400 hover:text-white transition-colors">About Cristian Iacob</Link></li>
                     <li><a href="https://www.linkedin.com/in/cristianiacob/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">LinkedIn</a></li>
                     <li><a href="https://github.com/iaki1206" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">GitHub</a></li>
-                    <li><a href="mailto:cristian.iacob@neoflame.tech" className="text-slate-400 hover:text-white transition-colors">Email</a></li>
+                    <li><a href="mailto:cristian.iacob@hermes.tech" className="text-slate-400 hover:text-white transition-colors">Email</a></li>
                   </ul>
                 </div>
               </div>
               
               <div className="mt-12 pt-6 border-t border-white/5 text-center text-xs text-slate-500">
                 <p>
-                  © 2026 NeoFlame — Research Project by Cristian Iacob | 
+                  © 2026 Hermes — Research Project by Cristian Iacob | 
                   <Link href="/research" className="hover:text-slate-300 ml-2">Research</Link> • 
                   <Link href="/product" className="hover:text-slate-300 mx-1">Product</Link> • 
                   <Link href="/architecture" className="hover:text-slate-300 mx-1">Architecture</Link> • 

@@ -214,7 +214,7 @@ const resolveApiUrl = () => {
     validateForgeApiBaseUrl(ENV.forgeApiUrl);
     return `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`;
   }
-  return "https://forge.neoflame.im/v1/chat/completions";
+  return "https://forge.hermes.im/v1/chat/completions";
 };
 
 function validateForgeApiBaseUrl(baseUrl: string) {

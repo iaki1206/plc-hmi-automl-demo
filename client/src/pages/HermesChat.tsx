@@ -25,7 +25,7 @@ interface Message {
   timestamp: string;
 }
 
-const NEO_API_KEY = "neo-neoflame-secret-key-2026";
+const HERMES_API_KEY = "hermes-hermes-secret-key-2026";
 
 const getPageContext = () => {
   const path = window.location.pathname;
@@ -44,7 +44,7 @@ const getPageContext = () => {
   return `The user is currently viewing the ${pageDesc}.`;
 };
 
-export default function NeoChat() {
+export default function HermesChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -68,8 +68,8 @@ export default function NeoChat() {
   // Listen to toggle event from Layout header
   useEffect(() => {
     const handleToggle = () => setIsOpen(prev => !prev);
-    window.addEventListener('toggle-neo-chat', handleToggle);
-    return () => window.removeEventListener('toggle-neo-chat', handleToggle);
+    window.addEventListener('toggle-hermes-chat', handleToggle);
+    return () => window.removeEventListener('toggle-hermes-chat', handleToggle);
   }, []);
 
   const handleSend = async (textToSend: string) => {
@@ -87,11 +87,11 @@ export default function NeoChat() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/neo/ask", {
+      const response = await fetch("/api/hermes/ask", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Neo-Key": NEO_API_KEY,
+          "X-Hermes-Key": HERMES_API_KEY,
         },
         body: JSON.stringify({
           prompt: trimmed,

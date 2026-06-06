@@ -11,7 +11,7 @@ const Home = lazy(() => import("./pages/Home"));
 const Traffic = lazy(() => import("./pages/Traffic"));
 const Attacks = lazy(() => import("./pages/Attacks"));
 const AutoML = lazy(() => import("./pages/AutoML"));
-const NeoChat = lazy(() => import("./pages/NeoChat"));
+const HermesChat = lazy(() => import("./pages/HermesChat"));
 const Experiments = lazy(() => import("./pages/Experiments"));
 const ExperimentDetail = lazy(() => import("./pages/ExperimentDetail"));
 const Metrics = lazy(() => import("./pages/Metrics"));
@@ -174,7 +174,7 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </Suspense>
-      <NeoChat />
+      <HermesChat />
     </Layout>
   );
 }

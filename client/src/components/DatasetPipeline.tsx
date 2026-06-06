@@ -71,7 +71,7 @@ export default function DatasetPipeline() {
           <CardTitle className="text-base flex items-center gap-2 text-indigo-400">
             <Play className="h-4 w-4" /> SWaT Live Ingestion & Preprocessing
           </CardTitle>
-          <CardDescription>Simulates the exact pipeline used to parse the raw CSV into NeoFlame's TRK25 backend.</CardDescription>
+          <CardDescription>Simulates the exact pipeline used to parse the raw CSV into Hermes's TRK25 backend.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {ingestionState === 'idle' ? (

@@ -53,7 +53,7 @@ ${recentAnomalies.map((a: any) => `- IP ${a.sourceIp} to ${a.destinationIp} Prot
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.neoModel,
+        model: ENV.hermesModel,
         prompt: prompt,
         stream: false
       })

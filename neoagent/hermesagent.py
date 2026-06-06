@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NeoAgent v1.0 — Distributed OT Network Probe
+HermesAgent v1.0 — Distributed OT Network Probe
 =============================================
 Deploy on any Linux machine in an OT network segment.
 Collects: ARP table, open ports, local Modbus registers (passive),
@@ -11,9 +11,9 @@ Usage:
   python3 neoagent.py
 
 Environment variables (or edit CONFIG below):
-  NEO_SERVER   — URL of NeoFlame server (e.g. http://192.168.1.200)
-  NEO_KEY      — API key (must match NEO_API_KEY on server)
-  NEO_IFACE    — Network interface to monitor (default: eth0)
+  HERMES_SERVER   — URL of HermesFlame server (e.g. http://192.168.1.200)
+  HERMES_KEY      — API key (must match HERMES_API_KEY on server)
+  HERMES_IFACE    — Network interface to monitor (default: eth0)
   PROBE_ID     — Unique name for this agent (default: hostname)
   INTERVAL     — Seconds between reports (default: 30)
 """
@@ -34,7 +34,7 @@ try:
     HAS_REQUESTS = True
 except ImportError:
     HAS_REQUESTS = False
-    print("[NeoAgent] WARNING: 'requests' not installed. Run: pip install requests")
+    print("[HermesAgent] WARNING: 'requests' not installed. Run: pip install requests")
 
 try:
     from pymodbus.client import ModbusTcpClient
@@ -44,10 +44,10 @@ except ImportError:
 
 # ── Configuration ───────────────────────────────────────────────────────────────
 CONFIG = {
-    "neo_server": os.environ.get("NEO_SERVER", "http://localhost"),
-    "neo_key":    os.environ.get("NEO_KEY",    "neo-neoflame-secret-key-2026"),
+    "neo_server": os.environ.get("HERMES_SERVER", "http://localhost"),
+    "neo_key":    os.environ.get("HERMES_KEY",    "hermes-neoflame-secret-key-2026"),
     "probe_id":   os.environ.get("PROBE_ID",   socket.gethostname()),
-    "iface":      os.environ.get("NEO_IFACE",  "eth0"),
+    "iface":      os.environ.get("HERMES_IFACE",  "eth0"),
     "interval":   int(os.environ.get("INTERVAL", "30")),
     # Modbus targets to poll (passive read-only)
     "modbus_targets": json.loads(os.environ.get("MODBUS_TARGETS", "[]")),
@@ -56,7 +56,7 @@ CONFIG = {
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [NeoAgent] %(levelname)s %(message)s",
+    format="%(asctime)s [HermesAgent] %(levelname)s %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S"
 )
 log = logging.getLogger("neoagent")
@@ -188,7 +188,7 @@ def detect_local_anomaly(arp: list, ports: list, stats: dict) -> bool:
     _prev_stats = {"arp_ips": list(current_ips), "rx_bytes": curr_rx}
     return anomaly
 
-# ── Send to NeoFlame ──────────────────────────────────────────────────────────
+# ── Send to HermesFlame ──────────────────────────────────────────────────────────
 def send_report(arp: list, ports: list, stats: dict, modbus: list, anomaly: bool) -> bool:
     if not HAS_REQUESTS:
         log.error("requests library missing — cannot send report")
@@ -197,7 +197,7 @@ def send_report(arp: list, ports: list, stats: dict, modbus: list, anomaly: bool
     payload = {
         "probeId":          CONFIG["probe_id"],
         "device":           CONFIG["probe_id"],
-        "protocol":         "NeoAgent",
+        "protocol":         "HermesAgent",
         "arpTable":         arp,
         "listeningPorts":   ports,
         "localAnomalyFlag": anomaly,
@@ -213,12 +213,12 @@ def send_report(arp: list, ports: list, stats: dict, modbus: list, anomaly: bool
         }
     }
 
-    url = f"{CONFIG['neo_server']}/api/neo/ot-ingest"
+    url = f"{CONFIG['neo_server']}/api/hermes/ot-ingest"
     try:
         r = requests.post(
             url,
             json=payload,
-            headers={"X-Neo-Key": CONFIG["neo_key"], "Content-Type": "application/json"},
+            headers={"X-Hermes-Key": CONFIG["neo_key"], "Content-Type": "application/json"},
             timeout=10
         )
         if r.status_code == 200:
@@ -227,7 +227,7 @@ def send_report(arp: list, ports: list, stats: dict, modbus: list, anomaly: bool
         else:
             log.warning(f"Server returned {r.status_code}: {r.text[:200]}")
     except requests.exceptions.ConnectionError:
-        log.error(f"Cannot connect to {url} — NeoFlame server unreachable")
+        log.error(f"Cannot connect to {url} — HermesFlame server unreachable")
     except Exception as e:
         log.error(f"Send failed: {e}")
     return False
@@ -235,7 +235,7 @@ def send_report(arp: list, ports: list, stats: dict, modbus: list, anomaly: bool
 # ── Main Loop ─────────────────────────────────────────────────────────────────
 def main():
     log.info("=" * 60)
-    log.info(f"NeoAgent v1.0 starting on {socket.gethostname()}")
+    log.info(f"HermesAgent v1.0 starting on {socket.gethostname()}")
     log.info(f"  Server:   {CONFIG['neo_server']}")
     log.info(f"  Probe ID: {CONFIG['probe_id']}")
     log.info(f"  Interval: {CONFIG['interval']}s")
@@ -261,7 +261,7 @@ def main():
                     log.error("5 consecutive failures — check server connectivity")
 
         except KeyboardInterrupt:
-            log.info("NeoAgent stopped by user")
+            log.info("HermesAgent stopped by user")
             break
         except Exception as e:
             log.error(f"Unexpected error: {e}", exc_info=True)

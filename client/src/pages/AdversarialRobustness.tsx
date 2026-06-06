@@ -124,7 +124,7 @@ export default function AdversarialRobustness() {
             <Target className="w-5 h-5 text-red-400" /> Adversarial Perturbation Evaluation Matrix
           </CardTitle>
           <CardDescription>
-            Theoretical and empirical degradation rates of NeoFlame classifiers under adversarial attacks.
+            Theoretical and empirical degradation rates of Hermes classifiers under adversarial attacks.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -13,7 +13,7 @@ const ROADMAP_ITEMS = [
       "Zero Trust Microsegmentation Engine",
       "Astraea DPI Matrix (450+ Protocol Parsers)",
       "Digital Twin What-If Sandbox",
-      "Neo AI Copilot (Context-Aware LLM Assistant)",
+      "Hermes AI Copilot (Context-Aware LLM Assistant)",
       "Multi-format Data Ingestion Pipeline (PCAP, CSV, JSON, PDF)",
       "Interactive Asset Topology with Live Inspection",
       "Operational Whiteboard & Session Handovers"
@@ -49,7 +49,7 @@ export default function Roadmap() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold tracking-tight text-white">Platform Roadmap & Changelog</h1>
-          <p className="text-muted-foreground mt-1">Strategic milestones for the NeoFlame Industrial Security Platform.</p>
+          <p className="text-muted-foreground mt-1">Strategic milestones for the Hermes Industrial Security Platform.</p>
         </div>
       </div>
 
@@ -127,7 +127,7 @@ export default function Roadmap() {
             </CardHeader>
             <CardContent className="text-sm text-slate-300 space-y-2">
               <p><strong>Cloud/SaaS Subscription.</strong> Once the platform generates stable traffic and the cloud infrastructure scales, a basic monthly subscription will be introduced.</p>
-              <p>This covers server bandwidth, database hosting, and LLM API costs for the Neo Copilot.</p>
+              <p>This covers server bandwidth, database hosting, and LLM API costs for the Hermes Copilot.</p>
             </CardContent>
           </Card>
 

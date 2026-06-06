@@ -1,11 +1,11 @@
-# NeoAgent — Quick Deploy
+# HermesAgent — Quick Deploy
 # Instalare în 1 comandă pe orice mașină Linux
 
 ## Fără Docker (direct pe mașină)
 ```bash
 pip3 install requests pymodbus
-export NEO_SERVER=http://192.168.1.200   # IP-ul NeoFlame
-export NEO_KEY=neo-neoflame-secret-key-2026
+export HERMES_SERVER=http://192.168.1.200   # IP-ul HermesFlame
+export HERMES_KEY=hermes-neoflame-secret-key-2026
 export PROBE_ID=agent-vlan10-plc
 export INTERVAL=30
 python3 neoagent.py
@@ -16,8 +16,8 @@ python3 neoagent.py
 docker run -d \
   --name neoagent \
   --network host \
-  -e NEO_SERVER=http://192.168.1.200 \
-  -e NEO_KEY=neo-neoflame-secret-key-2026 \
+  -e HERMES_SERVER=http://192.168.1.200 \
+  -e HERMES_KEY=hermes-neoflame-secret-key-2026 \
   -e PROBE_ID=agent-vlan10 \
   -e INTERVAL=30 \
   --restart unless-stopped \
@@ -28,12 +28,12 @@ docker run -d \
 ```bash
 # /etc/systemd/system/neoagent.service
 [Unit]
-Description=NeoAgent OT Probe
+Description=HermesAgent OT Probe
 After=network.target
 
 [Service]
-Environment=NEO_SERVER=http://192.168.1.200
-Environment=NEO_KEY=neo-neoflame-secret-key-2026
+Environment=HERMES_SERVER=http://192.168.1.200
+Environment=HERMES_KEY=hermes-neoflame-secret-key-2026
 Environment=PROBE_ID=agent-vlan10
 ExecStart=/usr/bin/python3 /opt/neoagent/neoagent.py
 Restart=always

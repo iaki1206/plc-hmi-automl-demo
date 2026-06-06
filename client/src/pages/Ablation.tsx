@@ -6,7 +6,7 @@ import { Shield, Cpu, Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Cpu
 
 const ABLATION_DATA = [
   {
-    configuration: "1. Full NeoFlame Framework",
+    configuration: "1. Full Hermes Framework",
     f1: 0.965,
     precision: 0.972,
     recall: 0.958,

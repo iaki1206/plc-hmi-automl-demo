@@ -1,5 +1,5 @@
 """
-NeoFlame — ICS Dataset Importer
+Hermes — ICS Dataset Importer
 ================================
 Reads real ICS/OT datasets from /datasets volume and imports into MySQL
 using the EXISTING ingested_datasets + ingested_records schema.
@@ -28,9 +28,9 @@ from flask import Flask, jsonify
 # ── Config ────────────────────────────────────────────────────────────────────
 DB_HOST = os.getenv("DB_HOST", "db")
 DB_PORT = int(os.getenv("DB_PORT", "3306"))
-DB_USER = os.getenv("MYSQL_USER", "neoflame")
-DB_PASS = os.getenv("MYSQL_PASSWORD", "neoflame")
-DB_NAME = os.getenv("MYSQL_DATABASE", "neoflame")
+DB_USER = os.getenv("MYSQL_USER", "hermes")
+DB_PASS = os.getenv("MYSQL_PASSWORD", "hermes")
+DB_NAME = os.getenv("MYSQL_DATABASE", "hermes")
 DATASETS_PATH = os.getenv("DATASETS_PATH", "/datasets")
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "1000"))
 

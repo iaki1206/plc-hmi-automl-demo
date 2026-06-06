@@ -17,8 +17,8 @@ import * as db from "../db";
 import { registerIngestionRoutes } from "../ingestionRoutes";
 import { initWebSocketServer } from "../wsProgress";
 import { ENV } from "./env";
-import { neoRouter } from "../neoRoutes";
-import { visitorTrackingMiddleware } from "../neoNotifier";
+import { hermesRouter } from "../hermesRoutes";
+import { visitorTrackingMiddleware } from "../hermesNotifier";
 import { startPlcCollector, stopPlcCollector } from "../plcCollector";
 import { bootstrapEnsembleCalibration } from "../adaptive/ensembleEngine";
 
@@ -213,7 +213,7 @@ async function startServer() {
   app.use("/api/trpc", apiLimiter);
   app.use("/api/ingest", apiLimiter);
   app.use("/api/oauth", apiLimiter);
-  app.use("/api/neo", apiLimiter);
+  app.use("/api/hermes", apiLimiter);
   app.use("/health", publicLimiter);
   app.use("/metrics", publicLimiter);
 
@@ -225,12 +225,12 @@ async function startServer() {
   logger.info("[Auth] Native Email verification system active");
   // Data Ingestion Hub — file upload endpoint
   registerIngestionRoutes(app);
-  // Neo Bot Integration API
-  app.use("/api/neo", neoRouter);
-  logger.info("[Neo] Bot integration API mounted at /api/neo");
-  // Visitor Tracking — alerteaza Neo pe Telegram cand cineva acceseaza platforma
+  // Hermes Bot Integration API
+  app.use("/api/hermes", hermesRouter);
+  logger.info("[Hermes] Bot integration API mounted at /api/hermes");
+  // Visitor Tracking — alerteaza Hermes pe Telegram cand cineva acceseaza platforma
   app.use(visitorTrackingMiddleware);
-  logger.info("[Neo] Visitor tracking middleware active");
+  logger.info("[Hermes] Visitor tracking middleware active");
 
   // WebSocket progress server for real-time parsing/training updates
   initWebSocketServer(server);

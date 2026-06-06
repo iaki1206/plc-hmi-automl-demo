@@ -44,7 +44,7 @@ ${msg}
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              model: ENV.neoModel,
+              model: ENV.hermesModel,
               prompt: prompt,
               stream: false
             })

@@ -14,7 +14,7 @@ import type {
   GetUserInfoResponse,
   GetUserInfoWithJwtRequest,
   GetUserInfoWithJwtResponse,
-} from "./types/neoFlameTypes";
+} from "./types/hermesFlameTypes";
 // Utility function
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
@@ -160,7 +160,7 @@ class SDKServer {
   }
 
   /**
-   * Create a session token for a NeoFlame user openId
+   * Create a session token for a Hermes user openId
    * @example
    * const sessionToken = await sdk.createSessionToken(userInfo.openId);
    */

@@ -348,7 +348,7 @@ export default function Home() {
               </div>
               <p className="text-sm md:text-md text-slate-300 leading-relaxed max-w-4xl">
                 Traditional OT security vendors treat network telemetry in isolation, often resulting in excessive false positives. 
-                <span className="font-bold text-white"> NeoFlame </span> transforms detection by fusing 
+                <span className="font-bold text-white"> Hermes </span> transforms detection by fusing 
                 <span className="text-indigo-400 font-semibold underline decoration-indigo-500/30 decoration-2 underline-offset-4"> ML-based anomaly detection </span> with 
                 <span className="text-rose-400 font-semibold underline decoration-rose-500/30 decoration-2 underline-offset-4"> HAZOP/LOPA safety correlations</span>. 
                 We alert only when a network anomaly threatens the physical process safety bounds — eliminating "white noise" and focusing SOC response on real cyber-physical consequences.

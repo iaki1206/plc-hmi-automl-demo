@@ -1,5 +1,5 @@
 /**
- * Google Maps API Integration for NeoFlame WebDev Templates
+ * Google Maps API Integration for Hermes WebDev Templates
  * 
  * Main function: makeRequest<T>(endpoint, params) - Makes authenticated requests to Google Maps APIs
  * All credentials are automatically injected. Array parameters use | as separator.

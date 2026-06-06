@@ -12,18 +12,18 @@ Traditional IT-derived cybersecurity solutions are fundamentally incompatible wi
 
 These limitations demonstrate the need for a paradigm shift in embedded OT security. The vertebrate adaptive immune system provides a compelling biological blueprint for addressing these challenges. It operates as a distributed, resource-efficient, and self-learning system that utilizes a dual-layer defense mechanism: an immediate, deterministic response to known pathogens (innate immunity) and a slower, adaptive learning process to recognize and remember novel pathogens (adaptive immunity). 
 
-This research proposes the design, implementation, and empirical evaluation of the **NeoFlame LTR-MF (Learning-based Threat Recognition and Memory Framework)**. To reconcile the biological design concepts with practical industrial deployment, a clear distinction must be made between the runtime security model and the supervisory visual interface:
+This research proposes the design, implementation, and empirical evaluation of the **HermesFlame LTR-MF (Learning-based Threat Recognition and Memory Framework)**. To reconcile the biological design concepts with practical industrial deployment, a clear distinction must be made between the runtime security model and the supervisory visual interface:
 1. **The Biological Metaphor (PLC Runtime)**: The vertebrate immunology principles serve strictly as an architectural metaphor for the co-resident engine running within the Siemens S7-1500 PLC runtime. The Innate Layer represents immediate, deterministic execution checkups (scan cycle timing metrics, DFA state validation, and cryptographic memory hashes), while the Adaptive Layer represents background, resource-efficient incremental learning (Hoeffding Trees and Gaussian Naive Bayes), and the Threat Signature Database represents immunological memory.
-2. **The Engineering Implementation (Supervisory Web Application)**: Conversely, the operator-facing interface (accessible via the NeoFlame Web Console at `neoflame.tech`) translates these biological abstractions into standard, industry-recognized OT security parameters. The interface does not expose immunological terminology; instead, it is structured around **AutoML** (Isolation Forest, Autoencoders, and GMM models), **Astraea DPI** (Deep Packet Inspection for protocol anomaly parsing), and **HAZOP/LOPA** safety correlation matrices to map cyber alerts directly to physical process safety hazards.
+2. **The Engineering Implementation (Supervisory Web Application)**: Conversely, the operator-facing interface (accessible via the HermesFlame Web Console at `neoflame.tech`) translates these biological abstractions into standard, industry-recognized OT security parameters. The interface does not expose immunological terminology; instead, it is structured around **AutoML** (Isolation Forest, Autoencoders, and GMM models), **Astraea DPI** (Deep Packet Inspection for protocol anomaly parsing), and **HAZOP/LOPA** safety correlation matrices to map cyber alerts directly to physical process safety hazards.
 
 The framework is implemented as a co-resident security module executing directly within the Siemens S7-1500 PLC runtime environment, eliminating the latency and security vulnerabilities associated with external, web-based monitoring agents.
 
-![Figure 1.1: Conceptual architecture of the protected industrial environment, showing the co-resident NeoFlame LTR-MF module running within the Siemens S7-1500 PLC runtime, interfaced with the HMI/web application for GMM-based supervised adaptation quarantine.](screenshots/neoflame_architecture.png)
+![Figure 1.1: Conceptual architecture of the protected industrial environment, showing the co-resident HermesFlame LTR-MF module running within the Siemens S7-1500 PLC runtime, interfaced with the HMI/web application for GMM-based supervised adaptation quarantine.](screenshots/neoflame_architecture.png)
 
 ---
 
 ## 1.2 Research Aims and Objectives
-The primary aim of this dissertation is to design, implement, and critically evaluate a co-resident, biologically-inspired cybersecurity framework (NeoFlame LTR-MF) that operates directly within real-time PLC runtimes to provide adaptive anomaly detection and threat memory without compromising functional safety or deterministic execution constraints.
+The primary aim of this dissertation is to design, implement, and critically evaluate a co-resident, biologically-inspired cybersecurity framework (HermesFlame LTR-MF) that operates directly within real-time PLC runtimes to provide adaptive anomaly detection and threat memory without compromising functional safety or deterministic execution constraints.
 
 To achieve this primary aim, the following specific research objectives must be addressed:
 1.  **Design a co-resident, dual-layer architecture** for the Siemens S7-1500 PLC runtime that partitions security operations into a deterministic, sub-millisecond Innate Layer and a resource-constrained, incremental learning Adaptive Layer.
@@ -57,7 +57,7 @@ This study adopts the Design Science Research Methodology (DSRM) as the primary 
 The implementation of the DSRM in this research is structured into four distinct, sequential phases:
 1.  **Requirements Analysis**: This phase derives the functional and non-functional constraints of the security system. It establishes the limits of CPU cycle consumption (targeting less than 10% of the overall scan cycle), memory footprint limits (allocating under 512 KB of PLC RAM and retentive memory), and functional safety timing boundaries (IEC 61508 compatibility).
 2.  **System Design**: This phase models the dual-layer architecture (Innate and Adaptive Layers), defines the mathematical equations for timing anomalies, and designs the data structures for the 77-byte threat signature database and the Gaussian Mixture Model (GMM) self-registry.
-3.  **Implementation**: The LTR-MF co-resident security module is implemented as a specialized organizational block (OB) within the PLC execution runtime. The supervisory HMI/UI dashboard (the NeoFlame Web Console) is developed to interface with the PLC runtime strictly for configuration, threat reporting, and the *Supervised Adaptation Protocol*, serving as the validation portal for quarantined events.
+3.  **Implementation**: The LTR-MF co-resident security module is implemented as a specialized organizational block (OB) within the PLC execution runtime. The supervisory HMI/UI dashboard (the HermesFlame Web Console) is developed to interface with the PLC runtime strictly for configuration, threat reporting, and the *Supervised Adaptation Protocol*, serving as the validation portal for quarantined events.
 4.  **Evaluation**: The complete artifact is deployed within a cycle-accurate virtual PLC environment. Performance is validated using simulated operational workloads and structured attack scenarios, measuring metrics such as True Positive Rate (TPR), False Positive Rate (FPR), detection latency, and CPU overhead.
 
 ```mermaid
@@ -76,12 +76,12 @@ graph TD
     P4 -->|Feedback loop: Optimize code overhead| P3
     P4 -->|Feedback loop: Refine threat boundaries| P2
 ```
-*Figure 3.1: Design Science Research Methodology (DSRM) flow adapted for the NeoFlame LTR-MF, illustrating the incremental development phases and the feedback paths between PLCSIM evaluation and code optimization.*
+*Figure 3.1: Design Science Research Methodology (DSRM) flow adapted for the HermesFlame LTR-MF, illustrating the incremental development phases and the feedback paths between PLCSIM evaluation and code optimization.*
 
 ---
 
 ## 3.2 Experimental Emulation Environment
-To validate the real-time performance and functional safety compliance of the NeoFlame LTR-MF framework, experiments were conducted within a high-fidelity, cycle-accurate simulation environment. Physical PLC hardware testing introduces constraints regarding instrumentation granularity and safety risks when executing destructive attack payloads. Conversely, standard network simulators fail to capture PLC operating system scheduling behavior, task preemption, and execution jitter.
+To validate the real-time performance and functional safety compliance of the HermesFlame LTR-MF framework, experiments were conducted within a high-fidelity, cycle-accurate simulation environment. Physical PLC hardware testing introduces constraints regarding instrumentation granularity and safety risks when executing destructive attack payloads. Conversely, standard network simulators fail to capture PLC operating system scheduling behavior, task preemption, and execution jitter.
 
 To resolve this, the experimental platform utilizes **Siemens PLCSIM Advanced V4.0**. This emulation environment provides a virtual instance of the S7-1500 PLC runtime, exposing the full communication stack and executing compiled PLC binary code (Ladder Logic and Structured Control Language) with cycle-accurate timing. The simulation was hosted on a dedicated server configured with an Intel Xeon E5-2680 v4 CPU (14 cores, 28 threads, 2.40 GHz) and 64 GB of DDR4 RAM.
 
@@ -103,12 +103,12 @@ To evaluate the resilience of the framework, a suite of 18 distinct attack varia
 | **Logic Injection** | 6 | Ladder logic parameter tampering, setpoint manipulation of analog dosing thresholds, and safety interlock bypass configurations. |
 | **Zero-Day Attacks** | 3 | Synthesized protocol anomalies, out-of-sequence S7 packets, and multi-stage exploit chains not documented in existing signature bases. |
 
-![Figure 3.2: Siemens TIA Portal V18 engineering station configuration, illustrating the program block structure (OB1 main loop, OB30 cyclic interrupt, and the co-resident NeoFlame LTR-MF organizational block) deployed to the PLCSIM Advanced environment.](screenshots/tia_portal_config.png)
+![Figure 3.2: Siemens TIA Portal V18 engineering station configuration, illustrating the program block structure (OB1 main loop, OB30 cyclic interrupt, and the co-resident HermesFlame LTR-MF organizational block) deployed to the PLCSIM Advanced environment.](screenshots/tia_portal_config.png)
 
 ---
 
 ## 3.3 Dual-Layer Feature Extraction and State Normalization
-The NeoFlame LTR-MF framework operates on a restricted set of $d \le 16$ state features extracted at the boundary of each PLC scan cycle. Restricting the dimensionality of the feature space is a critical methodological requirement to ensure that feature extraction and subsequent classification can execute within the CPU time budget allocated to security operations ($B_{\text{sec}} \le 1.5 \text{ ms}$).
+The HermesFlame LTR-MF framework operates on a restricted set of $d \le 16$ state features extracted at the boundary of each PLC scan cycle. Restricting the dimensionality of the feature space is a critical methodological requirement to ensure that feature extraction and subsequent classification can execute within the CPU time budget allocated to security operations ($B_{\text{sec}} \le 1.5 \text{ ms}$).
 
 ### 3.3.1 Feature Vector Selection
 The feature vector $x \in \mathbb{R}^{16}$ contains variables capturing physical process telemetry, communication patterns, and system-level execution metrics:
@@ -198,7 +198,7 @@ $$N_{\text{max}} = \frac{262,144 \text{ bytes}}{77 \text{ bytes/signature}} \app
 
 This database is managed using a two-tier cache structure. A high-speed L1 cache containing the 128 most recently matched signatures is maintained in PLC RAM. The complete signature database (L2 store) resides in non-volatile retentive memory. Signature replacement is governed by a Least Recently Used (LRU) policy, with priority adjustments based on threat severity.
 
-![Figure 3.3: NeoFlame Web Console diagnostic interface, showcasing the Active Threat Signature Registry with associated feature hashes, severity classifications, and real-time detection counts retrieved from the PLC's retentive memory.](screenshots/neoflame_quarantine.png)
+![Figure 3.3: HermesFlame Web Console diagnostic interface, showcasing the Active Threat Signature Registry with associated feature hashes, severity classifications, and real-time detection counts retrieved from the PLC's retentive memory.](screenshots/neoflame_quarantine.png)
 
 ### 3.5.2 Dynamic Self-Registry
 To prevent false alarms caused by legitimate process modifications (such as code updates or maintenance routines), the framework maintains a Dynamic Self-Registry representing normal system behavior. The self-registry models normal operations using a Gaussian Mixture Model (GMM):
@@ -215,7 +215,7 @@ $$\pi_j(t) = \pi_j(0) e^{-\lambda t}$$
 where $\lambda = \frac{\ln 2}{30 \times 86400}$, corresponding to a half-life of 30 days. Components whose weights fall below $\pi_{\text{min}} = 0.01$ are pruned.
 
 ### 3.5.3 Supervisory HMI and AutoML Web Console (neoflame.tech)
-To provide security engineers with a comprehensive overview of the OT network state, the co-resident PLC engine integrates with a centralized, web-based management panel (implemented as the NeoFlame Web Console and hosted at `neoflame.tech`). This console acts as the human-in-the-loop validation endpoint for the GMM quarantine protocol and provides supervisory configuration capabilities.
+To provide security engineers with a comprehensive overview of the OT network state, the co-resident PLC engine integrates with a centralized, web-based management panel (implemented as the HermesFlame Web Console and hosted at `neoflame.tech`). This console acts as the human-in-the-loop validation endpoint for the GMM quarantine protocol and provides supervisory configuration capabilities.
 
 The Web Console contains five primary operational views:
 1.  **Security Monitoring Dashboard (`dashboard.png`)**: Displays aggregated threat alerts, scan cycle time fluctuations, CPU load metrics, and active protocol warnings.
@@ -227,7 +227,7 @@ The Web Console contains five primary operational views:
 These views provide an engineering interface that translates embedded runtime anomaly statistics into actionable threat mitigation and process safety parameters.
 
 ````carousel
-![Figure 3.4: Central security monitoring dashboard of the NeoFlame Web Console, showing execution latency, CPU overhead, and active alarm trends.](screenshots/dashboard.png)
+![Figure 3.4: Central security monitoring dashboard of the HermesFlame Web Console, showing execution latency, CPU overhead, and active alarm trends.](screenshots/dashboard.png)
 <!-- slide -->
 ![Figure 3.5: AutoML pipeline interface, demonstrating Isolation Forest and Autoencoder parameter tuning on the HAI 21.03 dataset.](screenshots/automl.png)
 <!-- slide -->
@@ -241,7 +241,7 @@ These views provide an engineering interface that translates embedded runtime an
 ---
 
 ## 3.6 Evaluation Metrics and Standards Compliance
-The performance of the NeoFlame LTR-MF framework is evaluated using a combination of classification, execution, and compliance metrics.
+The performance of the HermesFlame LTR-MF framework is evaluated using a combination of classification, execution, and compliance metrics.
 
 ### 3.6.1 Classification Accuracy Metrics
 The classification capabilities are measured using the following parameters:

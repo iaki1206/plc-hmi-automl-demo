@@ -1,6 +1,6 @@
 import { updateAllBaselines } from "./baselineLearning";
 import { fetchAndSyncThreatIntel, isAutoFetchEnabled } from "./osintService";
-import { pushNewIncidentsToNeo, sendToNeo, notifyNeoScanDiff } from "./neoNotifier";
+import { pushNewIncidentsToNeo, sendToNeo, notifyHermesScanDiff } from "./hermesNotifier";
 import { logger } from "./logger";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import * as db from "./db";
@@ -26,8 +26,8 @@ let osintUpdateInterval: NodeJS.Timeout | null = null;
 let osintRetryTimeout: NodeJS.Timeout | null = null;
 let purgeInterval: NodeJS.Timeout | null = null;
 let taskRecoveryInterval: NodeJS.Timeout | null = null;
-let neoNotifierInterval: NodeJS.Timeout | null = null;
-let neoNotifierTimeout: NodeJS.Timeout | null = null;
+let hermesNotifierInterval: NodeJS.Timeout | null = null;
+let hermesNotifierTimeout: NodeJS.Timeout | null = null;
 let otScanScheduleInterval: NodeJS.Timeout | null = null;
 // ─── New: MLOps jobs ────────────────────────────────────────────────────────
 let driftDetectionInterval: NodeJS.Timeout | null = null;
@@ -615,16 +615,16 @@ async function seedTopologyNodes() {
 }
 
 // Initial AI scan removed (external AI dependency purged).
-// Local Ollama-based analysis is triggered on-demand via the Neo AI router.
+// Local Ollama-based analysis is triggered on-demand via the Hermes AI router.
 async function runInitialAiScan() {
   // no-op
 }
 
-// ─── Neo Notifier Job ─────────────────────────────────────────────────────────
-// Pushes new Critical/High incidents to Neo via Telegram daily at 7 AM
+// ─── Hermes Notifier Job ─────────────────────────────────────────────────────────
+// Pushes new Critical/High incidents to Hermes via Telegram daily at 7 AM
 
-function startNeoNotifierJob() {
-  if (neoNotifierTimeout) return;
+function startHermesNotifierJob() {
+  if (hermesNotifierTimeout) return;
 
   const scheduleNextRun = () => {
     const now = new Date();
@@ -637,23 +637,23 @@ function startNeoNotifierJob() {
     
     const delay = nextRun.getTime() - now.getTime();
     
-    neoNotifierTimeout = setTimeout(() => {
+    hermesNotifierTimeout = setTimeout(() => {
       void pushNewIncidentsToNeo();
       scheduleNextRun();
     }, delay);
   };
 
   scheduleNextRun();
-  logger.info("[Neo Notifier] Started — pushing incidents to Neo daily at 7 AM");
+  logger.info("[Hermes Notifier] Started — pushing incidents to Hermes daily at 7 AM");
 }
 
-function stopNeoNotifierJob() {
-  if (neoNotifierInterval) { clearInterval(neoNotifierInterval); neoNotifierInterval = null; }
-  if (neoNotifierTimeout) { clearTimeout(neoNotifierTimeout); neoNotifierTimeout = null; }
+function stopHermesNotifierJob() {
+  if (hermesNotifierInterval) { clearInterval(hermesNotifierInterval); hermesNotifierInterval = null; }
+  if (hermesNotifierTimeout) { clearTimeout(hermesNotifierTimeout); hermesNotifierTimeout = null; }
 }
 
 // ─── OT Network Monitor Job ──────────────────────────────────────────────────
-// Runs an OT-Safe discovery scan every 6 hours, compares with previous scan, notifies Neo of diffs
+// Runs an OT-Safe discovery scan every 6 hours, compares with previous scan, notifies Hermes of diffs
 
 let lastDiscoveredIps: Set<string> = new Set();
 
@@ -704,7 +704,7 @@ async function runScheduledOtScan() {
 
     if (added.length > 0 || removed.length > 0) {
       logger.info(`[OT Monitor] Diff: +${added.length} -${removed.length} devices`);
-      await notifyNeoScanDiff(added, removed);
+      await notifyHermesScanDiff(added, removed);
     }
 
     // Upsert new devices into topology
@@ -776,7 +776,7 @@ export function initializeScheduledJobs() {
   startPurgeJob();
   startTaskRecoveryJob();
   startTrafficGeneratorJob();
-  startNeoNotifierJob();
+  startHermesNotifierJob();
   startOtScanScheduleJob();
   // MLOps: drift detection + feature store
   startDriftDetectionJob();
@@ -819,7 +819,7 @@ export function cleanupScheduledJobs() {
   stopPurgeJob();
   stopTaskRecoveryJob();
   stopTrafficGeneratorJob();
-  stopNeoNotifierJob();
+  stopHermesNotifierJob();
   stopOtScanScheduleJob();
   // MLOps
   stopDriftDetectionJob();

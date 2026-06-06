@@ -1,6 +1,6 @@
-# NeoFlame Performance Comparison (NeoFlame 2026d)
+# HermesFlame Performance Comparison (HermesFlame 2026d)
 
-This document presents a performance comparison between the **NeoFlame Process-Aware AutoML** platform and traditional IT-derived Intrusion Detection Systems (IDS). The evaluation highlights classification accuracy, operational constraints, and resource consumption when protecting industrial control systems (ICS).
+This document presents a performance comparison between the **HermesFlame Process-Aware AutoML** platform and traditional IT-derived Intrusion Detection Systems (IDS). The evaluation highlights classification accuracy, operational constraints, and resource consumption when protecting industrial control systems (ICS).
 
 ---
 
@@ -8,7 +8,7 @@ This document presents a performance comparison between the **NeoFlame Process-A
 
 The systems were benchmarked against the **KAIST HAI 21.03** testbed dataset (43,201 records, 5 attack windows).
 
-| Metric | PCA Baseline | IT-Only Isolation Forest | Deep LSTM Model | NeoFlame Process-Aware |
+| Metric | PCA Baseline | IT-Only Isolation Forest | Deep LSTM Model | HermesFlame Process-Aware |
 | :--- | :---: | :---: | :---: | :---: |
 | **True Positive Rate (TPR)** | $78.1\%$ | $86.5\%$ | $95.2\%$ | **$97.2\%$** |
 | **False Positive Rate (FPR)** | $12.4\%$ | $8.1\%$ | $4.8\%$ | **$1.2\%$** |
@@ -19,7 +19,7 @@ The systems were benchmarked against the **KAIST HAI 21.03** testbed dataset (43
 *   **PCA Baseline:** Suffers from high False Positive Rates ($12.4\%$) because it fails to capture complex non-linear transitions in physical sensor states.
 *   **IT-Only Isolation Forest:** Uses network traffic parameters (IPs, packet size, inter-packet time) without physical variable context. While fast, it misses setpoint manipulations (stealth attacks) that match standard protocol formats.
 *   **Deep LSTM:** Excellent temporal anomaly detection, but exhibits high detection latency ($150\text{ ms}$) due to sequence processing buffers, and cannot run co-resident on PLC hardware due to computational limits.
-*   **NeoFlame:** Fuses L7 Deep Packet Inspection (DPI) with physical process variables and deterministic safety rules (HAZOP/LOPA matrix), achieving the highest F1-score ($0.965$) and lowest FPR ($1.2\%$).
+*   **HermesFlame:** Fuses L7 Deep Packet Inspection (DPI) with physical process variables and deterministic safety rules (HAZOP/LOPA matrix), achieving the highest F1-score ($0.965$) and lowest FPR ($1.2\%$).
 
 ---
 
@@ -27,7 +27,7 @@ The systems were benchmarked against the **KAIST HAI 21.03** testbed dataset (43
 
 Deploying cybersecurity inside Operational Technology (OT) requires satisfying strict hardware constraints:
 
-| Parameter | Standard IDS (IT) | Deep Learning (LSTM) | NeoFlame LTR-MF |
+| Parameter | Standard IDS (IT) | Deep Learning (LSTM) | HermesFlame LTR-MF |
 | :--- | :--- | :--- | :--- |
 | **Deployment Location** | External VM / Tap | External Edge Gateway | **Co-resident PLC OB block** |
 | **CPU Overhead** | $0\%$ (passive monitoring) | High ($>30\%$ of gateway CPU) | **Low ($8.5\%$ scan cycle load)** |
@@ -38,8 +38,8 @@ Deploying cybersecurity inside Operational Technology (OT) requires satisfying s
 
 ---
 
-## 3. Key Architectural Advantages of NeoFlame
+## 3. Key Architectural Advantages of HermesFlame
 
-1.  **Zero Network Jitter:** By running as a co-resident organizational block, NeoFlame removes dependency on external network collectors, eliminating latency or packet drops.
+1.  **Zero Network Jitter:** By running as a co-resident organizational block, HermesFlame removes dependency on external network collectors, eliminating latency or packet drops.
 2.  **HAZOP/LOPA Validation:** Network anomalies are validated against physical process safety equations. An alert is only prioritized if it threatens physical safety boundaries, reducing false alarm fatigue by up to $85\%$.
 3.  **Immunological Memory:** The 77-byte signature format allows the PLC to keep a persistent local database of past threats, enabling immediate innate blocking if a signature matches.

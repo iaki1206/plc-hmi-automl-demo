@@ -1,11 +1,11 @@
 /**
- * neoNotifier.ts
- * Sends critical notifications to Neo via Telegram Bot API.
- * Neo receives alerts and processes them with Ollama.
+ * hermesNotifier.ts
+ * Sends critical notifications to Hermes via Telegram Bot API.
+ * Hermes receives alerts and processes them with Ollama.
  *
  * Config (env vars or Settings from UI):
- *   NEO_TELEGRAM_BOT_TOKEN  — Telegram bot token
- *   NEO_TELEGRAM_CHAT_ID    — chat_id where Neo listens
+ *   HERMES_TELEGRAM_BOT_TOKEN  — Telegram bot token
+ *   HERMES_TELEGRAM_CHAT_ID    — chat_id where Hermes listens
  *
  * Also exports: visitorTrackingMiddleware — attach to Express for real-time
  * visitor alerts with GeoIP + Ollama AI explanation of each request.
@@ -17,8 +17,8 @@ import { ENV } from "./_core/env";
 import type { Request, Response, NextFunction } from "express";
 
 
-const BOT_TOKEN  = process.env.NEO_TELEGRAM_BOT_TOKEN  ?? "";
-const CHAT_ID    = process.env.NEO_TELEGRAM_CHAT_ID    ?? "";
+const BOT_TOKEN  = process.env.HERMES_TELEGRAM_BOT_TOKEN  ?? "";
+const CHAT_ID    = process.env.HERMES_TELEGRAM_CHAT_ID    ?? "";
 const TELEGRAM_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
 
 // Deduplication: do not send the same title more than once every 30 minutes
@@ -42,11 +42,11 @@ function markSent(key: string) {
 }
 
 /**
- * Sends a plain text message to Neo on Telegram.
+ * Sends a plain text message to Hermes on Telegram.
  */
 export async function sendToNeo(text: string): Promise<boolean> {
   if (!BOT_TOKEN || !CHAT_ID) {
-    logger.debug("[NeoNotifier] Telegram not configured (set NEO_TELEGRAM_BOT_TOKEN + NEO_TELEGRAM_CHAT_ID)");
+    logger.debug("[HermesNotifier] Telegram not configured (set HERMES_TELEGRAM_BOT_TOKEN + HERMES_TELEGRAM_CHAT_ID)");
     return false;
   }
 
@@ -62,21 +62,21 @@ export async function sendToNeo(text: string): Promise<boolean> {
     });
     const data = await res.json() as any;
     if (!data.ok) {
-      logger.warn("[NeoNotifier] Telegram API error", { description: data.description });
+      logger.warn("[HermesNotifier] Telegram API error", { description: data.description });
       return false;
     }
     return true;
   } catch (e: any) {
-    logger.warn("[NeoNotifier] sendToNeo failed", { message: e?.message });
+    logger.warn("[HermesNotifier] sendToNeo failed", { message: e?.message });
     return false;
   }
 }
 
 /**
- * Notifies Neo about a critical/high incident.
+ * Notifies Hermes about a critical/high incident.
  * With deduplication — does not spam the same incident.
  */
-export async function notifyNeoAboutIncident(incident: {
+export async function notifyHermesAboutIncident(incident: {
   id?: number;
   title: string;
   severity: string;
@@ -98,18 +98,18 @@ export async function notifyNeoAboutIncident(incident: {
   const dstStr = targetIp ? `\nDst: <code>${targetIp}</code>` : "";
   const typeStr = type ? `\nType: ${type}` : "";
 
-  const msg = `${emoji} <b>NeoFlame Alert — ${severity}</b>\n\n` +
+  const msg = `${emoji} <b>Hermes Alert — ${severity}</b>\n\n` +
               `<b>${title}</b>${srcStr}${dstStr}${typeStr}\n\n` +
               `<i>${new Date().toLocaleTimeString("en-GB")}</i>`;
 
   await sendToNeo(msg);
-  logger.info(`[NeoNotifier] Sent ${severity} incident to Neo: ${title}`);
+  logger.info(`[HermesNotifier] Sent ${severity} incident to Hermes: ${title}`);
 }
 
 /**
- * Notifies Neo about a newly discovered device in the network.
+ * Notifies Hermes about a newly discovered device in the network.
  */
-export async function notifyNeoNewDevice(ip: string, mac: string, probeId: string): Promise<void> {
+export async function notifyHermesNewDevice(ip: string, mac: string, probeId: string): Promise<void> {
   const deduKey = `new_device|${ip}`;
   if (isRecent(deduKey)) return;
   markSent(deduKey);
@@ -120,13 +120,13 @@ export async function notifyNeoNewDevice(ip: string, mac: string, probeId: strin
               `<i>Auto-added to Asset Inventory for review.</i>`;
 
   await sendToNeo(msg);
-  logger.info(`[NeoNotifier] Sent new device alert to Neo: ${ip}`);
+  logger.info(`[HermesNotifier] Sent new device alert to Hermes: ${ip}`);
 }
 
 /**
- * Notifies Neo about an OT network topology change (discovery scan diff).
+ * Notifies Hermes about an OT network topology change (discovery scan diff).
  */
-export async function notifyNeoScanDiff(added: string[], removed: string[]): Promise<void> {
+export async function notifyHermesScanDiff(added: string[], removed: string[]): Promise<void> {
   if (added.length === 0 && removed.length === 0) return;
 
   const deduKey = `scan_diff|${added.join(",")}|${removed.join(",")}`;
@@ -143,7 +143,7 @@ export async function notifyNeoScanDiff(added: string[], removed: string[]): Pro
 }
 
 /**
- * Periodic scan of new incidents and push to Neo.
+ * Periodic scan of new incidents and push to Hermes.
  * Called from scheduledJobs.ts every 5 minutes.
  */
 export async function pushNewIncidentsToNeo(): Promise<void> {
@@ -156,16 +156,16 @@ export async function pushNewIncidentsToNeo(): Promise<void> {
     );
 
     for (const inc of recentCritical) {
-      await notifyNeoAboutIncident(inc);
+      await notifyHermesAboutIncident(inc);
     }
   } catch (e: any) {
-    logger.debug("[NeoNotifier] pushNewIncidentsToNeo error", { message: e?.message });
+    logger.debug("[HermesNotifier] pushNewIncidentsToNeo error", { message: e?.message });
   }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ── Visitor Tracking Middleware ───────────────────────────────────────────────
-// Detects real visitors on NeoFlame and sends a Telegram alert including:
+// Detects real visitors on Hermes and sends a Telegram alert including:
 //  - IP + GeoIP (country, city, ISP)
 //  - Page/endpoint accessed + HTTP method
 //  - AI (Ollama) explanation of the request
@@ -179,7 +179,7 @@ const VISITOR_DEDUP_MS = 10 * 60 * 1000; // 10 minutes per IP
 // Paths to ignore (internal noise / static assets / bots)
 const IGNORED_PATHS = [
   "/health", "/metrics", "/favicon.ico", "/robots.txt",
-  "/api/neo/status",                     // own monitoring bot
+  "/api/hermes/status",                     // own monitoring bot
 ];
 const IGNORED_PATH_PREFIXES = [
   "/assets/", "/@", "/node_modules/",
@@ -248,10 +248,10 @@ async function explainRequestWithOllama(
   method: string, path: string, query: string, ua: string
 ): Promise<string> {
   const ollamaUrl = ENV.ollamaBaseUrl;
-  const model     = ENV.neoModel;
+  const model     = ENV.hermesModel;
 
   const prompt = [
-    `A visitor accessed the NeoFlame ICS Security platform.`,
+    `A visitor accessed the Hermes ICS Security platform.`,
     `HTTP request: ${method} ${path}${query ? "?" + query : ""}`,
     `User-Agent: ${ua.slice(0, 150)}`,
     ``,
@@ -294,7 +294,7 @@ async function explainRequestWithOllama(
  * a Telegram alert with full details.
  *
  * Usage in server/_core/index.ts:
- *   import { visitorTrackingMiddleware } from "../neoNotifier";
+ *   import { visitorTrackingMiddleware } from "../hermesNotifier";
  *   app.use(visitorTrackingMiddleware);
  */
 export function visitorTrackingMiddleware(req: Request, res: Response, next: NextFunction): void {
@@ -359,7 +359,7 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
       const fullPath = queryStr ? `${path}?${queryStr.slice(0, 100)}` : path;
 
       const msg = [
-        `${visitEmoji} <b>${isReturn ? "Returning" : "New"} visitor on NeoFlame</b>`,
+        `${visitEmoji} <b>${isReturn ? "Returning" : "New"} visitor on Hermes</b>`,
         ``,
         `🌍 <b>IP:</b> <code>${ip}</code>`,
         `📍 <b>Location:</b> ${locationStr}`,
@@ -367,7 +367,7 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
         `${mEmoji} <b>Request:</b> <code>${method} ${fullPath.slice(0, 120)}</code>`,
         `🖥️ <b>Browser/Agent:</b> <code>${uaRaw.slice(0, 100)}</code>`,
         ``,
-        `🤖 <b>Neo Analysis:</b>`,
+        `🤖 <b>Hermes Analysis:</b>`,
         explanation,
         ``,
         `<i>${new Date().toLocaleString("en-GB")}</i>`,
@@ -375,10 +375,10 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
 
       await sendToNeo(msg);
 
-      logger.info(`[NeoNotifier] Visitor alert sent: ${ip} → ${method} ${path} (${geo.country})`);
+      logger.info(`[HermesNotifier] Visitor alert sent: ${ip} → ${method} ${path} (${geo.country})`);
 
     } catch (e: any) {
-      logger.debug("[NeoNotifier] visitorTrackingMiddleware error", { message: e?.message });
+      logger.debug("[HermesNotifier] visitorTrackingMiddleware error", { message: e?.message });
     }
   })();
 }

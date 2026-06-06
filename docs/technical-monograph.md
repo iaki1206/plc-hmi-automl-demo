@@ -1,6 +1,6 @@
-# NeoFlame LTR-MF Technical Monograph (NeoFlame 2026b)
+# HermesFlame LTR-MF Technical Monograph (HermesFlame 2026b)
 
-This technical monograph details the design, internal modules, and implementation of the **Learning-based Threat Recognition and Memory Framework (LTR-MF)**. The framework is designed to run as a co-resident security module directly inside the Siemens S7-1500 PLC runtime, working in tandem with the supervisory NeoFlame Web Console to secure industrial control systems.
+This technical monograph details the design, internal modules, and implementation of the **Learning-based Threat Recognition and Memory Framework (LTR-MF)**. The framework is designed to run as a co-resident security module directly inside the Siemens S7-1500 PLC runtime, working in tandem with the supervisory HermesFlame Web Console to secure industrial control systems.
 
 ---
 
@@ -114,7 +114,7 @@ $$p(x | \text{self}) = \sum_{j=1}^{K} \pi_j \mathcal{N}(x | \mu_j, \Sigma_j)$$
 When an anomaly score exceeds $\theta_{\text{adaptive}}$, the event is quarantined.
 
 ### 4.2 Supervised Adaptation Protocol
-The quarantined event is sent via S7 Communication to the **NeoFlame Web Console** where the operator has three actions:
+The quarantined event is sent via S7 Communication to the **HermesFlame Web Console** where the operator has three actions:
 1.  **Confirm Anomaly:** Adds the signature to the retentive database, enforcing automatic defense.
 2.  **Confirm Legitimate (Self):** Re-trains the GMM online, merging the anomaly vector into the self-registry.
 3.  **Defer:** Maintains quarantine for manual analysis.

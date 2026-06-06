@@ -12,10 +12,10 @@ export default function Documentation() {
           <Book className="w-4 h-4" /> Technical Documentation
         </div>
         <h1 className="text-4xl font-display font-bold tracking-tight text-white">
-          NeoFlame Platform Documentation
+          Hermes Platform Documentation
         </h1>
         <p className="text-xl text-slate-400 max-w-3xl">
-          Complete guide to deploying, configuring, and operating the NeoFlame cyber-physical protection engine.
+          Complete guide to deploying, configuring, and operating the Hermes cyber-physical protection engine.
         </p>
       </header>
 
@@ -57,7 +57,7 @@ export default function Documentation() {
             </h2>
             <div className="prose prose-invert prose-slate max-w-none text-slate-400 text-sm leading-relaxed">
               <p>
-                NeoFlame is designed as a multi-layer defence-in-depth platform for Industrial Control Systems (ICS). Unlike standard IT security tools, it prioritises physical process safety over traditional network metrics.
+                Hermes is designed as a multi-layer defence-in-depth platform for Industrial Control Systems (ICS). Unlike standard IT security tools, it prioritises physical process safety over traditional network metrics.
               </p>
               <div className="bg-slate-900/50 border border-white/5 p-6 rounded-xl mt-4">
                 <h3 className="text-white font-bold mb-4 flex items-center gap-2"><Terminal className="w-4 h-4 text-rose-400" /> Data Flow Pipeline</h3>
@@ -90,7 +90,7 @@ export default function Documentation() {
                   <Shield className="w-4 h-4 text-emerald-400" /> Passive Monitoring
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Connect NeoFlame to a SPAN/Mirror port on your industrial switch. Zero disruption to the production network.
+                  Connect Hermes to a SPAN/Mirror port on your industrial switch. Zero disruption to the production network.
                 </CardDescription>
               </Card>
               <Card className="bg-slate-900/40 border-white/5 p-4">

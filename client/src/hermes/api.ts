@@ -6,7 +6,7 @@ import { SYSTEM_DATA, SystemState } from './system';
 
 type Listener = (state: any) => void;
 
-class NeoStateAPI {
+class HermesStateAPI {
   private state = {
     mode: 'live' as OperationModeID,
     operationInfo: OPERATION_MODES['live'],
@@ -114,4 +114,4 @@ class NeoStateAPI {
 }
 
 // Exportăm instanța unică globală
-export const Neo = new NeoStateAPI();
+export const Hermes = new HermesStateAPI();

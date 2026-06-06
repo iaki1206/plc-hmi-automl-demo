@@ -79,7 +79,7 @@ async def main():
     site = web.TCPSite(runner, '0.0.0.0', 8080)
     await site.start()
     
-    logger.info("NeoFlame LTR-MF Edge Gateway listening on port 8080")
+    logger.info("HermesFlame LTR-MF Edge Gateway listening on port 8080")
     
     # Start background tasks
     asyncio.create_task(periodic_innate_check())

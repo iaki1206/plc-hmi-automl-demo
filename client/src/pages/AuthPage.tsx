@@ -26,7 +26,7 @@ export default function AuthPage() {
 
   const verifyCode = trpc.auth.verifyCode.useMutation({
     onSuccess: () => {
-      toast.success("Login successful", { description: "Welcome back to NeoFlame Platform." });
+      toast.success("Login successful", { description: "Welcome back to Hermes Platform." });
       window.location.href = "/";
     },
     onError: (error) => {
@@ -63,7 +63,7 @@ export default function AuthPage() {
             </div>
             <div className="space-y-2 text-center">
               <CardTitle className="text-3xl font-display font-bold tracking-tight text-white">
-                NeoFlame <span className="text-blue-500">HMI</span>
+                Hermes <span className="text-blue-500">HMI</span>
               </CardTitle>
               <CardDescription className="text-slate-400 text-sm">
                 Secure industrial AutoML monitoring & forensic platform

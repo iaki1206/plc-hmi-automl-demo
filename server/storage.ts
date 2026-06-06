@@ -1,4 +1,4 @@
-// Preconfigured storage helpers for NeoFlame WebDev templates
+// Preconfigured storage helpers for Hermes WebDev templates
 // Uses the Biz-provided storage proxy (Authorization: Bearer <token>)
 
 import { ENV } from './_core/env';

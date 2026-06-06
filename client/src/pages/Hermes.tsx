@@ -35,7 +35,7 @@ export default function HermesPage() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hello! I am **Hermes**, the AI Copilot of the NeoFlame platform. I monitor all alerts in the industrial network in real-time, generate reasoning traces for every detected anomaly, and propose response actions. How can I help you?",
+      content: "Hello! I am **Hermes**, the AI Copilot of the Hermes platform. I monitor all alerts in the industrial network in real-time, generate reasoning traces for every detected anomaly, and propose response actions. How can I help you?",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       reasoning: "Agent initialization. Loading backend skills (IEC 62443, NIS2, NIST, ISO). Analyzing system state."
     }

@@ -16,8 +16,8 @@ import { toast } from "sonner";
 import AssetTopology from "@/components/AssetTopology";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const NEO_API_KEY = "neo-neoflame-secret-key-2026";
-const NEO_BASE = "/api/neo";
+const HERMES_API_KEY = "hermes-hermes-secret-key-2026";
+const HERMES_BASE = "/api/hermes";
 
 const ASSET_CATEGORIES: Record<string, { label: string; types: string[]; icon: typeof Cpu; color: string; border: string; bg: string }> = {
   all:          { label: "All Assets",     types: [],                                              icon: Layers,  color: "text-foreground",    border: "border-border",          bg: "bg-muted/10" },
@@ -72,9 +72,9 @@ export default function Assets() {
   const [formData, setFormData] = useState<AssetFormData>(EMPTY);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
-  const [neoStatus, setNeoStatus] = useState<"idle"|"loading"|"done"|"error">("idle");
-  const [neoIp, setNeoIp] = useState("");
-  const [showNeoPanel, setShowNeoPanel] = useState(false);
+  const [hermesStatus, setHermesStatus] = useState<"idle"|"loading"|"done"|"error">("idle");
+  const [hermesIp, setHermesIp] = useState("");
+  const [showHermesPanel, setShowHermesPanel] = useState(false);
   const [safeProbing, setSafeProbing] = useState(true);
 
   const utils = trpc.useUtils();
@@ -117,16 +117,16 @@ export default function Assets() {
 
   const handleClose = () => { setIsDialogOpen(false); setEditingAsset(null); setFormData(EMPTY); };
 
-  // ─── Neo AI Autofill ──────────────────────────────────────────────────────
+  // ─── Hermes AI Autofill ──────────────────────────────────────────────────────
   const askNeo = async () => {
-    if (!neoIp.trim()) { toast.error("Enter an IP first"); return; }
-    setNeoStatus("loading");
+    if (!hermesIp.trim()) { toast.error("Enter an IP first"); return; }
+    setHermesStatus("loading");
     try {
       const portsGuess: number[] = [];
-      const res = await fetch(`${NEO_BASE}/asset-suggest`, {
+      const res = await fetch(`${HERMES_BASE}/asset-suggest`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Neo-Key": NEO_API_KEY },
-        body: JSON.stringify({ ip: neoIp.trim(), ports: portsGuess }),
+        headers: { "Content-Type": "application/json", "X-Hermes-Key": HERMES_API_KEY },
+        body: JSON.stringify({ ip: hermesIp.trim(), ports: portsGuess }),
       });
       const data = await res.json();
       if (data.ok && data.suggestion) {
@@ -140,17 +140,17 @@ export default function Assets() {
           protocol:     s.protocol     || prev.protocol,
           criticality:  (s.criticality && ["Low","Medium","High","Critical"].includes(s.criticality)) ? s.criticality : prev.criticality,
           notes:        s.notes        || prev.notes,
-          ipAddress:    neoIp.trim(),
+          ipAddress:    hermesIp.trim(),
         }));
-        setNeoStatus("done");
-        setShowNeoPanel(false);
-        toast.success(`Neo classified: ${s.type} — ${s.category} (${data.source})`);
+        setHermesStatus("done");
+        setShowHermesPanel(false);
+        toast.success(`Hermes classified: ${s.type} — ${s.category} (${data.source})`);
       } else {
         throw new Error(data.error || "Empty suggestion");
       }
     } catch (err: any) {
-      setNeoStatus("error");
-      toast.error(`Neo error: ${err.message}`);
+      setHermesStatus("error");
+      toast.error(`Hermes error: ${err.message}`);
     }
   };
 
@@ -189,29 +189,29 @@ export default function Assets() {
               <Activity className="w-3.5 h-3.5" /> Safe Probing Mode
             </Label>
           </div>
-          {/* Neo AI Quick Classify */}
+          {/* Hermes AI Quick Classify */}
           <div className="relative">
-            <Button variant="outline" className="gap-2 border-primary/30 hover:border-primary/60" onClick={() => setShowNeoPanel(v => !v)}>
+            <Button variant="outline" className="gap-2 border-primary/30 hover:border-primary/60" onClick={() => setShowHermesPanel(v => !v)}>
               <Brain className="h-4 w-4 text-primary" />
-              Ask Neo
+              Ask Hermes
             </Button>
-            {showNeoPanel && (
+            {showHermesPanel && (
               <div className="absolute right-0 top-10 z-50 w-72 p-4 rounded-xl border border-primary/20 bg-card/95 backdrop-blur shadow-[0_0_30px_rgba(59,130,246,0.15)] space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-primary" />Neo AI Classify</p>
-                  <button onClick={() => setShowNeoPanel(false)}><X className="h-3.5 w-3.5 text-muted-foreground" /></button>
+                  <p className="text-sm font-semibold flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-primary" />Hermes AI Classify</p>
+                  <button onClick={() => setShowHermesPanel(false)}><X className="h-3.5 w-3.5 text-muted-foreground" /></button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">Enter an IP — Neo (phi4) identifies the device type, protocol, and criticality automatically.</p>
+                <p className="text-[11px] text-muted-foreground">Enter an IP — Hermes (phi4) identifies the device type, protocol, and criticality automatically.</p>
                 <Input
                   placeholder="192.168.1.50"
-                  value={neoIp}
-                  onChange={e => setNeoIp(e.target.value)}
+                  value={hermesIp}
+                  onChange={e => setHermesIp(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && askNeo()}
                   className="h-8 text-sm font-mono"
                 />
-                <Button className="w-full h-8 text-xs gap-1.5" disabled={neoStatus === "loading"} onClick={() => { setIsDialogOpen(true); askNeo(); }}>
-                  {neoStatus === "loading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Brain className="h-3.5 w-3.5" />}
-                  {neoStatus === "loading" ? "Asking phi4…" : "Classify & Open Form"}
+                <Button className="w-full h-8 text-xs gap-1.5" disabled={hermesStatus === "loading"} onClick={() => { setIsDialogOpen(true); askNeo(); }}>
+                  {hermesStatus === "loading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Brain className="h-3.5 w-3.5" />}
+                  {hermesStatus === "loading" ? "Asking phi4…" : "Classify & Open Form"}
                 </Button>
               </div>
             )}
@@ -228,20 +228,20 @@ export default function Assets() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   {editingAsset ? "Edit Asset" : "Add New Asset"}
-                  {neoStatus === "done" && <Badge className="text-[10px] h-4 bg-primary/20 text-primary border-primary/30"><Sparkles className="h-2.5 w-2.5 mr-0.5" />Neo-classified</Badge>}
+                  {hermesStatus === "done" && <Badge className="text-[10px] h-4 bg-primary/20 text-primary border-primary/30"><Sparkles className="h-2.5 w-2.5 mr-0.5" />Hermes-classified</Badge>}
                 </DialogTitle>
-                <DialogDescription>{editingAsset ? "Update the asset information below." : "Fill in details or use Ask Neo to auto-classify by IP."}</DialogDescription>
+                <DialogDescription>{editingAsset ? "Update the asset information below." : "Fill in details or use Ask Hermes to auto-classify by IP."}</DialogDescription>
               </DialogHeader>
 
               <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-                {/* Neo quick-bar inside form */}
+                {/* Hermes quick-bar inside form */}
                 {!editingAsset && (
                   <div className="flex items-center gap-2 p-3 rounded-lg border border-primary/20 bg-primary/5">
                     <Brain className="h-4 w-4 text-primary shrink-0" />
-                    <Input placeholder="IP to auto-classify with Neo…" value={neoIp} onChange={e => setNeoIp(e.target.value)}
+                    <Input placeholder="IP to auto-classify with Hermes…" value={hermesIp} onChange={e => setHermesIp(e.target.value)}
                       onKeyDown={e => e.key === "Enter" && (e.preventDefault(), askNeo())} className="h-7 text-xs font-mono bg-transparent border-0 p-0 focus-visible:ring-0" />
-                    <Button type="button" size="sm" variant="ghost" className="h-7 text-xs px-2 text-primary hover:bg-primary/10" disabled={neoStatus === "loading"} onClick={askNeo}>
-                      {neoStatus === "loading" ? <Loader2 className="h-3 w-3 animate-spin" /> : "Auto-fill"}
+                    <Button type="button" size="sm" variant="ghost" className="h-7 text-xs px-2 text-primary hover:bg-primary/10" disabled={hermesStatus === "loading"} onClick={askNeo}>
+                      {hermesStatus === "loading" ? <Loader2 className="h-3 w-3 animate-spin" /> : "Auto-fill"}
                     </Button>
                   </div>
                 )}
@@ -491,7 +491,7 @@ export default function Assets() {
                   <div>
                     <p className="font-medium text-foreground">No assets in this category</p>
                     <p className="text-sm text-muted-foreground mt-0.5">
-                      Add one manually or use <strong>Ask Neo</strong> to auto-classify by IP.
+                      Add one manually or use <strong>Ask Hermes</strong> to auto-classify by IP.
                     </p>
                   </div>
                   <Button size="sm" className="gap-2 mt-1" onClick={() => { setEditingAsset(null); setFormData(EMPTY); setIsDialogOpen(true); }}>

@@ -35,10 +35,10 @@ interface Tour {
 const TOURS: Tour[] = [
   {
     id: "main",
-    title: "Welcome to NeoFlame",
+    title: "Welcome to Hermes",
     description: "ICS/OT Security Platform — 5-minute guided tour",
     steps: [
-      { id: "welcome",    target: undefined,               position: "center",  icon: "🛡️", title: "Welcome to NeoFlame Enterprise", content: "NeoFlame monitors your OT/ICS network in real-time using AI-powered anomaly detection. This tour will show you the key features in 2 minutes." },
+      { id: "welcome",    target: undefined,               position: "center",  icon: "🛡️", title: "Welcome to Hermes Enterprise", content: "Hermes monitors your OT/ICS network in real-time using AI-powered anomaly detection. This tour will show you the key features in 2 minutes." },
       { id: "dashboard",  target: "[data-tour='home']",    position: "bottom",  icon: "🏠", title: "Security Dashboard", content: "The home dashboard shows your KPI metrics (MTTD, FPR, Sensor Status, Model Confidence) and real-time anomaly scores at a glance." },
       { id: "topology",   target: "[data-tour='topology']", position: "right",  icon: "🗺️", title: "OT Network Map", content: "The Visual Map shows your Purdue Model topology (Level 0-3). Anomalous devices pulse in red. Click any device to see details and risk score." },
       { id: "incidents",  target: "[data-tour='incidents']", position: "right", icon: "🚨", title: "Incident Timeline", content: "All detected anomalies become incidents. The Gantt timeline shows Detect → Investigate → Resolve phases. Filter by severity or attack type." },
@@ -46,13 +46,13 @@ const TOURS: Tour[] = [
       { id: "feedback",   target: "[data-tour='traffic']", position: "right",   icon: "👍", title: "Human Feedback Loop", content: "Mark detections as False Positive or Confirm Attack. Your labels feed the model retraining pipeline — improving accuracy over time." },
       { id: "compliance", target: "[data-tour='compliance']", position: "right",icon: "📋", title: "Compliance Dashboard", content: "Monitor your IEC 62443-4-2 compliance metrics. Automated gap analysis with remediation recommendations." },
       { id: "runbooks",   target: "[data-tour='runbooks']", position: "right",  icon: "📖", title: "Digital Runbooks", content: "For each attack type, step-by-step remediation runbooks aligned with IEC 62443, Siemens, Schneider, and Rockwell guidelines." },
-      { id: "finish",     target: undefined,               position: "center",  icon: "🎉", title: "You're Ready!", content: "NeoFlame is now configured and monitoring your OT network. Remember: any anomaly above 60% triggers the ensemble detection pipeline. Good luck!" },
+      { id: "finish",     target: undefined,               position: "center",  icon: "🎉", title: "You're Ready!", content: "Hermes is now configured and monitoring your OT network. Remember: any anomaly above 60% triggers the ensemble detection pipeline. Good luck!" },
     ],
   },
   {
     id: "simulate-attack",
     title: "Simulate an Attack",
-    description: "Learn how NeoFlame detects a simulated Modbus attack",
+    description: "Learn how Hermes detects a simulated Modbus attack",
     steps: [
       { id: "intro",    target: undefined,            position: "center",  icon: "⚔️", title: "Attack Simulation", content: "We'll simulate a Modbus FC08 Diagnostics attack — one of the most common ICS reconnaissance techniques." },
       { id: "traffic",  target: "[data-tour='traffic']", position: "right",icon: "📡", title: "Step 1: Traffic Monitoring", content: "Navigate to Traffic Monitor. You'll see live traffic logs. In a real scenario, the attacker sends FC08 packets to enumerate PLC capabilities." },

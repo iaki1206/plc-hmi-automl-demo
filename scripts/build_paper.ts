@@ -33,7 +33,7 @@ LSTM-AE & 0.795 $\\pm$ 0.018 & 77.4\\% & 81.8\\% & 14.8ms \\\\ \\hline
 \\usepackage{booktabs}
 \\usepackage{graphicx}
 
-\\title{NeoFlame: High-Fidelity Cyber-Physical Anomaly Detection for Industrial Control Systems}
+\\title{HermesFlame: High-Fidelity Cyber-Physical Anomaly Detection for Industrial Control Systems}
 \\author{Cristian Iacob}
 \\date{May 2026}
 
@@ -42,7 +42,7 @@ LSTM-AE & 0.795 $\\pm$ 0.018 & 77.4\\% & 81.8\\% & 14.8ms \\\\ \\hline
 \\maketitle
 
 \\begin{abstract}
-This paper presents the NeoFlame framework, an Operational Technology (OT) cyber-physical anomaly detection platform integrating Deep Packet Inspection (DPI) with safety interlock matrices and Random Forest ensembles.
+This paper presents the HermesFlame framework, an Operational Technology (OT) cyber-physical anomaly detection platform integrating Deep Packet Inspection (DPI) with safety interlock matrices and Random Forest ensembles.
 \\end{abstract}
 
 \\section{Introduction}
@@ -66,7 +66,7 @@ The framework demonstrates optimal F1-scores ($0.965$) and safety-first override
   const referencesBibContent = `
 @article{neoflame2026,
   author    = {Cristian Iacob},
-  title     = {NeoFlame: High-Fidelity Cyber-Physical Anomaly Detection},
+  title     = {HermesFlame: High-Fidelity Cyber-Physical Anomaly Detection},
   journal   = {Journal of OT Security},
   year      = {2026},
   volume    = {1},

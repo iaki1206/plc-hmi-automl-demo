@@ -136,7 +136,7 @@ export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSe
   if (safeScanSessions && safeScanSessions.length > 0) {
     annexDBlocks.push(sectionTitle("Annex D — OT Network Discovery (Passive Safe Scan)"));
     annexDBlocks.push({
-      text: "Table D presents the results of passive OT network discovery sessions conducted using the NeoFlame Safe Scanner. All methods are read-only and non-intrusive (ICMP ping, ARP table read, reverse DNS, NetBIOS query, traceroute), compliant with IEC 62443-3-3 Zone & Conduit segmentation requirements. Risk scores are assigned via TTL fingerprinting, MAC OUI lookup against known ICS vendor prefixes (Siemens, Rockwell, Schneider, ABB, Beckhoff, Moxa, Wago, Phoenix Contact, Emerson, Honeywell), and hostname pattern matching (plc, hmi, scada, rtu, ied, dcs, opc).",
+      text: "Table D presents the results of passive OT network discovery sessions conducted using the Hermes Safe Scanner. All methods are read-only and non-intrusive (ICMP ping, ARP table read, reverse DNS, NetBIOS query, traceroute), compliant with IEC 62443-3-3 Zone & Conduit segmentation requirements. Risk scores are assigned via TTL fingerprinting, MAC OUI lookup against known ICS vendor prefixes (Siemens, Rockwell, Schneider, ABB, Beckhoff, Moxa, Wago, Phoenix Contact, Emerson, Honeywell), and hostname pattern matching (plc, hmi, scada, rtu, ied, dcs, opc).",
       style: "note",
       margin: [0, 0, 0, 8],
     });
@@ -222,7 +222,7 @@ export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSe
       margin: [0, 4, 0, 4] as [number, number, number, number],
     });
     annexDBlocks.push({
-      text: "Source: NeoFlame HMI Safe Scanner — passive-only discovery (ICMP/ARP/DNS/NetBIOS). Risk scoring: TTL fingerprinting (TTLâ‰¤64 â†’ Linux/embedded, TTLâ‰¤128 â†’ Windows), MAC OUI ICS vendor lookup, hostname regex pattern matching.",
+      text: "Source: Hermes HMI Safe Scanner — passive-only discovery (ICMP/ARP/DNS/NetBIOS). Risk scoring: TTL fingerprinting (TTLâ‰¤64 â†’ Linux/embedded, TTLâ‰¤128 â†’ Windows), MAC OUI ICS vendor lookup, hostname regex pattern matching.",
       style: "note",
       margin: [0, 2, 0, 0] as [number, number, number, number],
     });
@@ -242,13 +242,13 @@ export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSe
     },
     header: (currentPage: number, pageCount: number) => ({
       columns: [
-        { text: "NeoFlame — Dissertation Annex", style: "footer", margin: [40, 15, 0, 0] },
+        { text: "Hermes — Dissertation Annex", style: "footer", margin: [40, 15, 0, 0] },
         { text: `Page ${currentPage} of ${pageCount}`, style: "footer", alignment: "right", margin: [0, 15, 40, 0] },
       ],
     }),
     content: [
       // â”€â”€ Cover â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-      { text: "NeoFlame", style: "coverTitle", alignment: "center", margin: [0, 60, 0, 6] },
+      { text: "Hermes", style: "coverTitle", alignment: "center", margin: [0, 60, 0, 6] },
       { text: "Dissertation Annex — AutoML-Based Anomaly Detection in ICS/OT Environments", style: "coverSubtitle", alignment: "center", margin: [0, 0, 0, 4] },
       { text: `Generated: ${now}`, style: "note", alignment: "center", margin: [0, 0, 0, 4] },
       { text: "HAI 21.03 Dataset Â· KAIST Hardware-in-the-Loop ICS Testbed Â· MITRE ATT&CK for ICS v15 Â· IEC 62443-3-3:2013", style: "note", alignment: "center", margin: [0, 0, 0, 40] },
@@ -257,7 +257,7 @@ export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSe
       // â”€â”€ Section A: MITRE ATT&CK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       sectionTitle("Annex A — MITRE ATT&CK for ICS Technique Mapping"),
       {
-        text: "The following table maps each simulated attack scenario in NeoFlame to the corresponding MITRE ATT&CK for ICS techniques (v15). Technique identifiers, names, and associated tactics are provided as a reference for threat modelling and IEC 62443 gap analysis.",
+        text: "The following table maps each simulated attack scenario in Hermes to the corresponding MITRE ATT&CK for ICS techniques (v15). Technique identifiers, names, and associated tactics are provided as a reference for threat modelling and IEC 62443 gap analysis.",
         style: "note",
         margin: [0, 0, 0, 8],
       },
@@ -323,7 +323,7 @@ export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSe
       // â”€â”€ Section C: IEC 62443 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       sectionTitle("Annex C — IEC 62443-3-3 Compliance Checklist"),
       {
-        text: "Table C.1 presents the IEC 62443-3-3:2013 System Security Requirements (SR) compliance assessment for the NeoFlame platform across four security zones. PASS indicates the requirement is met by the current implementation; GAP indicates a requirement that is partially met or requires additional controls.",
+        text: "Table C.1 presents the IEC 62443-3-3:2013 System Security Requirements (SR) compliance assessment for the Hermes platform across four security zones. PASS indicates the requirement is met by the current implementation; GAP indicates a requirement that is partially met or requires additional controls.",
         style: "note",
         margin: [0, 0, 0, 8],
       },
@@ -371,7 +371,7 @@ export async function generateDissertationAnnexPDF(safeScanSessions?: SafeScanSe
       // â”€â”€ Footer note â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       { canvas: [{ type: "line", x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: "#e2e8f0" }], margin: [0, 20, 0, 8] },
       {
-        text: "This document was automatically generated by NeoFlame — an academic research platform for AutoML-based anomaly detection in ICS/OT environments. All data is sourced from publicly available datasets and standards. For dissertation citation, reference this annex as a supporting artefact.",
+        text: "This document was automatically generated by Hermes — an academic research platform for AutoML-based anomaly detection in ICS/OT environments. All data is sourced from publicly available datasets and standards. For dissertation citation, reference this annex as a supporting artefact.",
         style: "note",
         alignment: "center",
       },

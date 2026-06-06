@@ -131,7 +131,7 @@ export default function DatasetLoader() {
             Dataset Loader
           </h1>
           <p className="text-muted-foreground mt-1">
-            SWaT (Secure Water Treatment) — ICS benchmark dataset for NeoFlame anomaly detection
+            SWaT (Secure Water Treatment) — ICS benchmark dataset for Hermes anomaly detection
           </p>
         </div>
         <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-sm px-3 py-1">
@@ -386,7 +386,7 @@ export default function DatasetLoader() {
                       ["Attack realism", "✅ 36 physical attacks", "⚠️ Simulated IT attacks"],
                       ["Publication year", "✅ 2016 (active)", "⚠️ 1999 (dated)"],
                       ["OT deployment validity", "✅ Direct", "❌ Requires adaptation"],
-                      ["Research alignment", "✅ NeoFlame context", "⚠️ Partial"],
+                      ["Research alignment", "✅ Hermes context", "⚠️ Partial"],
                     ].map(([crit, swatVal, kddVal]) => (
                       <tr key={crit} className="border-b border-border/50">
                         <td className="py-2 text-foreground">{crit}</td>

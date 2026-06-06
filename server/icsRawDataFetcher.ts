@@ -56,7 +56,7 @@ async function fetchCisaIcsAdvisories(): Promise<RawAdvisory[]> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 10_000);
   try {
-    const res = await fetch(FEED_URL, { signal: ctrl.signal, headers: { "User-Agent": "NeoFlame-ICS-Scanner/1.0" } });
+    const res = await fetch(FEED_URL, { signal: ctrl.signal, headers: { "User-Agent": "Hermes-ICS-Scanner/1.0" } });
     clearTimeout(t);
     if (!res.ok) throw new Error(`CISA feed HTTP ${res.status}`);
     const xml = await res.text();
@@ -130,7 +130,7 @@ async function fetchNvdIcsCves(): Promise<RawAdvisory[]> {
       const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=${kw}&resultsPerPage=20&startIndex=0`;
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 12_000);
-      const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "NeoFlame-ICS-Scanner/1.0" } });
+      const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "Hermes-ICS-Scanner/1.0" } });
       clearTimeout(t);
       if (!res.ok) continue;
       const json: any = await res.json();
@@ -184,7 +184,7 @@ async function fetchCirclIcsCves(): Promise<RawAdvisory[]> {
       const url = `https://cve.circl.lu/api/search/${q.vendor}/${q.product}`;
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 10_000);
-      const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "NeoFlame-ICS-Scanner/1.0" } });
+      const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "Hermes-ICS-Scanner/1.0" } });
       clearTimeout(t);
       if (!res.ok) continue;
       const json: any = await res.json();

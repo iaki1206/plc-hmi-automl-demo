@@ -360,7 +360,7 @@ export default function EdgeDeployment() {
             <Cpu className="h-4 w-4 text-primary" />
             Edge Platform Compatibility
           </CardTitle>
-          <CardDescription className="text-xs">ICS/OT-grade edge hardware evaluated for NeoFlame HMI model deployment.</CardDescription>
+          <CardDescription className="text-xs">ICS/OT-grade edge hardware evaluated for Hermes HMI model deployment.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">

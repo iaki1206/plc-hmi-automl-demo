@@ -9,7 +9,7 @@ function createMockContext(): TrpcContext {
       openId: "sample-user",
       email: "sample@example.com",
       name: "Sample User",
-      loginMethod: "neoflame",
+      loginMethod: "hermes",
       role: "user",
       createdAt: new Date(),
       updatedAt: new Date(),

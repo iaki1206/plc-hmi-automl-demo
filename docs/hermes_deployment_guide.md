@@ -1,4 +1,4 @@
-# 🔥 Sistem de Redundanță NeoFlame.tech
+# 🔥 Sistem de Redundanță HermesFlame.tech
 ## GitHub + Hostinger VPS + CI/CD
 
 ## 📋 Arhitectura
@@ -51,7 +51,7 @@ neoflame/
 ├── .scripts/
 │   ├── deploy.sh
 │   └── deploy-staging.sh
-├── neo/
+├── hermes/
 ├── services/
 ├── data/
 ├── src/          # Vibe Coding UI
@@ -165,7 +165,7 @@ cat << 'EOF' > ~/Modelfile
 FROM qwen2.5:7b
 PARAMETER num_ctx 64000
 PARAMETER temperature 0.3
-SYSTEM You are Hermes AI Agent for NeoFlame. Analyze ICS traffic and detect anomalies.
+SYSTEM You are Hermes AI Agent for HermesFlame. Analyze ICS traffic and detect anomalies.
 EOF
 
 ollama create qwen2.5-7b-64k -f ~/Modelfile
@@ -192,7 +192,7 @@ hermes model
 hermes doctor
 ```
 
-### F. NeoFlame App Setup
+### F. HermesFlame App Setup
 
 ```bash
 sudo mkdir -p /var/www/neoflame
@@ -207,7 +207,7 @@ npm ci --production
 cat << 'EOF' > .env
 NODE_ENV=production
 PORT=3000
-NEO_STATE_PATH=/var/www/neoflame/neo
+HERMES_STATE_PATH=/var/www/neoflame/hermes
 HERMES_ENDPOINT=http://localhost:11434/v1
 HERMES_MODEL=qwen2.5-7b-64k
 OLLAMA_HOST=http://localhost:11434
@@ -265,7 +265,7 @@ pm2 logs neoflame --lines 100
 #!/bin/bash
 HEALTH=$(curl -s http://localhost:3000/health)
 if [ $? -ne 0 ]; then
-  echo "NeoFlame DOWN!"
+  echo "HermesFlame DOWN!"
   pm2 restart neoflame
   # Send alert
 fi

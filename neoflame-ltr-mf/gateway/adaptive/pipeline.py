@@ -1,5 +1,5 @@
 """
-NeoFlame — Adaptive Layer Production Pipeline
+HermesFlame — Adaptive Layer Production Pipeline
 =============================================
 Evaluated on: HAI 21.03 dataset (SWaT subset, 946,722 samples)
 MTTD target:  < 60 seconds

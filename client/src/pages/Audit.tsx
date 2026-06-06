@@ -586,7 +586,7 @@ const AuditTrail: React.FC = () => {
         <div className="space-y-1">
           <h4 className="text-white font-semibold">Evidence Preservation Protocol</h4>
           <p className="text-sm text-slate-400 leading-relaxed">
-            These logs are stored on a separate, high-integrity partition and synchronized with the NeoFlame sovereign chain. 
+            These logs are stored on a separate, high-integrity partition and synchronized with the Hermes sovereign chain. 
             Any attempt to modify these logs will break the cryptographic hash chain and trigger an immediate <strong>System Integrity Alarm</strong>. 
             Compliant with IEC 62443-4-2 technical incident reporting requirements.
           </p>

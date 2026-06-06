@@ -65,7 +65,7 @@ const METRICS = [
     hyperparams: "Soft-Voting, weights=[0.4, 0.4, 0.2]",
     strengths: ["Absolute highest AUC-ROC", "Captures zero-days via IF", "Extremely robust to noise", "Lowest FPR"],
     limitations: ["Highest memory footprint", "Slower inference pipeline", "Complex meta-explainability"],
-    reference: "NeoFlame Architecture (2026) 'TRK25 Soft-Voting Ensemble'.",
+    reference: "Hermes Architecture (2026) 'TRK25 Soft-Voting Ensemble'.",
   },
   {
     model: "Random Forest (Standalone)",
@@ -289,7 +289,7 @@ export default function ComparativeMethodology() {
               />
             </div>
             <p className="text-[10px] text-muted-foreground/60 mt-3 text-center">
-              Figure 1: Comparative radar chart — TRK25 Ensemble vs RF vs XGBoost on HAI 21.03 (NeoFlame HMI, 2026)
+              Figure 1: Comparative radar chart — TRK25 Ensemble vs RF vs XGBoost on HAI 21.03 (Hermes HMI, 2026)
             </p>
           </CardContent>
         </Card>

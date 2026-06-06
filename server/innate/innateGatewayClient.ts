@@ -1,5 +1,5 @@
 /**
- * NeoFlame — Innate Layer Gateway Client (TypeScript stub)
+ * Hermes — Innate Layer Gateway Client (TypeScript stub)
  *
  * ⚠️  FUTURE DESIGN — NOT implemented, NOT production.
  * NOT evaluated on HAI 21.03 or any other dataset.

@@ -52,7 +52,7 @@ export default function AutonomousHardening() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Autonomous Hardening</h1>
-          <p className="text-muted-foreground mt-1">Transforming NeoFlame from reactive detection to proactive cyber-physical protection.</p>
+          <p className="text-muted-foreground mt-1">Transforming Hermes from reactive detection to proactive cyber-physical protection.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" className="gap-2" onClick={handleSyncCMMS} disabled={isSyncing}>

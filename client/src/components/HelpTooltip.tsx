@@ -35,7 +35,7 @@ export const OT_KNOWLEDGE_BASE: Record<string, { title: string; body: string; li
   "Isolation Forest": { title: "Isolation Forest", body: "Unsupervised anomaly detection algorithm. Isolates observations by randomly partitioning. Anomalies are isolated faster (shorter path = higher anomaly score).", },
   "Concept Drift": { title: "Concept Drift", body: "When the statistical distribution of OT data changes over time (e.g., seasonal, maintenance, process upgrade), degrading model performance. Detected via PSI and KS-test.", },
   "Digital Twin": { title: "Digital Twin", body: "Mathematical model of the industrial process. Compares predicted vs actual sensor values. Deviation exceeding tolerance threshold signals anomaly.", },
-  SOAR:           { title: "SOAR (Security Orchestration, Automation & Response)", body: "Platform that automates incident response. NeoFlame SOAR runs playbooks: VLAN isolation, PLC snapshot, ticket creation, SOC notification.", },
+  SOAR:           { title: "SOAR (Security Orchestration, Automation & Response)", body: "Platform that automates incident response. Hermes SOAR runs playbooks: VLAN isolation, PLC snapshot, ticket creation, SOC notification.", },
   "HAI 21.03":    { title: "HAI Dataset 21.03", body: "HIL-based Augmented ICS Security Dataset from KAIST. Contains normal and attack scenarios for a real water treatment process. Used for model training/validation.", link: "https://github.com/icsdataset/hai" },
 
   // Purdue levels

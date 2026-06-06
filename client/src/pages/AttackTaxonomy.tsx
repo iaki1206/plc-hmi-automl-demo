@@ -200,7 +200,7 @@ export default function AttackTaxonomy() {
               <p className="text-muted-foreground text-xs">
                 Attacks that prevent safety systems from responding to abnormal process states.
                 Includes T0832 (Manipulation of Control) and T0814 (Denial of Control).
-                Directly relevant to NeoFlame safety interlock bypass scenarios.
+                Directly relevant to Hermes safety interlock bypass scenarios.
               </p>
             </div>
             <div className="space-y-2">

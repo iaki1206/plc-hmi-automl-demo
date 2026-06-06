@@ -19,7 +19,7 @@
  *   - Creates AutoML session with latest data window
  *   - Registers challenger model in Model Registry
  *   - Runs Champion/Challenger comparison
- *   - Notifies via alertService and Telegram (NeoSentinel)
+ *   - Notifies via alertService and Telegram (HermesSentinel)
  */
 
 import { logger } from "./logger";

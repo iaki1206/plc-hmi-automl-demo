@@ -1,5 +1,5 @@
 """
-NeoFlame — Shared Schemas
+HermesFlame — Shared Schemas
 =========================
 Protocol-agnostic data contracts used by both layers.
 """

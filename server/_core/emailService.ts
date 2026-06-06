@@ -33,17 +33,17 @@ function getTransporter() {
 export async function sendVerificationCode(to: string, code: string) {
   const mailer = getTransporter();
 
-  const subject = "NeoFlame Platform - Verification Code";
+  const subject = "Hermes Platform - Verification Code";
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
-      <h2 style="color: #2c3e50; text-align: center;">Welcome to NeoFlame Platform</h2>
+      <h2 style="color: #2c3e50; text-align: center;">Welcome to Hermes Platform</h2>
       <p style="font-size: 16px; color: #555;">Please use the following 6-digit code to verify your email address and securely log in:</p>
       <div style="text-align: center; margin: 30px 0;">
         <span style="display: inline-block; padding: 15px 30px; font-size: 24px; font-weight: bold; background-color: #f4f6f9; border-radius: 6px; letter-spacing: 5px; color: #333;">${code}</span>
       </div>
       <p style="font-size: 14px; color: #888;">This code will expire in 10 minutes. If you did not request this code, please ignore this email.</p>
       <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
-      <p style="font-size: 12px; color: #aaa; text-align: center;">&copy; ${new Date().getFullYear()} NeoFlame Platform. All rights reserved.</p>
+      <p style="font-size: 12px; color: #aaa; text-align: center;">&copy; ${new Date().getFullYear()} Hermes Platform. All rights reserved.</p>
     </div>
   `;
 
@@ -58,7 +58,7 @@ export async function sendVerificationCode(to: string, code: string) {
 
   try {
     const info = await mailer.sendMail({
-      from: `"NeoFlame Auth" <${process.env.SMTP_USER}>`,
+      from: `"Hermes Auth" <${process.env.SMTP_USER}>`,
       to,
       subject,
       html,

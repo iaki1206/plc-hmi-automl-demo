@@ -1,7 +1,7 @@
 /**
  * Quick example (matches curl usage):
  *   await callDataApi("Youtube/search", {
- *     query: { gl: "US", hl: "en", q: "neoflame" },
+ *     query: { gl: "US", hl: "en", q: "hermes" },
  *   })
  */
 import { ENV } from "./env";

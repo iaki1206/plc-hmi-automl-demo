@@ -1,12 +1,12 @@
 /**
- * NeoFlame Debug Collector (agent-friendly)
+ * Hermes Debug Collector (agent-friendly)
  *
  * Captures:
  * 1) Console logs
  * 2) Network requests (fetch + XHR)
  * 3) User interactions (semantic uiEvents: click/type/submit/nav/scroll/etc.)
  *
- * Data is periodically sent to /__neo_flame__/logs
+ * Data is periodically sent to /__hermes_flame__/logs
  * Note: uiEvents are mirrored to sessionEvents for sessionReplay.log
  */
 (function () {
@@ -19,7 +19,7 @@
   // Configuration
   // ==========================================================================
   const CONFIG = {
-    reportEndpoint: "/__neo_flame__/logs",
+    reportEndpoint: "/__hermes_flame__/logs",
     bufferSize: {
       console: 500,
       network: 200,
@@ -133,7 +133,7 @@
   function shouldIgnoreTarget(target) {
     try {
       if (!target || !(target instanceof Element)) return false;
-      return !!target.closest(".neoflame-no-record");
+      return !!target.closest(".hermes-no-record");
     } catch (e) {
       return false;
     }
@@ -462,7 +462,7 @@
     var method = init.method || (input && input.method) || "GET";
 
     // Don't intercept internal requests
-    if (url.indexOf("/__neo_flame__/") === 0) {
+    if (url.indexOf("/__hermes_flame__/") === 0) {
       return originalFetch(input, init);
     }
 
@@ -598,7 +598,7 @@
   var originalXHRSend = XMLHttpRequest.prototype.send;
 
   XMLHttpRequest.prototype.open = function (method, url) {
-    this._neoFlameData = {
+    this._hermesFlameData = {
       method: (method || "GET").toUpperCase(),
       url: url,
       startTime: null,
@@ -610,12 +610,12 @@
     var xhr = this;
 
     if (
-      xhr._neoFlameData &&
-      xhr._neoFlameData.url &&
-      xhr._neoFlameData.url.indexOf("/__neo_flame__/") !== 0
+      xhr._hermesFlameData &&
+      xhr._hermesFlameData.url &&
+      xhr._hermesFlameData.url.indexOf("/__hermes_flame__/") !== 0
     ) {
-      xhr._neoFlameData.startTime = Date.now();
-      xhr._neoFlameData.requestBody = body ? sanitizeValue(tryParseJson(body)) : null;
+      xhr._hermesFlameData.startTime = Date.now();
+      xhr._hermesFlameData.requestBody = body ? sanitizeValue(tryParseJson(body)) : null;
 
       xhr.addEventListener("load", function () {
         var contentType = (xhr.getResponseHeader("content-type") || "").toLowerCase();
@@ -654,17 +654,17 @@
         }
 
         var entry = {
-          timestamp: xhr._neoFlameData.startTime,
+          timestamp: xhr._hermesFlameData.startTime,
           type: "xhr",
-          method: xhr._neoFlameData.method,
-          url: xhr._neoFlameData.url,
-          request: { body: xhr._neoFlameData.requestBody },
+          method: xhr._hermesFlameData.method,
+          url: xhr._hermesFlameData.url,
+          request: { body: xhr._hermesFlameData.requestBody },
           response: {
             status: xhr.status,
             statusText: xhr.statusText,
             body: responseBody,
           },
-          duration: Date.now() - xhr._neoFlameData.startTime,
+          duration: Date.now() - xhr._hermesFlameData.startTime,
           error: null,
         };
 
@@ -684,13 +684,13 @@
 
       xhr.addEventListener("error", function () {
         var entry = {
-          timestamp: xhr._neoFlameData.startTime,
+          timestamp: xhr._hermesFlameData.startTime,
           type: "xhr",
-          method: xhr._neoFlameData.method,
-          url: xhr._neoFlameData.url,
-          request: { body: xhr._neoFlameData.requestBody },
+          method: xhr._hermesFlameData.method,
+          url: xhr._hermesFlameData.url,
+          request: { body: xhr._hermesFlameData.requestBody },
           response: null,
-          duration: Date.now() - xhr._neoFlameData.startTime,
+          duration: Date.now() - xhr._hermesFlameData.startTime,
           error: { message: "Network error" },
         };
 
@@ -794,7 +794,7 @@
   try {
     installUiEventListeners();
   } catch (e) {
-    console.warn("[NeoFlame] Failed to install UI listeners:", e);
+    console.warn("[Hermes] Failed to install UI listeners:", e);
   }
 
   // Mark as initialized
@@ -804,5 +804,5 @@
     forceReport: reportLogs,
   };
 
-  console.debug("[NeoFlame] Debug collector initialized (no rrweb, UI events only)");
+  console.debug("[Hermes] Debug collector initialized (no rrweb, UI events only)");
 })();

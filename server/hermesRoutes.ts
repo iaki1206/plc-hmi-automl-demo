@@ -1,7 +1,7 @@
 /**
- * neoRoutes.ts
- * REST API dedicated to Neo Bot (NeoSentinel).
- * Direct Neo ↔ NeoFlame communication, without human-in-the-loop.
+ * hermesRoutes.ts
+ * REST API dedicated to Hermes Bot (HermesSentinel).
+ * Direct Hermes ↔ Hermes communication, without human-in-the-loop.
  * User receives only PUSH notifications on Telegram.
  */
 
@@ -14,23 +14,23 @@ import { fileURLToPath } from "url";
 import { execFile } from "child_process";
 import { ENV } from "./_core/env";
 
-export const neoRouter = Router();
+export const hermesRouter = Router();
 
-// ─── Simple Auth via API Key (Neo sends X-Neo-Key header) ─────────────────
-const NEO_API_KEY = process.env.NEO_API_KEY ?? "neo-neoflame-secret-key-2026";
+// ─── Simple Auth via API Key (Hermes sends X-Hermes-Key header) ─────────────────
+const HERMES_API_KEY = process.env.HERMES_API_KEY ?? "hermes-hermes-secret-key-2026";
 
-function requireNeoKey(req: Request, res: Response): boolean {
-  const key = req.headers["x-neo-key"] ?? req.query.key;
-  if (key !== NEO_API_KEY) {
-    res.status(401).json({ error: "Invalid Neo API key", hint: "Set X-Neo-Key header" });
+function requireHermesKey(req: Request, res: Response): boolean {
+  const key = req.headers["x-hermes-key"] ?? req.query.key;
+  if (key !== HERMES_API_KEY) {
+    res.status(401).json({ error: "Invalid Hermes API key", hint: "Set X-Hermes-Key header" });
     return false;
   }
   return true;
 }
 
-// ─── GET /api/neo/status ─────────────────────────────────────────────────────
-// Neo polls every 60s for a quick health check
-neoRouter.get("/status", async (_req: Request, res: Response) => {
+// ─── GET /api/hermes/status ─────────────────────────────────────────────────────
+// Hermes polls every 60s for a quick health check
+hermesRouter.get("/status", async (_req: Request, res: Response) => {
   try {
     const incidents = await db.getAllIncidents();
     const openIncidents = incidents.filter((i: any) => ["Open","Investigating"].includes(i.status));
@@ -40,7 +40,7 @@ neoRouter.get("/status", async (_req: Request, res: Response) => {
     res.json({
       ok: true,
       timestamp: new Date().toISOString(),
-      platform: "NeoFlame ICS Security",
+      platform: "Hermes ICS Security",
       system_status: criticalCount > 0 ? "CRITICAL" : highCount > 0 ? "DEGRADED" : "OPERATIONAL",
       open_incidents: openIncidents.length,
       critical: criticalCount,
@@ -49,15 +49,15 @@ neoRouter.get("/status", async (_req: Request, res: Response) => {
       version: "1.0.0",
     });
   } catch (err: any) {
-    logger.error("[Neo] /status error", { error: err?.message });
+    logger.error("[Hermes] /status error", { error: err?.message });
     res.status(500).json({ ok: false, error: err?.message });
   }
 });
 
-// ─── GET /api/neo/alerts ─────────────────────────────────────────────────────
-// Returns filtered active alerts, ready for Neo to process
-neoRouter.get("/alerts", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+// ─── GET /api/hermes/alerts ─────────────────────────────────────────────────────
+// Returns filtered active alerts, ready for Hermes to process
+hermesRouter.get("/alerts", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const incidents = await db.getAllIncidents();
     const since = req.query.since ? new Date(String(req.query.since)) : null;
@@ -85,15 +85,15 @@ neoRouter.get("/alerts", async (req: Request, res: Response) => {
       alerts: active,
     });
   } catch (err: any) {
-    logger.error("[Neo] /alerts error", { error: err?.message });
+    logger.error("[Hermes] /alerts error", { error: err?.message });
     res.status(500).json({ ok: false, error: err?.message });
   }
 });
 
-// ─── GET /api/neo/alert/:id ───────────────────────────────────────────────────
-// Complete details for a specific incident (Neo wants to analyze)
-neoRouter.get("/alert/:id", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+// ─── GET /api/hermes/alert/:id ───────────────────────────────────────────────────
+// Complete details for a specific incident (Hermes wants to analyze)
+hermesRouter.get("/alert/:id", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) {
@@ -111,10 +111,10 @@ neoRouter.get("/alert/:id", async (req: Request, res: Response) => {
   }
 });
 
-// ─── POST /api/neo/approve/:id ───────────────────────────────────────────────
-// Neo transmits user approval given via Telegram
-neoRouter.post("/approve/:id", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+// ─── POST /api/hermes/approve/:id ───────────────────────────────────────────────
+// Hermes transmits user approval given via Telegram
+hermesRouter.post("/approve/:id", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) {
@@ -125,7 +125,7 @@ neoRouter.post("/approve/:id", async (req: Request, res: Response) => {
     
     if (approved === true) {
       await db.updateIncident(id, { status: "Resolved", resolvedAt: new Date() });
-      logger.info(`[Neo] Incident ${id} APPROVED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
+      logger.info(`[Hermes] Incident ${id} APPROVED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
       res.json({
         ok: true,
         action: "approved",
@@ -133,7 +133,7 @@ neoRouter.post("/approve/:id", async (req: Request, res: Response) => {
         message: `Incident ${id} marked as resolved. Auto-correction authorized.`,
       });
     } else {
-      logger.info(`[Neo] Incident ${id} REJECTED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
+      logger.info(`[Hermes] Incident ${id} REJECTED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
       res.json({
         ok: true,
         action: "rejected",
@@ -142,15 +142,15 @@ neoRouter.post("/approve/:id", async (req: Request, res: Response) => {
       });
     }
   } catch (err: any) {
-    logger.error("[Neo] /approve error", { error: err?.message });
+    logger.error("[Hermes] /approve error", { error: err?.message });
     res.status(500).json({ ok: false, error: err?.message });
   }
 });
 
-// ─── POST /api/neo/ot-ingest ─────────────────────────────────────────────────
-// Passive OT sensor (or Neo) sends real-time process values
-neoRouter.post("/ot-ingest", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+// ─── POST /api/hermes/ot-ingest ─────────────────────────────────────────────────
+// Passive OT sensor (or Hermes) sends real-time process values
+hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const { device, register, value, protocol, quality, timestamp, probeId, arpTable, listeningPorts } = req.body ?? {};
 
@@ -204,10 +204,10 @@ neoRouter.post("/ot-ingest", async (req: Request, res: Response) => {
           criticality: "Medium",
           notes: `Auto-discovered by probe ${probeId ?? "unknown"} via OT ingest`,
         });
-        logger.info(`[Neo OT Ingest] Auto-created Asset: ${device}`);
+        logger.info(`[Hermes OT Ingest] Auto-created Asset: ${device}`);
       }
     } catch (assetErr: any) {
-      logger.warn(`[Neo OT Ingest] Asset sync failed (non-critical): ${assetErr?.message}`);
+      logger.warn(`[Hermes OT Ingest] Asset sync failed (non-critical): ${assetErr?.message}`);
     }
 
     // 3. Sync → Traffic Logs: each reading becomes a traffic log
@@ -226,7 +226,7 @@ neoRouter.post("/ot-ingest", async (req: Request, res: Response) => {
         anomalyScore: null,
       });
     } catch (trafficErr: any) {
-      logger.warn(`[Neo OT Ingest] Traffic log sync failed (non-critical): ${trafficErr?.message}`);
+      logger.warn(`[Hermes OT Ingest] Traffic log sync failed (non-critical): ${trafficErr?.message}`);
     }
 
     // 4. Update topology with devices from the ARP table
@@ -259,7 +259,7 @@ neoRouter.post("/ot-ingest", async (req: Request, res: Response) => {
       }
     }
 
-    logger.info(`[Neo OT Ingest] ${device}/${register} = ${value} (${protocol ?? "?"}) from probe ${probeId ?? device} — synced to Assets+Traffic`);
+    logger.info(`[Hermes OT Ingest] ${device}/${register} = ${value} (${protocol ?? "?"}) from probe ${probeId ?? device} — synced to Assets+Traffic`);
 
     res.json({
       ok: true,
@@ -272,10 +272,10 @@ neoRouter.post("/ot-ingest", async (req: Request, res: Response) => {
   }
 });
 
-// ─── GET /api/neo/baseline/:device ───────────────────────────────────────────
-// Neo can request the current baseline for a device
-neoRouter.get("/baseline/:device", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+// ─── GET /api/hermes/baseline/:device ───────────────────────────────────────────
+// Hermes can request the current baseline for a device
+hermesRouter.get("/baseline/:device", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const device = decodeURIComponent(req.params.device);
     // Return existing baseline data from the system
@@ -297,10 +297,10 @@ neoRouter.get("/baseline/:device", async (req: Request, res: Response) => {
   }
 });
 
-// ─── GET /api/neo/topology ───────────────────────────────────────────────────
+// ─── GET /api/hermes/topology ───────────────────────────────────────────────────
 // Map of the OT network discovered by probes
-neoRouter.get("/topology", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.get("/topology", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const nodes = await db.getOtTopologyNodes();
     res.json({ ok: true, count: nodes.length, nodes });
@@ -309,11 +309,11 @@ neoRouter.get("/topology", async (req: Request, res: Response) => {
   }
 });
 
-// ─── GET /api/neo/agents ─────────────────────────────────────────────────────
+// ─── GET /api/hermes/agents ─────────────────────────────────────────────────────
 // Returns distinct Edge Agents that have reported telemetry, with last-seen
 // timestamp and reading count — used by the Connected Agents status panel.
-neoRouter.get("/agents", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.get("/agents", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
   try {
     const readings = await db.getOtProbeReadings?.() ?? [];
     // Group by probeId
@@ -336,12 +336,12 @@ neoRouter.get("/agents", async (req: Request, res: Response) => {
   }
 });
 
-// ─── GET /probe/neoflame-probe.py ────────────────────────────────────────────
+// ─── GET /probe/hermes-probe.py ────────────────────────────────────────────
 // Serves the probe script for direct download (no auth — public)
-neoRouter.get("/download/probe", (_req: Request, res: Response) => {
+hermesRouter.get("/download/probe", (_req: Request, res: Response) => {
   const probePath = path.resolve(process.cwd(), "scripts", "neo_neoflame_skill.py");
   if (fs.existsSync(probePath)) {
-    res.setHeader("Content-Disposition", "attachment; filename=neoflame-probe.py");
+    res.setHeader("Content-Disposition", "attachment; filename=hermes-probe.py");
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.sendFile(probePath);
   } else {
@@ -349,15 +349,15 @@ neoRouter.get("/download/probe", (_req: Request, res: Response) => {
   }
 });
 
-// ─── POST /api/neo/scan ───────────────────────────────────────────────────────
+// ─── POST /api/hermes/scan ───────────────────────────────────────────────────────
 // OT-Safe Network Discovery Scanner:
 //   Full TCP connect scan — no SYN half-open packets generated.
 //   Targets probed one IP at a time, one port at a time.
 //   20–50 ms inter-host delay to protect legacy PLC/RTU/HMI devices.
 //   Protocol probes: S7comm, EtherNet/IP, Modbus TCP, FTP banner, HTTP/HTTPS header.
 //   Results upserted into ot_topology_nodes and asset inventory.
-neoRouter.post("/scan", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/scan", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
   const { target, ports, timing, mode } = req.body ?? {};
 
@@ -618,7 +618,7 @@ function classifyDevice(ports: any[]): string {
   return "Switch";
 }
 
-// Helper to gather live system status for Neo's context
+// Helper to gather live system status for Hermes's context
 async function getLiveApplicationContext(): Promise<string> {
   try {
     const stats = await db.getDashboardStats().catch(() => null);
@@ -635,7 +635,7 @@ async function getLiveApplicationContext(): Promise<string> {
         latestExperimentInfo = `Latest Run: "${latest.title}" (ID: ${latest.experimentId}, Created: ${new Date(latest.createdAt).toLocaleString()})`;
       }
     } catch (expErr: any) {
-      logger.warn(`[Neo Ask] Failed to fetch experiments for context: ${expErr.message}`);
+      logger.warn(`[Hermes Ask] Failed to fetch experiments for context: ${expErr.message}`);
     }
 
     const openIncidents = incidents.filter((i: any) => ["Open", "Investigating"].includes(i.status));
@@ -678,16 +678,16 @@ ${assetsStr}
 ================================================
 `;
   } catch (err: any) {
-    logger.error(`[Neo Ask] Error generating live context: ${err.message}`);
+    logger.error(`[Hermes Ask] Error generating live context: ${err.message}`);
     return "=== LIVE SYSTEM STATE: (Database connection offline or error loading status) ===";
   }
 }
 
-// ─── POST /api/neo/ask ────────────────────────────────────────────────────────
-// Direct chat with Neo (Ollama). Accepts { prompt, systemPrompt?, stream? }
+// ─── POST /api/hermes/ask ────────────────────────────────────────────────────────
+// Direct chat with Hermes (Ollama). Accepts { prompt, systemPrompt?, stream? }
 // Returns { ok, response, model, durationMs } — no streaming (to keep it simple)
-neoRouter.post("/ask", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/ask", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
   const { prompt, systemPrompt, context } = req.body ?? {};
   if (!prompt || typeof prompt !== "string") {
@@ -695,7 +695,7 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
     return;
   }
 
-  const model = ENV.neoModel;
+  const model = ENV.hermesModel;
   const ollamaUrl = `${ENV.ollamaBaseUrl}/api/chat`;
 
   // Get live DB context
@@ -703,11 +703,11 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
 
   // Build a security-aware system context
   const defaultSystem = [
-    "You are Neo, an intelligent OT/ICS security assistant integrated into NeoFlame — a local-first industrial network security platform.",
+    "You are Hermes, an intelligent OT/ICS security assistant integrated into Hermes — a local-first industrial network security platform.",
     "You specialize in OT Cybersecurity, Industrial Networking, SCADA, PLC security, HMI hardening, and ICS threat analysis.",
     "Specifically, you possess deep expertise in protocols like Modbus, DNP3, PROFINET, EtherNet/IP, OPC-UA, IEC 60870, and BACnet.",
-    "You have real-time monitoring capabilities. When answering questions about the active state, alerts, assets, or AutoML experiments of the NeoFlame application, use the live system state details provided below.",
-    "If the user asks how to create a new research project, how to start, or asks for the step-by-step research process, explain this workflow in extreme detail, mentioning ALL facilities provided by NeoFlame: 1) Data Ingestion: The system supports uploading PCAP (raw traffic), CSV/JSON (structured logs), and PDF (documentation). Use 'Data Ingestion Pipeline' for multi-file bulk uploads and port association. 2) Dataset Loader & Preparation: Pre-process and label data, align timestamps, and merge attack traffic (e.g., HAI datasets). 3) AutoML Experiments: Train Soft-Voting Ensembles (Random Forest, XGBoost, Isolation Forest) using TRK25 features. Evaluate performance via confusion matrices, ROC/AUC, F1, Precision, Recall, and feature importance graphs (SHAP). 4) OT Discovery & Attack Simulation: Run OT-Safe active scans (without breaking PLCs) to build the Asset Topology Map. Use Attack Simulation to inject anomalies (e.g., Modbus coils overwrite) and gather new attack datasets. 5) Observe Results: Use the main Dashboard to monitor live traffic/throughput and anomaly rates in real-time. View 'Security Incidents' for generated alerts. Use the 'Whiteboard' for collaboration and operator handovers (saving observations with 48h TTL). 6) Export & Edge: Export your findings using the 'Digital Twin / Edge Deployment' module to deploy INT8 quantized models to edge probes (e.g., Raspberry Pi). Generate comprehensive PDF Research Reports compliant with IEC 62443.",
+    "You have real-time monitoring capabilities. When answering questions about the active state, alerts, assets, or AutoML experiments of the Hermes application, use the live system state details provided below.",
+    "If the user asks how to create a new research project, how to start, or asks for the step-by-step research process, explain this workflow in extreme detail, mentioning ALL facilities provided by Hermes: 1) Data Ingestion: The system supports uploading PCAP (raw traffic), CSV/JSON (structured logs), and PDF (documentation). Use 'Data Ingestion Pipeline' for multi-file bulk uploads and port association. 2) Dataset Loader & Preparation: Pre-process and label data, align timestamps, and merge attack traffic (e.g., HAI datasets). 3) AutoML Experiments: Train Soft-Voting Ensembles (Random Forest, XGBoost, Isolation Forest) using TRK25 features. Evaluate performance via confusion matrices, ROC/AUC, F1, Precision, Recall, and feature importance graphs (SHAP). 4) OT Discovery & Attack Simulation: Run OT-Safe active scans (without breaking PLCs) to build the Asset Topology Map. Use Attack Simulation to inject anomalies (e.g., Modbus coils overwrite) and gather new attack datasets. 5) Observe Results: Use the main Dashboard to monitor live traffic/throughput and anomaly rates in real-time. View 'Security Incidents' for generated alerts. Use the 'Whiteboard' for collaboration and operator handovers (saving observations with 48h TTL). 6) Export & Edge: Export your findings using the 'Digital Twin / Edge Deployment' module to deploy INT8 quantized models to edge probes (e.g., Raspberry Pi). Generate comprehensive PDF Research Reports compliant with IEC 62443.",
     "Language rules: Always default to English for all your responses. Only reply in Romanian if the user explicitly asks a question or writes a prompt in Romanian. Keep your tone technical, concise, and helpful.",
     "Keep responses concise and technically accurate. Use markdown formatting and bullet points where appropriate.",
     context ? `\n\nUser Navigation Context:\n${context}` : "",
@@ -719,7 +719,7 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
     { role: "user", content: prompt },
   ];
 
-  logger.info(`[Neo Ask] → ${model}: ${prompt.slice(0, 80)}…`);
+  logger.info(`[Hermes Ask] → ${model}: ${prompt.slice(0, 80)}…`);
   const t0 = Date.now();
 
   try {
@@ -743,11 +743,11 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
     const reply = json?.message?.content ?? json?.response ?? "";
     const durationMs = Date.now() - t0;
 
-    logger.info(`[Neo Ask] ← ${model} replied in ${durationMs}ms`);
+    logger.info(`[Hermes Ask] ← ${model} replied in ${durationMs}ms`);
     res.json({ ok: true, response: reply, model, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
-    logger.error(`[Neo Ask] Ollama error: ${err?.message}`);
+    logger.error(`[Hermes Ask] Ollama error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
       error: isAbort ? "Ollama timed out (60s)" : err?.message,
@@ -756,12 +756,12 @@ neoRouter.post("/ask", async (req: Request, res: Response) => {
   }
 });
 
-// ─── POST /api/neo/asset-suggest ─────────────────────────────────────────────
-// Neo analyses an IP/hostname/port list and suggests the right Asset category,
+// ─── POST /api/hermes/asset-suggest ─────────────────────────────────────────────
+// Hermes analyses an IP/hostname/port list and suggests the right Asset category,
 // type, protocol and criticality — ready to insert into Asset Inventory.
 // Body: { ip, hostname?, ports?, vendor?, rawData? }
-neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
   const { ip, hostname, ports, vendor, rawData } = req.body ?? {};
 
@@ -813,7 +813,7 @@ neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
     `}`,
   ].filter(Boolean).join("\n");
 
-  logger.info(`[Neo Asset Suggest] Asking phi4 for ${ip} (ports: ${portList.join(",")})`);
+  logger.info(`[Hermes Asset Suggest] Asking phi4 for ${ip} (ports: ${portList.join(",")})`);
 
   try {
     const ctrl = new AbortController();
@@ -823,7 +823,7 @@ neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.neoModel,
+        model: ENV.hermesModel,
         messages: [
           { role: "system", content: "You are an OT/ICS security expert. Reply only with valid JSON." },
           { role: "user", content: prompt },
@@ -887,11 +887,11 @@ neoRouter.post("/asset-suggest", async (req: Request, res: Response) => {
   }
 });
 
-// ─── POST /api/neo/drift-explain ─────────────────────────────────────────────
+// ─── POST /api/hermes/drift-explain ─────────────────────────────────────────────
 // Hermes reads a drift report (PSI, KS, F1 delta) and returns a natural-language
 // explanation + recommended action — shown in the Drift Detection panel.
-neoRouter.post("/drift-explain", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
   const { modelName, featureDrift, predictionDrift, performanceDrift, overallSeverity } = req.body ?? {};
 
@@ -932,7 +932,7 @@ neoRouter.post("/drift-explain", async (req: Request, res: Response) => {
     `Be direct and technical. Use bullet points. Max 150 words.`,
   ].filter(Boolean).join("\n");
 
-  logger.info(`[Neo Drift Explain] Asking ${ENV.neoModel} for drift interpretation (severity: ${overallSeverity})`);
+  logger.info(`[Hermes Drift Explain] Asking ${ENV.hermesModel} for drift interpretation (severity: ${overallSeverity})`);
   const t0 = Date.now();
 
   try {
@@ -943,7 +943,7 @@ neoRouter.post("/drift-explain", async (req: Request, res: Response) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.neoModel,
+        model: ENV.hermesModel,
         messages: [
           { role: "system", content: "You are an expert in MLOps and OT/ICS security. Reply concisely with bullet points." },
           { role: "user", content: prompt },
@@ -964,24 +964,24 @@ neoRouter.post("/drift-explain", async (req: Request, res: Response) => {
     const json: any = await ollamaRes.json();
     const explanation = (json?.message?.content ?? "").trim();
 
-    logger.info(`[Neo Drift Explain] ${ENV.neoModel} replied in ${durationMs}ms`);
-    res.json({ ok: true, explanation, model: ENV.neoModel, durationMs });
+    logger.info(`[Hermes Drift Explain] ${ENV.hermesModel} replied in ${durationMs}ms`);
+    res.json({ ok: true, explanation, model: ENV.hermesModel, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
-    logger.error(`[Neo Drift Explain] Error: ${err?.message}`);
+    logger.error(`[Hermes Drift Explain] Error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
       error: isAbort ? "Hermes timed out (45s)" : err?.message,
-      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.neoModel}' pulled`,
+      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
     });
   }
 });
 
-// ─── POST /api/neo/automl-insight ────────────────────────────────────────────
+// ─── POST /api/hermes/automl-insight ────────────────────────────────────────────
 // Hermes interprets an AutoML session result and suggests hyperparameter tuning,
 // next experiment direction, and anomaly threshold adjustments.
-neoRouter.post("/automl-insight", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
   const { algorithm, hyperparameters, metrics, datasetSize, trainingDurationMs } = req.body ?? {};
 
@@ -1024,7 +1024,7 @@ neoRouter.post("/automl-insight", async (req: Request, res: Response) => {
     `Be concise. Use bullet points. Technical audience.`,
   ].join("\n");
 
-  logger.info(`[Neo AutoML Insight] Asking ${ENV.neoModel} for AutoML interpretation (${algorithm ?? "?"}  F1=${metrics.f1Score})`);
+  logger.info(`[Hermes AutoML Insight] Asking ${ENV.hermesModel} for AutoML interpretation (${algorithm ?? "?"}  F1=${metrics.f1Score})`);
   const t0 = Date.now();
 
   try {
@@ -1035,7 +1035,7 @@ neoRouter.post("/automl-insight", async (req: Request, res: Response) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.neoModel,
+        model: ENV.hermesModel,
         messages: [
           { role: "system", content: "You are an expert in machine learning for industrial anomaly detection (ICS/OT security). Be concise and practical." },
           { role: "user", content: prompt },
@@ -1056,24 +1056,24 @@ neoRouter.post("/automl-insight", async (req: Request, res: Response) => {
     const json: any = await ollamaRes.json();
     const insight = (json?.message?.content ?? "").trim();
 
-    logger.info(`[Neo AutoML Insight] ${ENV.neoModel} replied in ${durationMs}ms`);
-    res.json({ ok: true, insight, model: ENV.neoModel, durationMs });
+    logger.info(`[Hermes AutoML Insight] ${ENV.hermesModel} replied in ${durationMs}ms`);
+    res.json({ ok: true, insight, model: ENV.hermesModel, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
-    logger.error(`[Neo AutoML Insight] Error: ${err?.message}`);
+    logger.error(`[Hermes AutoML Insight] Error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
       error: isAbort ? "Hermes timed out (45s)" : err?.message,
-      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.neoModel}' pulled`,
+      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
     });
   }
 });
 
-// ─── POST /api/neo/pattern-suggest ───────────────────────────────────────────
+// ─── POST /api/hermes/pattern-suggest ───────────────────────────────────────────
 // Hermes analyses recent anomalous traffic and suggests detection rules/patterns
 // that can be added to the ICS security policy.
-neoRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
   const { anomalies, protocol, deviceType } = req.body ?? {};
 
@@ -1113,7 +1113,7 @@ neoRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
     `Be concise. Technical audience (security engineers).`,
   ].join("\n");
 
-  logger.info(`[Neo Pattern Suggest] Asking ${ENV.neoModel} for pattern analysis (${anomalies.length} anomalies, ${protocol ?? "?"})`);
+  logger.info(`[Hermes Pattern Suggest] Asking ${ENV.hermesModel} for pattern analysis (${anomalies.length} anomalies, ${protocol ?? "?"})`);
   const t0 = Date.now();
 
   try {
@@ -1124,7 +1124,7 @@ neoRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.neoModel,
+        model: ENV.hermesModel,
         messages: [
           { role: "system", content: "You are an expert in ICS/OT network security, intrusion detection, and protocol analysis (Modbus, DNP3, PROFINET, EtherNet/IP)." },
           { role: "user", content: prompt },
@@ -1145,33 +1145,33 @@ neoRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
     const json: any = await ollamaRes.json();
     const patterns = (json?.message?.content ?? "").trim();
 
-    logger.info(`[Neo Pattern Suggest] ${ENV.neoModel} replied in ${durationMs}ms`);
+    logger.info(`[Hermes Pattern Suggest] ${ENV.hermesModel} replied in ${durationMs}ms`);
     res.json({
       ok: true,
       patterns,
-      model: ENV.neoModel,
+      model: ENV.hermesModel,
       durationMs,
       samplesAnalyzed: sample.length,
       totalAnomalies: anomalies.length,
     });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
-    logger.error(`[Neo Pattern Suggest] Error: ${err?.message}`);
+    logger.error(`[Hermes Pattern Suggest] Error: ${err?.message}`);
     res.status(isAbort ? 504 : 502).json({
       ok: false,
       error: isAbort ? "Hermes timed out (45s)" : err?.message,
-      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.neoModel}' pulled`,
+      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
     });
   }
 });
 
-// ─── POST /api/neo/clear-demo-data ───────────────────────────────────────────
+// ─── POST /api/hermes/clear-demo-data ───────────────────────────────────────────
 // Removes ALL synthetic/seed data. Keeps only real ICS threat intel (CISA/NVD).
 // Real data is added exclusively via: OT-Safe scan, OT ingest probe, ICS sync.
-neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
-  if (!requireNeoKey(req, res)) return;
+hermesRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
+  if (!requireHermesKey(req, res)) return;
 
-  logger.info("[Neo] Clearing all synthetic seed data from DB...");
+  logger.info("[Hermes] Clearing all synthetic seed data from DB...");
   const results: Record<string, number> = {};
 
   try {
@@ -1196,9 +1196,9 @@ neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
         const r = await (conn as any).execute?.(`DELETE FROM ${table}`) ??
                   await (conn as any).run?.(`DELETE FROM ${table}`);
         results[table] = r?.rowsAffected ?? r?.[0]?.affectedRows ?? 0;
-        logger.info(`[Neo] Cleared ${table}: ${results[table]} rows`);
+        logger.info(`[Hermes] Cleared ${table}: ${results[table]} rows`);
       } catch (e: any) {
-        logger.warn(`[Neo] Could not clear ${table}: ${e?.message}`);
+        logger.warn(`[Hermes] Could not clear ${table}: ${e?.message}`);
         results[table] = -1;
       }
     }
@@ -1214,40 +1214,40 @@ neoRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
       ],
     });
   } catch (err: any) {
-    logger.error(`[Neo] clear-demo-data failed: ${err?.message}`);
+    logger.error(`[Hermes] clear-demo-data failed: ${err?.message}`);
     res.status(500).json({ ok: false, error: err?.message });
   }
 });
 
 
-// Neo discovers what NeoFlame can do (skill discovery)
-neoRouter.get("/capabilities", (_req: Request, res: Response) => {
+// Hermes discovers what Hermes can do (skill discovery)
+hermesRouter.get("/capabilities", (_req: Request, res: Response) => {
   res.json({
     ok: true,
-    platform: "NeoFlame ICS Security v1.0",
-    ai_model: ENV.neoModel,
+    platform: "Hermes ICS Security v1.0",
+    ai_model: ENV.hermesModel,
     ai_backend: `${ENV.ollamaBaseUrl} (Ollama)`,
     endpoints: [
-      { method: "GET",  path: "/api/neo/status",           auth: false, description: "Health check and general status" },
-      { method: "GET",  path: "/api/neo/alerts",           auth: true,  description: "Active alerts, filtered by ?since=ISO_DATE" },
-      { method: "GET",  path: "/api/neo/alert/:id",        auth: true,  description: "Specific incident details" },
-      { method: "POST", path: "/api/neo/approve/:id",      auth: true,  description: "Approve/reject correction" },
-      { method: "POST", path: "/api/neo/ot-ingest",        auth: true,  description: "Ingest passive OT values" },
-      { method: "GET",  path: "/api/neo/baseline/:device", auth: true,  description: "ML Baseline per device/protocol" },
-      { method: "POST", path: "/api/neo/scan",             auth: true,  description: "OT-Safe TCP connect scan → import into Asset Inventory" },
-      { method: "GET",  path: "/api/neo/topology",         auth: true,  description: "OT map discovered by probes" },
-      { method: "GET",  path: "/api/neo/download/probe",   auth: false, description: "Download Python probe script" },
-      { method: "POST", path: "/api/neo/ask",              auth: true,  description: `Chat with Neo (${ENV.neoModel}) — ICS security Q&A` },
-      { method: "POST", path: "/api/neo/asset-suggest",    auth: true,  description: `AI categorisation of a device → Asset Inventory entry (${ENV.neoModel})` },
-      { method: "POST", path: "/api/neo/drift-explain",    auth: true,  description: `Narrate a drift report in plain English (${ENV.neoModel})` },
-      { method: "POST", path: "/api/neo/automl-insight",   auth: true,  description: `Interpret AutoML metrics + suggest hyperparameter tuning (${ENV.neoModel})` },
-      { method: "POST", path: "/api/neo/pattern-suggest",  auth: true,  description: `Analyse anomalous traffic and generate ICS detection rules (${ENV.neoModel})` },
+      { method: "GET",  path: "/api/hermes/status",           auth: false, description: "Health check and general status" },
+      { method: "GET",  path: "/api/hermes/alerts",           auth: true,  description: "Active alerts, filtered by ?since=ISO_DATE" },
+      { method: "GET",  path: "/api/hermes/alert/:id",        auth: true,  description: "Specific incident details" },
+      { method: "POST", path: "/api/hermes/approve/:id",      auth: true,  description: "Approve/reject correction" },
+      { method: "POST", path: "/api/hermes/ot-ingest",        auth: true,  description: "Ingest passive OT values" },
+      { method: "GET",  path: "/api/hermes/baseline/:device", auth: true,  description: "ML Baseline per device/protocol" },
+      { method: "POST", path: "/api/hermes/scan",             auth: true,  description: "OT-Safe TCP connect scan → import into Asset Inventory" },
+      { method: "GET",  path: "/api/hermes/topology",         auth: true,  description: "OT map discovered by probes" },
+      { method: "GET",  path: "/api/hermes/download/probe",   auth: false, description: "Download Python probe script" },
+      { method: "POST", path: "/api/hermes/ask",              auth: true,  description: `Chat with Hermes (${ENV.hermesModel}) — ICS security Q&A` },
+      { method: "POST", path: "/api/hermes/asset-suggest",    auth: true,  description: `AI categorisation of a device → Asset Inventory entry (${ENV.hermesModel})` },
+      { method: "POST", path: "/api/hermes/drift-explain",    auth: true,  description: `Narrate a drift report in plain English (${ENV.hermesModel})` },
+      { method: "POST", path: "/api/hermes/automl-insight",   auth: true,  description: `Interpret AutoML metrics + suggest hyperparameter tuning (${ENV.hermesModel})` },
+      { method: "POST", path: "/api/hermes/pattern-suggest",  auth: true,  description: `Analyse anomalous traffic and generate ICS detection rules (${ENV.hermesModel})` },
     ],
     auth: {
       type: "API Key",
-      header: "X-Neo-Key",
-      key_env: "NEO_API_KEY",
-      current_key: process.env.NEO_API_KEY ? "[SET]" : "neo-dev-key-change-in-prod",
+      header: "X-Hermes-Key",
+      key_env: "HERMES_API_KEY",
+      current_key: process.env.HERMES_API_KEY ? "[SET]" : "hermes-dev-key-change-in-prod",
     },
     protocols_monitored: ["Modbus TCP", "DNP3", "PROFINET", "EtherNet/IP", "OPC-UA"],
     ml_models: ["Isolation Forest", "LSTM Autoencoder", "TRX25-XAI"],

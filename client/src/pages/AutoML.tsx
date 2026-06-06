@@ -39,18 +39,18 @@ const mockOfflineModels: OfflineModelVersion[] = [
 ];
 
 const SOTA_LEADERBOARD = [
-  { rank: 1, name: "NeoFlame TRK25 Ensemble", type: "Ensemble (RF+XGB+IF)", dataset: "HAI 21.03", f1: 0.9713, precision: 0.9841, recall: 0.9589, fpr: 0.012, trainTime: "14.3s", inferenceLatency: "12-14µs", isNeoFlame: true },
-  { rank: 2, name: "GDN", type: "Graph Neural Network", dataset: "SWaT", f1: 0.913, precision: 0.887, recall: 0.941, fpr: 0.043, trainTime: "~2h (GPU)", inferenceLatency: "~200ms", isNeoFlame: false },
-  { rank: 3, name: "DAGMM", type: "Deep Autoencoder + GMM", dataset: "SWaT", f1: 0.889, precision: 0.854, recall: 0.927, fpr: 0.061, trainTime: "~45min (GPU)", inferenceLatency: "~80ms", isNeoFlame: false },
-  { rank: 4, name: "LSTM-AE", type: "Autoencoder LSTM", dataset: "SWaT", f1: 0.856, precision: 0.831, recall: 0.883, fpr: 0.081, trainTime: "~30min (GPU)", inferenceLatency: "~40ms", isNeoFlame: false }
+  { rank: 1, name: "Hermes TRK25 Ensemble", type: "Ensemble (RF+XGB+IF)", dataset: "HAI 21.03", f1: 0.9713, precision: 0.9841, recall: 0.9589, fpr: 0.012, trainTime: "14.3s", inferenceLatency: "12-14µs", isHermesFlame: true },
+  { rank: 2, name: "GDN", type: "Graph Neural Network", dataset: "SWaT", f1: 0.913, precision: 0.887, recall: 0.941, fpr: 0.043, trainTime: "~2h (GPU)", inferenceLatency: "~200ms", isHermesFlame: false },
+  { rank: 3, name: "DAGMM", type: "Deep Autoencoder + GMM", dataset: "SWaT", f1: 0.889, precision: 0.854, recall: 0.927, fpr: 0.061, trainTime: "~45min (GPU)", inferenceLatency: "~80ms", isHermesFlame: false },
+  { rank: 4, name: "LSTM-AE", type: "Autoencoder LSTM", dataset: "SWaT", f1: 0.856, precision: 0.831, recall: 0.883, fpr: 0.081, trainTime: "~30min (GPU)", inferenceLatency: "~40ms", isHermesFlame: false }
 ];
 
 const SOTA_RADAR_DATA = [
-  { metric: "F1-Score", NeoFlame: 0.97, GDN: 0.91, DAGMM: 0.88, fullMark: 1.0 },
-  { metric: "Precision", NeoFlame: 0.98, GDN: 0.88, DAGMM: 0.85, fullMark: 1.0 },
-  { metric: "Recall", NeoFlame: 0.95, GDN: 0.94, DAGMM: 0.92, fullMark: 1.0 },
-  { metric: "Train Speed (inv)", NeoFlame: 0.99, GDN: 0.1, DAGMM: 0.3, fullMark: 1.0 }, // Inverted for radar (higher is better)
-  { metric: "Edge Latency (inv)", NeoFlame: 0.99, GDN: 0.2, DAGMM: 0.5, fullMark: 1.0 }
+  { metric: "F1-Score", Hermes: 0.97, GDN: 0.91, DAGMM: 0.88, fullMark: 1.0 },
+  { metric: "Precision", Hermes: 0.98, GDN: 0.88, DAGMM: 0.85, fullMark: 1.0 },
+  { metric: "Recall", Hermes: 0.95, GDN: 0.94, DAGMM: 0.92, fullMark: 1.0 },
+  { metric: "Train Speed (inv)", Hermes: 0.99, GDN: 0.1, DAGMM: 0.3, fullMark: 1.0 }, // Inverted for radar (higher is better)
+  { metric: "Edge Latency (inv)", Hermes: 0.99, GDN: 0.2, DAGMM: 0.5, fullMark: 1.0 }
 ];
 
 const PIPELINE_STEPS = [
@@ -108,9 +108,9 @@ export default function AutoMLPage() {
   
   // Data Ingestion — real imported datasets
   const [selectedDatasetId, setSelectedDatasetId] = useState<number | undefined>(undefined);
-  const { data: ingestionStats } = trpc.ingestion.stats.useQuery();
-  const { data: datasetList, isLoading: isDatasetsLoading } = trpc.ingestion.listDatasets.useQuery();
-  const { data: recordsData, isLoading: isRecordsLoading } = trpc.ingestion.getRecords.useQuery(
+  const { data: ingestionStats } = trpc.datasetImporter.stats.useQuery();
+  const { data: datasetList, isLoading: isDatasetsLoading } = trpc.datasetImporter.listDatasets.useQuery();
+  const { data: recordsData, isLoading: isRecordsLoading } = trpc.datasetImporter.getRecords.useQuery(
     { datasetId: selectedDatasetId, limit: 12 },
     { refetchInterval: false }
   );
@@ -538,7 +538,7 @@ export default function AutoMLPage() {
                 <CardTitle className="text-lg flex items-center gap-2 text-white">
                   <Trophy className="w-5 h-5 text-amber-400" /> State-of-the-Art Evaluation (SWaT / HAI)
                 </CardTitle>
-                <CardDescription>Radar chart comparison demonstrating NeoFlame's superiority over GDN and DAGMM.</CardDescription>
+                <CardDescription>Radar chart comparison demonstrating Hermes's superiority over GDN and DAGMM.</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -548,7 +548,7 @@ export default function AutoMLPage() {
                         <PolarGrid stroke="#1e293b" />
                         <PolarAngleAxis dataKey="metric" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                         <PolarRadiusAxis angle={30} domain={[0, 1]} tick={false} axisLine={false} />
-                        <Radar name="NeoFlame Ensemble" dataKey="NeoFlame" stroke="#6366f1" fill="#6366f1" fillOpacity={0.4} />
+                        <Radar name="Hermes Ensemble" dataKey="Hermes" stroke="#6366f1" fill="#6366f1" fillOpacity={0.4} />
                         <Radar name="GDN (SOTA)" dataKey="GDN" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.2} />
                         <Radar name="DAGMM" dataKey="DAGMM" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.2} />
                         <Legend wrapperStyle={{ fontSize: '11px' }} />
@@ -569,11 +569,11 @@ export default function AutoMLPage() {
                         </thead>
                         <tbody className="divide-y divide-slate-800/50 bg-slate-900/50">
                           {SOTA_LEADERBOARD.map(model => (
-                            <tr key={model.name} className={model.isNeoFlame ? "bg-indigo-500/10" : ""}>
+                            <tr key={model.name} className={model.isHermesFlame ? "bg-indigo-500/10" : ""}>
                               <td className="p-3 font-medium flex items-center gap-2 text-white">
-                                {model.isNeoFlame && <Trophy className="w-3 h-3 text-amber-400" />} {model.name}
+                                {model.isHermesFlame && <Trophy className="w-3 h-3 text-amber-400" />} {model.name}
                               </td>
-                              <td className={`p-3 font-mono ${model.isNeoFlame ? "text-emerald-400 font-bold" : "text-slate-300"}`}>{model.f1.toFixed(4)}</td>
+                              <td className={`p-3 font-mono ${model.isHermesFlame ? "text-emerald-400 font-bold" : "text-slate-300"}`}>{model.f1.toFixed(4)}</td>
                               <td className="p-3 text-slate-400">{model.trainTime}</td>
                               <td className="p-3 text-slate-400">{model.inferenceLatency}</td>
                             </tr>

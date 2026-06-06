@@ -1,6 +1,6 @@
 export const ENV = {
-  appId: process.env.VITE_APP_ID ?? "neoflame-platform",
-  cookieSecret: process.env.JWT_SECRET || "neoflame-fallback-secret-for-jwt-signing-32-chars",
+  appId: process.env.VITE_APP_ID ?? "hermes-platform",
+  cookieSecret: process.env.JWT_SECRET || "hermes-fallback-secret-for-jwt-signing-32-chars",
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
@@ -24,10 +24,10 @@ export const ENV = {
     if (raw === "0" || raw === "false" || raw === "FALSE") return false;
     return process.env.NODE_ENV === "production";
   })(),
-  // Neo Agent (Ollama local LLM)
+  // Hermes Agent (Ollama local LLM)
   // Default: hermes3:8b — single model for all AI tasks (Q&A, asset classification,
   // drift narration, AutoML insights, pattern suggestion). ~5 GB RAM.
-  // Override: NEO_MODEL=qwen2.5-coder:7b (structured output only, ~4.5 GB RAM)
+  // Override: HERMES_MODEL=qwen2.5-coder:7b (structured output only, ~4.5 GB RAM)
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
-  neoModel: process.env.NEO_MODEL ?? process.env.OLLAMA_MODEL ?? "qwen2.5-coder:1.5b",
+  hermesModel: process.env.HERMES_MODEL ?? process.env.OLLAMA_MODEL ?? "qwen2.5-coder:1.5b",
 };

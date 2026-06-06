@@ -20,8 +20,8 @@ import {
 import { toast } from "sonner";
 import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
 
-const NEO_KEY = "neo-neoflame-secret-key-2026";
-const API = "/api/neo";
+const HERMES_KEY = "hermes-hermes-secret-key-2026";
+const API = "/api/hermes";
 
 interface TopologyNode {
   id: number;
@@ -63,9 +63,9 @@ interface StatusData {
   uptime_seconds: number;
 }
 
-async function neoFetch(path: string) {
+async function hermesFetch(path: string) {
   const r = await fetch(`${API}${path}`, {
-    headers: { "X-Neo-Key": NEO_KEY },
+    headers: { "X-Hermes-Key": HERMES_KEY },
   });
   return r.json();
 }
@@ -74,16 +74,16 @@ async function neoFetch(path: string) {
 function getInstallPaths() {
   return {
     linux: {
-      installDir: "/opt/neoflame",
-      scriptPath: "/opt/neoflame/ot_scanner.py",
-      serviceFile: "/etc/systemd/system/neoflame-probe.service",
-      logFile: "/var/log/neoflame/probe.log",
+      installDir: "/opt/hermes",
+      scriptPath: "/opt/hermes/ot_scanner.py",
+      serviceFile: "/etc/systemd/system/hermes-probe.service",
+      logFile: "/var/log/hermes/probe.log",
     },
     windows: {
-      installDir: "C:\\ProgramData\\NeoFlame",
-      scriptPath: "C:\\ProgramData\\NeoFlame\\ot_scanner.py",
-      serviceKey: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NeoFlameProbe",
-      logFile: "C:\\ProgramData\\NeoFlame\\logs\\probe.log",
+      installDir: "C:\\ProgramData\\Hermes",
+      scriptPath: "C:\\ProgramData\\Hermes\\ot_scanner.py",
+      serviceKey: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\HermesFlameProbe",
+      logFile: "C:\\ProgramData\\Hermes\\logs\\probe.log",
     },
   };
 }
@@ -121,16 +121,16 @@ export default function OtTopology() {
   const [nmapCidr, setNmapCidr] = useState("192.168.1.0/24");
   const [nmapPortProfile, setNmapPortProfile] = useState<"ot-common" | "full" | "stealth">("ot-common");
   const [nmapTimeout, setNmapTimeout] = useState(120);
-  const [nmapNeoAnalysis, setNmapNeoAnalysis] = useState<string | null>(null);
-  const [nmapNeoLoading, setNmapNeoLoading] = useState(false);
+  const [nmapHermesAnalysis, setNmapHermesAnalysis] = useState<string | null>(null);
+  const [nmapHermesLoading, setNmapHermesLoading] = useState(false);
 
   // ── Safe Mode state (from OT Scanner) ──
   const [safeTarget, setSafeTarget] = useState("192.168.1.0/24");
   const [safeMethod, setSafeMethod] = useState<"ping_sweep" | "arp_table" | "combined">("combined");
   const [safeDelay, setSafeDelay] = useState(300);
   const [safeResult, setSafeResult] = useState<any | null>(null);
-  const [safeNeoAnalysis, setSafeNeoAnalysis] = useState<string | null>(null);
-  const [safeNeoLoading, setSafeNeoLoading] = useState(false);
+  const [safeHermesAnalysis, setSafeHermesAnalysis] = useState<string | null>(null);
+  const [safeHermesLoading, setSafeHermesLoading] = useState(false);
 
   // Scan state
   const [scanTargets, setScanTargets] = useState<string[]>([]);
@@ -151,9 +151,9 @@ export default function OtTopology() {
     setLoading(true);
     try {
       const [topologyRes, statusRes, agentsRes] = await Promise.all([
-        neoFetch("/topology"),
+        hermesFetch("/topology"),
         fetch(`${API}/status`).then(r => r.json()),
-        neoFetch("/agents").catch(() => ({ ok: false, agents: [] })),
+        hermesFetch("/agents").catch(() => ({ ok: false, agents: [] })),
       ]);
       if (topologyRes.ok) setNodes(topologyRes.nodes ?? []);
       if (statusRes.ok) setStatus(statusRes);
@@ -215,7 +215,7 @@ export default function OtTopology() {
         const t0 = Date.now();
         const res = await fetch(`${API}/scan`, {
           method: "POST",
-          headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+          headers: { "X-Hermes-Key": HERMES_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ target: t, ports: scanPorts, mode: "ot-safe" }),
         });
         const data = await res.json();
@@ -302,7 +302,7 @@ export default function OtTopology() {
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <a href="/api/neo/download/probe" download="neoflame-agent.py">
+          <a href="/api/hermes/download/probe" download="hermes-agent.py">
             <Button variant="outline" size="sm" className="gap-2">
               <Download className="h-4 w-4" />
               Download Agent
@@ -363,14 +363,14 @@ export default function OtTopology() {
         </Card>
       </div>
 
-      {/* NeoFlame Status bar */}
+      {/* Hermes Status bar */}
       {status && (
         <Card className="border-border/40">
           <CardContent className="py-3 px-4">
             <div className="flex flex-wrap items-center gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <Activity className={`h-4 w-4 ${status.system_status === "OPERATIONAL" ? "text-emerald-400" : "text-yellow-400"}`} />
-                <span className="text-muted-foreground">NeoFlame:</span>
+                <span className="text-muted-foreground">Hermes:</span>
                 <Badge className={status.system_status === "OPERATIONAL"
                   ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                   : "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"}>
@@ -595,7 +595,7 @@ export default function OtTopology() {
               <div className="text-sm">
                 <p className="font-semibold text-emerald-400">Nothing is installed on your devices</p>
                 <p className="mt-1 text-muted-foreground">
-                  This scan runs entirely from the <strong className="text-foreground">NeoFlame server</strong>.
+                  This scan runs entirely from the <strong className="text-foreground">Hermes server</strong>.
                   It connects to target IPs over your existing network using standard TCP — exactly like a browser
                   opening a webpage. No agent, no script, no changes are made to any device on your OT network.
                 </p>
@@ -920,9 +920,9 @@ export default function OtTopology() {
                 </span>
               </CardTitle>
               <CardDescription>
-                The NeoFlame Edge Agent is a zero-dependency Python script you install directly on a machine
+                The Hermes Edge Agent is a zero-dependency Python script you install directly on a machine
                 inside the OT network segment. It passively monitors ARP tables, probes OT protocols, and
-                performs SNMP topology walks — then reports results back to NeoFlame over HTTPS every 30 seconds.
+                performs SNMP topology walks — then reports results back to Hermes over HTTPS every 30 seconds.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -981,35 +981,35 @@ export default function OtTopology() {
                       {
                         step: "1",
                         label: "Create install directory and download agent",
-                        code: `sudo mkdir -p /opt/neoflame
-sudo curl -o /opt/neoflame/ot_scanner.py https://neoflame.tech/api/neo/download/probe
-sudo chmod +x /opt/neoflame/ot_scanner.py`,
+                        code: `sudo mkdir -p /opt/hermes
+sudo curl -o /opt/hermes/ot_scanner.py https://hermes.tech/api/hermes/download/probe
+sudo chmod +x /opt/hermes/ot_scanner.py`,
                       },
                       {
                         step: "2",
                         label: "Configure environment variables",
-                        code: `sudo tee /opt/neoflame/.env > /dev/null <<EOF
-NEO_SERVER=https://neoflame.tech
-NEO_KEY=neo-neoflame-secret-key-2026
+                        code: `sudo tee /opt/hermes/.env > /dev/null <<EOF
+HERMES_SERVER=https://hermes.tech
+HERMES_KEY=hermes-hermes-secret-key-2026
 PROBE_ID=$(hostname)
-NEO_IFACE=eth0
+HERMES_IFACE=eth0
 INTERVAL=30
 EOF`,
                       },
                       {
                         step: "3",
                         label: "Create systemd service for auto-start",
-                        code: `sudo tee /etc/systemd/system/neoflame-probe.service > /dev/null <<EOF
+                        code: `sudo tee /etc/systemd/system/hermes-probe.service > /dev/null <<EOF
 [Unit]
-Description=NeoFlame Edge Agent
+Description=Hermes Edge Agent
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/neoflame
-EnvironmentFile=/opt/neoflame/.env
-ExecStart=/usr/bin/python3 /opt/neoflame/ot_scanner.py
+WorkingDirectory=/opt/hermes
+EnvironmentFile=/opt/hermes/.env
+ExecStart=/usr/bin/python3 /opt/hermes/ot_scanner.py
 Restart=always
 RestartSec=10
 
@@ -1018,19 +1018,19 @@ WantedBy=multi-user.target
 EOF
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now neoflame-probe`,
+sudo systemctl enable --now hermes-probe`,
                       },
                       {
                         step: "4",
                         label: "Verify the agent is running and sending data",
                         code: `# Check service status
-sudo systemctl status neoflame-probe
+sudo systemctl status hermes-probe
 
 # Tail live logs
-sudo journalctl -u neoflame-probe -f
+sudo journalctl -u hermes-probe -f
 
 # Log file location
-tail -f /var/log/neoflame/probe.log`,
+tail -f /var/log/hermes/probe.log`,
                       },
                     ].map(({ step, label, code }) => (
                       <div key={step} className="rounded-lg border border-border/40 bg-muted/5 overflow-hidden">
@@ -1060,19 +1060,19 @@ tail -f /var/log/neoflame/probe.log`,
                       {
                         step: "1",
                         label: "Create install directory and download agent",
-                        code: `New-Item -ItemType Directory -Force -Path "C:\\ProgramData\\NeoFlame"
-Invoke-WebRequest -Uri "https://neoflame.tech/api/neo/download/probe" \`
-  -OutFile "C:\\ProgramData\\NeoFlame\\ot_scanner.py"`,
+                        code: `New-Item -ItemType Directory -Force -Path "C:\\ProgramData\\Hermes"
+Invoke-WebRequest -Uri "https://hermes.tech/api/hermes/download/probe" \`
+  -OutFile "C:\\ProgramData\\Hermes\\ot_scanner.py"`,
                       },
                       {
                         step: "2",
                         label: "Create configuration file",
                         code: `@"
-NEO_SERVER=https://neoflame.tech
-NEO_KEY=neo-neoflame-secret-key-2026
+HERMES_SERVER=https://hermes.tech
+HERMES_KEY=hermes-hermes-secret-key-2026
 PROBE_ID=$env:COMPUTERNAME
 INTERVAL=30
-"@ | Out-File -FilePath "C:\\ProgramData\\NeoFlame\\.env" -Encoding UTF8`,
+"@ | Out-File -FilePath "C:\\ProgramData\\Hermes\\.env" -Encoding UTF8`,
                       },
                       {
                         step: "3",
@@ -1080,21 +1080,21 @@ INTERVAL=30
                         code: `# Download NSSM (Non-Sucking Service Manager)
 Invoke-WebRequest -Uri "https://nssm.cc/release/nssm-2.24.zip" -OutFile "$env:TEMP\\nssm.zip"
 Expand-Archive "$env:TEMP\\nssm.zip" -DestinationPath "$env:TEMP\\nssm"
-Copy-Item "$env:TEMP\\nssm\\nssm-2.24\\win64\\nssm.exe" "C:\\ProgramData\\NeoFlame\\"
+Copy-Item "$env:TEMP\\nssm\\nssm-2.24\\win64\\nssm.exe" "C:\\ProgramData\\Hermes\\"
 
 # Install service
-C:\\ProgramData\\NeoFlame\\nssm.exe install NeoFlameProbe python.exe \`
-  "C:\\ProgramData\\NeoFlame\\ot_scanner.py"
-C:\\ProgramData\\NeoFlame\\nssm.exe start NeoFlameProbe`,
+C:\\ProgramData\\Hermes\\nssm.exe install HermesFlameProbe python.exe \`
+  "C:\\ProgramData\\Hermes\\ot_scanner.py"
+C:\\ProgramData\\Hermes\\nssm.exe start HermesFlameProbe`,
                       },
                       {
                         step: "4",
                         label: "Verify the agent is running",
                         code: `# Check service status
-Get-Service -Name NeoFlameProbe
+Get-Service -Name HermesFlameProbe
 
 # View live log
-Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
+Get-Content "C:\\ProgramData\\Hermes\\logs\\probe.log" -Wait -Tail 20`,
                       },
                     ].map(({ step, label, code }) => (
                       <div key={step} className="rounded-lg border border-border/40 bg-muted/5 overflow-hidden">
@@ -1120,7 +1120,7 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
 
               {/* Download button */}
               <div className="flex items-center gap-4 pt-2 border-t border-border/40">
-                <a href="/api/neo/download/probe" download="neoflame-agent.py">
+                <a href="/api/hermes/download/probe" download="hermes-agent.py">
                   <Button className="gap-2">
                     <Download className="h-4 w-4" />
                     Download Agent Script
@@ -1144,7 +1144,7 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
                   <p className="text-muted-foreground mt-1">
                     Once installed, the Edge Agent runs continuously in the background. It passively reads the local ARP table,
                     listens to LLDP/CDP announcements, and performs lightweight SNMP topology walks on managed switches — without
-                    generating any harmful traffic toward field devices. Data is reported to NeoFlame via HTTPS every 30 seconds.
+                    generating any harmful traffic toward field devices. Data is reported to Hermes via HTTPS every 30 seconds.
                   </p>
                 </div>
               </div>
@@ -1212,14 +1212,14 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
                 <Button
                   onClick={async () => {
                     if (!nmapCidr.trim()) { toast.error("Enter a CIDR range"); return; }
-                    setNmapNeoAnalysis(null);
+                    setNmapHermesAnalysis(null);
                     setScanning(true);
                     setScanError(null);
                     setScanResult(null);
                     try {
                       const res = await fetch(`${API}/scan`, {
                         method: "POST",
-                        headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+                        headers: { "X-Hermes-Key": HERMES_KEY, "Content-Type": "application/json" },
                         body: JSON.stringify({ target: nmapCidr.trim(), ports: scanPorts, mode: nmapPortProfile, timeoutSeconds: nmapTimeout }),
                       });
                       const data = await res.json();
@@ -1242,31 +1242,31 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
                   {scanning ? <><Loader2 className="h-4 w-4 animate-spin" />Scanning…</> : <><Scan className="h-4 w-4" />Start nmap Scan</>}
                 </Button>
                 {scanResult && scanResult.hosts.length > 0 && (
-                  <Button variant="outline" size="sm" disabled={nmapNeoLoading}
+                  <Button variant="outline" size="sm" disabled={nmapHermesLoading}
                     onClick={async () => {
-                      setNmapNeoLoading(true);
+                      setNmapHermesLoading(true);
                       const summary = scanResult.hosts.map((h: any) =>
                         `IP: ${h.ip ?? h.ipAddress} | OS: ${h.osName ?? "N/A"} | Ports: ${(h.openPorts ?? []).map((p: any) => p.port + "/" + p.service).join(", ")}`
                       ).join("\n");
                       try {
-                        const res = await fetch("/api/neo/automl-insight", {
+                        const res = await fetch("/api/hermes/automl-insight", {
                           method: "POST",
-                          headers: { "Content-Type": "application/json", "x-neo-key": NEO_KEY },
+                          headers: { "Content-Type": "application/json", "x-hermes-key": HERMES_KEY },
                           body: JSON.stringify({ sessionId: 0, prompt: `Analyse OT network scan results:\n${summary}\n\nIdentify: exposed OT devices, segmentation issues, vulnerable ports, MITRE ATT&CK for ICS techniques, hardening actions.` }),
                         });
                         const json = await res.json();
-                        setNmapNeoAnalysis(json?.insight ?? json?.error ?? "Neo Agent unavailable");
-                        if (json?.insight) toast.success("Neo analysis ready");
+                        setNmapHermesAnalysis(json?.insight ?? json?.error ?? "Hermes Agent unavailable");
+                        if (json?.insight) toast.success("Hermes analysis ready");
                       } catch (e: any) {
-                        setNmapNeoAnalysis("Could not reach Neo Agent");
+                        setNmapHermesAnalysis("Could not reach Hermes Agent");
                       } finally {
-                        setNmapNeoLoading(false);
+                        setNmapHermesLoading(false);
                       }
                     }}
                     className="gap-2 border-primary/30 text-primary hover:bg-primary/10"
                   >
-                    {nmapNeoLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
-                    Neo Analysis
+                    {nmapHermesLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
+                    Hermes Analysis
                   </Button>
                 )}
               </div>
@@ -1289,17 +1289,17 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
             </CardContent>
           </Card>
 
-          {nmapNeoAnalysis && (
+          {nmapHermesAnalysis && (
             <Card className="bg-card/50 border-primary/20">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <Bot className="h-4 w-4 text-primary" />
-                  Neo Agent Analysis — nmap Results
+                  Hermes Agent Analysis — nmap Results
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed bg-muted/30 p-4 rounded-lg border border-border max-h-96 overflow-y-auto">
-                  {nmapNeoAnalysis}
+                  {nmapHermesAnalysis}
                 </pre>
               </CardContent>
             </Card>
@@ -1366,12 +1366,12 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
                   onClick={async () => {
                     if (!safeTarget.trim()) { toast.error("Enter a valid target"); return; }
                     setSafeResult(null);
-                    setSafeNeoAnalysis(null);
+                    setSafeHermesAnalysis(null);
                     setScanning(true);
                     try {
                       const res = await fetch(`${API}/safe-scan`, {
                         method: "POST",
-                        headers: { "X-Neo-Key": NEO_KEY, "Content-Type": "application/json" },
+                        headers: { "X-Hermes-Key": HERMES_KEY, "Content-Type": "application/json" },
                         body: JSON.stringify({ target: safeTarget.trim(), method: safeMethod, delayMs: safeDelay, maxConcurrent: 2, intensity: "low", timeoutMs: 1000 }),
                       });
                       const data = await res.json();
@@ -1389,31 +1389,31 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
                   {scanning ? <><Loader2 className="h-4 w-4 animate-spin" />Scanning…</> : <><Shield className="h-4 w-4" />Start Safe Scan</>}
                 </Button>
                 {safeResult && (
-                  <Button variant="outline" size="sm" disabled={safeNeoLoading}
+                  <Button variant="outline" size="sm" disabled={safeHermesLoading}
                     onClick={async () => {
-                      setSafeNeoLoading(true);
+                      setSafeHermesLoading(true);
                       const deviceSummary = (safeResult.devices ?? []).filter((d: any) => d.reachable)
                         .map((d: any) => `IP: ${d.ip} | Hostname: ${d.hostname ?? "N/A"} | MAC: ${d.mac ?? "N/A"} | RTT: ${d.rttMs != null ? d.rttMs + "ms" : "N/A"}`).join("\n");
                       const arpSummary = (safeResult.arpEntries ?? []).map((e: any) => `IP: ${e.ip} | MAC: ${e.mac}`).join("\n");
                       try {
-                        const res = await fetch("/api/neo/automl-insight", {
+                        const res = await fetch("/api/hermes/automl-insight", {
                           method: "POST",
-                          headers: { "Content-Type": "application/json", "x-neo-key": NEO_KEY },
+                          headers: { "Content-Type": "application/json", "x-hermes-key": HERMES_KEY },
                           body: JSON.stringify({ sessionId: 0, prompt: `Analyse PASSIVE OT network scan results:\nTarget: ${safeResult.target} | Method: ${safeResult.method} | Reachable: ${safeResult.reachableHosts}/${safeResult.totalHosts}\n\nHosts:\n${deviceSummary || "None"}\n\nARP:\n${arpSummary || "None"}\n\nIdentify OT/ICS devices, segmentation issues, unexpected hosts, MITRE ATT&CK for ICS techniques.` }),
                         });
                         const json = await res.json();
-                        setSafeNeoAnalysis(json?.insight ?? json?.error ?? "Neo Agent unavailable");
-                        if (json?.insight) toast.success("Neo analysis ready");
+                        setSafeHermesAnalysis(json?.insight ?? json?.error ?? "Hermes Agent unavailable");
+                        if (json?.insight) toast.success("Hermes analysis ready");
                       } catch (e: any) {
-                        setSafeNeoAnalysis("Could not reach Neo Agent");
+                        setSafeHermesAnalysis("Could not reach Hermes Agent");
                       } finally {
-                        setSafeNeoLoading(false);
+                        setSafeHermesLoading(false);
                       }
                     }}
                     className="gap-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
                   >
-                    {safeNeoLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
-                    Neo Analysis
+                    {safeHermesLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bot className="h-3 w-3" />}
+                    Hermes Analysis
                   </Button>
                 )}
               </div>
@@ -1437,17 +1437,17 @@ Get-Content "C:\\ProgramData\\NeoFlame\\logs\\probe.log" -Wait -Tail 20`,
             </CardContent>
           </Card>
 
-          {safeNeoAnalysis && (
+          {safeHermesAnalysis && (
             <Card className="bg-card/50 border-emerald-500/20">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <Bot className="h-4 w-4 text-emerald-400" />
-                  Neo Agent Analysis — Passive Scan Results
+                  Hermes Agent Analysis — Passive Scan Results
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed bg-muted/30 p-4 rounded-lg border border-border max-h-96 overflow-y-auto">
-                  {safeNeoAnalysis}
+                  {safeHermesAnalysis}
                 </pre>
               </CardContent>
             </Card>

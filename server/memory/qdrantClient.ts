@@ -38,7 +38,7 @@ export async function embedText(text: string): Promise<number[]> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.neoModel, // Using the same model for embeddings, or ideally a specialized embedding model
+        model: ENV.hermesModel, // Using the same model for embeddings, or ideally a specialized embedding model
         prompt: text,
       }),
     });

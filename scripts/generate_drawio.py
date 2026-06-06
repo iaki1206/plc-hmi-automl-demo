@@ -12,7 +12,7 @@ def create_drawio():
     
     diagram = ET.SubElement(mxfile, 'diagram', {
         'id': 'neoflame-arch',
-        'name': 'NeoFlame LTR-MF Architecture'
+        'name': 'HermesFlame LTR-MF Architecture'
     })
     
     model = ET.SubElement(diagram, 'mxGraphModel', {

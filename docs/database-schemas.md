@@ -1,6 +1,6 @@
-# NeoFlame Database Schema Documentation (NeoFlame 2026a)
+# HermesFlame Database Schema Documentation (HermesFlame 2026a)
 
-This document provides a detailed breakdown of the Drizzle ORM schemas and the resulting MySQL database structure used by the NeoFlame process-aware ICS security platform. The schema design supports asset tracking, real-time telemetry ingestion, incident response orchestration, AutoML model lifecycle management, and compliance auditing.
+This document provides a detailed breakdown of the Drizzle ORM schemas and the resulting MySQL database structure used by the HermesFlame process-aware ICS security platform. The schema design supports asset tracking, real-time telemetry ingestion, incident response orchestration, AutoML model lifecycle management, and compliance auditing.
 
 ---
 
@@ -9,7 +9,7 @@ This document provides a detailed breakdown of the Drizzle ORM schemas and the r
 ### `users`
 Backs the user authentication and Role-Based Access Control (RBAC) flow.
 *   `id` (`int`, PK, Auto-increment): Surrogate primary key for relational joins.
-*   `openId` (`varchar(64)`, Unique): NeoFlame OAuth unique identifier.
+*   `openId` (`varchar(64)`, Unique): HermesFlame OAuth unique identifier.
 *   `name` (`text`): User full name.
 *   `email` (`varchar(320)`): Email address.
 *   `loginMethod` (`varchar(64)`): Authentication provider method.
@@ -316,7 +316,7 @@ Tracks dataset lineage, documenting exactly which ingested datasets contributed 
 ## 8. Network Discovery and Probes
 
 ### `ot_probe_readings`
-Aggregated readings pushed by distributed NeoSentinel agents scanning network segments.
+Aggregated readings pushed by distributed HermesSentinel agents scanning network segments.
 *   `id` (`int`, PK, Auto-increment)
 *   `probeId` (`varchar(128)`): Unique agent identifier.
 *   `probeVersion` (`varchar(32)`)

@@ -20,7 +20,7 @@ export default function Product() {
         <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-lg mb-6 flex items-center gap-3">
           <CheckCircle className="w-5 h-5 text-emerald-400" />
           <p className="m-0 text-emerald-400 font-bold text-sm">
-            NeoFlame Engine v1.0 — Research Preview (Available Now)
+            Hermes Engine v1.0 — Research Preview (Available Now)
           </p>
         </div>
         
@@ -254,7 +254,7 @@ export default function Product() {
         <Card className="bg-slate-900/60 border-white/10">
           <CardContent className="p-6 md:p-8">
             <p className="text-slate-300 mb-6">
-              We are actively looking for <strong>2-3 industrial partners</strong> to pilot the NeoFlame framework in live, non-critical production environments to gather real-world telemetry and harden the platform.
+              We are actively looking for <strong>2-3 industrial partners</strong> to pilot the Hermes framework in live, non-critical production environments to gather real-world telemetry and harden the platform.
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
@@ -278,7 +278,7 @@ export default function Product() {
               </div>
             </div>
             
-            <a href="mailto:cristian.iacob@neoflame.tech?subject=Pilot%20Program%20Application" className="bg-rose-600 hover:bg-rose-700 text-white w-full md:w-auto px-6 py-2 rounded-md font-medium text-sm inline-flex justify-center items-center">
+            <a href="mailto:cristian.iacob@hermes.tech?subject=Pilot%20Program%20Application" className="bg-rose-600 hover:bg-rose-700 text-white w-full md:w-auto px-6 py-2 rounded-md font-medium text-sm inline-flex justify-center items-center">
               Submit Pilot Application Request
             </a>
           </CardContent>

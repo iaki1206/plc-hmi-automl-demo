@@ -64,7 +64,7 @@ export default function MitreAttackNavigator() {
             ATT&CK Navigator Layer (ICS v14.0)
           </h2>
           <p className="text-sm text-slate-400 mt-1">
-            Visual coverage of NeoFlame detection capabilities against MITRE ATT&CK for ICS.
+            Visual coverage of Hermes detection capabilities against MITRE ATT&CK for ICS.
           </p>
         </div>
         <div className="flex gap-4 text-xs font-medium">

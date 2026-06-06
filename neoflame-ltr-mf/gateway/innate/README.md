@@ -1,4 +1,4 @@
-# NeoFlame — Innate Layer (Future Extension)
+# HermesFlame — Innate Layer (Future Extension)
 
 > **Status: Design-only — NOT production, NOT evaluated on HAI 21.03**
 

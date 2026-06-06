@@ -103,7 +103,7 @@ export const appRouter = router({
       });
     }),
 
-    // ── Audit Trail OTP Access ─────────────────────────────────────────────
+    // â”€â”€ Audit Trail OTP Access â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Step 1: Request a 6-digit email OTP for Audit Trail access
     requestAuditOtp: publicProcedure
       .input(z.object({ email: z.string().email() }))
@@ -118,7 +118,7 @@ export const appRouter = router({
           if (lastReq && lastReq.expires > Date.now() - 60 * 1000) {
             throw new TRPCError({
               code: "TOO_MANY_REQUESTS",
-              message: "Așteaptă 60 de secunde înainte de a solicita un nou cod.",
+              message: "AÈ™teaptÄƒ 60 de secunde Ã®nainte de a solicita un nou cod.",
             });
           }
         }
@@ -155,26 +155,26 @@ export const appRouter = router({
           if (!stored) {
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Niciun cod găsit pentru acest email. Solicită un cod nou.",
+              message: "Niciun cod gÄƒsit pentru acest email. SolicitÄƒ un cod nou.",
             });
           }
           if (stored.expires < Date.now()) {
             otpStore.delete(`audit_otp_${input.email}`);
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Codul a expirat (10 minute). Solicită un cod nou.",
+              message: "Codul a expirat (10 minute). SolicitÄƒ un cod nou.",
             });
           }
           if (stored.code !== input.otp.trim()) {
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Cod incorect. Verifică emailul și încearcă din nou.",
+              message: "Cod incorect. VerificÄƒ emailul È™i Ã®ncearcÄƒ din nou.",
             });
           }
         }
         // Check PIN assigned to this specific user or fallback to global password
         const user = await db.getUserByOpenId(`email:${input.email}`);
-        const userPin = user?.auditPin ?? (input.email.toLowerCase().includes("iaki") || input.email === "operator@neoflame.tech" ? "120673" : undefined);
+        const userPin = user?.auditPin ?? (input.email.toLowerCase().includes("iaki") || input.email === "operator@Hermes.tech" ? "120673" : undefined);
 
         const enteredCred = input.password.trim();
         const globalPassword = process.env.AUDIT_PASSWORD ?? "Iaki@1973";
@@ -185,11 +185,11 @@ export const appRouter = router({
         if (!isPinMatch && !isPasswordMatch) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "Codul PIN unic sau parola de acces este incorectă.",
+            message: "Codul PIN unic sau parola de acces este incorectÄƒ.",
           });
         }
 
-        // OTP consumed — delete it
+        // OTP consumed â€” delete it
         otpStore.delete(`audit_otp_${input.email}`);
         otpStore.delete(`audit_otp_ts_${input.email}`);
 
@@ -252,7 +252,7 @@ export const appRouter = router({
         const existingUser = await db.getUserByOpenId(openId);
         let auditPin = existingUser?.auditPin;
         if (!auditPin) {
-          if (input.email.toLowerCase().includes("iaki") || input.email === "operator@neoflame.tech") {
+          if (input.email.toLowerCase().includes("iaki") || input.email === "operator@Hermes.tech") {
             auditPin = process.env.AUDIT_PIN ?? "120673";
           } else {
             auditPin = String(Math.floor(100000 + Math.random() * 900000));
@@ -716,7 +716,7 @@ export const appRouter = router({
               incidentId: id,
               timestamp: new Date(),
               logType: data.status === "Resolved" ? "success" : "info",
-              message: `Status changed: ${before.status} â†’ ${data.status}`,
+              message: `Status changed: ${before.status} Ã¢â€ â€™ ${data.status}`,
               userId: ctx.user.id,
             });
           } catch {
@@ -791,7 +791,7 @@ export const appRouter = router({
       const recentAttacks = SWAT_ATTACK_TAXONOMY.slice(0, 5);
 
       for (const attack of recentAttacks) {
-        const title = `SWaT Attack [${attack.id}] — ${attack.name}`;
+        const title = `SWaT Attack [${attack.id}] â€” ${attack.name}`;
         if (existingTitles.has(title)) continue; // skip duplicates
 
         const typeMap: Record<string, string> = {
@@ -860,7 +860,7 @@ export const appRouter = router({
 
   // ==================== FORENSIC REPORTS ====================
   reports: router({
-    // Primary forensic PDF — compatible with new Reports.tsx frontend
+    // Primary forensic PDF â€” compatible with new Reports.tsx frontend
     generatePDF: protectedProcedure
       .input(
         z.object({
@@ -915,7 +915,7 @@ export const appRouter = router({
       .mutation(async () => {
         const bytes = await generateDissertationAnnexPDF();
         const pdfBuffer = Buffer.from(bytes).toString("base64");
-        const filename = `NeoFlame-Dissertation-Annex-${new Date().toISOString().split("T")[0]}.pdf`;
+        const filename = `Hermes-Dissertation-Annex-${new Date().toISOString().split("T")[0]}.pdf`;
         return { pdfBuffer, filename };
       }),
   }),
@@ -957,7 +957,7 @@ export const appRouter = router({
 
 
   // ==================== ICS DATASET INGESTION ====================
-  ingestion: router({
+  datasetImporter: router({
     listDatasets: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return [];
@@ -1009,8 +1009,7 @@ export const appRouter = router({
       if (!drizzleDb) return { totalDatasets: 0, totalRows: 0, totalAttackRows: 0 };
       try {
         const [result] = await drizzleDb.execute(
-          sqlSELECT COUNT(*) as totalDatasets, COALESCE(SUM(totalRows),0) as totalRows, COALESCE(SUM(attackRows),0) as totalAttackRows FROM ingested_datasets WHERE status=\
-eady\`
+          sql`SELECT COUNT(*) as totalDatasets, COALESCE(SUM(totalRows),0) as totalRows, COALESCE(SUM(attackRows),0) as totalAttackRows FROM ingested_datasets WHERE status='ready'`
         ) as any;
         const row = Array.isArray(result) ? result[0] : result;
         return { totalDatasets: Number(row?.totalDatasets ?? 0), totalRows: Number(row?.totalRows ?? 0), totalAttackRows: Number(row?.totalAttackRows ?? 0) };
@@ -1453,7 +1452,7 @@ eady\`
         if (!existing) {
           await db.createExperiment({
             experimentId,
-            title: "HAI 21.03 — Baseline",
+            title: "HAI 21.03 â€” Baseline",
             description: "Reference experiment using the HAI 21.03 ICS dataset",
             createdBy: ctx.user.id,
           });
@@ -1465,7 +1464,7 @@ eady\`
           await db.addExperimentRun({
             experimentDbId: existing.id,
             sourceType: "hai",
-            runName: "HAI 21.03 — Random Forest",
+            runName: "HAI 21.03 â€” Random Forest",
             moduleType: "TRK25",
             algorithm: "Random Forest",
             datasetName: "HAI 21.03",
@@ -1932,7 +1931,7 @@ eady\`
         return { X_train: X, y_train: y, feature_names: featureNames };
       }),
 
-    // â”€â”€ Seed the database with simulated HAI sensor readings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ Seed the database with simulated HAI sensor readings Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     // Fixes: "No test sensor readings found in database"
     // Used when the real icsdataset/hai CSVs cannot be downloaded (LFS budget exceeded).
     seedDatabase: protectedProcedure
@@ -1987,7 +1986,7 @@ eady\`
         const trainSamples = hai.generateHAISamples(trainCount, input.attackRatio, true, trainWindows);
         const testSamples = hai.generateHAISamples(testCount, input.attackRatio, true, testWindows);
 
-        // 5. Helper: map HAI sample â†’ sensor reading row
+        // 5. Helper: map HAI sample Ã¢â€ â€™ sensor reading row
         const toRow = (s: any, datasetId: number, baseMs: number, idx: number) => {
           const f = s.features as Record<string, number>;
           const ts = new Date(baseMs + idx * 1000); // 1-second intervals
@@ -2014,7 +2013,7 @@ eady\`
         const insertBatch = async (rows: any[][], batchSize = 500) => {
           for (let i = 0; i < rows.length; i += batchSize) {
             const batch = rows.slice(i, i + batchSize);
-            // Build VALUES clause inline — values are numbers/booleans/dates, safe to inline
+            // Build VALUES clause inline â€” values are numbers/booleans/dates, safe to inline
             const valuesClauses = batch.map(row => {
               const escaped = row.map((v: any) => {
                 if (v === null || v === undefined) return 'NULL';
@@ -2203,12 +2202,12 @@ eady\`
 
   // ==================== HAI REAL DATASET ====================
   haiDataset: router({
-    // Get HAI dataset metadata and overview — aggregated across all imported files
+    // Get HAI dataset metadata and overview â€” aggregated across all imported files
     overview: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return null;
       // Aggregate totals across all imported HAI datasets
-      // drizzle mysql2 execute() returns [rows, fields] tuple — rows are at index 0
+      // drizzle mysql2 execute() returns [rows, fields] tuple â€” rows are at index 0
       const aggResult = await drizzleDb.execute(`
         SELECT
           COUNT(*) as fileCount,
@@ -2300,13 +2299,13 @@ eady\`
       }
     }),
 
-    // Run detection on HAI data — queries real sensor readings from DB and runs ensemble classifier
+    // Run detection on HAI data â€” queries real sensor readings from DB and runs ensemble classifier
     runDetection: protectedProcedure.mutation(async () => {
       try {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) throw new Error('Database not available');
 
-        // â”€â”€ 1. Fetch all sensor readings from the test files (up to 30,000 rows) â”€â”€
+        // Ã¢â€â‚¬Ã¢â€â‚¬ 1. Fetch all sensor readings from the test files (up to 30,000 rows) Ã¢â€â‚¬Ã¢â€â‚¬
         const rawResult = await drizzleDb.execute(`
           SELECT sr.timestamp, sr.p1Pressure, sr.p1Temperature, sr.p1FlowRate,
                  sr.p2Rpm, sr.p2Vibration, sr.p3Level, sr.p3Flow,
@@ -2320,7 +2319,7 @@ eady\`
         const readings: any[] = Array.isArray(rawResult[0]) ? rawResult[0] : (Array.isArray(rawResult) ? rawResult : []);
         if (readings.length === 0) throw new Error('No test sensor readings found in database. Please ensure HAI data was imported.');
 
-        // â”€â”€ 2. Sliding-window feature extraction (window=60 rows, step=30) â”€â”€
+        // Ã¢â€â‚¬Ã¢â€â‚¬ 2. Sliding-window feature extraction (window=60 rows, step=30) Ã¢â€â‚¬Ã¢â€â‚¬
         // For each window compute: mean, std, min, max, range for each of 9 numeric channels
         const CHANNELS = ['p1Pressure', 'p1Temperature', 'p1FlowRate', 'p2Rpm', 'p2Vibration', 'p3Level', 'p3Flow', 'p4HilLoad', 'p4StLoad'] as const;
         const WINDOW = 60;
@@ -2374,7 +2373,7 @@ eady\`
           return Math.min(1, outlierCount / CHANNELS.length);
         };
 
-        // â”€â”€ 3. Slide the window and compute ensemble score â”€â”€
+        // Ã¢â€â‚¬Ã¢â€â‚¬ 3. Slide the window and compute ensemble score Ã¢â€â‚¬Ã¢â€â‚¬
         const detectionResults: any[] = [];
         const RF_THRESHOLD = 0.55;
         const IF_THRESHOLD = 0.25;
@@ -2402,7 +2401,7 @@ eady\`
           });
         }
 
-        // â”€â”€ 4. Compute confusion matrix metrics â”€â”€
+        // Ã¢â€â‚¬Ã¢â€â‚¬ 4. Compute confusion matrix metrics Ã¢â€â‚¬Ã¢â€â‚¬
         const totalWindows = detectionResults.length;
         const attackWindows = detectionResults.filter(r => r.groundTruth === 1).length;
         const normalWindows = totalWindows - attackWindows;
@@ -2415,7 +2414,7 @@ eady\`
         const f1 = precision + recall > 0 ? 2 * precision * recall / (precision + recall) : 0;
         const accuracy = totalWindows > 0 ? (tp + tn) / totalWindows : 0;
 
-        // â”€â”€ 5. Feature importance (channel contribution to anomaly score) â”€â”€
+        // Ã¢â€â‚¬Ã¢â€â‚¬ 5. Feature importance (channel contribution to anomaly score) Ã¢â€â‚¬Ã¢â€â‚¬
         const featureImportance = CHANNELS.map(ch => {
           const zScores = detectionResults.map(r => {
             // Approximate per-channel contribution
@@ -2453,7 +2452,7 @@ eady\`
             windows: totalWindows,
             windowSize: WINDOW,
             stepSize: STEP,
-            source: 'HAI 21.03 — Real DB',
+            source: 'HAI 21.03 â€” Real DB',
           },
           detectionResults: detectionResults.slice(0, 300),
           featureImportance,
@@ -2725,7 +2724,7 @@ eady\`
           const existing = await db.getAllIncidents();
           const existingTitles = new Set(existing.map((i: any) => i.title));
           for (const r of attackRecords) {
-            const title = `Ingested Attack — ${r.protocol ?? 'Unknown'} from ${r.srcIp ?? 'N/A'} (${dataset.filename})`;
+            const title = `Ingested Attack â€” ${r.protocol ?? 'Unknown'} from ${r.srcIp ?? 'N/A'} (${dataset.filename})`;
             if (existingTitles.has(title)) continue;
             await db.createIncident({
               title,
@@ -2745,7 +2744,7 @@ eady\`
           }
         }
 
-        // Sync to TRK25 Features — populate from ingested record features
+        // Sync to TRK25 Features â€” populate from ingested record features
         let trk25Synced = 0;
         if (input.syncTraffic !== false) {
           const trk25Batch = records.slice(0, 2000).map((r: any) => ({
@@ -2907,7 +2906,7 @@ eady\`
           await db.addExperimentRun({
             experimentDbId: experiment.id,
             sourceType: "hai",
-            runName: "HAI 21.03 — Baseline",
+            runName: "HAI 21.03 â€” Baseline",
             moduleType: "TRK25",
             algorithm: "Random Forest",
             datasetName: "HAI 21.03",
@@ -3019,7 +3018,7 @@ eady\`
 
         // Create a model_training record
         const trainingResult = await db.createModelTraining({
-          modelName: `AutoML — ${dataset.filename}`,
+          modelName: `AutoML â€” ${dataset.filename}`,
           version: '1.0',
           algorithm: 'Ensemble (RF + XGBoost + IsolationForest)',
           status: 'Training',
@@ -3035,7 +3034,7 @@ eady\`
           await drizzleDb.insert(trainingProvenance).values({
             modelTrainingId,
             sourceType: 'hai',
-            sourceLabel: `HAI 21.03 — ${haiFiles[i]}`,
+            sourceLabel: `HAI 21.03 â€” ${haiFiles[i]}`,
             rowCount: haiRowCounts[i],
             attackRows: Math.round(haiRowCounts[i] * 0.019),
             trainedAt: new Date(),
@@ -3111,7 +3110,7 @@ eady\`
 
             // Create pending training
             const trainingResult = await db.createModelTraining({
-              modelName: `AutoSweep — Mix #${step + 1}`,
+              modelName: `AutoSweep â€” Mix #${step + 1}`,
               version: '1.1-sweep',
               algorithm: algo,
               status: 'Training',
@@ -3317,17 +3316,17 @@ eady\`
       }),
   }),
 
-  // ==================== NEO / EDGE AGENTS ====================
-  neo: router({
+  // ==================== HERMES / EDGE AGENTS ====================
+  hermesEdge: router({
     // All known topology nodes (agents + OT-Safe discovery scan devices)
     topologyNodes: protectedProcedure.query(async () => {
       return await db.getOtTopologyNodes();
     }),
 
-    // Check if Neo Telegram notifier is configured
+    // Check if hermes Telegram notifier is configured
     notifierStatus: protectedProcedure.query(async () => {
-      const hasToken = !!(process.env.NEO_TELEGRAM_BOT_TOKEN);
-      const hasChatId = !!(process.env.NEO_TELEGRAM_CHAT_ID);
+      const hasToken = !!(process.env.HERMES_TELEGRAM_BOT_TOKEN);
+      const hasChatId = !!(process.env.HERMES_TELEGRAM_CHAT_ID);
       return {
         configured: hasToken && hasChatId,
         hasBotToken: hasToken,
@@ -3338,11 +3337,11 @@ eady\`
       };
     }),
 
-    // Send a test message to Neo
+    // Send a test message to hermes
     testNotifier: protectedProcedure.mutation(async () => {
-      const { sendToNeo } = await import("./neoNotifier");
+      const { sendToNeo } = await import("./hermesNotifier");
       const ok = await sendToNeo(
-        "ðŸ”” <b>NeoFlame Test Message</b>\n\nConnectivity confirmed. Neo is receiving alerts from NeoFlame."
+        "Ã°Å¸â€â€ <b>Hermes Test Message</b>\n\nConnectivity confirmed. hermes is receiving alerts from Hermes."
       );
       return { sent: ok };
     }),
@@ -3376,7 +3375,7 @@ eady\`
         { id: "bacnet", name: "BACnet/IP", layer: "L7", port: 47808, family: "BMS", supported: true, semanticParse: false, actions: ["alert", "log"], parserUpdated: "2024-10-01", throughputMbps: 10, latencyUs: 300 },
         { id: "modbus_rtu", name: "Modbus RTU/TCP", layer: "L7", port: 502, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2025-01-15", throughputMbps: 10, latencyUs: 140 },
         { id: "mqtt", name: "MQTT v3/v5", layer: "L7", port: 1883, family: "IoT", supported: true, semanticParse: false, actions: ["alert", "log"], parserUpdated: "2025-01-10", throughputMbps: 100, latencyUs: 150 },
-        { id: "coap", name: "CoAP", layer: "L7", port: 5683, family: "IoT", supported: false, semanticParse: false, actions: [], parserUpdated: "—", throughputMbps: 0, latencyUs: 0 },
+        { id: "coap", name: "CoAP", layer: "L7", port: 5683, family: "IoT", supported: false, semanticParse: false, actions: [], parserUpdated: "â€”", throughputMbps: 0, latencyUs: 0 },
         { id: "goose", name: "IEC 61850 GOOSE", layer: "L2", port: 0, family: "Power", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2024-12-15", throughputMbps: 1000, latencyUs: 50 },
       ];
 
@@ -3415,17 +3414,17 @@ eady\`
       return {
         live: { pps, throughputMbps, packetLoss, bufferUtil, processingLatencyUs: processingLatencyUs || 120, totalPackets1h },
         arch: {
-          captureMode: "Passive SPAN/Mirror Port — zero network impact, out-of-band",
-          kernel: "eBPF (XDP) + libpcap fallback — kernel-bypass for <150Î¼s latency",
+          captureMode: "Passive SPAN/Mirror Port â€” zero network impact, out-of-band",
+          kernel: "eBPF (XDP) + libpcap fallback â€” kernel-bypass for <150ÃŽÂ¼s latency",
           maxThroughput: "10 Gbps (DPDK mode) / 1 Gbps (standard eBPF)",
-          alertLatency: "<5ms (software) / <150Î¼s (XDP inline)",
-          blockLatency: "<500Î¼s (eBPF TC hook)",
+          alertLatency: "<5ms (software) / <150ÃŽÂ¼s (XDP inline)",
+          blockLatency: "<500ÃŽÂ¼s (eBPF TC hook)",
           hardwareMin: "4-core x86_64, 8 GB RAM, Intel I210/X540 NIC (DPDK)",
           hardwareRec: "8-core x86_64, 16 GB RAM, Intel X710/XXV710 NIC",
           packetLossTarget: "<0.001% at 1 Gbps line rate",
           fragmentationHandling: "Full IP defragmentation + TCP stream reassembly before L7 parse",
           encapsulation: "Modbus TCP, Modbus RTU-over-TCP, Modbus-over-TLS (RFC 8446), serial bridging",
-          standard: "IEC 62443-3-3 SL2, NIST SP 800-82 Rev.3 Â§5.3",
+          standard: "IEC 62443-3-3 SL2, NIST SP 800-82 Rev.3 Ã‚Â§5.3",
         }
       };
     }),
@@ -3433,7 +3432,7 @@ eady\`
 
   // ==================== DEMO ====================
   demo: router({
-    // Load lab scenario — seed demo incidents and traffic for Reports/DataIngestion pages
+    // Load lab scenario â€” seed demo incidents and traffic for Reports/DataIngestion pages
     loadLabScenario: protectedProcedure
       .mutation(async ({ ctx }) => {
         // Seed a few demo incidents if none exist
@@ -3441,9 +3440,9 @@ eady\`
         let seeded = 0;
         if (existing.length < 3) {
           const scenarios = [
-            { title: "Modbus Write Coil — Unauthorized Command", type: "MITM Attack" as const, severity: "High" as const, sourceIp: "192.168.1.101", targetIp: "10.0.0.50", affectedProtocol: "Modbus TCP" },
-            { title: "DNP3 Replay Attack — Device Spoofing", type: "Unauthorized Access" as const, severity: "Critical" as const, sourceIp: "192.168.1.55", targetIp: "10.0.0.10", affectedProtocol: "DNP3" },
-            { title: "EtherNet/IP Scan — Port Sweep Detected", type: "Anomaly" as const, severity: "Medium" as const, sourceIp: "192.168.2.20", targetIp: "10.0.0.100", affectedProtocol: "EtherNet/IP" },
+            { title: "Modbus Write Coil â€” Unauthorized Command", type: "MITM Attack" as const, severity: "High" as const, sourceIp: "192.168.1.101", targetIp: "10.0.0.50", affectedProtocol: "Modbus TCP" },
+            { title: "DNP3 Replay Attack â€” Device Spoofing", type: "Unauthorized Access" as const, severity: "Critical" as const, sourceIp: "192.168.1.55", targetIp: "10.0.0.10", affectedProtocol: "DNP3" },
+            { title: "EtherNet/IP Scan â€” Port Sweep Detected", type: "Anomaly" as const, severity: "Medium" as const, sourceIp: "192.168.2.20", targetIp: "10.0.0.100", affectedProtocol: "EtherNet/IP" },
           ];
           for (const s of scenarios) {
             await db.createIncident({
@@ -3457,7 +3456,7 @@ eady\`
             seeded++;
           }
         }
-        return { seeded, message: `Lab scenario loaded — ${seeded} demo incident(s) created.` };
+        return { seeded, message: `Lab scenario loaded â€” ${seeded} demo incident(s) created.` };
       }),
 
     startDemoMode: protectedProcedure

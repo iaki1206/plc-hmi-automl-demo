@@ -114,7 +114,7 @@ export default function HaiDatasetExplorer() {
     const info = detectionResult.datasetInfo ?? {};
     const rows: string[] = [];
 
-    rows.push("NeoFlame HAI Detection Results");
+    rows.push("Hermes HAI Detection Results");
     rows.push(`generatedAt,${new Date().toISOString()}`);
     rows.push(`experimentRunId,${detectionResult.experimentRunId ?? lastExperimentRunId ?? ""}`);
     rows.push(`totalReadings,${info.totalReadings ?? ""}`);
@@ -548,7 +548,7 @@ export default function HaiDatasetExplorer() {
             Run Detection on HAI Data
           </CardTitle>
           <CardDescription>
-            Execute the NeoFlame ensemble model (RF + IF) on the full HAI 21.03 test set and compare predictions against ground-truth attack labels
+            Execute the Hermes ensemble model (RF + IF) on the full HAI 21.03 test set and compare predictions against ground-truth attack labels
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
