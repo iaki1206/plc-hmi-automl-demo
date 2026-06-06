@@ -101,9 +101,13 @@ export default function AutoMLPage() {
   const chartRef = useRef<HTMLDivElement>(null);
 
   // Pipeline simulation state
-  const [currentStepIdx, setCurrentStepIdx] = useState(4); // Default to Tuning
+  const [currentStepIdx, setCurrentStepIdx] = useState(0); // Start at Data Ingestion
   const [isTraining, setIsTraining] = useState(false);
+  const [isIngesting, setIsIngesting] = useState(false);
   const [lossData, setLossData] = useState<{ epoch: number; trainLoss: number; valLoss: number }[]>([]);
+  
+  // Data Ingestion queries
+  const { data: recentTraffic, isLoading: isTrafficLoading } = trpc.traffic.getRecent.useQuery({ limit: 8 });
   
   // Hyperparameters
   const [nEstimators, setNEstimators] = useState([150]);
@@ -141,6 +145,20 @@ export default function AutoMLPage() {
 
     return () => clearInterval(interval);
   }, [windowSizeMs]);
+
+  const simulateIngestionPipeline = () => {
+    setIsIngesting(true);
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      setCurrentStepIdx(step);
+      if (step >= 4) {
+        clearInterval(interval);
+        setIsIngesting(false);
+        toast.success("Data Pipeline Complete", { description: "Ready for Hyperparameter Tuning & Training." });
+      }
+    }, 800);
+  };
 
   const startTraining = async () => {
     setIsTraining(true);
@@ -241,7 +259,7 @@ export default function AutoMLPage() {
         <div className="space-y-6 animate-in slide-in-from-left-4 duration-300">
           {/* AutoML Stepper */}
           <Card className="bg-slate-900/40 border-slate-800">
-            <CardContent className="p-6">
+            <CardContent className="p-6 pb-10">
               <div className="flex justify-between items-center relative">
                 <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-slate-800 rounded z-0"></div>
                 <div 
@@ -261,7 +279,7 @@ export default function AutoMLPage() {
                       }`}>
                         {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
                       </div>
-                      <span className={`text-[10px] uppercase tracking-wider font-semibold ${isActive ? "text-indigo-400" : isCompleted ? "text-emerald-500" : "text-slate-500"} absolute -bottom-5 w-32 text-center`}>
+                      <span className={`text-[10px] uppercase tracking-wider font-semibold ${isActive ? "text-indigo-400" : isCompleted ? "text-emerald-500" : "text-slate-500"} absolute top-full mt-2 w-32 text-center`}>
                         {step}
                       </span>
                     </div>
@@ -271,8 +289,77 @@ export default function AutoMLPage() {
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-6">
-            {/* Model Selection & Tuning */}
+          {currentStepIdx === 0 && (
+            <div className="grid grid-cols-1 gap-6 pt-6 animate-in slide-in-from-bottom-4">
+              <Card className="bg-slate-900/60 border-slate-800 shadow-xl">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Database className="w-5 h-5 text-indigo-400" /> Data Ingestion
+                    </CardTitle>
+                    <CardDescription>Previewing raw PLC traffic logs from Timescale/MySQL (Docker Database)</CardDescription>
+                  </div>
+                  <Button 
+                    onClick={simulateIngestionPipeline} 
+                    disabled={isIngesting || isTrafficLoading}
+                    className="bg-indigo-600 hover:bg-indigo-700 shadow-[0_0_15px_rgba(79,70,229,0.3)]"
+                  >
+                    {isIngesting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : <><Play className="w-4 h-4 mr-2" /> Start Pipeline & Preprocessing</>}
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <div className="overflow-x-auto rounded border border-slate-800">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider">
+                        <tr>
+                          <th className="p-3">Timestamp</th>
+                          <th className="p-3">Source IP</th>
+                          <th className="p-3">Dest IP</th>
+                          <th className="p-3">Protocol</th>
+                          <th className="p-3">Function Code</th>
+                          <th className="p-3">Register</th>
+                          <th className="p-3">Size</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/50 bg-slate-900/50">
+                        {isTrafficLoading ? (
+                          <tr><td colSpan={7} className="p-4 text-center text-slate-500"><Loader2 className="w-4 h-4 animate-spin mx-auto" /></td></tr>
+                        ) : recentTraffic && recentTraffic.length > 0 ? (
+                          recentTraffic.map((log: any) => (
+                            <tr key={log.id} className="hover:bg-slate-800/30">
+                              <td className="p-3 text-slate-400 font-mono">{format(new Date(log.timestamp), "HH:mm:ss.SSS")}</td>
+                              <td className="p-3 text-slate-300 font-mono">{log.sourceIp}</td>
+                              <td className="p-3 text-slate-300 font-mono">{log.destinationIp}</td>
+                              <td className="p-3"><Badge variant="outline" className="bg-indigo-500/10 text-indigo-400 border-indigo-500/20">{log.protocol}</Badge></td>
+                              <td className="p-3 text-slate-300">{log.functionCode || "-"}</td>
+                              <td className="p-3 text-slate-400 font-mono">{log.registerAddress || "-"}</td>
+                              <td className="p-3 text-slate-400">{log.packetSize}B</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan={7} className="p-4 text-center text-slate-500">No data found in database.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {currentStepIdx >= 1 && currentStepIdx < 4 && (
+            <div className="grid grid-cols-1 gap-6 pt-6 animate-in slide-in-from-bottom-4">
+              <Card className="bg-slate-900/60 border-slate-800 shadow-xl p-12 text-center">
+                <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-white mb-2">Processing Phase: {PIPELINE_STEPS[currentStepIdx]}</h3>
+                <p className="text-slate-400">Extracting features, transforming data and preparing model registry...</p>
+              </Card>
+            </div>
+          )}
+
+          {currentStepIdx >= 4 && currentStepIdx <= 5 && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-6 animate-in slide-in-from-bottom-4">
+              {/* Model Selection & Tuning */}
             <Card className="bg-slate-900/60 border-slate-800 lg:col-span-1 shadow-xl">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -366,6 +453,7 @@ export default function AutoMLPage() {
               </CardContent>
             </Card>
           </div>
+          )}
 
           {/* SOTA Comparison */}
           {currentStepIdx >= 6 && (
