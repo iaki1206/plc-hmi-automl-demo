@@ -125,6 +125,17 @@ services:
     networks:
       - neoflame-net
 
+  hermes:
+    build:
+      context: ./hermes-agent
+      dockerfile: Dockerfile
+    container_name: neoflame-hermes-agent
+    restart: always
+    volumes:
+      - hermes_data:/opt/data
+    networks:
+      - neoflame-net
+
 networks:
   neoflame-net:
     driver: bridge
@@ -137,3 +148,4 @@ volumes:
   caddy_data:
   caddy_config:
   tailscale_data:
+  hermes_data:
