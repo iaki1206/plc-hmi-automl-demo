@@ -11,6 +11,7 @@ const Home = lazy(() => import("./pages/Home"));
 const Traffic = lazy(() => import("./pages/Traffic"));
 const Attacks = lazy(() => import("./pages/Attacks"));
 const AutoML = lazy(() => import("./pages/AutoML"));
+const DataLibrary = lazy(() => import("./pages/DataLibrary"));
 const HermesChat = lazy(() => import("./pages/HermesChat"));
 const Experiments = lazy(() => import("./pages/Experiments"));
 const ExperimentDetail = lazy(() => import("./pages/ExperimentDetail"));
@@ -106,6 +107,7 @@ function Router() {
           <Route path="/traffic" component={Traffic} />
           <Route path="/attacks" component={Attacks} />
           <Route path="/automl" component={AutoML} />
+          <Route path="/data-library" component={DataLibrary} />
           <Route path="/experiments" component={Experiments} />
           <Route path="/experiments/:id" component={ExperimentDetail} />
           <Route path="/performance" component={Metrics} />

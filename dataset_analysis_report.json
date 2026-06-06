@@ -1,0 +1,2577 @@
+{
+  "Batadal": {
+    "total_size_mb": 4.4705657958984375,
+    "files": [
+      {
+        "name": "Attacks_TrainingDataset2.jpg",
+        "size_mb": 0.5,
+        "type": ".jpg"
+      },
+      {
+        "name": "BATADAL_dataset03.csv",
+        "size_mb": 2.8,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 45,
+          "columns": [
+            "DATETIME",
+            "L_T1",
+            "L_T2",
+            "L_T3",
+            "L_T4",
+            "L_T5",
+            "L_T6",
+            "L_T7",
+            "F_PU1",
+            "S_PU1"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "06/01/14 00",
+            "0.509729922",
+            "2.049002886",
+            "3.191145182",
+            "2.792634249"
+          ]
+        }
+      },
+      {
+        "name": "BATADAL_dataset04.csv",
+        "size_mb": 1.17,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 45,
+          "columns": [
+            "DATETIME",
+            " L_T1",
+            " L_T2",
+            " L_T3",
+            " L_T4",
+            " L_T5",
+            " L_T6",
+            " L_T7",
+            " F_PU1",
+            " S_PU1"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "04/07/16 00",
+            " 2.44",
+            " 5.24",
+            " 3.19",
+            " 4.10"
+          ]
+        }
+      }
+    ]
+  },
+  "Blaq_0": {
+    "total_size_mb": 104.0904769897461,
+    "files": [
+      {
+        "name": "hammer hackers.pcapng",
+        "size_mb": 23.3,
+        "type": ".pcapng"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (1).zip",
+        "size_mb": 10.87,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (2).zip",
+        "size_mb": 17.87,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04.zip",
+        "size_mb": 23.3,
+        "type": ".zip"
+      },
+      {
+        "name": "part1 runing.pcapng",
+        "size_mb": 3.65,
+        "type": ".pcapng"
+      },
+      {
+        "name": "part2 running.pcapng",
+        "size_mb": 14.22,
+        "type": ".pcapng"
+      },
+      {
+        "name": "rainbow rocket.pcapng",
+        "size_mb": 10.87,
+        "type": ".pcapng"
+      }
+    ]
+  },
+  "CISS": {
+    "total_size_mb": 1665.7670707702637,
+    "files": [
+      {
+        "name": "CISS 2019.zip",
+        "size_mb": 185.25,
+        "type": ".zip"
+      },
+      {
+        "name": "CISS 2020.zip",
+        "size_mb": 66.44,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04.zip",
+        "size_mb": 185.25,
+        "type": ".zip"
+      },
+      {
+        "name": "readme.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      },
+      {
+        "name": "S3_2017.zip",
+        "size_mb": 1228.84,
+        "type": ".zip"
+      }
+    ]
+  },
+  "EPIC": {
+    "total_size_mb": 1503.047209739685,
+    "files": [
+      {
+        "name": "EPIC Dataset Description.pdf",
+        "size_mb": 0.1,
+        "type": ".pdf"
+      },
+      {
+        "name": "Nov 2021.zip",
+        "size_mb": 259.31,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (1).zip",
+        "size_mb": 100.37,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (2).zip",
+        "size_mb": 113.53,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (3).zip",
+        "size_mb": 259.31,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (4).zip",
+        "size_mb": 28.91,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (5).zip",
+        "size_mb": 132.7,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (6).zip",
+        "size_mb": 220.84,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (7).zip",
+        "size_mb": 116.19,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (8).zip",
+        "size_mb": 89.15,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04.zip",
+        "size_mb": 182.64,
+        "type": ".zip"
+      },
+      {
+        "name": "readme.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      }
+    ]
+  },
+  "IoT": {
+    "total_size_mb": 6655.75922870636,
+    "files": [
+      {
+        "name": "OneDrive_2026-06-04 (5).zip",
+        "size_mb": 3327.88,
+        "type": ".zip"
+      },
+      {
+        "name": "Readme.xlsx",
+        "size_mb": 0.01,
+        "type": ".xlsx"
+      },
+      {
+        "name": "___All_Errors.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      },
+      {
+        "name": "01-5.175.8717.aad2.zip",
+        "size_mb": 49.59,
+        "type": ".zip"
+      },
+      {
+        "name": "02-31.132.3c0b.bc11.zip",
+        "size_mb": 32.14,
+        "type": ".zip"
+      },
+      {
+        "name": "06-92.240.6ddd.5c03.zip",
+        "size_mb": 178.17,
+        "type": ".zip"
+      },
+      {
+        "name": "07-213.184.2d21.9dd9.zip",
+        "size_mb": 105.55,
+        "type": ".zip"
+      },
+      {
+        "name": "08-154.16.513e.1a2a.zip",
+        "size_mb": 212.53,
+        "type": ".zip"
+      },
+      {
+        "name": "09-213.184.50de.192b.zip",
+        "size_mb": 125.46,
+        "type": ".zip"
+      },
+      {
+        "name": "10-173.225.d4bd.03e4.zip",
+        "size_mb": 189.9,
+        "type": ".zip"
+      },
+      {
+        "name": "11-209.200.ae9c.e04e.zip",
+        "size_mb": 181.08,
+        "type": ".zip"
+      },
+      {
+        "name": "12-213.184.ecbf.7293.zip",
+        "size_mb": 131.72,
+        "type": ".zip"
+      },
+      {
+        "name": "13-93.190.abcd.1234.zip",
+        "size_mb": 3.21,
+        "type": ".zip"
+      },
+      {
+        "name": "14-94.229.2f7c.94dd.zip",
+        "size_mb": 194.57,
+        "type": ".zip"
+      },
+      {
+        "name": "16-77.78.541a.814d.zip",
+        "size_mb": 75.91,
+        "type": ".zip"
+      },
+      {
+        "name": "18-94.229.d716.62a3.zip",
+        "size_mb": 175.99,
+        "type": ".zip"
+      },
+      {
+        "name": "19-108.62.acb9.b7ae.zip",
+        "size_mb": 37.8,
+        "type": ".zip"
+      },
+      {
+        "name": "20-109.200.3d7c.3d77.zip",
+        "size_mb": 91.16,
+        "type": ".zip"
+      },
+      {
+        "name": "23-173.225.1539.32ec.zip",
+        "size_mb": 65.15,
+        "type": ".zip"
+      },
+      {
+        "name": "27-154.16.f0b8.45c9.zip",
+        "size_mb": 219.76,
+        "type": ".zip"
+      },
+      {
+        "name": "28-76.73.4c13.5a9b.zip",
+        "size_mb": 136.7,
+        "type": ".zip"
+      },
+      {
+        "name": "29-199.66.8472.9dee.zip",
+        "size_mb": 105.11,
+        "type": ".zip"
+      },
+      {
+        "name": "32-209.200.3167.3959.zip",
+        "size_mb": 195.2,
+        "type": ".zip"
+      },
+      {
+        "name": "35-193.138.3180.23df.zip",
+        "size_mb": 148.99,
+        "type": ".zip"
+      },
+      {
+        "name": "36-173.225.0691.2493.zip",
+        "size_mb": 155.23,
+        "type": ".zip"
+      },
+      {
+        "name": "37-78.157.fd41.459a.zip",
+        "size_mb": 100.41,
+        "type": ".zip"
+      },
+      {
+        "name": "38-81.94.cf6c.28eb.zip",
+        "size_mb": 82.94,
+        "type": ".zip"
+      },
+      {
+        "name": "40-93.190.3d78.5e1f.zip",
+        "size_mb": 333.61,
+        "type": ".zip"
+      },
+      {
+        "name": "Readme.xlsx",
+        "size_mb": 0.01,
+        "type": ".xlsx"
+      },
+      {
+        "name": "15-94.229.e0e9.f8e7.zip_Error.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      },
+      {
+        "name": "34-188.227.f224.190d.zip_Error.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      }
+    ]
+  },
+  "Swat": {
+    "total_size_mb": 17197.160285949707,
+    "files": [
+      {
+        "name": "SWaT.A9_18 Dec 2023 & WaDi.A3_18 Dec 2023.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      },
+      {
+        "name": "SWaT100GZ7Z_001_114.7z",
+        "size_mb": 4705.25,
+        "type": ".7z"
+      },
+      {
+        "name": "SWaT100GZ7Z_1098_1207.7z",
+        "size_mb": 4539.38,
+        "type": ".7z"
+      },
+      {
+        "name": "Dataset Info Sheet A.12.docx",
+        "size_mb": 2.37,
+        "type": ".docx"
+      },
+      {
+        "name": "11-Mar-2026_0900_1700.csv",
+        "size_mb": 15.71,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 87,
+          "columns": [
+            "t_stamp",
+            "P1_STATE",
+            "LIT101.Pv",
+            "FIT101.Pv",
+            "MV101.Status",
+            "P101.Status",
+            "P102.Status",
+            "P2_STATE",
+            "FIT201.Pv",
+            "AIT201.Pv"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "11-Mar-2026 09:00:00",
+            "1",
+            "809.6666",
+            "0.0",
+            "1"
+          ]
+        }
+      },
+      {
+        "name": "EnsignPreUAT_00001_20260311085504.gz",
+        "size_mb": 44.24,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00002_20260311085748.gz",
+        "size_mb": 43.89,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00003_20260311090033.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00004_20260311090319.gz",
+        "size_mb": 43.86,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00005_20260311090604.gz",
+        "size_mb": 44.39,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00006_20260311090848.gz",
+        "size_mb": 43.82,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00007_20260311091134.gz",
+        "size_mb": 43.83,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00008_20260311091418.gz",
+        "size_mb": 43.83,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00009_20260311091704.gz",
+        "size_mb": 43.84,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00010_20260311091949.gz",
+        "size_mb": 43.87,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00011_20260311092234.gz",
+        "size_mb": 43.75,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00012_20260311092519.gz",
+        "size_mb": 43.84,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00013_20260311092804.gz",
+        "size_mb": 44.21,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00014_20260311093048.gz",
+        "size_mb": 44.56,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00015_20260311093333.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00016_20260311093617.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00017_20260311093903.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00018_20260311094148.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00019_20260311094433.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00020_20260311094718.gz",
+        "size_mb": 43.87,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00021_20260311095003.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00022_20260311095248.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00023_20260311095534.gz",
+        "size_mb": 43.88,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00024_20260311095818.gz",
+        "size_mb": 43.87,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00025_20260311100103.gz",
+        "size_mb": 43.85,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00026_20260311100348.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00027_20260311100632.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00028_20260311100917.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00029_20260311101201.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00030_20260311101447.gz",
+        "size_mb": 43.88,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00031_20260311101732.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00032_20260311102017.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00033_20260311102302.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00034_20260311102547.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00035_20260311102832.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00036_20260311103117.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00037_20260311103402.gz",
+        "size_mb": 43.9,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00038_20260311103647.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00039_20260311103932.gz",
+        "size_mb": 43.86,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00040_20260311104217.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00041_20260311104502.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00042_20260311104747.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00043_20260311105032.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00044_20260311105316.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00045_20260311105601.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00046_20260311105846.gz",
+        "size_mb": 43.85,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00047_20260311110131.gz",
+        "size_mb": 43.87,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00048_20260311110417.gz",
+        "size_mb": 43.8,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00049_20260311110702.gz",
+        "size_mb": 43.81,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00050_20260311110948.gz",
+        "size_mb": 43.85,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00051_20260311111233.gz",
+        "size_mb": 43.83,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00052_20260311111519.gz",
+        "size_mb": 43.85,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00053_20260311111804.gz",
+        "size_mb": 43.89,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00054_20260311112049.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00055_20260311112334.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00056_20260311112619.gz",
+        "size_mb": 43.9,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00057_20260311112904.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00058_20260311113148.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00059_20260311113433.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00060_20260311113718.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00061_20260311114002.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00062_20260311114247.gz",
+        "size_mb": 44.01,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00063_20260311114532.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00064_20260311114817.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00065_20260311115102.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00066_20260311115347.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00067_20260311115632.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00068_20260311115917.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00069_20260311120202.gz",
+        "size_mb": 43.97,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00070_20260311120447.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00071_20260311120732.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00072_20260311121017.gz",
+        "size_mb": 43.89,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00073_20260311121302.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00074_20260311121546.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00075_20260311121831.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00076_20260311122115.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00077_20260311122400.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00078_20260311122645.gz",
+        "size_mb": 43.97,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00079_20260311122930.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00080_20260311123215.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00081_20260311123500.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00082_20260311123745.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00083_20260311124030.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00084_20260311124315.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00085_20260311124600.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00086_20260311124845.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00087_20260311125130.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00088_20260311125415.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00089_20260311125700.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00090_20260311125944.gz",
+        "size_mb": 44.31,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00091_20260311130229.gz",
+        "size_mb": 44.34,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00092_20260311130514.gz",
+        "size_mb": 44.08,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00093_20260311130759.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00094_20260311131044.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00095_20260311131329.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00096_20260311131615.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00097_20260311131900.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00098_20260311132145.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00099_20260311132431.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00100_20260311132716.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00101_20260311133001.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00102_20260311133247.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00103_20260311133532.gz",
+        "size_mb": 43.9,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00104_20260311133818.gz",
+        "size_mb": 44.06,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00105_20260311134102.gz",
+        "size_mb": 44.31,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00106_20260311134345.gz",
+        "size_mb": 44.24,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00107_20260311134629.gz",
+        "size_mb": 44.0,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00108_20260311134913.gz",
+        "size_mb": 43.9,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00109_20260311135159.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00110_20260311135443.gz",
+        "size_mb": 43.97,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00111_20260311135728.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00112_20260311140014.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00113_20260311140259.gz",
+        "size_mb": 43.97,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00114_20260311140544.gz",
+        "size_mb": 43.99,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00115_20260311140830.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00116_20260311141115.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00117_20260311141400.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00118_20260311141645.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00119_20260311141930.gz",
+        "size_mb": 44.59,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00120_20260311142214.gz",
+        "size_mb": 44.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00121_20260311142456.gz",
+        "size_mb": 44.06,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00122_20260311142741.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00123_20260311143026.gz",
+        "size_mb": 44.08,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00124_20260311143310.gz",
+        "size_mb": 44.15,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00125_20260311143555.gz",
+        "size_mb": 43.88,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00126_20260311143840.gz",
+        "size_mb": 44.14,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00127_20260311144124.gz",
+        "size_mb": 44.33,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00128_20260311144410.gz",
+        "size_mb": 44.21,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00129_20260311144655.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00130_20260311144940.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00131_20260311145226.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00132_20260311145512.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00133_20260311145757.gz",
+        "size_mb": 43.97,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00134_20260311150042.gz",
+        "size_mb": 44.21,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00135_20260311150326.gz",
+        "size_mb": 44.27,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00136_20260311150610.gz",
+        "size_mb": 43.97,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00137_20260311150855.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00138_20260311151141.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00139_20260311151426.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00140_20260311151711.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00141_20260311151956.gz",
+        "size_mb": 44.16,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00142_20260311152242.gz",
+        "size_mb": 44.26,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00143_20260311152527.gz",
+        "size_mb": 44.02,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00144_20260311152812.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00145_20260311153057.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00146_20260311153343.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00147_20260311153628.gz",
+        "size_mb": 44.06,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00148_20260311153913.gz",
+        "size_mb": 43.91,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00149_20260311154158.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00150_20260311154443.gz",
+        "size_mb": 44.06,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00151_20260311154728.gz",
+        "size_mb": 44.15,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00152_20260311155013.gz",
+        "size_mb": 44.02,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00153_20260311155259.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00154_20260311155544.gz",
+        "size_mb": 44.0,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00155_20260311155830.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00156_20260311160115.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00157_20260311160401.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00158_20260311160646.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00159_20260311160932.gz",
+        "size_mb": 44.45,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00160_20260311161215.gz",
+        "size_mb": 44.81,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00161_20260311161458.gz",
+        "size_mb": 44.17,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00162_20260311161742.gz",
+        "size_mb": 43.83,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00163_20260311162028.gz",
+        "size_mb": 43.86,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00164_20260311162313.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00165_20260311162558.gz",
+        "size_mb": 43.98,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00166_20260311162843.gz",
+        "size_mb": 44.03,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00167_20260311163129.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00168_20260311163414.gz",
+        "size_mb": 43.99,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00169_20260311163700.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00170_20260311163945.gz",
+        "size_mb": 44.06,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00171_20260311164230.gz",
+        "size_mb": 43.94,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00172_20260311164516.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00173_20260311164801.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00174_20260311165046.gz",
+        "size_mb": 43.92,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00175_20260311165331.gz",
+        "size_mb": 43.93,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00176_20260311165616.gz",
+        "size_mb": 43.95,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00177_20260311165901.gz",
+        "size_mb": 43.96,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00178_20260311170146.gz",
+        "size_mb": 44.01,
+        "type": ".gz"
+      },
+      {
+        "name": "EnsignPreUAT_00179_20260311170430",
+        "size_mb": 35.47,
+        "type": ""
+      },
+      {
+        "name": "20210622_093704.csv",
+        "size_mb": 1.34,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210623_095710.csv",
+        "size_mb": 1.64,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210623_110023.csv",
+        "size_mb": 1.43,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "23/06/2021 11:00:18 AM",
+            "",
+            "",
+            "LIT101#656.463135#654.1188653109947",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210623_120309.csv",
+        "size_mb": 1.44,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "23/06/2021 12:03:03 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210623_130632.csv",
+        "size_mb": 1.45,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "23/06/2021 01:06:26 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210623_140948.csv",
+        "size_mb": 0.33,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "23/06/2021 02:09:42 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210624_100741.csv",
+        "size_mb": 1.71,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210624_111312.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "24/06/2021 11:13:06 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210624_122008.csv",
+        "size_mb": 1.48,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "24/06/2021 12:20:02 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210624_132251.csv",
+        "size_mb": 1.34,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "24/06/2021 01:22:46 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210625_121324.csv",
+        "size_mb": 1.71,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210625_131629.csv",
+        "size_mb": 1.48,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "25/06/2021 01:16:24 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210625_141937.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "25/06/2021 02:19:30 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210625_152242.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "25/06/2021 03:22:37 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210625_162535.csv",
+        "size_mb": 0.8,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "25/06/2021 04:25:30 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210628_132740.csv",
+        "size_mb": 1.8,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210628_143106.csv",
+        "size_mb": 1.5,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210628_153431.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "28/06/2021 03:39:33 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210629_091558.csv",
+        "size_mb": 1.77,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210629_101834.csv",
+        "size_mb": 1.48,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "29/06/2021 10:23:36 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210629_112145.csv",
+        "size_mb": 1.56,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "29/06/2021 11:26:46 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210629_122524.csv",
+        "size_mb": 1.34,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "29/06/2021 12:30:26 PM",
+            "",
+            "",
+            "MV_302_AInvariant#{'MV_302': 2}#{'Alarm message': 'None'}",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210702_095931.csv",
+        "size_mb": 1.75,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210702_110508.csv",
+        "size_mb": 1.7,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210702_121208.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "02/07/2021 12:12:02 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210702_132016.csv",
+        "size_mb": 0.63,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 95,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy",
+            "A#Superdetector"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "02/07/2021 01:20:10 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210712_100035.csv",
+        "size_mb": 1.48,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210712_110923.csv",
+        "size_mb": 1.68,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210712_121704.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "12/07/2021 12:22:09 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210712_132344.csv",
+        "size_mb": 0.69,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210714_110541.csv",
+        "size_mb": 2.03,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210714_121132.csv",
+        "size_mb": 1.5,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "14/07/2021 12:16:39 PM",
+            "",
+            "",
+            "",
+            "UV_401_SInvariant_(1)#{'UV_401': [1, 'N.I.P'], 'P_401': [2, 'ON']}#[{'P_401': 'OFF'}]"
+          ]
+        }
+      },
+      {
+        "name": "20210721_093002.csv",
+        "size_mb": 1.68,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "01/01/1970 07:30:00 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210721_103721.csv",
+        "size_mb": 1.47,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "21/07/2021 10:42:28 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210721_114421.csv",
+        "size_mb": 1.48,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "21/07/2021 11:49:28 AM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "20210721_125037.csv",
+        "size_mb": 0.9,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 96,
+          "columns": [
+            "Timestamp",
+            "Annotation",
+            "Other Anomalies",
+            "A#AD-Check",
+            "A#AEGIS",
+            "A#AICrit",
+            "A#Attester",
+            "A#DAD",
+            "A#HybMon",
+            "A#Stef-Phy"
+          ],
+          "has_attack_label": true,
+          "first_data_sample": [
+            "21/07/2021 12:55:45 PM",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "10-Nov-2022_1100_1200.csv",
+        "size_mb": 2.01,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 85,
+          "columns": [
+            "t_stamp",
+            "FIT101.Pv",
+            "LIT101.Pv",
+            "MV101.Status",
+            "P101.Status",
+            "P102.Status",
+            "P1_STATE",
+            "AIT201.Pv",
+            "AIT202.Pv",
+            "AIT203.Pv"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "10-Nov-2022 11:00:00",
+            "0.0",
+            "807.2722",
+            "1",
+            "1"
+          ]
+        }
+      },
+      {
+        "name": "11-Nov-2022_0900_1143.csv",
+        "size_mb": 5.41,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 85,
+          "columns": [
+            "t_stamp",
+            "FIT101.Pv",
+            "LIT101.Pv",
+            "MV101.Status",
+            "P101.Status",
+            "P102.Status",
+            "P1_STATE",
+            "AIT201.Pv",
+            "AIT202.Pv",
+            "AIT203.Pv"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "11-Nov-2022 09:00:00",
+            "5.04115534",
+            "616.8178",
+            "2",
+            "2"
+          ]
+        }
+      },
+      {
+        "name": "Attack pattern mining to discover hidden threats to industrial control systems.pdf",
+        "size_mb": 1.53,
+        "type": ".pdf"
+      },
+      {
+        "name": "Attack Patterns.txt",
+        "size_mb": 8.85,
+        "type": ".txt"
+      },
+      {
+        "name": "Dataset Citation.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      },
+      {
+        "name": "invalid_attack_patterns_2015.txt",
+        "size_mb": 0.19,
+        "type": ".txt"
+      },
+      {
+        "name": "invalid_attack_patterns_2019.txt",
+        "size_mb": 0.15,
+        "type": ".txt"
+      },
+      {
+        "name": "invalid_attack_patterns_2020.txt",
+        "size_mb": 0.11,
+        "type": ".txt"
+      },
+      {
+        "name": "Readme.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      }
+    ]
+  },
+  "WADI": {
+    "total_size_mb": 3741.9508209228516,
+    "files": [
+      {
+        "name": "attack_description.xlsx",
+        "size_mb": 0.01,
+        "type": ".xlsx"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (1).zip",
+        "size_mb": 847.63,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04 (2).zip",
+        "size_mb": 298.81,
+        "type": ".zip"
+      },
+      {
+        "name": "OneDrive_2026-06-04.zip",
+        "size_mb": 575.15,
+        "type": ".zip"
+      },
+      {
+        "name": "SWaT.A9_18 Dec 2023 & WaDi.A3_18 Dec 2023.txt",
+        "size_mb": 0.0,
+        "type": ".txt"
+      },
+      {
+        "name": "table_WADI.pdf",
+        "size_mb": 0.02,
+        "type": ".pdf"
+      },
+      {
+        "name": "WaDi.A3_Dec 2023 Historian Data.csv",
+        "size_mb": 298.81,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 142,
+          "columns": [
+            "2023-12-18 01:45:00+00:00",
+            "1",
+            "1",
+            "1",
+            "2",
+            "1",
+            "1",
+            "1",
+            "1",
+            "1"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "2023-12-18 01:45:01+00:00",
+            "1",
+            "1",
+            "1",
+            "2"
+          ]
+        }
+      },
+      {
+        "name": "WaDi.A3_Dec 2023.zip",
+        "size_mb": 298.81,
+        "type": ".zip"
+      },
+      {
+        "name": "WADI_14days.csv",
+        "size_mb": 741.52,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 1,
+          "columns": [
+            "Created: 10/9/2017 6:05:57.359 PM Malay Peninsula Standard Time                       "
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "Number of rows: 1.2096E+6"
+          ]
+        }
+      },
+      {
+        "name": "WADI_14days_new.csv",
+        "size_mb": 470.86,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 130,
+          "columns": [
+            "Row",
+            "Date",
+            "Time",
+            "1_AIT_001_PV",
+            "1_AIT_002_PV",
+            "1_AIT_003_PV",
+            "1_AIT_004_PV",
+            "1_AIT_005_PV",
+            "1_FIT_001_PV",
+            "1_LS_001_AL"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "1",
+            "9/25/2017",
+            "00:00.0",
+            "171.155",
+            "0.619473"
+          ]
+        }
+      },
+      {
+        "name": "WADI_attackdata.csv",
+        "size_mb": 106.08,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 130,
+          "columns": [
+            "Row",
+            "Date",
+            "Time",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_AIT_001_PV",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_AIT_002_PV",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_AIT_003_PV",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_AIT_004_PV",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_AIT_005_PV",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_FIT_001_PV",
+            "\\\\WIN-25J4RO10SBF\\LOG_DATA\\SUTD_WADI\\LOG_DATA\\1_LS_001_AL"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "1",
+            "10/9/2017",
+            "6:00:00.000 PM",
+            "164.21",
+            "0.529486"
+          ]
+        }
+      },
+      {
+        "name": "WADI_attackdataLABLE.csv",
+        "size_mb": 104.24,
+        "type": ".csv",
+        "structure": {
+          "columns_count": 131,
+          "columns": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9"
+          ],
+          "has_attack_label": false,
+          "first_data_sample": [
+            "Row ",
+            "Date ",
+            "Time",
+            "1_AIT_001_PV",
+            "1_AIT_002_PV"
+          ]
+        }
+      }
+    ]
+  }
+}

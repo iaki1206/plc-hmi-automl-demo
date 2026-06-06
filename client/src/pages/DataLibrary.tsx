@@ -1,0 +1,127 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw, ChevronRight } from "lucide-react";
+import { motion } from "framer-motion";
+
+// Datele mockate extrase din scanarea folderului tau Resurse
+const MOCK_DATASETS = [
+  { name: "BATADAL", size: "4.47 MB", type: "Water Distribution", status: "Ready" },
+  { name: "Blaq_0", size: "104.09 MB", type: "ICS Anomalies", status: "Ready" },
+  { name: "CISS", size: "1.66 GB", type: "Critical Infrastructure", status: "Ready" },
+  { name: "EPIC", size: "1.50 GB", type: "Power Grid", status: "Ready" },
+  { name: "WADI", size: "3.74 GB", type: "Water Distribution", status: "Ready" },
+  { name: "IoT", size: "6.65 GB", type: "IoT Network", status: "Condensing (Cloud)" },
+  { name: "SWaT", size: "17.10 GB", type: "Water Treatment", status: "Condensing (Cloud)" }
+];
+
+export default function DataLibrary() {
+  const [localNodeStatus, setLocalNodeStatus] = useState<"checking" | "online" | "offline">("checking");
+
+  useEffect(() => {
+    // In viitor vom apela backend-ul aici. Momentan simulam verificarea retelei Tailscale
+    const timer = setTimeout(() => {
+      setLocalNodeStatus("online");
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="container mx-auto py-8 px-4 max-w-7xl">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight mb-2 flex items-center gap-3">
+            <Database className="w-8 h-8 text-primary" />
+            Universal ICS Data Library
+          </h1>
+          <p className="text-muted-foreground">Manage and train models across Cloud and Local Desktop datasets.</p>
+        </div>
+
+        <Card className="bg-card/50 backdrop-blur-sm border-primary/20 min-w-[280px]">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`p-2 rounded-full ${localNodeStatus === 'online' ? 'bg-green-500/20 text-green-500' : 'bg-destructive/20 text-destructive'}`}>
+                {localNodeStatus === 'checking' ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Server className="w-5 h-5" />}
+              </div>
+              <div>
+                <p className="text-sm font-medium">Local Desktop Node</p>
+                <p className="text-xs text-muted-foreground">Tailscale VPN</p>
+              </div>
+            </div>
+            <Badge variant={localNodeStatus === 'online' ? 'default' : 'destructive'} className={localNodeStatus === 'online' ? 'bg-green-500 hover:bg-green-600' : ''}>
+              {localNodeStatus.toUpperCase()}
+            </Badge>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <HardDrive className="w-5 h-5" /> Available Datasets
+              </CardTitle>
+              <CardDescription>Over 30GB of ICS security data available for Hermes Agent.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {MOCK_DATASETS.map((ds, i) => (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.1 }}
+                    key={ds.name} 
+                    className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Database className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">{ds.name}</h4>
+                        <p className="text-xs text-muted-foreground">{ds.type} • {ds.size}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <Badge variant="outline" className={ds.status === 'Ready' ? 'border-green-500 text-green-500' : 'border-amber-500 text-amber-500'}>
+                        {ds.status}
+                      </Badge>
+                      <Button size="sm" variant="secondary" className="gap-2">
+                        <Play className="w-4 h-4" /> Train
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="bg-gradient-to-br from-primary/10 via-card to-card border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Cpu className="w-5 h-5 text-primary" /> Hermes AutoML
+              </CardTitle>
+              <CardDescription>AI-driven model generation.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm">Hermes will automatically parse the datasets and write the Python training code for Random Forest & Isolation Forest ensembles.</p>
+              
+              <div className="p-4 rounded-lg bg-black/40 border border-white/10 font-mono text-xs text-green-400">
+                <p>{'>'} Waiting for dataset selection...</p>
+                <p className="animate-pulse">{'_'}</p>
+              </div>
+
+              <Button className="w-full gap-2 mt-4" size="lg">
+                <Network className="w-5 h-5" /> Start AutoML Agent
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
