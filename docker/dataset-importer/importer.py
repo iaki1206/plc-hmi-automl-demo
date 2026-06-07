@@ -445,10 +445,7 @@ def main():
     total_imported = 0
 
     # ── 1. SWaT A12 ──────────────────────────────────────────────────────────
-    swat_glob = os.path.join(
-        DATASETS_PATH, "Swat", "SWaT.A12_Mar 2026",
-        "SWaT.A12_OTDataset_Mar_26", "*.csv"
-    )
+    swat_glob = os.path.join(DATASETS_PATH, "Swat", "*.csv")
     swat_files = glob.glob(swat_glob)
     if swat_files:
         for fp in swat_files:

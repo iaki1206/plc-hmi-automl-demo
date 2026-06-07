@@ -217,7 +217,7 @@ export default function Traffic() {
       } else {
         setHermesPatterns(
           json.error ??
-            "Hermes unavailable. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled."
+            "Hermes unavailable. Ensure Ollama is running with 'hermes3:8b' pulled."
         );
       }
     } catch (e: any) {

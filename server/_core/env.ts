@@ -35,5 +35,5 @@ export const ENV = {
   hermesModel:
     process.env.HERMES_MODEL ??
     process.env.OLLAMA_MODEL ??
-    "qwen2.5-coder:1.5b",
+    "hermes3:8b",
 };
