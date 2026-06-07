@@ -114,6 +114,7 @@ const LINE_OPTIONS: ChartOptions<"line"> = {
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
+export default function EdgeDeployment() {
   const [activeTab, setActiveTab] = useState("latency");
   const latencyChartRef = useRef<ChartJS<"bar"> | null>(null);
   const sizeChartRef = useRef<ChartJS<"bar"> | null>(null);
