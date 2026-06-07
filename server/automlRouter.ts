@@ -4,7 +4,11 @@ import { ENV } from "./_core/env";
 import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
+import util from "util";
+import { exec } from "child_process";
 import { logger } from "./logger";
+
+const execPromise = util.promisify(exec);
 
 // Mapping of dataset names to their default remote URL paths
 const DATASET_URL_MAP: Record<string, string> = {
@@ -95,5 +99,20 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
         scriptPath: scriptPath,
         codePreview: generatedCode.substring(0, 300) + "..."
       };
+    }),
+
+  quantizeEdge: protectedProcedure
+    .input(z.object({
+      modelPath: z.string().optional()
+    }))
+    .mutation(async ({ input }) => {
+      const scriptPath = path.join(process.cwd(), "neoagent", "quantize_model.py");
+      try {
+        const { stdout } = await execPromise(`python ${scriptPath} ${input.modelPath || ""}`);
+        return JSON.parse(stdout.trim());
+      } catch (err: any) {
+        logger.error("[Edge Quantize] Failed:", err);
+        throw new Error("Quantization failed: " + err.message);
+      }
     }),
 });

@@ -37,6 +37,7 @@ import { hermesRouter } from "./hermesRouter";
 import { hermesMemoryRouter } from "./hermesMemoryRouter";
 import { automlRouter } from "./automlRouter";
 import { startDemoMode, stopDemoMode, isDemoActive } from "./demoMode";
+import { datasetLibraryRouter } from "./datasetLibraryRouter";
 
 
 // In-memory store for OTPs (email -> { code, expires })
@@ -60,6 +61,7 @@ export const appRouter = router({
   mlProvenance: provenanceRouter,
   otSettings: settingsRouter,
   agenticAutoml: automlRouter,
+  datasetLibrary: datasetLibraryRouter,
   audit: router({
     list: protectedProcedure
       .input(z.object({

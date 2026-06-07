@@ -14,7 +14,10 @@ import {
   FileDown,
   BookOpen,
   ChevronRight,
+  RefreshCw,
 } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -111,11 +114,38 @@ const LINE_OPTIONS: ChartOptions<"line"> = {
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
-export default function EdgeDeployment() {
   const [activeTab, setActiveTab] = useState("latency");
   const latencyChartRef = useRef<ChartJS<"bar"> | null>(null);
   const sizeChartRef = useRef<ChartJS<"bar"> | null>(null);
   const accuracyChartRef = useRef<ChartJS<"line"> | null>(null);
+
+  const [quantData, setQuantData] = useState(QUANTIZATION_DATA);
+  const quantizeMutation = trpc.agenticAutoml.quantizeEdge.useMutation();
+
+  const handleQuantizeReal = async () => {
+    try {
+      const result = await quantizeMutation.mutateAsync({});
+      toast.success("Real INT8 Quantization Complete", {
+        description: `Model: ${result.model} | Reduction: ${result.memory_footprint_reduction}`
+      });
+      
+      // Update the Random Forest (index 0) with real data
+      setQuantData(prev => {
+        const next = JSON.parse(JSON.stringify(prev));
+        next.latency.fp32[0] = result.fp32_latency_ms;
+        next.latency.int8[0] = result.int8_latency_ms;
+        next.latency.reduction[0] = parseFloat(((1 - (result.int8_latency_ms / result.fp32_latency_ms)) * 100).toFixed(1));
+        
+        next.modelSize.fp32[0] = result.fp32_size_mb;
+        next.modelSize.int8[0] = result.int8_size_mb;
+        next.modelSize.reduction[0] = parseFloat(((1 - (result.int8_size_mb / result.fp32_size_mb)) * 100).toFixed(1));
+        
+        return next;
+      });
+    } catch (err: any) {
+      toast.error("Quantization Failed", { description: err.message });
+    }
+  };
 
   // ─── Export helpers ──────────────────────────────────────────────────────
   const exportChartPNG = (chartRef: React.RefObject<ChartJS<any> | null>, filename: string) => {
@@ -155,32 +185,32 @@ export default function EdgeDeployment() {
   const latencyData = {
     labels: MODELS,
     datasets: [
-      { label: "FP32 (ms)", data: QUANTIZATION_DATA.latency.fp32, backgroundColor: CHART_COLORS.fp32.bg, borderColor: CHART_COLORS.fp32.border, borderWidth: 1 },
-      { label: "INT8 (ms)", data: QUANTIZATION_DATA.latency.int8, backgroundColor: CHART_COLORS.int8.bg, borderColor: CHART_COLORS.int8.border, borderWidth: 1 },
+      { label: "FP32 (ms)", data: quantData.latency.fp32, backgroundColor: CHART_COLORS.fp32.bg, borderColor: CHART_COLORS.fp32.border, borderWidth: 1 },
+      { label: "INT8 (ms)", data: quantData.latency.int8, backgroundColor: CHART_COLORS.int8.bg, borderColor: CHART_COLORS.int8.border, borderWidth: 1 },
     ],
   };
 
   const sizeData = {
     labels: MODELS,
     datasets: [
-      { label: "FP32 (MB)", data: QUANTIZATION_DATA.modelSize.fp32, backgroundColor: CHART_COLORS.fp32.bg, borderColor: CHART_COLORS.fp32.border, borderWidth: 1 },
-      { label: "INT8 (MB)", data: QUANTIZATION_DATA.modelSize.int8, backgroundColor: CHART_COLORS.int8.bg, borderColor: CHART_COLORS.int8.border, borderWidth: 1 },
+      { label: "FP32 (MB)", data: quantData.modelSize.fp32, backgroundColor: CHART_COLORS.fp32.bg, borderColor: CHART_COLORS.fp32.border, borderWidth: 1 },
+      { label: "INT8 (MB)", data: quantData.modelSize.int8, backgroundColor: CHART_COLORS.int8.bg, borderColor: CHART_COLORS.int8.border, borderWidth: 1 },
     ],
   };
 
   const accuracyData = {
     labels: MODELS,
     datasets: [
-      { label: "FP32 AUC-ROC", data: QUANTIZATION_DATA.accuracy.fp32, borderColor: CHART_COLORS.fp32.border, backgroundColor: "transparent", tension: 0.3, pointRadius: 5 },
-      { label: "INT8 AUC-ROC", data: QUANTIZATION_DATA.accuracy.int8, borderColor: CHART_COLORS.int8.border, backgroundColor: "transparent", tension: 0.3, pointRadius: 5, borderDash: [5, 3] },
+      { label: "FP32 AUC-ROC", data: quantData.accuracy.fp32, borderColor: CHART_COLORS.fp32.border, backgroundColor: "transparent", tension: 0.3, pointRadius: 5 },
+      { label: "INT8 AUC-ROC", data: quantData.accuracy.int8, borderColor: CHART_COLORS.int8.border, backgroundColor: "transparent", tension: 0.3, pointRadius: 5, borderDash: [5, 3] },
     ],
   };
 
   const throughputData = {
     labels: MODELS,
     datasets: [
-      { label: "FP32 (samples/s)", data: QUANTIZATION_DATA.throughput.fp32, backgroundColor: CHART_COLORS.fp32.bg, borderColor: CHART_COLORS.fp32.border, borderWidth: 1 },
-      { label: "INT8 (samples/s)", data: QUANTIZATION_DATA.throughput.int8, backgroundColor: CHART_COLORS.int8.bg, borderColor: CHART_COLORS.int8.border, borderWidth: 1 },
+      { label: "FP32 (samples/s)", data: quantData.throughput.fp32, backgroundColor: CHART_COLORS.fp32.bg, borderColor: CHART_COLORS.fp32.border, borderWidth: 1 },
+      { label: "INT8 (samples/s)", data: quantData.throughput.int8, backgroundColor: CHART_COLORS.int8.bg, borderColor: CHART_COLORS.int8.border, borderWidth: 1 },
     ],
   };
 
@@ -196,6 +226,16 @@ export default function EdgeDeployment() {
           <p className="text-muted-foreground text-sm">FP32 vs INT8 post-training quantisation analysis for ICS/OT edge inference — Raspberry Pi 4, Jetson Nano, SIMATIC IPC.</p>
         </div>
         <div className="flex gap-2 flex-wrap">
+          <Button 
+            variant="default" 
+            size="sm" 
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" 
+            onClick={handleQuantizeReal}
+            disabled={quantizeMutation.isPending}
+          >
+            {quantizeMutation.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+            {quantizeMutation.isPending ? "Quantizing..." : "Quantize Latest Model"}
+          </Button>
           <Button variant="outline" size="sm" className="gap-2 bg-transparent" onClick={exportCSV}>
             <FileDown className="h-4 w-4" />
             Export CSV

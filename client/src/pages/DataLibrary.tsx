@@ -5,25 +5,22 @@ import { Badge } from "@/components/ui/badge";
 import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
-// Mock data extracted from scanning your Resources folder
-const MOCK_DATASETS = [
-  { name: "BATADAL", size: "4.47 MB", type: "Water Distribution", status: "Ready" },
-  { name: "Blaq_0", size: "104.09 MB", type: "ICS Anomalies", status: "Ready" },
-  { name: "CISS", size: "1.66 GB", type: "Critical Infrastructure", status: "Ready" },
-  { name: "EPIC", size: "1.50 GB", type: "Power Grid", status: "Ready" },
-  { name: "WADI", size: "3.74 GB", type: "Water Distribution", status: "Ready" },
-  { name: "IoT", size: "6.65 GB", type: "IoT Network", status: "Ready" },
-  { name: "SWaT", size: "17.10 GB", type: "Water Treatment", status: "Ready" }
-];
+// Real data from datasetLibrary TRPC
 
 export default function DataLibrary() {
   const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(undefined, {
     refetchInterval: 10000 // verificam din 10 in 10 secunde
   });
   
+  const { data: libraryDatasets, refetch } = trpc.datasetLibrary.listAvailable.useQuery(undefined, {
+    refetchInterval: 2000
+  });
+  const downloadMutation = trpc.datasetLibrary.download.useMutation();
+  
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
   const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
   const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
+  const [downloadingDataset, setDownloadingDataset] = useState<string | null>(null);
 
   const localNodeStatus = isLoading ? "checking" : (nodeData?.status || "offline");
 
@@ -79,9 +76,9 @@ export default function DataLibrary() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {MOCK_DATASETS.map((ds, i) => (
+                {libraryDatasets?.map((ds, i) => (
                   <div 
-                    key={ds.name} 
+                    key={ds.id} 
                     className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
                     style={{ animationDelay: `${i * 100}ms`, animationFillMode: 'both' }}
                   >
@@ -91,27 +88,46 @@ export default function DataLibrary() {
                       </div>
                       <div>
                         <h4 className="font-semibold">{ds.name}</h4>
-                        <p className="text-xs text-muted-foreground">{ds.type} • {ds.size}</p>
+                        <p className="text-xs text-muted-foreground">{ds.description}</p>
+                        <p className="text-xs text-muted-foreground mt-1 font-mono">{ds.tags.join(" • ")} • {ds.size}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
                       <Badge variant="outline" className={ds.status === 'Ready' ? 'border-green-500 text-green-500' : 'border-amber-500 text-amber-500'}>
-                        {ds.status}
+                        {downloadingDataset === ds.id ? "Downloading..." : ds.status}
                       </Badge>
-                      <Button 
-                        size="sm" 
-                        variant={selectedDataset === ds.name ? "default" : "secondary"} 
-                        className="gap-2"
-                        onClick={() => setSelectedDataset(ds.name)}
-                        disabled={trainingDataset !== null}
-                      >
-                        {trainingDataset === ds.name ? (
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Play className="w-4 h-4" />
-                        )}
-                        {trainingDataset === ds.name ? "Agent Coding..." : (selectedDataset === ds.name ? "Selected" : "Select")}
-                      </Button>
+                      
+                      {ds.status === 'Ready' ? (
+                        <Button 
+                          size="sm" 
+                          variant={selectedDataset === ds.name ? "default" : "secondary"} 
+                          className="gap-2"
+                          onClick={() => setSelectedDataset(ds.name)}
+                          disabled={trainingDataset !== null}
+                        >
+                          {trainingDataset === ds.name ? (
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Play className="w-4 h-4" />
+                          )}
+                          {trainingDataset === ds.name ? "Agent Coding..." : (selectedDataset === ds.name ? "Selected" : "Select")}
+                        </Button>
+                      ) : (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={async () => {
+                            setDownloadingDataset(ds.id);
+                            await downloadMutation.mutateAsync({ id: ds.id });
+                            setDownloadingDataset(null);
+                            refetch();
+                          }}
+                          disabled={downloadingDataset === ds.id}
+                        >
+                          {downloadingDataset === ds.id ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : null}
+                          Pull to VPS
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
