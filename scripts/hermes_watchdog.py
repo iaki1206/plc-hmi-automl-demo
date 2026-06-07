@@ -11,7 +11,7 @@ import sys
 # URL-ul pe care vrei să îl monitorizezi. Câteva exemple:
 # 1. Pentru Ollama (AI Agent): "http://localhost:11434/"
 # 2. Pentru aplicația principală (NeoFlame): "http://localhost:3000/health"
-# 3. Pentru HermesAgent (dacă are un endpoint local de health): "http://localhost:8080/health"
+# 3. For HermesAgent (if it has a local health endpoint): "http://localhost:8080/health"
 CHECK_URL = "http://localhost:3000/health"  
 
 # Setări de timp
@@ -33,7 +33,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 
 def check_hermes():
     try:
-        # Facem un request HTTP GET. Dacă răspunde în sub 5 secunde cu 200 OK, e considerat activ.
+        # Make an HTTP GET request. If it responds in under 5 seconds with 200 OK, it is considered active.
         response = requests.get(CHECK_URL, timeout=5)
         return response.status_code == 200
     except requests.RequestException:
@@ -42,7 +42,7 @@ def check_hermes():
 def main():
     failed_attempts = 0
     logging.info(f"Pornire Watchdog Hermes. Se verifică URL-ul: {CHECK_URL}")
-    logging.info(f"Dacă pică {FAILURES_THRESHOLD} verificări la rând (aprox {TIMEOUT_MINUTES} minute), se dă restart.")
+    logging.info(f"If {FAILURES_THRESHOLD} consecutive checks fail (approx {TIMEOUT_MINUTES} minutes), it will restart.")
     
     while True:
         is_healthy = check_hermes()

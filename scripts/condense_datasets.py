@@ -11,7 +11,7 @@ def get_file_size_mb(filepath: Path) -> float:
     return filepath.stat().st_size / (1024 * 1024)
 
 def analyze_csv_structure(filepath: Path) -> Dict[str, Any]:
-    """Citeste primele randuri din CSV pentru a detecta coloanele si structura"""
+    """Read the first few rows from CSV to detect columns and structure"""
     try:
         with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
             reader = csv.reader(f)
