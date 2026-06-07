@@ -38,6 +38,14 @@ export const systemSettings = mysqlTable("system_settings", {
 });
 
 /**
+ * Audit Trail (dummy table to fix drizzle-kit push rename prompt)
+ */
+export const auditTrail = mysqlTable("audit_trail", {
+  id: int("id").autoincrement().primaryKey(),
+  action: varchar("action", { length: 255 }),
+});
+
+/**
  * Device-level Threshold Overrides for Ensemble Engine
  */
 export const deviceThresholdOverrides = mysqlTable("device_threshold_overrides", {
