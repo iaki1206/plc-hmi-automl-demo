@@ -13,7 +13,6 @@ import { useOperationMode } from "@/hooks/useOperationMode";
 import { useAssets } from "@/hooks/useAssets";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area } from "recharts";
 import { format } from "date-fns";
-import DeepProtocolMonitor from "@/components/DeepProtocolMonitor";
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -1616,73 +1615,6 @@ export default function Home() {
         </Card>
       </div>
 
-      {/* Deep Packet Inspection (DPI) Section */}
-      <div className="space-y-6">
-        <div className="flex items-center gap-2">
-          <div className="h-4 w-1 bg-indigo-500 rounded-full" />
-          <h2 className="text-xl font-bold text-white tracking-tight">Deep Packet Inspection (DPI)</h2>
-        </div>
-        <DeepProtocolMonitor />
-      </div>
-
-      {/* Hermes Automated Correlation Hub */}
-      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-[0_0_20px_rgba(59,130,246,0.05)]">
-        <CardHeader className="border-b border-white/5">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Brain className="w-5 h-5 text-indigo-400" />
-                Hermes Automated Correlation Hub
-              </CardTitle>
-              <CardDescription>Cross-layer analysis matched against CISA/NVD intelligence</CardDescription>
-            </div>
-            <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 bg-emerald-500/5 animate-pulse">
-              PROACTIVE ENGINE ACTIVE
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="p-6">
-          {correlationData && correlationData.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {correlationData.map((event: any) => (
-                <div key={event.id} className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/10 space-y-3 group hover:bg-indigo-500/10 transition-all border-l-4 border-l-indigo-500">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px] border-indigo-400/30 text-indigo-400 font-mono">{event.type}</Badge>
-                      <span className="text-[10px] text-slate-500 font-mono">{format(new Date(event.timestamp), "yyyy-MM-dd HH:mm")}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="h-1.5 w-1.5 bg-indigo-500 rounded-full animate-pulse" />
-                      <span className="text-[10px] font-bold text-indigo-400 font-mono">{event.confidence}% CONF.</span>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">{event.title}</h4>
-                    <p className="text-xs text-slate-400 leading-relaxed mt-1">{event.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                    <div className="flex gap-1.5">
-                      {event.nodes.map((node: string, i: number) => (
-                        <span key={i} className="px-1.5 py-0.5 rounded bg-white/5 text-[9px] text-slate-500 border border-white/5">
-                          {node}
-                        </span>
-                      ))}
-                    </div>
-                    <Button variant="ghost" size="sm" className="h-6 text-[9px] text-indigo-400 hover:text-indigo-300 gap-1">
-                      Investigate <ArrowRight className="h-2 w-2" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500 gap-4 border border-dashed rounded-xl border-white/10">
-              <Brain className="h-12 w-12 opacity-20" />
-              <p className="text-xs">Analyzing network traffic for coordinated patterns...</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
 
       {/* System Modules Quick Access */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
