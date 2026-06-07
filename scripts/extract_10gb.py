@@ -27,6 +27,12 @@ def create_condensed_library():
                     
                 in_path = Path(root) / file
                 out_path = out_item_dir / file
+                size_mb = in_path.stat().st_size / (1024*1024)
+                
+                # Ignoram arhivele uriase .zip descarcate, trebuie dezarhivate intai!
+                if file.endswith('.zip') and size_mb > 1000:
+                    print(f"  [!] Ignor arhiva uriasa: {file}. Te rog sa o dezarhivezi intai!")
+                    continue
                 
                 # Fisiere mici (< 500MB) le copiem integral pentru ca nu strica limita de 10GB
                 size_mb = in_path.stat().st_size / (1024*1024)

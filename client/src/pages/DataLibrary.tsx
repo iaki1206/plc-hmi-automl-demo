@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 // Datele mockate extrase din scanarea folderului tau Resurse
 const MOCK_DATASETS = [
@@ -16,15 +17,11 @@ const MOCK_DATASETS = [
 ];
 
 export default function DataLibrary() {
-  const [localNodeStatus, setLocalNodeStatus] = useState<"checking" | "online" | "offline">("checking");
+  const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(undefined, {
+    refetchInterval: 10000 // verificam din 10 in 10 secunde
+  });
 
-  useEffect(() => {
-    // In viitor vom apela backend-ul aici. Momentan simulam verificarea retelei Tailscale
-    const timer = setTimeout(() => {
-      setLocalNodeStatus("online");
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, []);
+  const localNodeStatus = isLoading ? "checking" : (nodeData?.status || "offline");
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl">
