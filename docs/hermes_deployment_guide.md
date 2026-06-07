@@ -155,21 +155,26 @@ sudo apt install certbot python3-certbot-nginx -y
 sudo certbot --nginx -d neoflame.tech -d www.neoflame.tech
 ```
 
-### D. Ollama + qwen2.5:7b
+### D. Ollama + hermes3:8b
 
-```bash
-# Install Ollama
-curl -fsSL https://ollama.com/install.sh | sh
+The **Hermes Agent** evaluates deep conversational histories and generates highly structured data outputs. Running this locally requires Ollama. 
 
-# Custom model with 64k context
-cat << 'EOF' > ~/Modelfile
-FROM qwen2.5:7b
+For the Hermes Agent to not drop context on long PCAP logs, you MUST increase the `num_ctx` window to at least 64k.
+
+1. **Create the Modelfile:**
+```text
+FROM hermes3:8b
 PARAMETER num_ctx 64000
 PARAMETER temperature 0.3
 SYSTEM You are Hermes AI Agent for HermesFlame. Analyze ICS traffic and detect anomalies.
-EOF
+```
 
-ollama create qwen2.5-7b-64k -f ~/Modelfile
+2. **Create the local model container:**
+```bash
+ollama create hermes3-8b-64k -f ~/Modelfile
+
+# Install Ollama
+curl -fsSL https://ollama.com/install.sh | sh
 
 # Verify
 curl http://localhost:11434/v1/models
@@ -210,7 +215,7 @@ NODE_ENV=production
 PORT=3000
 HERMES_STATE_PATH=/var/www/neoflame/hermes
 HERMES_ENDPOINT=http://localhost:11434/v1
-HERMES_MODEL=qwen2.5-7b-64k
+HERMES_MODEL=hermes3-8b-64k
 OLLAMA_HOST=http://localhost:11434
 EOF
 

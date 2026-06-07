@@ -352,7 +352,7 @@ export default function Architecture() {
                           <code className="text-indigo-300">
                             server/hermesRouter.ts
                           </code>{" "}
-                          drives an Ollama-backed local LLM (Qwen-2.5-7B)
+                          drives an Ollama-backed local LLM (hermes3:8b)
                           utilizing a tool-execution loop to query system
                           health, retrieve network logs, or check PLC status.
                         </p>

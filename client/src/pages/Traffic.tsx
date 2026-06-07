@@ -1501,9 +1501,10 @@ export default function Traffic() {
                   </div>
                   {hermesPatternLoading ? (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      Analysing {packets.filter(p => p.isAnomaly).length}{" "}
-                      anomalies with qwen2.5:1.5b…
+                      <span className="text-emerald-500 font-mono text-sm animate-pulse flex items-center gap-2">
+                        <Loader2 className="w-3 h-3 animate-spin" /> Analysing {packets.filter((p) => p.isAnomaly).slice(0, 30).length}{" "}
+                        anomalies with hermes3:8b…
+                      </span>
                     </div>
                   ) : (
                     <pre className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed font-sans max-h-64 overflow-y-auto">

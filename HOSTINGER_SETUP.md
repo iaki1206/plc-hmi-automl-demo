@@ -64,10 +64,10 @@ docker-compose -f docker-compose.prod.yml up -d
 Ollama rulează acum izolat și sigur în interiorul containerelor Docker pe VPS. Pentru ca funcționalitățile de IA (chat-ul cu Neo și clasificarea automată a incidentelor) să fie active pe `neoflame.tech`, descarcă modelul ultra-ușor optimizat pentru resurse limitate executând următoarea comandă în terminalul tău SSH:
 
 ```bash
-docker exec -it neoflame-ollama ollama pull qwen2.5-coder:1.5b
+docker exec -it neoflame-ollama ollama pull hermes3:8b
 ```
 
-_(Modelul `qwen2.5-coder:1.5b` ocupă sub 1GB de RAM, se încarcă instant și funcționează la viteze excelente pe CPU-ul standard de VPS Hostinger)._
+_(Modelul `hermes3:8b` este optimizat pentru a rula local cu context mare și oferă o performanță excelentă pentru agentul Hermes)._
 
 ## 3. Setarea GitHub Actions (Auto-Upgrade)
 
