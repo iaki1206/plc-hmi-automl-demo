@@ -73,7 +73,7 @@ export default function DataLibrary() {
               <CardTitle className="flex items-center gap-2">
                 <HardDrive className="w-5 h-5" /> Available Datasets
               </CardTitle>
-              <CardDescription>Over 30GB of ICS security data available for Hermes Agent.</CardDescription>
+              <CardDescription>Over 30GB of ICS security data available for AutoML Training.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -108,7 +108,7 @@ export default function DataLibrary() {
                         ) : (
                           <Play className="w-4 h-4" />
                         )}
-                        {trainingDataset === ds.name ? "Hermes Coding..." : "Train"}
+                        {trainingDataset === ds.name ? "Agent Coding..." : "Train"}
                       </Button>
                     </div>
                   </div>
@@ -122,17 +122,17 @@ export default function DataLibrary() {
           <Card className="bg-gradient-to-br from-primary/10 via-card to-card border-primary/20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-primary" /> Hermes AutoML
+                <Cpu className="w-5 h-5 text-primary" /> AutoML Agent
               </CardTitle>
               <CardDescription>AI-driven model generation.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm">Hermes will automatically parse the datasets and write the Python training code for Random Forest & Isolation Forest ensembles.</p>
+              <p className="text-sm">The agent will automatically parse the datasets and write the Python training code for Random Forest & Isolation Forest ensembles.</p>
               
               <div className="p-4 rounded-lg bg-black/40 border border-white/10 font-mono text-xs text-green-400">
                 {trainingDataset ? (
                   <>
-                    <p>{`> [Hermes] Generating Python script for ${trainingDataset}...`}</p>
+                    <p>{`> [Agent] Generating Python script for ${trainingDataset}...`}</p>
                     <p>{`> Connecting to Tailscale (100.103.7.46:8080) for data streaming...`}</p>
                     <p>{`> Initializing IsolationForest ensemble...`}</p>
                     <p className="animate-pulse">{`> Compiling..._`}</p>
