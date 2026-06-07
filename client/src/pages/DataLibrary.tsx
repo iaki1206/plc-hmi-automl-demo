@@ -101,7 +101,7 @@ export default function DataLibrary() {
                         variant="secondary" 
                         className="gap-2"
                         onClick={() => handleTrain(ds.name)}
-                        disabled={trainingDataset !== null || localNodeStatus !== "online"}
+                        disabled={trainingDataset !== null}
                       >
                         {trainingDataset === ds.name ? (
                           <RefreshCw className="w-4 h-4 animate-spin" />
