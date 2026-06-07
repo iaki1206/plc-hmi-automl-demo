@@ -11,7 +11,7 @@ services:
       - NODE_ENV=production
       - JWT_SECRET=${JWT_SECRET:-change-me}
       - OLLAMA_BASE_URL=http://ollama:11434
-      - HERMES_MODEL=qwen2.5-coder:7b
+      - HERMES_MODEL=qwen2.5:1.5b
     depends_on:
       db:
         condition: service_healthy
@@ -22,7 +22,7 @@ services:
     networks:
       - neoflame-net
 
-    command: ["sh", "-lc", "npx drizzle-kit migrate || true; node dist/index.js"]
+    command: ["sh", "-lc", "npm run db:push || true; node dist/index.js"]
 
   db:
     image: mysql:8
@@ -177,7 +177,7 @@ services:
       - ollama
     networks:
       - neoflame-net
-    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5-coder:7b"]
+    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5:1.5b"]
 
 networks:
   neoflame-net:
