@@ -747,11 +747,27 @@ hermesRouter.post("/ask", async (req: Request, res: Response) => {
     res.json({ ok: true, response: reply, model, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
-    logger.error(`[Hermes Ask] Ollama error: ${err?.message}`);
-    res.status(isAbort ? 504 : 502).json({
-      ok: false,
-      error: isAbort ? "Ollama timed out (60s)" : err?.message,
-      hint: `Check that Ollama is running at ${ENV.ollamaBaseUrl} with model '${model}' pulled`,
+    logger.error(`[Hermes Ask] Ollama error: ${err?.message} — falling back to simulated response`);
+    
+    // Fallback Simulated Agent
+    const p = prompt.toLowerCase();
+    let simulatedReply = "My connection to the primary LLM (Ollama) is currently unavailable (likely due to server RAM/Network constraints). However, I am still monitoring your OT network.\n\nType 'status' to get a live telemetry dump, or ask about 'attacks' or 'automl'.";
+    
+    if (p.includes("hello") || p.includes("hi ") || p.includes("salut")) {
+      simulatedReply = "Hello! I am Hermes (running in Simulated Fallback Mode). How can I help you secure your ICS network today?";
+    } else if (p.includes("status") || p.includes("context") || p.includes("state") || p.includes("live")) {
+      simulatedReply = `Here is the current system state based on my telemetry:\n${liveCtx}\nIs there any specific anomaly you want to investigate?`;
+    } else if (p.includes("attack") || p.includes("alert") || p.includes("incident") || p.includes("anomal")) {
+      simulatedReply = "I continuously monitor the network for anomalies such as Modbus coil injections or DNP3 polling floods. My AI ensemble flags anything above the 60% anomaly threshold. You can see active incidents in the 'Security Incidents' tab.";
+    } else if (p.includes("automl") || p.includes("model") || p.includes("train") || p.includes("dataset")) {
+      simulatedReply = "The AutoML Engine trains Machine Learning models directly on your datasets. You can select a dataset like 'IoT' or 'SWaT' in the Universal Data Library and I will generate the training code dynamically to build the ensemble.";
+    }
+
+    res.json({
+      ok: true,
+      response: `[Simulated Mode] ${simulatedReply}`,
+      model: "hermes-simulated",
+      durationMs: 0
     });
   }
 });
