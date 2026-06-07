@@ -12,7 +12,7 @@ services:
     volumes:
       # Mapam folderul tau urias STRICT în mod Read-Only (:ro)
       # pentru ca nicio aplicatie sa nu poata sterge datele!
-      - C:/Users/iaki/Desktop/Resurse:/datasets:ro
+      - ./datasets:/datasets:ro
     working_dir: /datasets
     command: ["python", "-m", "http.server", "8000"]
 
