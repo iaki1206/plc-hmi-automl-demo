@@ -32,7 +32,7 @@ vi.mock("./db", () => {
       return mockLogs.slice(0, limit ?? mockLogs.length);
     }),
     getAnomalousTraffic: vi.fn().mockImplementation(async (limit?: number) => {
-      return mockLogs.filter((l) => l.isAnomaly).slice(0, limit ?? 1);
+      return mockLogs.filter(l => l.isAnomaly).slice(0, limit ?? 1);
     }),
     createTrafficLog: vi.fn().mockImplementation(async (log: any) => {
       return { id: 99, ...log };
@@ -81,7 +81,7 @@ describe("Traffic Router", () => {
 
     const result = await caller.traffic.anomalous({ limit: 5 });
     expect(Array.isArray(result)).toBe(true);
-    expect(result.every((r) => r.isAnomaly)).toBe(true);
+    expect(result.every(r => r.isAnomaly)).toBe(true);
   });
 
   it("should create a traffic log entry successfully", async () => {

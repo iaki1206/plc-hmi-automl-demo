@@ -25,104 +25,117 @@ export interface UploadResult {
 /**
  * Parse NSL-KDD CSV content
  */
-export function parseNSLKDD(csvContent: string): { features: number[][], labels: number[], classNames: string[] } {
-  const lines = csvContent.trim().split('\n');
+export function parseNSLKDD(csvContent: string): {
+  features: number[][];
+  labels: number[];
+  classNames: string[];
+} {
+  const lines = csvContent.trim().split("\n");
   const features: number[][] = [];
   const labels: number[] = [];
   const classNames: string[] = [];
-  
+
   // NSL-KDD has 41 features + 1 label column
   // Skip header if present
-  const startIndex = lines[0].includes('duration') ? 1 : 0;
-  
+  const startIndex = lines[0].includes("duration") ? 1 : 0;
+
   for (let i = startIndex; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    
-    const values = line.split(',');
+
+    const values = line.split(",");
     if (values.length < 42) continue; // Need at least 41 features + label
-    
+
     // Extract features (first 41 columns)
     const featureRow: number[] = [];
     for (let j = 0; j < 41; j++) {
       const val = parseFloat(values[j]);
       featureRow.push(isNaN(val) ? 0 : val);
     }
-    
+
     // Extract label (last column)
     const labelValue = values[values.length - 1];
-    if (!labelValue || typeof labelValue !== 'string') continue;
-    
+    if (!labelValue || typeof labelValue !== "string") continue;
+
     const label = labelValue.trim().toLowerCase();
-    const isNormal = label === 'normal';
-    
+    const isNormal = label === "normal";
+
     features.push(featureRow);
     labels.push(isNormal ? 0 : 1);
     classNames.push(label);
   }
-  
+
   return { features, labels, classNames };
 }
 
 /**
  * Parse CICIDS2017 CSV content
  */
-export function parseCICIDS2017(csvContent: string): { features: number[][], labels: number[], classNames: string[] } {
-  const lines = csvContent.trim().split('\n');
+export function parseCICIDS2017(csvContent: string): {
+  features: number[][];
+  labels: number[];
+  classNames: string[];
+} {
+  const lines = csvContent.trim().split("\n");
   const features: number[][] = [];
   const labels: number[] = [];
   const classNames: string[] = [];
-  
+
   // CICIDS2017 has 78 features + 1 label column
   // First line is header
-  const header = lines[0].split(',');
-  const labelIndex = header.findIndex(h => h.trim().toLowerCase().includes('label'));
-  
+  const header = lines[0].split(",");
+  const labelIndex = header.findIndex(h =>
+    h.trim().toLowerCase().includes("label")
+  );
+
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    
-    const values = line.split(',');
+
+    const values = line.split(",");
     if (values.length < 2) continue;
-    
+
     // Extract features (all columns except label)
     const featureRow: number[] = [];
     for (let j = 0; j < values.length; j++) {
       if (j === labelIndex) continue;
-      
+
       const val = parseFloat(values[j]);
       featureRow.push(isNaN(val) ? 0 : val);
     }
-    
+
     // Extract label
     const labelValue = values[labelIndex];
-    if (!labelValue || typeof labelValue !== 'string') continue;
-    
+    if (!labelValue || typeof labelValue !== "string") continue;
+
     const label = labelValue.trim().toLowerCase();
-    const isNormal = label === 'benign' || label === 'normal';
-    
+    const isNormal = label === "benign" || label === "normal";
+
     features.push(featureRow);
     labels.push(isNormal ? 0 : 1);
     classNames.push(label);
   }
-  
+
   return { features, labels, classNames };
 }
 
 /**
  * Map dataset features to TRK25 protocol-agnostic features
  */
-export function mapToTRK25(features: number[][], datasetType: 'nsl-kdd' | 'cicids2017'): number[][] {
+export function mapToTRK25(
+  features: number[][],
+  datasetType: "nsl-kdd" | "cicids2017"
+): number[][] {
   // Simplified TRK25 mapping (10 features for demonstration)
   // In production, this would be a comprehensive feature engineering pipeline
-  
+
   return features.map(row => {
-    if (datasetType === 'nsl-kdd') {
+    if (datasetType === "nsl-kdd") {
       // NSL-KDD feature indices (simplified mapping)
       return [
-        row[0] || 0,  // Duration → IAT Mean
-        row[4] || 0,  // src_bytes → Byte Rate
-        row[5] || 0,  // dst_bytes → Packet Size Mean
+        row[0] || 0, // Duration → IAT Mean
+        row[4] || 0, // src_bytes → Byte Rate
+        row[5] || 0, // dst_bytes → Packet Size Mean
         row[22] || 0, // count → Connection Count
         row[23] || 0, // srv_count → Packet Rate
         row[29] || 0, // same_srv_rate → Payload Entropy (approximation)
@@ -134,9 +147,9 @@ export function mapToTRK25(features: number[][], datasetType: 'nsl-kdd' | 'cicid
     } else {
       // CICIDS2017 feature indices (simplified mapping)
       return [
-        row[2] || 0,  // Flow Duration → IAT Mean
-        row[6] || 0,  // Total Fwd Packets → Packet Rate
-        row[8] || 0,  // Total Length of Fwd Packets → Byte Rate
+        row[2] || 0, // Flow Duration → IAT Mean
+        row[6] || 0, // Total Fwd Packets → Packet Rate
+        row[8] || 0, // Total Length of Fwd Packets → Byte Rate
         row[10] || 0, // Fwd Packet Length Mean → Packet Size Mean
         row[11] || 0, // Fwd Packet Length Std → Packet Size Std
         row[14] || 0, // Flow Bytes/s → Payload Entropy (approximation)
@@ -154,36 +167,37 @@ export function mapToTRK25(features: number[][], datasetType: 'nsl-kdd' | 'cicid
  */
 export async function uploadDataset(
   csvContent: string,
-  datasetType: 'nsl-kdd' | 'cicids2017',
+  datasetType: "nsl-kdd" | "cicids2017",
   filename: string
 ): Promise<UploadResult> {
   // Parse dataset
-  const { features, labels, classNames } = datasetType === 'nsl-kdd' 
-    ? parseNSLKDD(csvContent)
-    : parseCICIDS2017(csvContent);
-  
+  const { features, labels, classNames } =
+    datasetType === "nsl-kdd"
+      ? parseNSLKDD(csvContent)
+      : parseCICIDS2017(csvContent);
+
   if (features.length === 0) {
-    throw new Error('No valid samples found in CSV file');
+    throw new Error("No valid samples found in CSV file");
   }
-  
+
   // Map to TRK25 features
   const trk25Features = mapToTRK25(features, datasetType);
-  
+
   // Calculate statistics
   const normalSamples = labels.filter(l => l === 0).length;
   const attackSamples = labels.filter(l => l === 1).length;
-  
+
   const classDistribution: Record<string, number> = {};
   classNames.forEach(className => {
     classDistribution[className] = (classDistribution[className] || 0) + 1;
   });
-  
+
   // Store in database (simplified - in production would use batch insert)
   const db = await getDb();
   if (!db) {
-    throw new Error('Database not available');
+    throw new Error("Database not available");
   }
-  
+
   const result = await db.insert(datasets).values({
     datasetType,
     filename,
@@ -193,11 +207,11 @@ export async function uploadDataset(
     classDistribution: JSON.stringify(classDistribution),
     features: JSON.stringify(trk25Features),
     labels: JSON.stringify(labels),
-    uploadedAt: new Date()
+    uploadedAt: new Date(),
   });
-  
+
   const datasetId = Number((result as any).insertId || 1);
-  
+
   return {
     samplesProcessed: features.length,
     datasetId,
@@ -206,8 +220,8 @@ export async function uploadDataset(
       normalSamples,
       attackSamples,
       datasetType,
-      classDistribution
-    }
+      classDistribution,
+    },
   };
 }
 
@@ -222,57 +236,68 @@ export async function getDatasetStatistics(): Promise<DatasetStatistics> {
       normalSamples: 0,
       attackSamples: 0,
       datasetType: null,
-      classDistribution: {}
+      classDistribution: {},
     };
   }
-  
-  const result = await db.select().from(datasets).orderBy(desc(datasets.uploadedAt)).limit(1);
-  
+
+  const result = await db
+    .select()
+    .from(datasets)
+    .orderBy(desc(datasets.uploadedAt))
+    .limit(1);
+
   if (result.length === 0) {
     return {
       totalSamples: 0,
       normalSamples: 0,
       attackSamples: 0,
       datasetType: null,
-      classDistribution: {}
+      classDistribution: {},
     };
   }
-  
+
   const dataset = result[0];
-  
+
   return {
     totalSamples: dataset.totalSamples,
     normalSamples: dataset.normalSamples,
     attackSamples: dataset.attackSamples,
     datasetType: dataset.datasetType,
-    classDistribution: JSON.parse(dataset.classDistribution || '{}')
+    classDistribution: JSON.parse(dataset.classDistribution || "{}"),
   };
 }
 
 /**
  * Get latest dataset features and labels
  */
-export async function getLatestDataset(): Promise<{ features: number[][], labels: number[] } | null> {
+export async function getLatestDataset(): Promise<{
+  features: number[][];
+  labels: number[];
+} | null> {
   const db = await getDb();
   if (!db) {
     return null;
   }
-  
-  const result = await db.select().from(datasets).orderBy(desc(datasets.uploadedAt)).limit(1);
-  
+
+  const result = await db
+    .select()
+    .from(datasets)
+    .orderBy(desc(datasets.uploadedAt))
+    .limit(1);
+
   if (result.length === 0) {
     return null;
   }
-  
+
   const dataset = result[0];
-  
+
   if (!dataset.features || !dataset.labels) {
     return null;
   }
-  
+
   return {
     features: JSON.parse(dataset.features),
-    labels: JSON.parse(dataset.labels)
+    labels: JSON.parse(dataset.labels),
   };
 }
 
@@ -282,5 +307,5 @@ export default {
   getLatestDataset,
   parseNSLKDD,
   parseCICIDS2017,
-  mapToTRK25
+  mapToTRK25,
 };

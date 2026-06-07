@@ -49,7 +49,7 @@ export type PortProfile = keyof typeof PORT_PROFILES;
 
 // ── Inferred device type from open ports / OS ──────────────────────────────────
 function inferDeviceType(ports: ParsedPort[], osName: string): string {
-  const portNums = ports.map((p) => p.port);
+  const portNums = ports.map(p => p.port);
   if (portNums.includes(502)) return "PLC (Modbus)";
   if (portNums.includes(102)) return "PLC/HMI (S7comm)";
   if (portNums.includes(44818)) return "PLC (EtherNet/IP)";
@@ -57,8 +57,10 @@ function inferDeviceType(ports: ParsedPort[], osName: string): string {
   if (portNums.includes(47808)) return "BACnet Device";
   if (portNums.includes(20000)) return "DNP3 Device";
   if (portNums.includes(3389)) return "Windows Workstation";
-  if (portNums.includes(3306) || portNums.includes(5432)) return "Database Server";
-  if (portNums.includes(80) || portNums.includes(443)) return "Web Server / HMI";
+  if (portNums.includes(3306) || portNums.includes(5432))
+    return "Database Server";
+  if (portNums.includes(80) || portNums.includes(443))
+    return "Web Server / HMI";
   if (portNums.includes(22)) return "Linux Server";
   if (osName.toLowerCase().includes("windows")) return "Windows Device";
   if (osName.toLowerCase().includes("linux")) return "Linux Device";
@@ -67,9 +69,12 @@ function inferDeviceType(ports: ParsedPort[], osName: string): string {
 }
 
 // ── Infer OT/IT zone from IP range ────────────────────────────────────────────
-function inferZone(ip: string, ports: ParsedPort[]): "IT" | "OT" | "DMZ" | "Unknown" {
-  const portNums = ports.map((p) => p.port);
-  const hasOtPort = portNums.some((p) =>
+function inferZone(
+  ip: string,
+  ports: ParsedPort[]
+): "IT" | "OT" | "DMZ" | "Unknown" {
+  const portNums = ports.map(p => p.port);
+  const hasOtPort = portNums.some(p =>
     [502, 102, 44818, 4840, 47808, 20000, 34962, 34963, 34964].includes(p)
   );
   if (hasOtPort) return "OT";
@@ -117,10 +122,11 @@ async function parseNmapXml(xml: string): Promise<ScannedDeviceResult[]> {
     if (status !== "up") continue;
 
     // IP address
-    const addresses: Array<{ $: { addrtype: string; addr: string; vendor?: string } }> =
-      host?.address ?? [];
-    const ipEntry = addresses.find((a) => a.$?.addrtype === "ipv4");
-    const macEntry = addresses.find((a) => a.$?.addrtype === "mac");
+    const addresses: Array<{
+      $: { addrtype: string; addr: string; vendor?: string };
+    }> = host?.address ?? [];
+    const ipEntry = addresses.find(a => a.$?.addrtype === "ipv4");
+    const macEntry = addresses.find(a => a.$?.addrtype === "mac");
     const ipAddress = ipEntry?.$?.addr ?? "";
     if (!ipAddress) continue;
 
@@ -130,8 +136,9 @@ async function parseNmapXml(xml: string): Promise<ScannedDeviceResult[]> {
     // Hostname
     const hostnameEntries = host?.hostnames?.[0]?.hostname ?? [];
     const hostname =
-      hostnameEntries.find((h: { $: { type: string; name: string } }) => h.$?.type === "PTR")?.$
-        ?.name ??
+      hostnameEntries.find(
+        (h: { $: { type: string; name: string } }) => h.$?.type === "PTR"
+      )?.$?.name ??
       hostnameEntries[0]?.$?.name ??
       null;
 
@@ -218,13 +225,18 @@ export async function runNmapScan(
   const nmapCmd = [
     "nmap",
     "-sV",
-    "--version-intensity", "5",
-    "-O", "--osscan-guess",
-    "-p", ports,
+    "--version-intensity",
+    "5",
+    "-O",
+    "--osscan-guess",
+    "-p",
+    ports,
     "-T4",
     `--host-timeout ${Math.min(timeoutSeconds, 30)}s`,
-    "--script", "banner",
-    "-oX", "-",
+    "--script",
+    "banner",
+    "-oX",
+    "-",
     cidr,
   ].join(" ");
 
@@ -239,11 +251,14 @@ export async function runNmapScan(
       const fallbackCmd = [
         "nmap",
         "-sV",
-        "--version-intensity", "3",
-        "-p", ports,
+        "--version-intensity",
+        "3",
+        "-p",
+        ports,
         "-T4",
         `--host-timeout ${Math.min(timeoutSeconds, 30)}s`,
-        "-oX", "-",
+        "-oX",
+        "-",
         cidr,
       ].join(" ");
       const fallback = await execAsync(fallbackCmd, {

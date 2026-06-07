@@ -13,9 +13,10 @@ describe("transcribeAudio (security)", () => {
     globalThis.fetch = fetchSpy;
 
     const { transcribeAudio } = await import("./voiceTranscription");
-    const res = await transcribeAudio({ audioUrl: "http://127.0.0.1:1234/audio.mp3" });
+    const res = await transcribeAudio({
+      audioUrl: "http://127.0.0.1:1234/audio.mp3",
+    });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(res).toMatchObject({ code: "SERVICE_ERROR" });
   });
 });
-

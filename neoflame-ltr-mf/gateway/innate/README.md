@@ -11,13 +11,13 @@ It is **not currently deployed** and has **not been evaluated on any dataset**.
 
 ## Planned components (not yet implemented)
 
-| Component                  | Technology             | Status    |
-|----------------------------|------------------------|-----------|
-| Hoeffding Tree Classifier  | Incremental ML         | Stub only |
-| Incremental Naive Bayes    | Streaming classifier   | Stub only |
-| SHA-256 Integrity Checker  | Cryptographic          | Stub only |
-| Protocol State DFA         | Finite Automaton       | Stub only |
-| gRPC Interface             | gRPC / protobuf        | Stub only |
+| Component                 | Technology           | Status    |
+| ------------------------- | -------------------- | --------- |
+| Hoeffding Tree Classifier | Incremental ML       | Stub only |
+| Incremental Naive Bayes   | Streaming classifier | Stub only |
+| SHA-256 Integrity Checker | Cryptographic        | Stub only |
+| Protocol State DFA        | Finite Automaton     | Stub only |
+| gRPC Interface            | gRPC / protobuf      | Stub only |
 
 ## Integration with the Adaptive Layer
 

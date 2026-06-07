@@ -56,22 +56,36 @@ interface LogisticModel {
   featureStd: number[];
 }
 
-function normalizeFeatures(X: number[][], fm?: number[], fs?: number[]): {
+function normalizeFeatures(
+  X: number[][],
+  fm?: number[],
+  fs?: number[]
+): {
   Xn: number[][];
   featureMean: number[];
   featureStd: number[];
 } {
   const nF = X[0].length;
-  const featureMean = fm ?? Array.from({ length: nF }, (_, j) => mean(X.map(r => r[j])));
-  const featureStd = fs ?? Array.from({ length: nF }, (_, j) => {
-    const s = std(X.map(r => r[j]));
-    return s === 0 ? 1 : s;
-  });
-  const Xn = X.map(row => row.map((v, j) => (v - featureMean[j]) / featureStd[j]));
+  const featureMean =
+    fm ?? Array.from({ length: nF }, (_, j) => mean(X.map(r => r[j])));
+  const featureStd =
+    fs ??
+    Array.from({ length: nF }, (_, j) => {
+      const s = std(X.map(r => r[j]));
+      return s === 0 ? 1 : s;
+    });
+  const Xn = X.map(row =>
+    row.map((v, j) => (v - featureMean[j]) / featureStd[j])
+  );
   return { Xn, featureMean, featureStd };
 }
 
-function trainLogistic(X: number[][], y: number[], epochs = 300, lr = 0.05): LogisticModel {
+function trainLogistic(
+  X: number[][],
+  y: number[],
+  epochs = 300,
+  lr = 0.05
+): LogisticModel {
   const { Xn, featureMean, featureStd } = normalizeFeatures(X);
   const nF = Xn[0].length;
   const weights = new Array(nF).fill(0);
@@ -120,7 +134,7 @@ function generateExplanation(
   sampleIdx: number
 ): string {
   const isAnomaly = prob >= 0.5;
-  const label = isAnomaly ? 'ANOMALY' : 'NORMAL';
+  const label = isAnomaly ? "ANOMALY" : "NORMAL";
   const confidence = (Math.max(prob, 1 - prob) * 100).toFixed(1);
 
   // Sort features by |shap| descending
@@ -129,10 +143,15 @@ function generateExplanation(
     .sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap))
     .slice(0, 3);
 
-  const topLines = ranked.map(f => {
-    const dir = f.shap > 0 ? '↑ increases anomaly probability' : '↓ decreases anomaly probability';
-    return `  • ${f.name}: SHAP=${f.shap.toFixed(4)} (${dir})`;
-  }).join('\n');
+  const topLines = ranked
+    .map(f => {
+      const dir =
+        f.shap > 0
+          ? "↑ increases anomaly probability"
+          : "↓ decreases anomaly probability";
+      return `  • ${f.name}: SHAP=${f.shap.toFixed(4)} (${dir})`;
+    })
+    .join("\n");
 
   return (
     `[${label}] Sample ${sampleIdx + 1} — Confidence: ${confidence}%\n` +
@@ -145,7 +164,9 @@ function generateExplanation(
 /**
  * Calculate SHAP values using permutation-based approximation (pure TypeScript)
  */
-export async function calculateSHAPValues(request: SHAPRequest): Promise<SHAPResult> {
+export async function calculateSHAPValues(
+  request: SHAPRequest
+): Promise<SHAPResult> {
   const { X_train, y_train, X_explain, feature_names } = request;
 
   // Train logistic regression model
@@ -153,7 +174,9 @@ export async function calculateSHAPValues(request: SHAPRequest): Promise<SHAPRes
 
   // Compute training-set feature means (used as baseline)
   const nF = X_train[0].length;
-  const featureMeans = Array.from({ length: nF }, (_, j) => mean(X_train.map(r => r[j])));
+  const featureMeans = Array.from({ length: nF }, (_, j) =>
+    mean(X_train.map(r => r[j]))
+  );
 
   // Base value: model output at feature means
   const base_value = predictProb(model, featureMeans);
@@ -182,7 +205,13 @@ export async function calculateSHAPValues(request: SHAPRequest): Promise<SHAPRes
     .slice(0, 10)
     .map(([name, importance], idx) => ({ name, importance, rank: idx + 1 }));
 
-  return { shap_values, base_value, feature_importance, top_features, explanations };
+  return {
+    shap_values,
+    base_value,
+    feature_importance,
+    top_features,
+    explanations,
+  };
 }
 
 /**
@@ -197,35 +226,35 @@ export function generateSampleTRK25Data(numSamples: number = 500) {
   // [normal_mean, normal_std, anomaly_mean, anomaly_std] for each of 25 TRK25 features
   const featureParams = [
     // Temporal
-    [12.4, 2.1,   45.0, 15.0],  // F1 Inter-Arrival Time Mean (ms)
-    [3.2,  0.8,   18.0, 6.0],   // F2 Inter-Arrival Time Std (ms)
-    [0.41, 0.15,  1.8,  0.6],   // F3 Inter-Arrival Time Skew
-    [48.3, 8.0,   180.0, 40.0], // F4 Packet Rate (pkt/s)
-    [3.0,  1.0,   12.0, 4.0],   // F5 Burst Count
+    [12.4, 2.1, 45.0, 15.0], // F1 Inter-Arrival Time Mean (ms)
+    [3.2, 0.8, 18.0, 6.0], // F2 Inter-Arrival Time Std (ms)
+    [0.41, 0.15, 1.8, 0.6], // F3 Inter-Arrival Time Skew
+    [48.3, 8.0, 180.0, 40.0], // F4 Packet Rate (pkt/s)
+    [3.0, 1.0, 12.0, 4.0], // F5 Burst Count
     // Volumetric
-    [62.0, 8.0,   124.0, 30.0], // F6 Payload Size Mean (bytes)
-    [8.7,  2.0,   31.0, 8.0],   // F7 Payload Size Std (bytes)
-    [2996, 400,   8500, 2000],  // F8 Bytes Per Second (B/s)
-    [3.82, 0.4,   6.9,  0.5],   // F9 Payload Entropy (bits)
-    [0.94, 0.05,  0.42, 0.15],  // F10 Flow Volume Ratio
+    [62.0, 8.0, 124.0, 30.0], // F6 Payload Size Mean (bytes)
+    [8.7, 2.0, 31.0, 8.0], // F7 Payload Size Std (bytes)
+    [2996, 400, 8500, 2000], // F8 Bytes Per Second (B/s)
+    [3.82, 0.4, 6.9, 0.5], // F9 Payload Entropy (bits)
+    [0.94, 0.05, 0.42, 0.15], // F10 Flow Volume Ratio
     // Relational
-    [2.0,  0.5,   6.0,  2.0],   // F11 Unique Src IPs
-    [1.0,  0.3,   4.0,  1.5],   // F12 Unique Dst IPs
-    [4.1,  1.0,   0.8,  0.4],   // F13 Connection Duration Mean (s)
-    [1.02, 0.05,  0.41, 0.15],  // F14 Request/Response Ratio
-    [8.3,  1.5,   45.0, 12.0],  // F15 Response Time Mean (ms)
+    [2.0, 0.5, 6.0, 2.0], // F11 Unique Src IPs
+    [1.0, 0.3, 4.0, 1.5], // F12 Unique Dst IPs
+    [4.1, 1.0, 0.8, 0.4], // F13 Connection Duration Mean (s)
+    [1.02, 0.05, 0.41, 0.15], // F14 Request/Response Ratio
+    [8.3, 1.5, 45.0, 12.0], // F15 Response Time Mean (ms)
     // Knowledge
-    [47.0, 8.0,   120.0, 30.0], // F16 Function Code Freq (FC3 count)
-    [12.0, 2.0,   0.5,  0.3],   // F17 Control Command Freq (cmd/min)
-    [0.8,  0.2,   8.4,  2.0],   // F18 Actuator State Change (Δ/min)
-    [4.0,  1.0,   18.0, 5.0],   // F19 Register Address Range
-    [0.03, 0.01,  4.1,  0.8],   // F20 Protocol Deviation Score
+    [47.0, 8.0, 120.0, 30.0], // F16 Function Code Freq (FC3 count)
+    [12.0, 2.0, 0.5, 0.3], // F17 Control Command Freq (cmd/min)
+    [0.8, 0.2, 8.4, 2.0], // F18 Actuator State Change (Δ/min)
+    [4.0, 1.0, 18.0, 5.0], // F19 Register Address Range
+    [0.03, 0.01, 4.1, 0.8], // F20 Protocol Deviation Score
     // Statistical
-    [1.04, 0.07,  0.02, 0.02],  // F21 Flow Rate Mean (m³/h)
-    [0.07, 0.02,  0.01, 0.01],  // F22 Flow Rate Std (m³/h)
-    [0.12, 0.05,  4.87, 0.8],   // F23 Anomaly Score Baseline
-    [0.01, 0.005, 0.08, 0.03],  // F24 Multicast/Broadcast Ratio
-    [0.98, 0.03,  0.62, 0.1],   // F25 Command Response Ratio
+    [1.04, 0.07, 0.02, 0.02], // F21 Flow Rate Mean (m³/h)
+    [0.07, 0.02, 0.01, 0.01], // F22 Flow Rate Std (m³/h)
+    [0.12, 0.05, 4.87, 0.8], // F23 Anomaly Score Baseline
+    [0.01, 0.005, 0.08, 0.03], // F24 Multicast/Broadcast Ratio
+    [0.98, 0.03, 0.62, 0.1], // F25 Command Response Ratio
   ];
 
   for (let i = 0; i < numSamples; i++) {
@@ -233,8 +262,11 @@ export function generateSampleTRK25Data(numSamples: number = 500) {
     const row = featureParams.map(([nm, ns, am, as_]) => {
       const [m, s] = isAnomaly ? [am, as_] : [nm, ns];
       // Box-Muller normal sample
-      const u = Math.random(), v = Math.random();
-      const z = Math.sqrt(-2 * Math.log(Math.max(u, 1e-10))) * Math.cos(2 * Math.PI * v);
+      const u = Math.random(),
+        v = Math.random();
+      const z =
+        Math.sqrt(-2 * Math.log(Math.max(u, 1e-10))) *
+        Math.cos(2 * Math.PI * v);
       return Math.max(0, m + s * z);
     });
     X_train.push(row);
@@ -251,35 +283,35 @@ export function generateSampleTRK25Data(numSamples: number = 500) {
 export function getTRK25FeatureNames(): string[] {
   return [
     // Temporal (T)
-    'Inter-Arrival Time Mean',
-    'Inter-Arrival Time Std',
-    'Inter-Arrival Time Skew',
-    'Packet Rate',
-    'Burst Count',
+    "Inter-Arrival Time Mean",
+    "Inter-Arrival Time Std",
+    "Inter-Arrival Time Skew",
+    "Packet Rate",
+    "Burst Count",
     // Volumetric (V)
-    'Payload Size Mean',
-    'Payload Size Std',
-    'Bytes Per Second',
-    'Payload Entropy',
-    'Flow Volume Ratio',
+    "Payload Size Mean",
+    "Payload Size Std",
+    "Bytes Per Second",
+    "Payload Entropy",
+    "Flow Volume Ratio",
     // Relational (R)
-    'Unique Src IPs',
-    'Unique Dst IPs',
-    'Connection Duration Mean',
-    'Request/Response Ratio',
-    'Response Time Mean',
+    "Unique Src IPs",
+    "Unique Dst IPs",
+    "Connection Duration Mean",
+    "Request/Response Ratio",
+    "Response Time Mean",
     // Knowledge (K)
-    'Function Code Freq',
-    'Control Command Freq',
-    'Actuator State Change',
-    'Register Address Range',
-    'Protocol Deviation Score',
+    "Function Code Freq",
+    "Control Command Freq",
+    "Actuator State Change",
+    "Register Address Range",
+    "Protocol Deviation Score",
     // Statistical (S)
-    'Flow Rate Mean',
-    'Flow Rate Std',
-    'Anomaly Score Baseline',
-    'Multicast/Broadcast Ratio',
-    'Command Response Ratio',
+    "Flow Rate Mean",
+    "Flow Rate Std",
+    "Anomaly Score Baseline",
+    "Multicast/Broadcast Ratio",
+    "Command Response Ratio",
   ];
 }
 

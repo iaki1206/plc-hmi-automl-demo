@@ -18,4 +18,3 @@ describe("generateImage (security)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
-

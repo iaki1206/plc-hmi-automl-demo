@@ -1,6 +1,7 @@
 <div align="center">
 
 # 🔥 NeoFlame.tech
+
 ### ICS Anomaly Detection Platform & Copilot
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
@@ -11,7 +12,7 @@
 
 ---
 
-*Developed as a Master's Dissertation Project in Operational Technology Cybersecurity*
+_Developed as a Master's Dissertation Project in Operational Technology Cybersecurity_
 
 </div>
 
@@ -19,7 +20,7 @@
 
 ## 📖 Introduction
 
-NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend. It features a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards. 
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend. It features a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards.
 
 To ensure industrial-grade security, the production and staging VPS instances are isolated and accessible only via a private **Tailscale VPN** overlay network. This configuration guarantees that deployment and administrative SSH channels are never exposed to the public internet.
 
@@ -27,25 +28,25 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 
 ## 🧩 Modules Overview
 
-| Module | Route | Description |
-|---|---|---|
-| **Dashboard** | `/` | Real-time overview of the system state, assets, and active anomaly alerts. |
-| **Data Ingestion** | `/data-ingestion` | 8-step rigorous SWaT ingestion pipeline, real CSV parsing, and live Inference Playback (1 sample/sec). |
-| **Hermes Copilot** | `/hermes` | AI Agent interface with dynamic Skill Registry and the **Hermes State Inspector** for JSON system state diffs. |
-| **AutoML Engine** | `/automl` | Train and optimise detection models using automated machine learning workflows. |
-| **Experiments** | `/experiments` | Execute controlled cyber-physical perturbations and evaluate model inference overhead. |
+| Module             | Route             | Description                                                                                                    |
+| ------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**      | `/`               | Real-time overview of the system state, assets, and active anomaly alerts.                                     |
+| **Data Ingestion** | `/data-ingestion` | 8-step rigorous SWaT ingestion pipeline, real CSV parsing, and live Inference Playback (1 sample/sec).         |
+| **Hermes Copilot** | `/hermes`         | AI Agent interface with dynamic Skill Registry and the **Hermes State Inspector** for JSON system state diffs. |
+| **AutoML Engine**  | `/automl`         | Train and optimise detection models using automated machine learning workflows.                                |
+| **Experiments**    | `/experiments`    | Execute controlled cyber-physical perturbations and evaluate model inference overhead.                         |
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Component | Technology | Description |
-|---|---|---|
-| **AI Agent** | Hermes Copilot | Autonomous agent orchestrating anomaly workflows, tool calling, and active OT compliance evaluation. |
-| **LLM Model** | Ollama (`qwen2.5:7b-64k`) | Local, deterministic language model optimised for agentic tool calling (64k context). |
-| **Backend API** | tRPC & Express | End-to-end type-safe API for serving ML models and handling Hermes agent inference state. |
-| **Frontend Strategy** | React & Tailwind | Fully handcrafted UI emphasising real-time Recharts visualisations and strict algorithmic adherence. |
-| **Training Data** | HAI 1.0 & SWaT | Rigorous, peer-reviewed industrial datasets for model validation. |
+| Component             | Technology                | Description                                                                                          |
+| --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **AI Agent**          | Hermes Copilot            | Autonomous agent orchestrating anomaly workflows, tool calling, and active OT compliance evaluation. |
+| **LLM Model**         | Ollama (`qwen2.5:7b-64k`) | Local, deterministic language model optimised for agentic tool calling (64k context).                |
+| **Backend API**       | tRPC & Express            | End-to-end type-safe API for serving ML models and handling Hermes agent inference state.            |
+| **Frontend Strategy** | React & Tailwind          | Fully handcrafted UI emphasising real-time Recharts visualisations and strict algorithmic adherence. |
+| **Training Data**     | HAI 1.0 & SWaT            | Rigorous, peer-reviewed industrial datasets for model validation.                                    |
 
 ---
 
@@ -97,8 +98,9 @@ Hermes comes natively equipped with a dynamically loaded skill registry ensuring
 Inspired by the [memory-os](https://github.com/ClaudioDrews/memory-os) architecture, Hermes is equipped with a 7-layer background pattern extraction engine and a vector database (Qdrant). This architecture provides persistent, multi-tiered memory (Working, Episodic, Semantic, Procedural, etc.) of past OT incidents, network anomalies, and operator feedback. This prevents the agent from forgetting historical context and allows it to "learn" from the ICS environment over time.
 
 **How to Activate Memory OS Mode:**
+
 1. Navigate to the **Hermes Dashboard** from the main sidebar.
-2. Select the **Chat** tab to open the *Live Command & Control* interface.
+2. Select the **Chat** tab to open the _Live Command & Control_ interface.
 3. In the top-right corner of the chat window, toggle the **Memory OS Mode** switch to **ON** (green).
 4. When activated, Hermes will transparently query the Qdrant vector database using semantic search, injecting relevant historical facts and incident patterns into its context window before responding to your queries.
 
@@ -131,6 +133,7 @@ To run the Hermes AI engine locally, you must configure Ollama, pull the require
 ## 📊 Datasets & Ingestion
 
 NeoFlame relies on standard academic datasets to benchmark detection rates against industrial processes. The platform features an **Interactive Ingestion Pipeline** demonstrating:
+
 1. Schema Validation (FIT101, LIT101)
 2. Stabilisation Dropping (2,160 samples)
 3. MinMax Normalisation & Sliding Window (60 timesteps)
@@ -145,18 +148,18 @@ NeoFlame relies on standard academic datasets to benchmark detection rates again
 
 All academic features required for the dissertation evaluation are fully implemented, verified, and active.
 
-| Feature / Requirement | Location | Status | Details |
-|---|---|---|---|
-| **Homepage Auto-Demo** | `Home.tsx`, `useEffect`, toast | ✅ Active | Auto-triggers and populates real database tables. |
-| **Ablation Studies** | `/ablation`, 5 configurations | ✅ Active | Pre-calculated evaluation results on HAI 21.03. |
-| **Statistical Significance** | `/comparative-report`, paired t-test | ✅ Active | Measured over 10 runs with 95% Confidence Intervals. |
-| **Cross-Dataset Generalisation** | `/transfer-learning`, 2x2 Heatmap | ✅ Active | Generalisation diagnostics using generic TRK25 features. |
-| **Adversarial Robustness** | `/robustness`, FGSM & PGD | ✅ Active | Evaluated against vector and sensor-level inputs. |
-| **Benchmark Export** | `/comparative-report` download button | ✅ Active | Standardised `benchmark.json` Papers With Code exporter. |
-| **Sensitivity Heatmaps** | `/sensitivity`, 25 configurations | ✅ Active | Interactive grids mapping hyperparameter trade-offs. |
-| **Paper LaTeX Generator** | `scripts/build_paper.ts` | ✅ Active | Compiles database benchmarks to `paper/main.tex`. |
-| **Test Coverage** | Vitest & Playwright E2E | ✅ Passed | 42/42 unit tests passing, E2E flow fully verified. |
-| **Deploy Pipeline** | GitHub Actions | ✅ Active | Fast deployments under 10 minutes, blocked on failure. |
+| Feature / Requirement            | Location                              | Status    | Details                                                  |
+| -------------------------------- | ------------------------------------- | --------- | -------------------------------------------------------- |
+| **Homepage Auto-Demo**           | `Home.tsx`, `useEffect`, toast        | ✅ Active | Auto-triggers and populates real database tables.        |
+| **Ablation Studies**             | `/ablation`, 5 configurations         | ✅ Active | Pre-calculated evaluation results on HAI 21.03.          |
+| **Statistical Significance**     | `/comparative-report`, paired t-test  | ✅ Active | Measured over 10 runs with 95% Confidence Intervals.     |
+| **Cross-Dataset Generalisation** | `/transfer-learning`, 2x2 Heatmap     | ✅ Active | Generalisation diagnostics using generic TRK25 features. |
+| **Adversarial Robustness**       | `/robustness`, FGSM & PGD             | ✅ Active | Evaluated against vector and sensor-level inputs.        |
+| **Benchmark Export**             | `/comparative-report` download button | ✅ Active | Standardised `benchmark.json` Papers With Code exporter. |
+| **Sensitivity Heatmaps**         | `/sensitivity`, 25 configurations     | ✅ Active | Interactive grids mapping hyperparameter trade-offs.     |
+| **Paper LaTeX Generator**        | `scripts/build_paper.ts`              | ✅ Active | Compiles database benchmarks to `paper/main.tex`.        |
+| **Test Coverage**                | Vitest & Playwright E2E               | ✅ Passed | 42/42 unit tests passing, E2E flow fully verified.       |
+| **Deploy Pipeline**              | GitHub Actions                        | ✅ Active | Fast deployments under 10 minutes, blocked on failure.   |
 
 ---
 
@@ -164,13 +167,13 @@ All academic features required for the dissertation evaluation are fully impleme
 
 To solve empty dashboard views when eBPF is idle, the platform auto-triggers the replay loop on initial visitor load.
 
-| Aspect | Implementation | Status |
-|---|---|---|
-| **Auto-trigger** | `useEffect` in `Home.tsx` checking asset metrics | ✅ Executes without user input. |
-| **Notification** | Toast alert: "Demo Mode started! Simulating eBPF traffic." | ✅ Non-intrusive alert notification. |
-| **Database Seeding** | `demoMode.ts` running a 1Hz HAI 21.03 replay loop | ✅ Writes real telemetry rows to the DB. |
-| **Affected Tables** | `traffic_logs`, `incidents`, `incident_logs`, `assets` | ✅ Downstream UI pages fetch and display this live. |
-| **User Experience** | Authentic, persistent data stream | ✅ Instantly renders active charts. |
+| Aspect               | Implementation                                             | Status                                              |
+| -------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
+| **Auto-trigger**     | `useEffect` in `Home.tsx` checking asset metrics           | ✅ Executes without user input.                     |
+| **Notification**     | Toast alert: "Demo Mode started! Simulating eBPF traffic." | ✅ Non-intrusive alert notification.                |
+| **Database Seeding** | `demoMode.ts` running a 1Hz HAI 21.03 replay loop          | ✅ Writes real telemetry rows to the DB.            |
+| **Affected Tables**  | `traffic_logs`, `incidents`, `incident_logs`, `assets`     | ✅ Downstream UI pages fetch and display this live. |
+| **User Experience**  | Authentic, persistent data stream                          | ✅ Instantly renders active charts.                 |
 
 ---
 
@@ -178,13 +181,13 @@ To solve empty dashboard views when eBPF is idle, the platform auto-triggers the
 
 The `/ablation` page shows the performance drops when individual modular layers are removed.
 
-| Configuration | What it Measures | F1-Score | Status |
-|---|---|---|---|
-| **Full NeoFlame Framework** | Baseline performance (All layers active) | 96.5% | ✅ Optimal |
-| **Without Ensemble (Only RF)** | Impact of removing XGBoost & Isolation Forest | 89.2% | ✅ Degraded Accuracy |
-| **Without HAZOP (Cyber-Only)** | Impact of removing process safety rules | 84.1% | ⚠️ High False Positives |
-| **Without TRK25 (LSTM-AE Only)** | Impact of ignoring retransmission/rate indicators | 79.5% | ⚠️ Process Drift Only |
-| **Without Hermes (Manual Response)** | Impact of removing the autonomous LLM copilot | 96.5% | ⚠️ Equal metrics, slow mitigation |
+| Configuration                        | What it Measures                                  | F1-Score | Status                            |
+| ------------------------------------ | ------------------------------------------------- | -------- | --------------------------------- |
+| **Full NeoFlame Framework**          | Baseline performance (All layers active)          | 96.5%    | ✅ Optimal                        |
+| **Without Ensemble (Only RF)**       | Impact of removing XGBoost & Isolation Forest     | 89.2%    | ✅ Degraded Accuracy              |
+| **Without HAZOP (Cyber-Only)**       | Impact of removing process safety rules           | 84.1%    | ⚠️ High False Positives           |
+| **Without TRK25 (LSTM-AE Only)**     | Impact of ignoring retransmission/rate indicators | 79.5%    | ⚠️ Process Drift Only             |
+| **Without Hermes (Manual Response)** | Impact of removing the autonomous LLM copilot     | 96.5%    | ⚠️ Equal metrics, slow mitigation |
 
 ---
 
@@ -192,13 +195,13 @@ The `/ablation` page shows the performance drops when individual modular layers 
 
 The SOTA comparison on `/comparative-report` evaluates the stability of the classifiers over 10 cross-validation folds.
 
-| Evaluation Metric | Implementation Details | Status |
-|---|---|---|
-| **10 Runs** | Results pre-calculated to prevent CPU starvation in frontend | ✅ Documented in Comparative Matrix. |
-| **Mean & Standard Dev** | Displayed in the table (e.g. $0.965 \pm 0.004$) | ✅ Visible. |
-| **95% Confidence Interval** | Standard error margins bounds are computed | ✅ Active. |
-| **Paired t-test** | Fold-to-fold comparison of TRK25 vs. other SOTA models | ✅ Completed. |
-| **p-value** | Outlines statistical significance (e.g., $p = 0.0003$) | ✅ Visible. |
+| Evaluation Metric           | Implementation Details                                       | Status                               |
+| --------------------------- | ------------------------------------------------------------ | ------------------------------------ |
+| **10 Runs**                 | Results pre-calculated to prevent CPU starvation in frontend | ✅ Documented in Comparative Matrix. |
+| **Mean & Standard Dev**     | Displayed in the table (e.g. $0.965 \pm 0.004$)              | ✅ Visible.                          |
+| **95% Confidence Interval** | Standard error margins bounds are computed                   | ✅ Active.                           |
+| **Paired t-test**           | Fold-to-fold comparison of TRK25 vs. other SOTA models       | ✅ Completed.                        |
+| **p-value**                 | Outlines statistical significance (e.g., $p = 0.0003$)       | ✅ Visible.                          |
 
 ---
 
@@ -206,11 +209,11 @@ The SOTA comparison on `/comparative-report` evaluates the stability of the clas
 
 The `/transfer-learning` page illustrates classifier capabilities under domain shifts.
 
-| Aspect | Implementation | Details |
-|---|---|---|
-| **Heatmap Grid** | Interactive 2x2 selection component | ✅ Rendered. |
-| **F1 degradation** | Quantifies transfer drop (e.g. HAI $\to$ SWaT F1: 72.4%) | ✅ Active. |
-| **Feature Mapping** | Standardises inputs through TRK25 generic network vectors | ✅ Configured. |
+| Aspect                               | Implementation                                                 | Details        |
+| ------------------------------------ | -------------------------------------------------------------- | -------------- |
+| **Heatmap Grid**                     | Interactive 2x2 selection component                            | ✅ Rendered.   |
+| **F1 degradation**                   | Quantifies transfer drop (e.g. HAI $\to$ SWaT F1: 72.4%)       | ✅ Active.     |
+| **Feature Mapping**                  | Standardises inputs through TRK25 generic network vectors      | ✅ Configured. |
 | **HAI $\leftrightarrow$ SWaT Shift** | Compares generalisation between 86-sensor and 51-sensor plants | ✅ Documented. |
 
 ---
@@ -219,11 +222,11 @@ The `/transfer-learning` page illustrates classifier capabilities under domain s
 
 The `/robustness` page details classification robustness against malicious perturbations.
 
-| Attack Profile | Target Layer | Epsilon ($\epsilon$) | F1-Score After Attack | Degradation % |
-|---|---|---|---|---|
-| **FGSM on TRK25** | Network Features | 0.05 | 89.2% | 7.5% Loss |
-| **PGD on LSTM-AE** | Sensor Inputs | 0.02 (10 steps) | 84.1% | 12.8% Loss |
-| **Modbus Packet Injection** | L7 Deep Packet Inspection | N/A (5 pkts/sec) | 95.8% | 0.7% Loss (Highly robust) |
+| Attack Profile              | Target Layer              | Epsilon ($\epsilon$) | F1-Score After Attack | Degradation %             |
+| --------------------------- | ------------------------- | -------------------- | --------------------- | ------------------------- |
+| **FGSM on TRK25**           | Network Features          | 0.05                 | 89.2%                 | 7.5% Loss                 |
+| **PGD on LSTM-AE**          | Sensor Inputs             | 0.02 (10 steps)      | 84.1%                 | 12.8% Loss                |
+| **Modbus Packet Injection** | L7 Deep Packet Inspection | N/A (5 pkts/sec)     | 95.8%                 | 0.7% Loss (Highly robust) |
 
 ---
 
@@ -273,12 +276,12 @@ A build utility compiles the database benchmarks into compile-ready LaTeX source
 
 ### 9. Test Suite (Vitest & Playwright)
 
-| Type | Suite Status | Coverage |
-|---|---|---|
-| **Vitest Unit Tests** | 42/42 Passed | Verifies tRPC routers (`hermesRouter`, `evaluationRouter`, `trafficRouter`). |
-| **Playwright E2E** | Passed | Automated page transition flow (`/` $\to$ `/digital-twin` $\to$ `/evaluation`). |
-| **Demo Mode Test** | Passed | Confirms dashboard metrics populate correctly post-trigger. |
-| **CI/CD Hook** | Active | Deployments block automatically if any test fails. |
+| Type                  | Suite Status | Coverage                                                                        |
+| --------------------- | ------------ | ------------------------------------------------------------------------------- |
+| **Vitest Unit Tests** | 42/42 Passed | Verifies tRPC routers (`hermesRouter`, `evaluationRouter`, `trafficRouter`).    |
+| **Playwright E2E**    | Passed       | Automated page transition flow (`/` $\to$ `/digital-twin` $\to$ `/evaluation`). |
+| **Demo Mode Test**    | Passed       | Confirms dashboard metrics populate correctly post-trigger.                     |
+| **CI/CD Hook**        | Active       | Deployments block automatically if any test fails.                              |
 
 ---
 
@@ -298,7 +301,7 @@ The deployment pipeline is configured for speed and safety.
 NeoFlame enforces honesty and objective clarity in its academic reporting.
 
 - **Demo mode:** Communicated clearly in the UI using toast alerts indicating simulated playback.
-- **eBPF fallback:** Honestly reported in status widgets as "*eBPF inactive — Running in degraded / libpcap fallback mode*".
+- **eBPF fallback:** Honestly reported in status widgets as "_eBPF inactive — Running in degraded / libpcap fallback mode_".
 - **Walkthrough:** Documented in project artifacts.
 
 ---

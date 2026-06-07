@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import * as db from "./db";
-import { InsertThreatIntelligence, systemConfig, threatIntelligence } from "../drizzle/schema";
+import {
+  InsertThreatIntelligence,
+  systemConfig,
+  threatIntelligence,
+} from "../drizzle/schema";
 import { logger } from "./logger";
 
 /**
@@ -23,8 +27,11 @@ type OsintHubConfig = {
 export async function isAutoFetchEnabled(): Promise<boolean> {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return false;
-  
-  const result = await drizzleDb.select().from(systemConfig).where(eq(systemConfig.configKey, CONFIG_KEY_AUTO_FETCH));
+
+  const result = await drizzleDb
+    .select()
+    .from(systemConfig)
+    .where(eq(systemConfig.configKey, CONFIG_KEY_AUTO_FETCH));
   if (result.length === 0) {
     // Default to true if not set
     await drizzleDb.insert(systemConfig).values({
@@ -42,7 +49,10 @@ export async function setAutoFetchEnabled(enabled: boolean): Promise<void> {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return;
 
-  const existing = await drizzleDb.select().from(systemConfig).where(eq(systemConfig.configKey, CONFIG_KEY_AUTO_FETCH));
+  const existing = await drizzleDb
+    .select()
+    .from(systemConfig)
+    .where(eq(systemConfig.configKey, CONFIG_KEY_AUTO_FETCH));
   if (existing.length === 0) {
     await drizzleDb.insert(systemConfig).values({
       configKey: CONFIG_KEY_AUTO_FETCH,
@@ -51,7 +61,8 @@ export async function setAutoFetchEnabled(enabled: boolean): Promise<void> {
       updatedAt: new Date(),
     });
   } else {
-    await drizzleDb.update(systemConfig)
+    await drizzleDb
+      .update(systemConfig)
       .set({ configValue: enabled ? "true" : "false", updatedAt: new Date() })
       .where(eq(systemConfig.configKey, CONFIG_KEY_AUTO_FETCH));
   }
@@ -62,25 +73,34 @@ async function getOsintHubConfig(): Promise<OsintHubConfig | null> {
   const envApiKey = (process.env.OSINT_HUB_API_KEY ?? "").trim();
 
   const configuredBaseUrl =
-    ((await db.getConfigValue(CONFIG_KEY_HUB_BASE_URL)) ?? "").trim() || envBaseUrl;
+    ((await db.getConfigValue(CONFIG_KEY_HUB_BASE_URL)) ?? "").trim() ||
+    envBaseUrl;
   if (!configuredBaseUrl) return null;
 
   const configuredApiKey =
-    ((await db.getConfigValue(CONFIG_KEY_HUB_API_KEY)) ?? "").trim() || envApiKey || undefined;
+    ((await db.getConfigValue(CONFIG_KEY_HUB_API_KEY)) ?? "").trim() ||
+    envApiKey ||
+    undefined;
 
   const normalized = configuredBaseUrl.replace(/\/+$/, "");
   validateOsintHubBaseUrl(normalized);
   return { baseUrl: normalized, apiKey: configuredApiKey };
 }
 
-async function setOsintSyncState(input: { status: "ok" | "error"; error?: string | null }) {
+async function setOsintSyncState(input: {
+  status: "ok" | "error";
+  error?: string | null;
+}) {
   const nowIso = new Date().toISOString();
   await db.setConfigValue(CONFIG_KEY_LAST_SYNC_AT, nowIso);
   await db.setConfigValue(CONFIG_KEY_LAST_SYNC_STATUS, input.status);
   if (input.status === "ok") {
     await db.setConfigValue(CONFIG_KEY_LAST_SYNC_ERROR, "");
   } else {
-    await db.setConfigValue(CONFIG_KEY_LAST_SYNC_ERROR, (input.error ?? "").slice(0, 2000));
+    await db.setConfigValue(
+      CONFIG_KEY_LAST_SYNC_ERROR,
+      (input.error ?? "").slice(0, 2000)
+    );
   }
 }
 
@@ -89,7 +109,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "CISA ICS-CERT",
     title: "ICSA-24-116-01 Siemens RUGGEDCOM",
-    description: "Multiple vulnerabilities in Siemens RUGGEDCOM APE1808 devices could allow an unauthenticated attacker to execute arbitrary code.",
+    description:
+      "Multiple vulnerabilities in Siemens RUGGEDCOM APE1808 devices could allow an unauthenticated attacker to execute arbitrary code.",
     cveId: "CVE-2024-31086",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2),
@@ -99,7 +120,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "CISA ICS-CERT",
     title: "ICSA-24-114-02 Schneider Electric Modicon",
-    description: "A vulnerability in Schneider Electric Modicon PAC controllers may cause a denial of service (DoS) when receiving specific crafted Modbus requests.",
+    description:
+      "A vulnerability in Schneider Electric Modicon PAC controllers may cause a denial of service (DoS) when receiving specific crafted Modbus requests.",
     cveId: "CVE-2024-2821",
     severity: "High",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
@@ -109,7 +131,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "NVD API",
     title: "CVE-2024-1234 Rockwell Automation FactoryTalk",
-    description: "Improper input validation in FactoryTalk Services Platform allows remote attackers to inject SQL queries via crafted HTTP requests.",
+    description:
+      "Improper input validation in FactoryTalk Services Platform allows remote attackers to inject SQL queries via crafted HTTP requests.",
     cveId: "CVE-2024-1234",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 12),
@@ -119,7 +142,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "MITRE ATT&CK for ICS",
     title: "T814: Denial of Service via Network Flood",
-    description: "Adversaries may flood the OT network with traffic to cause a denial of service (DoS) on ICS components, preventing legitimate command execution.",
+    description:
+      "Adversaries may flood the OT network with traffic to cause a denial of service (DoS) on ICS components, preventing legitimate command execution.",
     severity: "High",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10),
     url: "https://attack.mitre.org/techniques/T0814/",
@@ -128,7 +152,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "CISA ICS-CERT",
     title: "ICSA-23-250-02 Omron CJ/CS/CP Series",
-    description: "An unauthenticated, remote attacker could send a maliciously crafted packet to the FINS port, causing the PLC to enter a fault state (Denial of Service).",
+    description:
+      "An unauthenticated, remote attacker could send a maliciously crafted packet to the FINS port, causing the PLC to enter a fault state (Denial of Service).",
     cveId: "CVE-2023-41225",
     severity: "High",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14),
@@ -138,7 +163,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "NVD API",
     title: "CVE-2023-3595 ABB AC500 PLC",
-    description: "A vulnerability in the CODESYS runtime environment used by ABB AC500 PLCs could allow an attacker to bypass authentication and execute unauthorized control logic.",
+    description:
+      "A vulnerability in the CODESYS runtime environment used by ABB AC500 PLCs could allow an attacker to bypass authentication and execute unauthorized control logic.",
     cveId: "CVE-2023-3595",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 18),
@@ -148,7 +174,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "CISA ICS-CERT",
     title: "ICSA-23-173-01 Emerson DeltaV",
-    description: "Improper privilege management in Emerson DeltaV controllers could permit a local attacker to escalate privileges and gain full administrative access to the OT network.",
+    description:
+      "Improper privilege management in Emerson DeltaV controllers could permit a local attacker to escalate privileges and gain full administrative access to the OT network.",
     cveId: "CVE-2023-2945",
     severity: "High",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 22),
@@ -158,7 +185,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "NVD API",
     title: "CVE-2022-38773 Yokogawa CENTUM CS 3000",
-    description: "A buffer overflow vulnerability in the Yokogawa CENTUM CS 3000 batch historian allows remote attackers to execute arbitrary code via a malformed packet.",
+    description:
+      "A buffer overflow vulnerability in the Yokogawa CENTUM CS 3000 batch historian allows remote attackers to execute arbitrary code via a malformed packet.",
     cveId: "CVE-2022-38773",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 35),
@@ -168,7 +196,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "MITRE ATT&CK for ICS",
     title: "T831: Manipulation of Control",
-    description: "Adversaries may manipulate physical processes by issuing unauthorized Modbus 'Write Single Register' commands directly to vulnerable endpoints.",
+    description:
+      "Adversaries may manipulate physical processes by issuing unauthorized Modbus 'Write Single Register' commands directly to vulnerable endpoints.",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40),
     url: "https://attack.mitre.org/techniques/T0831/",
@@ -177,7 +206,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "CISA ICS-CERT",
     title: "ICSA-22-300-01 WAGO PFC100/200",
-    description: "Hardcoded credentials present in the WAGO PFC firmware could allow remote attackers to establish an SSH session with root privileges.",
+    description:
+      "Hardcoded credentials present in the WAGO PFC firmware could allow remote attackers to establish an SSH session with root privileges.",
     cveId: "CVE-2022-4112",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45),
@@ -187,7 +217,8 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "CISA ICS-CERT",
     title: "ICSA-21-251-01 Mitsubishi Electric MELSEC",
-    description: "Cleartext transmission of sensitive information in the MELSEC communication protocol allows attackers to intercept and replay PLC authentication tokens.",
+    description:
+      "Cleartext transmission of sensitive information in the MELSEC communication protocol allows attackers to intercept and replay PLC authentication tokens.",
     cveId: "CVE-2021-20594",
     severity: "Medium",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60),
@@ -197,16 +228,19 @@ const MOCK_ADVISORIES: InsertThreatIntelligence[] = [
   {
     source: "NVD API",
     title: "CVE-2020-15782 Treck TCP/IP Stack (Ripple20)",
-    description: "An out-of-bounds write in the Treck TCP/IP stack (often embedded in medical and industrial IoT devices) allows remote code execution.",
+    description:
+      "An out-of-bounds write in the Treck TCP/IP stack (often embedded in medical and industrial IoT devices) allows remote code execution.",
     cveId: "CVE-2020-15782",
     severity: "Critical",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 120),
     url: "https://nvd.nist.gov/vuln/detail/CVE-2020-15782",
     isRead: false,
-  }
+  },
 ];
 
-export async function fetchThreatIntelFromHub(config: OsintHubConfig): Promise<InsertThreatIntelligence[]> {
+export async function fetchThreatIntelFromHub(
+  config: OsintHubConfig
+): Promise<InsertThreatIntelligence[]> {
   const endpoints = [
     "/api/osint/threat-intel",
     "/api/osint/feed",
@@ -224,13 +258,17 @@ export async function fetchThreatIntelFromHub(config: OsintHubConfig): Promise<I
         method: "GET",
         headers: {
           accept: "application/json",
-          ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
+          ...(config.apiKey
+            ? { authorization: `Bearer ${config.apiKey}` }
+            : {}),
         },
       });
 
       if (!response.ok) {
         const detail = await response.text().catch(() => "");
-        errors.push(`${path}: ${response.status} ${response.statusText}${detail ? ` (${detail.slice(0, 200)})` : ""}`);
+        errors.push(
+          `${path}: ${response.status} ${response.statusText}${detail ? ` (${detail.slice(0, 200)})` : ""}`
+        );
         continue;
       }
 
@@ -240,7 +278,7 @@ export async function fetchThreatIntelFromHub(config: OsintHubConfig): Promise<I
       if (!items.length) return [];
 
       const normalized = items
-        .map((item) => normalizeThreatIntelItem(item))
+        .map(item => normalizeThreatIntelItem(item))
         .filter((x): x is InsertThreatIntelligence => Boolean(x));
 
       return normalized;
@@ -254,16 +292,24 @@ export async function fetchThreatIntelFromHub(config: OsintHubConfig): Promise<I
   );
 }
 
-export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total: number; source: "hub" | "mock" }> {
-  logger.info("[OSINT Service] Fetching threat intelligence from external sources...");
+export async function fetchAndSyncThreatIntel(): Promise<{
+  added: number;
+  total: number;
+  source: "hub" | "mock";
+}> {
+  logger.info(
+    "[OSINT Service] Fetching threat intelligence from external sources..."
+  );
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return { added: 0, total: 0, source: "mock" };
-  
+
   const hubConfig = await getOsintHubConfig();
   // If no external hub is configured → fall back to mock advisories (no error thrown)
   const advisories = hubConfig
     ? await fetchThreatIntelFromHub(hubConfig).catch((err: any) => {
-        logger.warn(`[OSINT Service] Hub fetch failed, falling back to mock: ${err?.message}`);
+        logger.warn(
+          `[OSINT Service] Hub fetch failed, falling back to mock: ${err?.message}`
+        );
         return MOCK_ADVISORIES;
       })
     : MOCK_ADVISORIES;
@@ -274,10 +320,19 @@ export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total:
   try {
     for (const advisory of advisories) {
       const existing = advisory.url
-        ? await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.url, advisory.url))
+        ? await drizzleDb
+            .select()
+            .from(threatIntelligence)
+            .where(eq(threatIntelligence.url, advisory.url))
         : advisory.cveId
-          ? await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.cveId, advisory.cveId))
-          : await drizzleDb.select().from(threatIntelligence).where(eq(threatIntelligence.title, advisory.title));
+          ? await drizzleDb
+              .select()
+              .from(threatIntelligence)
+              .where(eq(threatIntelligence.cveId, advisory.cveId))
+          : await drizzleDb
+              .select()
+              .from(threatIntelligence)
+              .where(eq(threatIntelligence.title, advisory.title));
 
       if (existing.length === 0) {
         await drizzleDb.insert(threatIntelligence).values({
@@ -289,7 +344,9 @@ export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total:
     }
 
     await setOsintSyncState({ status: "ok" });
-    logger.info(`[OSINT Service] Successfully synced ${addedCount} new advisories.`);
+    logger.info(
+      `[OSINT Service] Successfully synced ${addedCount} new advisories.`
+    );
   } catch (err: any) {
     const message = String(err?.message ?? err);
     try {
@@ -297,7 +354,7 @@ export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total:
     } catch {}
     throw err;
   }
-  
+
   const allIntel = await drizzleDb.select().from(threatIntelligence);
   return { added: addedCount, total: allIntel.length, source };
 }
@@ -305,17 +362,20 @@ export async function fetchAndSyncThreatIntel(): Promise<{ added: number; total:
 export async function getAllThreatIntel() {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return [];
-  
+
   // Order by publishedAt DESC
   const results = await drizzleDb.select().from(threatIntelligence);
-  return results.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+  return results.sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()
+  );
 }
 
 export async function markThreatIntelAsRead(id: number) {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return;
 
-  await drizzleDb.update(threatIntelligence)
+  await drizzleDb
+    .update(threatIntelligence)
     .set({ isRead: true })
     .where(eq(threatIntelligence.id, id));
 }
@@ -332,26 +392,45 @@ function extractThreatIntelItems(payload: unknown): unknown[] {
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== "object") return [];
   const record = payload as Record<string, unknown>;
-  const candidates = [record.items, record.advisories, record.data, record.results];
+  const candidates = [
+    record.items,
+    record.advisories,
+    record.data,
+    record.results,
+  ];
   for (const c of candidates) {
     if (Array.isArray(c)) return c;
   }
   return [];
 }
 
-function normalizeThreatIntelItem(item: unknown): InsertThreatIntelligence | null {
+function normalizeThreatIntelItem(
+  item: unknown
+): InsertThreatIntelligence | null {
   if (!item || typeof item !== "object") return null;
   const record = item as Record<string, unknown>;
 
   const title = pickString(record.title, record.name, record.summary);
   if (!title) return null;
 
-  const description = pickString(record.description, record.details, record.summary) || title;
-  const source = pickString(record.source, record.feed, record.provider) || "OSINT Hub";
-  const cveId = pickString(record.cveId, record.cve, record.cve_id) || undefined;
+  const description =
+    pickString(record.description, record.details, record.summary) || title;
+  const source =
+    pickString(record.source, record.feed, record.provider) || "OSINT Hub";
+  const cveId =
+    pickString(record.cveId, record.cve, record.cve_id) || undefined;
   const url = pickString(record.url, record.link) || undefined;
-  const severity = normalizeSeverity(pickString(record.severity, record.priority, record.level));
-  const publishedAt = parseDate(record.publishedAt ?? record.published_at ?? record.published ?? record.date ?? record.timestamp) ?? new Date();
+  const severity = normalizeSeverity(
+    pickString(record.severity, record.priority, record.level)
+  );
+  const publishedAt =
+    parseDate(
+      record.publishedAt ??
+        record.published_at ??
+        record.published ??
+        record.date ??
+        record.timestamp
+    ) ?? new Date();
 
   return {
     source,
@@ -375,7 +454,9 @@ function pickString(...values: unknown[]): string | null {
   return null;
 }
 
-function normalizeSeverity(value: string | null): "Low" | "Medium" | "High" | "Critical" | "Unknown" {
+function normalizeSeverity(
+  value: string | null
+): "Low" | "Medium" | "High" | "Critical" | "Unknown" {
   if (!value) return "Unknown";
   const normalized = value.trim().toLowerCase();
   if (normalized === "low") return "Low";
@@ -402,15 +483,26 @@ function parseDate(value: unknown): Date | null {
 
 function validateOsintHubBaseUrl(baseUrl: string) {
   let url: URL;
-  try { url = new URL(baseUrl); } catch {
+  try {
+    url = new URL(baseUrl);
+  } catch {
     throw new Error(`OSINT_HUB_BASE_URL is not a valid URL: ${baseUrl}`);
   }
   // Allow HTTP for lab/dev environments (localhost, private IPs)
   const host = url.hostname.toLowerCase();
-  const isLocal = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
-    || (isIpLiteral(host) && isPrivateOrLoopbackIp(host));
-  if (!isLocal && process.env.NODE_ENV === "production" && url.protocol !== "https:") {
-    throw new Error("OSINT_HUB_BASE_URL must be https in production (for external hosts)");
+  const isLocal =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    (isIpLiteral(host) && isPrivateOrLoopbackIp(host));
+  if (
+    !isLocal &&
+    process.env.NODE_ENV === "production" &&
+    url.protocol !== "https:"
+  ) {
+    throw new Error(
+      "OSINT_HUB_BASE_URL must be https in production (for external hosts)"
+    );
   }
   if (url.username || url.password) {
     throw new Error("OSINT_HUB_BASE_URL must not include credentials");
@@ -425,7 +517,7 @@ function isPrivateOrLoopbackIp(ip: string) {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (ipv4) {
     const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if ([a, b].some(n => Number.isNaN(n) || n < 0 || n > 255)) return true;
     if (a === 10) return true;
     if (a === 127) return true;
     if (a === 0) return true;

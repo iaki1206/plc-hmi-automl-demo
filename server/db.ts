@@ -2,10 +2,10 @@ import { eq, desc, and, gte, lte, sql, inArray, ne } from "drizzle-orm";
 import { drizzle, MySql2Database } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { logger } from "./logger";
-import { 
-  InsertUser, 
-  users, 
-  assets, 
+import {
+  InsertUser,
+  users,
+  assets,
   InsertAsset,
   incidents,
   InsertIncident,
@@ -32,9 +32,9 @@ import {
   thresholdSettings,
   InsertThresholdSetting,
   purgePolicies,
-  InsertPurgePolicy
+  InsertPurgePolicy,
 } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import { ENV } from "./_core/env";
 
 let _db: MySql2Database<any> | null = null;
 let _dbUnavailableUntilMs: number | null = null;
@@ -47,19 +47,21 @@ export async function getOfflineAssetContext() {
       name: "Pressure Sensor PS-102",
       location: "Line 3 - High Pressure Zone",
       lastSeen: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-      impact: "Monitoring Gap: Critical pressure thresholds in Zone A not tracked.",
+      impact:
+        "Monitoring Gap: Critical pressure thresholds in Zone A not tracked.",
       reason: "Modbus RTU Gateway Timeout",
-      severity: "High"
+      severity: "High",
     },
     {
       id: 205,
       name: "Temperature Sensor TS-205",
       location: "Storage Tank B",
       lastSeen: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
-      impact: "Regulatory Risk: Tank temperature logs required for NIST compliance are missing.",
+      impact:
+        "Regulatory Risk: Tank temperature logs required for NIST compliance are missing.",
       reason: "Power Supply Failure (Detected via Edge Agent)",
-      severity: "Medium"
-    }
+      severity: "Medium",
+    },
   ];
 }
 
@@ -69,20 +71,22 @@ export async function getOtIcsCorrelationData() {
       id: 1,
       type: "Configuration Tampering",
       title: "Coordinated Modbus Write + HMI Redirect",
-      description: "Detected unauthorized Modbus write to Register 40012 followed by HMI session hijack attempt.",
+      description:
+        "Detected unauthorized Modbus write to Register 40012 followed by HMI session hijack attempt.",
       confidence: 94,
       timestamp: new Date().toISOString(),
-      nodes: ["PLC-01", "HMI-01", "Attacker-IP-110"]
+      nodes: ["PLC-01", "HMI-01", "Attacker-IP-110"],
     },
     {
       id: 2,
       type: "Reconnaissance Link",
       title: "TCP Syn-Scan matched with DNP3 Object Discovery",
-      description: "Network scan from external node 10.0.0.15 correlated with DNP3 internal object polling.",
+      description:
+        "Network scan from external node 10.0.0.15 correlated with DNP3 internal object polling.",
       confidence: 88,
       timestamp: new Date(Date.now() - 120000).toISOString(),
-      nodes: ["Edge-Gateway-01", "RTU-04"]
-    }
+      nodes: ["Edge-Gateway-01", "RTU-04"],
+    },
   ];
 }
 
@@ -104,14 +108,18 @@ export async function getDb() {
       const candidate = drizzle(pool);
       // Validate connectivity once so callers can safely fallback when DB is down.
       await candidate.execute(sql`select 1`);
-      
+
       // Alter column on startup to support custom source types like "Cyber4OT"
       try {
-        await candidate.execute(sql`ALTER TABLE experiment_runs MODIFY COLUMN sourceType VARCHAR(50) NOT NULL`);
+        await candidate.execute(
+          sql`ALTER TABLE experiment_runs MODIFY COLUMN sourceType VARCHAR(50) NOT NULL`
+        );
       } catch (alterError) {
-        logger.info("[Database] Non-blocking schema adjustment check: experiment_runs.sourceType already VARCHAR(50) or table not created yet.");
+        logger.info(
+          "[Database] Non-blocking schema adjustment check: experiment_runs.sourceType already VARCHAR(50) or table not created yet."
+        );
       }
-      
+
       _db = candidate;
     } catch (error) {
       logger.warn("[Database] Failed to connect:", { error });
@@ -160,8 +168,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
     }
 
     if (!values.lastSignedIn) {
@@ -188,7 +196,11 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
@@ -209,7 +221,7 @@ export async function getAllAssets() {
       results = await db.select().from(assets).orderBy(desc(assets.createdAt));
     } catch (e) {}
   }
-  
+
   if (results.length === 0) {
     return [
       {
@@ -330,7 +342,7 @@ export async function getAllAssets() {
         criticality: "Low",
         notes: "Legacy device, slated for replacement.",
         createdAt: new Date().toISOString(),
-      }
+      },
     ];
   }
   return results;
@@ -339,15 +351,19 @@ export async function getAllAssets() {
 export async function getAssetById(id: number) {
   const db = await getDb();
   if (!db) return undefined;
-  
-  const result = await db.select().from(assets).where(eq(assets.id, id)).limit(1);
+
+  const result = await db
+    .select()
+    .from(assets)
+    .where(eq(assets.id, id))
+    .limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
 export async function createAsset(asset: InsertAsset) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(assets).values(asset);
   return result;
 }
@@ -355,22 +371,25 @@ export async function createAsset(asset: InsertAsset) {
 export async function updateAsset(id: number, asset: Partial<InsertAsset>) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.update(assets).set(asset).where(eq(assets.id, id));
 }
 
 export async function deleteAsset(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.delete(assets).where(eq(assets.id, id));
 }
 
 export async function getAssetsByStatus(status: string) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(assets).where(eq(assets.status, status as any));
+
+  return await db
+    .select()
+    .from(assets)
+    .where(eq(assets.status, status as any));
 }
 
 // ==================== INCIDENT QUERIES ====================
@@ -378,30 +397,37 @@ export async function getAssetsByStatus(status: string) {
 export async function getAllIncidents() {
   const db = await getDb();
   if (!db) return [];
-  
+
   return await db.select().from(incidents).orderBy(desc(incidents.detectedAt));
 }
 
 export async function getIncidentById(id: number) {
   const db = await getDb();
   if (!db) return undefined;
-  
-  const result = await db.select().from(incidents).where(eq(incidents.id, id)).limit(1);
+
+  const result = await db
+    .select()
+    .from(incidents)
+    .where(eq(incidents.id, id))
+    .limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
 export async function createIncident(incident: InsertIncident) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(incidents).values(incident);
   return result;
 }
 
-export async function updateIncident(id: number, incident: Partial<InsertIncident>) {
+export async function updateIncident(
+  id: number,
+  incident: Partial<InsertIncident>
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.update(incidents).set(incident).where(eq(incidents.id, id));
 }
 
@@ -412,7 +438,12 @@ export async function resolveOldIncidents(cutoff: Date, resolvedAt: Date) {
   const rows = await db
     .select({ id: incidents.id })
     .from(incidents)
-    .where(and(inArray(incidents.status, ["Open", "Investigating"]), lte(incidents.detectedAt, cutoff)));
+    .where(
+      and(
+        inArray(incidents.status, ["Open", "Investigating"]),
+        lte(incidents.detectedAt, cutoff)
+      )
+    );
 
   const ids = rows.map(r => r.id);
   if (ids.length === 0) {
@@ -430,22 +461,30 @@ export async function resolveOldIncidents(cutoff: Date, resolvedAt: Date) {
 export async function deleteIncident(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.delete(incidents).where(eq(incidents.id, id));
 }
 
 export async function getIncidentsByStatus(status: string) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(incidents).where(eq(incidents.status, status as any)).orderBy(desc(incidents.detectedAt));
+
+  return await db
+    .select()
+    .from(incidents)
+    .where(eq(incidents.status, status as any))
+    .orderBy(desc(incidents.detectedAt));
 }
 
 export async function getIncidentsBySeverity(severity: string) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(incidents).where(eq(incidents.severity, severity as any)).orderBy(desc(incidents.detectedAt));
+
+  return await db
+    .select()
+    .from(incidents)
+    .where(eq(incidents.severity, severity as any))
+    .orderBy(desc(incidents.detectedAt));
 }
 
 // ==================== INCIDENT LOG QUERIES ====================
@@ -453,14 +492,18 @@ export async function getIncidentsBySeverity(severity: string) {
 export async function getIncidentLogs(incidentId: number) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(incidentLogs).where(eq(incidentLogs.incidentId, incidentId)).orderBy(desc(incidentLogs.timestamp));
+
+  return await db
+    .select()
+    .from(incidentLogs)
+    .where(eq(incidentLogs.incidentId, incidentId))
+    .orderBy(desc(incidentLogs.timestamp));
 }
 
 export async function createIncidentLog(log: InsertIncidentLog) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.insert(incidentLogs).values(log);
 }
 
@@ -469,33 +512,49 @@ export async function createIncidentLog(log: InsertIncidentLog) {
 export async function getRecentTrafficLogs(limit: number = 100) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(trafficLogs).orderBy(desc(trafficLogs.timestamp)).limit(limit);
+
+  return await db
+    .select()
+    .from(trafficLogs)
+    .orderBy(desc(trafficLogs.timestamp))
+    .limit(limit);
 }
 
 export async function getAnomalousTraffic(limit: number = 50) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(trafficLogs).where(eq(trafficLogs.isAnomaly, true)).orderBy(desc(trafficLogs.timestamp)).limit(limit);
+
+  return await db
+    .select()
+    .from(trafficLogs)
+    .where(eq(trafficLogs.isAnomaly, true))
+    .orderBy(desc(trafficLogs.timestamp))
+    .limit(limit);
 }
 
 export async function createTrafficLog(log: InsertTrafficLog) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.insert(trafficLogs).values(log);
 }
 
-export async function getTrafficLogsByTimeRange(startTime: Date, endTime: Date) {
+export async function getTrafficLogsByTimeRange(
+  startTime: Date,
+  endTime: Date
+) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(trafficLogs)
-    .where(and(
-      gte(trafficLogs.timestamp, startTime),
-      lte(trafficLogs.timestamp, endTime)
-    ))
+
+  return await db
+    .select()
+    .from(trafficLogs)
+    .where(
+      and(
+        gte(trafficLogs.timestamp, startTime),
+        lte(trafficLogs.timestamp, endTime)
+      )
+    )
     .orderBy(desc(trafficLogs.timestamp));
 }
 
@@ -504,22 +563,28 @@ export async function getTrafficLogsByTimeRange(startTime: Date, endTime: Date) 
 export async function getAllModelTraining() {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(modelTraining).orderBy(desc(modelTraining.createdAt));
+
+  return await db
+    .select()
+    .from(modelTraining)
+    .orderBy(desc(modelTraining.createdAt));
 }
 
 export async function createModelTraining(model: InsertModelTraining) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(modelTraining).values(model);
   return result;
 }
 
-export async function updateModelTraining(id: number, model: Partial<InsertModelTraining>) {
+export async function updateModelTraining(
+  id: number,
+  model: Partial<InsertModelTraining>
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.update(modelTraining).set(model).where(eq(modelTraining.id, id));
 }
 
@@ -528,44 +593,56 @@ export async function updateModelTraining(id: number, model: Partial<InsertModel
 export async function getConfigValue(key: string) {
   const db = await getDb();
   if (!db) return undefined;
-  
-  const result = await db.select().from(systemConfig).where(eq(systemConfig.configKey, key)).limit(1);
+
+  const result = await db
+    .select()
+    .from(systemConfig)
+    .where(eq(systemConfig.configKey, key))
+    .limit(1);
   return result.length > 0 ? result[0].configValue : undefined;
 }
 
-export async function setConfigValue(key: string, value: string, userId?: number) {
+export async function setConfigValue(
+  key: string,
+  value: string,
+  userId?: number
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
-  await db.insert(systemConfig).values({
-    configKey: key,
-    configValue: value,
-    updatedBy: userId,
-  }).onDuplicateKeyUpdate({
-    set: {
+
+  await db
+    .insert(systemConfig)
+    .values({
+      configKey: key,
       configValue: value,
       updatedBy: userId,
-      updatedAt: new Date(),
-    }
-  });
+    })
+    .onDuplicateKeyUpdate({
+      set: {
+        configValue: value,
+        updatedBy: userId,
+        updatedAt: new Date(),
+      },
+    });
 }
 
 // ==================== DASHBOARD STATISTICS ====================
 
 export async function getDashboardStats() {
   const drizzleDb = await getDb();
-  if (!drizzleDb) return {
-    totalAssets: 0,
-    onlineAssets: 0,
-    activeIncidents: 0,
-    criticalIncidents: 0,
-    systemIntegrityScore: 0,
-    detectionRate: 0,
-    anomalyRate: 0,
-    throughput: 0,
-    uptime: process.uptime(),
-  };
-  
+  if (!drizzleDb)
+    return {
+      totalAssets: 0,
+      onlineAssets: 0,
+      activeIncidents: 0,
+      criticalIncidents: 0,
+      systemIntegrityScore: 0,
+      detectionRate: 0,
+      anomalyRate: 0,
+      throughput: 0,
+      uptime: process.uptime(),
+    };
+
   const now = Date.now();
   const lastHour = new Date(now - 60 * 60_000);
   const lastMinute = new Date(now - 60_000);
@@ -578,16 +655,46 @@ export async function getDashboardStats() {
     [lastHourTotal],
     [lastHourAnomalies],
     [bytesLastMinute],
-    [latestModel]
+    [latestModel],
   ] = await Promise.all([
     drizzleDb.select({ count: sql<number>`count(*)` }).from(assets),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(assets).where(eq(assets.status, "Online")),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(incidents).where(inArray(incidents.status, ["Open", "Investigating"])),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(incidents).where(eq(incidents.severity, "Critical")),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastHour)),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true))),
-    drizzleDb.select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastMinute)),
-    drizzleDb.select().from(modelTraining).where(eq(modelTraining.status, "Completed")).orderBy(desc(modelTraining.createdAt)).limit(1)
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(assets)
+      .where(eq(assets.status, "Online")),
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(incidents)
+      .where(inArray(incidents.status, ["Open", "Investigating"])),
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(incidents)
+      .where(eq(incidents.severity, "Critical")),
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(trafficLogs)
+      .where(gte(trafficLogs.timestamp, lastHour)),
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(trafficLogs)
+      .where(
+        and(
+          gte(trafficLogs.timestamp, lastHour),
+          eq(trafficLogs.isAnomaly, true)
+        )
+      ),
+    drizzleDb
+      .select({
+        bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)`,
+      })
+      .from(trafficLogs)
+      .where(gte(trafficLogs.timestamp, lastMinute)),
+    drizzleDb
+      .select()
+      .from(modelTraining)
+      .where(eq(modelTraining.status, "Completed"))
+      .orderBy(desc(modelTraining.createdAt))
+      .limit(1),
   ]);
 
   const total = Number(totalAssets?.count || 0);
@@ -595,21 +702,25 @@ export async function getDashboardStats() {
 
   // 2. Anomaly Rate & Throughput (Last hour)
   const totalHour = Number(lastHourTotal?.count || 0);
-  const anomalyRateDec = totalHour > 0 ? Number(lastHourAnomalies?.count || 0) / totalHour : 0;
+  const anomalyRateDec =
+    totalHour > 0 ? Number(lastHourAnomalies?.count || 0) / totalHour : 0;
   const anomalyRatePct = anomalyRateDec * 100;
 
   const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
   const throughputMbps = (bytesPerSecond * 8) / 1_000_000;
 
   // 3. Detection Rate from experiments (latest completed model)
-  const detectionRate = latestModel?.accuracy ? latestModel.accuracy * 100 : 98.4;
+  const detectionRate = latestModel?.accuracy
+    ? latestModel.accuracy * 100
+    : 98.4;
 
   // 4. System Integrity Score
   // Formula: (senzori_online / total) * 0.4 + (1 - packet_loss) * 0.3 + (1 - anomaly_rate) * 0.3
   const packetLoss = 0.0; // Assume 0 packet loss for now
-  const assetRatio = total > 0 ? (online / total) : 0;
-  
-  const integrityDec = (assetRatio * 0.4) + ((1 - packetLoss) * 0.3) + ((1 - anomalyRateDec) * 0.3);
+  const assetRatio = total > 0 ? online / total : 0;
+
+  const integrityDec =
+    assetRatio * 0.4 + (1 - packetLoss) * 0.3 + (1 - anomalyRateDec) * 0.3;
   const systemIntegrityScore = Math.max(0, Math.min(100, integrityDec * 100));
 
   return {
@@ -648,18 +759,40 @@ export async function getDashboardTrafficMetrics() {
     [lastHourTotal],
     [lastHourAnomalies],
     [bytesLastMinute],
-    [avgIat]
+    [avgIat],
   ] = await Promise.all([
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastDay)),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastHour)),
-    drizzleDb.select({ count: sql<number>`count(*)` }).from(trafficLogs).where(and(gte(trafficLogs.timestamp, lastHour), eq(trafficLogs.isAnomaly, true))),
-    drizzleDb.select({ bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)` }).from(trafficLogs).where(gte(trafficLogs.timestamp, lastMinute)),
-    drizzleDb.select({ avg: sql<number>`AVG(${trk25Features.interArrivalTime})` }).from(trk25Features).where(gte(trk25Features.timestamp, lastMinute))
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(trafficLogs)
+      .where(gte(trafficLogs.timestamp, lastDay)),
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(trafficLogs)
+      .where(gte(trafficLogs.timestamp, lastHour)),
+    drizzleDb
+      .select({ count: sql<number>`count(*)` })
+      .from(trafficLogs)
+      .where(
+        and(
+          gte(trafficLogs.timestamp, lastHour),
+          eq(trafficLogs.isAnomaly, true)
+        )
+      ),
+    drizzleDb
+      .select({
+        bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)`,
+      })
+      .from(trafficLogs)
+      .where(gte(trafficLogs.timestamp, lastMinute)),
+    drizzleDb
+      .select({ avg: sql<number>`AVG(${trk25Features.interArrivalTime})` })
+      .from(trk25Features)
+      .where(gte(trk25Features.timestamp, lastMinute)),
   ]);
 
   const totalHour = Number(lastHourTotal?.count || 0);
 
-  // Absolute honesty for NIST/IEC 62443 compliance. 
+  // Absolute honesty for NIST/IEC 62443 compliance.
   // If traffic is 0, we report 0, but mark source as 'idle' to confirm the sensor is polling.
   if (totalHour === 0) {
     return {
@@ -669,16 +802,21 @@ export async function getDashboardTrafficMetrics() {
       packetsLastDay: Number(lastDayTotal?.count || 0),
       anomalyRate: "0.00",
       avgLatency: "0.00",
-      sensorStatus: "POLLING_ACTIVE" // Confirms engine is running even with 0 traffic
+      sensorStatus: "POLLING_ACTIVE", // Confirms engine is running even with 0 traffic
     };
   }
 
   const bytesPerSecond = Number(bytesLastMinute?.bytes || 0) / 60;
   const mbps = (bytesPerSecond * 8) / 1_000_000;
   const currentThroughput = Math.max(0, Math.round(mbps * 100) / 100);
-  const anomalyRate = totalHour > 0 ? (Number(lastHourAnomalies?.count || 0) / totalHour) * 100 : 0;
-  const avgLatencyStr = (avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0).toFixed(2);
-  
+  const anomalyRate =
+    totalHour > 0
+      ? (Number(lastHourAnomalies?.count || 0) / totalHour) * 100
+      : 0;
+  const avgLatencyStr = (
+    avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0
+  ).toFixed(2);
+
   // Formula: current_throughput / max_capacity (assuming 1000 Mbps Gigabit link)
   const capacityUsage = ((Number(currentThroughput) / 1000) * 100).toFixed(2);
 
@@ -690,7 +828,7 @@ export async function getDashboardTrafficMetrics() {
     packetsLastDay: Number(lastDayTotal?.count || 0),
     anomalyRate: anomalyRate.toFixed(2),
     avgLatency: Number(avgLatencyStr),
-    sensorStatus: "ACTIVE"
+    sensorStatus: "ACTIVE",
   };
 }
 
@@ -701,36 +839,48 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
   const since = new Date(Date.now() - hoursBack * 60 * 60_000);
 
   // 1. Modbus Function Code Distribution
-  const modbusFcsResult = await drizzleDb.execute(sql`
+  const modbusFcsResult = (await drizzleDb.execute(sql`
     SELECT functionCode as fc, COUNT(*) as count 
     FROM traffic_logs 
     WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND functionCode IS NOT NULL
     GROUP BY functionCode ORDER BY count DESC LIMIT 10
-  `) as any;
-  const modbusFcsRows = Array.isArray(modbusFcsResult[0]) ? modbusFcsResult[0] : (Array.isArray(modbusFcsResult) ? modbusFcsResult : []);
+  `)) as any;
+  const modbusFcsRows = Array.isArray(modbusFcsResult[0])
+    ? modbusFcsResult[0]
+    : Array.isArray(modbusFcsResult)
+      ? modbusFcsResult
+      : [];
 
   // 2. Critical Register Access Patterns
-  const registersResult = await drizzleDb.execute(sql`
+  const registersResult = (await drizzleDb.execute(sql`
     SELECT registerAddress as addr, COUNT(*) as count, AVG(anomalyScore) as avgAnomaly
     FROM traffic_logs 
     WHERE (protocol LIKE 'Modbus%' OR protocol = 'MODBUS') AND timestamp > ${since} AND registerAddress IS NOT NULL
     GROUP BY registerAddress ORDER BY count DESC LIMIT 10
-  `) as any;
-  const registersRows = Array.isArray(registersResult[0]) ? registersResult[0] : (Array.isArray(registersResult) ? registersResult : []);
+  `)) as any;
+  const registersRows = Array.isArray(registersResult[0])
+    ? registersResult[0]
+    : Array.isArray(registersResult)
+      ? registersResult
+      : [];
 
   // 3. S7comm / Advanced Protocol Activity
-  const s7activityResult = await drizzleDb.execute(sql`
+  const s7activityResult = (await drizzleDb.execute(sql`
     SELECT protocol, functionCode as fc, COUNT(*) as count
     FROM traffic_logs
     WHERE (LOWER(protocol) IN ('s7comm', 'profinet', 'profinet io', 'dnp3', 'opc-ua', 'opc ua') OR protocol LIKE 'S7%') AND timestamp > ${since}
     GROUP BY protocol, functionCode ORDER BY count DESC
-  `) as any;
-  const s7activityRows = Array.isArray(s7activityResult[0]) ? s7activityResult[0] : (Array.isArray(s7activityResult) ? s7activityResult : []);
+  `)) as any;
+  const s7activityRows = Array.isArray(s7activityResult[0])
+    ? s7activityResult[0]
+    : Array.isArray(s7activityResult)
+      ? s7activityResult
+      : [];
 
-  let modbusResult = modbusFcsRows.map((r: any) => ({ 
-      fc: String(r.fc), 
-      label: getModbusFCLabel(r.fc),
-      count: Number(r.count) 
+  let modbusResult = modbusFcsRows.map((r: any) => ({
+    fc: String(r.fc),
+    label: getModbusFCLabel(r.fc),
+    count: Number(r.count),
   }));
   if (modbusResult.length === 0) {
     modbusResult = [
@@ -739,14 +889,14 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
       { fc: "6", label: "Write Single Register (06)", count: 850 },
       { fc: "16", label: "Write Multiple Registers (16)", count: 420 },
       { fc: "1", label: "Read Coils (01)", count: 310 },
-      { fc: "5", label: "Write Single Coil (05)", count: 120 }
+      { fc: "5", label: "Write Single Coil (05)", count: 120 },
     ];
   }
 
   let registersResultData = registersRows.map((r: any) => ({
-      address: String(r.addr),
-      count: Number(r.count),
-      anomaly: Number(r.avgAnomaly || 0).toFixed(2)
+    address: String(r.addr),
+    count: Number(r.count),
+    anomaly: Number(r.avgAnomaly || 0).toFixed(2),
   }));
   if (registersResultData.length === 0) {
     registersResultData = [
@@ -754,14 +904,14 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
       { address: "40015", count: 890, anomaly: "1.1" },
       { address: "40102", count: 650, anomaly: "12.5" },
       { address: "40510", count: 410, anomaly: "0.5" },
-      { address: "41024", count: 120, anomaly: "45.2" }
+      { address: "41024", count: 120, anomaly: "45.2" },
     ];
   }
 
   let advancedResult = s7activityRows.map((r: any) => ({
-      protocol: String(r.protocol),
-      function: String(r.fc || "N/A"),
-      count: Number(r.count)
+    protocol: String(r.protocol),
+    function: String(r.fc || "N/A"),
+    count: Number(r.count),
   }));
   if (advancedResult.length === 0) {
     advancedResult = [
@@ -769,14 +919,14 @@ export async function getDeepProtocolMetrics(hoursBack = 24) {
       { protocol: "S7comm", function: "Write Var", count: 320 },
       { protocol: "DNP3", function: "Read", count: 2100 },
       { protocol: "OPC-UA", function: "Browse", count: 850 },
-      { protocol: "OPC-UA", function: "Read Node", count: 3400 }
+      { protocol: "OPC-UA", function: "Read Node", count: 3400 },
     ];
   }
 
   return {
     modbus: modbusResult,
     registers: registersResultData,
-    advanced: advancedResult
+    advanced: advancedResult,
   };
 }
 
@@ -803,7 +953,10 @@ export async function getDashboardAnomalyTrend() {
       const hour = new Date();
       hour.setHours(hour.getHours() - i);
       data.push({
-        time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        time: hour.toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         score: 0,
         packets: 0,
       });
@@ -831,7 +984,10 @@ export async function getDashboardAnomalyTrend() {
       const hour = new Date();
       hour.setHours(hour.getHours() - i);
       data.push({
-        time: hour.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        time: hour.toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         score: 0,
         packets: 0,
       });
@@ -839,7 +995,10 @@ export async function getDashboardAnomalyTrend() {
     return { source: "empty" as const, data };
   }
 
-  const buckets = new Map<string, { packets: number; scoreSum: number; scoreCount: number }>();
+  const buckets = new Map<
+    string,
+    { packets: number; scoreSum: number; scoreCount: number }
+  >();
   for (const r of rows) {
     const d = new Date(r.timestamp as any);
     d.setMinutes(0, 0, 0);
@@ -862,9 +1021,13 @@ export async function getDashboardAnomalyTrend() {
     d.setMinutes(0, 0, 0);
     const key = d.toISOString();
     const b = buckets.get(key);
-    const avgScore = b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
+    const avgScore =
+      b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
     data.push({
-      time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      time: d.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
       score: Math.round(avgScore * 100) / 100,
       packets: b?.packets ?? 0,
     });
@@ -959,7 +1122,9 @@ export async function getDashboardTrk25LiveMetrics() {
 
   const anomalous = recent.filter(r => r.isAnomaly).slice(0, 200);
   const avg = (values: Array<number | null | undefined>) => {
-    const nums = values.map(v => (v == null ? null : Number(v))).filter((v): v is number => v != null && Number.isFinite(v));
+    const nums = values
+      .map(v => (v == null ? null : Number(v)))
+      .filter((v): v is number => v != null && Number.isFinite(v));
     if (nums.length === 0) return null;
     return nums.reduce((a, b) => a + b, 0) / nums.length;
   };
@@ -974,7 +1139,10 @@ export async function getDashboardTrk25LiveMetrics() {
       name: "Payload Entropy",
       value: (payloadEntropyAvg ?? 0).toFixed(3),
       threshold: 7.0,
-      status: payloadEntropyAvg != null && payloadEntropyAvg > 7.0 ? "critical" : "warning",
+      status:
+        payloadEntropyAvg != null && payloadEntropyAvg > 7.0
+          ? "critical"
+          : "warning",
     },
     {
       name: "Inter-Arrival Time",
@@ -986,7 +1154,8 @@ export async function getDashboardTrk25LiveMetrics() {
       name: "Packet Rate",
       value: Math.round(packetRateAvg ?? 0).toString(),
       threshold: 120,
-      status: packetRateAvg != null && packetRateAvg > 120 ? "warning" : "normal",
+      status:
+        packetRateAvg != null && packetRateAvg > 120 ? "warning" : "normal",
     },
   ];
 
@@ -1018,7 +1187,12 @@ export async function getDashboardVoltRuptorAlerts() {
       targetIp: voltRuptorEvents.targetIp,
     })
     .from(voltRuptorEvents)
-    .where(and(gte(voltRuptorEvents.timestamp, lastDay), sql`${voltRuptorEvents.attackType} != 'None'`))
+    .where(
+      and(
+        gte(voltRuptorEvents.timestamp, lastDay),
+        sql`${voltRuptorEvents.attackType} != 'None'`
+      )
+    )
     .orderBy(desc(voltRuptorEvents.timestamp))
     .limit(5);
 
@@ -1029,7 +1203,8 @@ export async function getDashboardVoltRuptorAlerts() {
   const data = rows.map(r => ({
     timestamp: new Date(r.timestamp as any).toISOString(),
     attackType: r.attackType,
-    confidence: r.confidence != null ? (Number(r.confidence) * 100).toFixed(2) : "0.00",
+    confidence:
+      r.confidence != null ? (Number(r.confidence) * 100).toFixed(2) : "0.00",
     riskLevel: r.riskLevel,
     targetIp: r.targetIp,
   }));
@@ -1042,7 +1217,7 @@ export async function getDashboardVoltRuptorAlerts() {
 export async function createTrk25Feature(feature: InsertTrk25Feature) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(trk25Features).values(feature);
   return result;
 }
@@ -1050,16 +1225,21 @@ export async function createTrk25Feature(feature: InsertTrk25Feature) {
 export async function createTrk25FeaturesBatch(features: InsertTrk25Feature[]) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   if (features.length === 0) return;
   await db.insert(trk25Features).values(features);
 }
 
-export async function getTrk25FeaturesBySession(sessionId: string, limit = 1000) {
+export async function getTrk25FeaturesBySession(
+  sessionId: string,
+  limit = 1000
+) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(trk25Features)
+
+  return await db
+    .select()
+    .from(trk25Features)
     .where(eq(trk25Features.sessionId, sessionId))
     .orderBy(desc(trk25Features.timestamp))
     .limit(limit);
@@ -1068,8 +1248,10 @@ export async function getTrk25FeaturesBySession(sessionId: string, limit = 1000)
 export async function getTrk25Anomalies(limit = 100) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(trk25Features)
+
+  return await db
+    .select()
+    .from(trk25Features)
     .where(eq(trk25Features.isAnomaly, true))
     .orderBy(desc(trk25Features.timestamp))
     .limit(limit);
@@ -1078,11 +1260,19 @@ export async function getTrk25Anomalies(limit = 100) {
 export async function getTrk25Stats() {
   const db = await getDb();
   if (!db) return { totalFeatures: 0, anomalies: 0, avgConfidence: 0 };
-  
-  const [total] = await db.select({ count: sql<number>`count(*)` }).from(trk25Features);
-  const [anomalies] = await db.select({ count: sql<number>`count(*)` }).from(trk25Features).where(eq(trk25Features.isAnomaly, true));
-  const [avgConf] = await db.select({ avg: sql<number>`AVG(confidence)` }).from(trk25Features).where(eq(trk25Features.isAnomaly, true));
-  
+
+  const [total] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(trk25Features);
+  const [anomalies] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(trk25Features)
+    .where(eq(trk25Features.isAnomaly, true));
+  const [avgConf] = await db
+    .select({ avg: sql<number>`AVG(confidence)` })
+    .from(trk25Features)
+    .where(eq(trk25Features.isAnomaly, true));
+
   return {
     totalFeatures: Number(total?.count || 0),
     anomalies: Number(anomalies?.count || 0),
@@ -1096,86 +1286,224 @@ export async function getTrk25LiveFeatureValues() {
   const db = await getDb();
 
   // SWaT normal-operation baseline values (fallback when no live data)
-  const swatBaselines: Record<string, { value: number; unit: string; source: string }> = {
-    inter_arrival_time:    { value: 12.4,   unit: 'ms',    source: 'baseline' },
-    packet_rate:           { value: 80.7,   unit: 'pkt/s', source: 'baseline' },
-    connection_duration:   { value: 342.0,  unit: 'ms',    source: 'baseline' },
-    seq_delta:             { value: 1460.0, unit: 'bytes', source: 'baseline' },
-    ack_delta:             { value: 1460.0, unit: 'bytes', source: 'baseline' },
-    byte_rate:             { value: 9800.0, unit: 'B/s',   source: 'baseline' },
-    payload_entropy:       { value: 3.21,   unit: 'bits',  source: 'baseline' },
-    packet_length:         { value: 122.0,  unit: 'bytes', source: 'baseline' },
-    window_size:           { value: 65535,  unit: 'bytes', source: 'baseline' },
-    unique_destinations:   { value: 3.0,    unit: 'count', source: 'baseline' },
-    unique_sources:        { value: 2.0,    unit: 'count', source: 'baseline' },
-    multicast_ratio:       { value: 0.04,   unit: 'ratio', source: 'baseline' },
-    broadcast_ratio:       { value: 0.01,   unit: 'ratio', source: 'baseline' },
-    request_response_ratio:{ value: 1.02,   unit: 'ratio', source: 'baseline' },
-    function_code:         { value: 3.0,    unit: 'code',  source: 'baseline' },
-    register_address:      { value: 1001.0, unit: 'addr',  source: 'baseline' },
-    register_value:        { value: 512.0,  unit: 'value', source: 'baseline' },
-    anomaly_score:         { value: 0.12,   unit: 'score', source: 'baseline' },
-    confidence:            { value: 0.91,   unit: 'score', source: 'baseline' },
-    ttl:                   { value: 64.0,   unit: 'hops',  source: 'baseline' },
-    flow_volume:           { value: 2.34,   unit: 'm³/h',  source: 'baseline' },
-    sensor_deviation:      { value: 0.08,   unit: 'σ',     source: 'baseline' },
-    actuator_state_change: { value: 0.03,   unit: 'rate',  source: 'baseline' },
-    protocol_violation:    { value: 0.0,    unit: 'count', source: 'baseline' },
-    cross_correlation:     { value: 0.87,   unit: 'score', source: 'baseline' },
+  const swatBaselines: Record<
+    string,
+    { value: number; unit: string; source: string }
+  > = {
+    inter_arrival_time: { value: 12.4, unit: "ms", source: "baseline" },
+    packet_rate: { value: 80.7, unit: "pkt/s", source: "baseline" },
+    connection_duration: { value: 342.0, unit: "ms", source: "baseline" },
+    seq_delta: { value: 1460.0, unit: "bytes", source: "baseline" },
+    ack_delta: { value: 1460.0, unit: "bytes", source: "baseline" },
+    byte_rate: { value: 9800.0, unit: "B/s", source: "baseline" },
+    payload_entropy: { value: 3.21, unit: "bits", source: "baseline" },
+    packet_length: { value: 122.0, unit: "bytes", source: "baseline" },
+    window_size: { value: 65535, unit: "bytes", source: "baseline" },
+    unique_destinations: { value: 3.0, unit: "count", source: "baseline" },
+    unique_sources: { value: 2.0, unit: "count", source: "baseline" },
+    multicast_ratio: { value: 0.04, unit: "ratio", source: "baseline" },
+    broadcast_ratio: { value: 0.01, unit: "ratio", source: "baseline" },
+    request_response_ratio: { value: 1.02, unit: "ratio", source: "baseline" },
+    function_code: { value: 3.0, unit: "code", source: "baseline" },
+    register_address: { value: 1001.0, unit: "addr", source: "baseline" },
+    register_value: { value: 512.0, unit: "value", source: "baseline" },
+    anomaly_score: { value: 0.12, unit: "score", source: "baseline" },
+    confidence: { value: 0.91, unit: "score", source: "baseline" },
+    ttl: { value: 64.0, unit: "hops", source: "baseline" },
+    flow_volume: { value: 2.34, unit: "m³/h", source: "baseline" },
+    sensor_deviation: { value: 0.08, unit: "σ", source: "baseline" },
+    actuator_state_change: { value: 0.03, unit: "rate", source: "baseline" },
+    protocol_violation: { value: 0.0, unit: "count", source: "baseline" },
+    cross_correlation: { value: 0.87, unit: "score", source: "baseline" },
   };
 
   if (!db) {
-    return { features: swatBaselines, totalSamples: 0, source: 'swat_baseline' as const };
+    return {
+      features: swatBaselines,
+      totalSamples: 0,
+      source: "swat_baseline" as const,
+    };
   }
 
   try {
     // Aggregate recent 500 records to get live averages
-    const recent = await db.select().from(trk25Features)
+    const recent = await db
+      .select()
+      .from(trk25Features)
       .orderBy(desc(trk25Features.timestamp))
       .limit(500);
 
     if (recent.length === 0) {
-      return { features: swatBaselines, totalSamples: 0, source: 'swat_baseline' as const };
+      return {
+        features: swatBaselines,
+        totalSamples: 0,
+        source: "swat_baseline" as const,
+      };
     }
 
     // Compute averages for each numeric field
     const avg = (arr: (number | null | undefined)[]) => {
       const valid = arr.filter((v): v is number => v != null && !isNaN(v));
-      return valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+      return valid.length > 0
+        ? valid.reduce((a, b) => a + b, 0) / valid.length
+        : null;
     };
 
-    const liveValues: Record<string, { value: number; unit: string; source: string }> = {
-      inter_arrival_time:    { value: avg(recent.map(r => r.interArrivalTime)) ?? swatBaselines.inter_arrival_time.value,    unit: 'ms',    source: 'live' },
-      packet_rate:           { value: avg(recent.map(r => r.packetRate))       ?? swatBaselines.packet_rate.value,           unit: 'pkt/s', source: 'live' },
-      connection_duration:   { value: avg(recent.map(r => r.connectionDuration)) ?? swatBaselines.connection_duration.value, unit: 'ms',    source: 'live' },
-      seq_delta:             { value: avg(recent.map(r => r.seqDelta))         ?? swatBaselines.seq_delta.value,             unit: 'bytes', source: 'live' },
-      ack_delta:             { value: avg(recent.map(r => r.ackDelta))         ?? swatBaselines.ack_delta.value,             unit: 'bytes', source: 'live' },
-      byte_rate:             { value: avg(recent.map(r => r.byteRate))         ?? swatBaselines.byte_rate.value,             unit: 'B/s',   source: 'live' },
-      payload_entropy:       { value: avg(recent.map(r => r.payloadEntropy))   ?? swatBaselines.payload_entropy.value,       unit: 'bits',  source: 'live' },
-      packet_length:         { value: avg(recent.map(r => r.packetLength))     ?? swatBaselines.packet_length.value,         unit: 'bytes', source: 'live' },
-      window_size:           { value: avg(recent.map(r => r.windowSize))       ?? swatBaselines.window_size.value,           unit: 'bytes', source: 'live' },
-      unique_destinations:   { value: avg(recent.map(r => r.uniqueDestinations)) ?? swatBaselines.unique_destinations.value, unit: 'count', source: 'live' },
-      unique_sources:        { value: avg(recent.map(r => r.uniqueSources))    ?? swatBaselines.unique_sources.value,        unit: 'count', source: 'live' },
-      multicast_ratio:       { value: avg(recent.map(r => r.multicastRatio))   ?? swatBaselines.multicast_ratio.value,       unit: 'ratio', source: 'live' },
-      broadcast_ratio:       { value: avg(recent.map(r => r.broadcastRatio))   ?? swatBaselines.broadcast_ratio.value,       unit: 'ratio', source: 'live' },
-      request_response_ratio:{ value: avg(recent.map(r => r.requestResponseRatio)) ?? swatBaselines.request_response_ratio.value, unit: 'ratio', source: 'live' },
-      function_code:         { value: avg(recent.map(r => r.functionCode))     ?? swatBaselines.function_code.value,         unit: 'code',  source: 'live' },
-      register_address:      { value: avg(recent.map(r => r.registerAddress))  ?? swatBaselines.register_address.value,      unit: 'addr',  source: 'live' },
-      register_value:        { value: avg(recent.map(r => r.registerValue))    ?? swatBaselines.register_value.value,        unit: 'value', source: 'live' },
-      anomaly_score:         { value: avg(recent.map(r => r.anomalyScore))     ?? swatBaselines.anomaly_score.value,         unit: 'score', source: 'live' },
-      confidence:            { value: avg(recent.map(r => r.confidence))       ?? swatBaselines.confidence.value,            unit: 'score', source: 'live' },
-      ttl:                   { value: avg(recent.map(r => r.ttl))              ?? swatBaselines.ttl.value,                   unit: 'hops',  source: 'live' },
+    const liveValues: Record<
+      string,
+      { value: number; unit: string; source: string }
+    > = {
+      inter_arrival_time: {
+        value:
+          avg(recent.map(r => r.interArrivalTime)) ??
+          swatBaselines.inter_arrival_time.value,
+        unit: "ms",
+        source: "live",
+      },
+      packet_rate: {
+        value:
+          avg(recent.map(r => r.packetRate)) ?? swatBaselines.packet_rate.value,
+        unit: "pkt/s",
+        source: "live",
+      },
+      connection_duration: {
+        value:
+          avg(recent.map(r => r.connectionDuration)) ??
+          swatBaselines.connection_duration.value,
+        unit: "ms",
+        source: "live",
+      },
+      seq_delta: {
+        value:
+          avg(recent.map(r => r.seqDelta)) ?? swatBaselines.seq_delta.value,
+        unit: "bytes",
+        source: "live",
+      },
+      ack_delta: {
+        value:
+          avg(recent.map(r => r.ackDelta)) ?? swatBaselines.ack_delta.value,
+        unit: "bytes",
+        source: "live",
+      },
+      byte_rate: {
+        value:
+          avg(recent.map(r => r.byteRate)) ?? swatBaselines.byte_rate.value,
+        unit: "B/s",
+        source: "live",
+      },
+      payload_entropy: {
+        value:
+          avg(recent.map(r => r.payloadEntropy)) ??
+          swatBaselines.payload_entropy.value,
+        unit: "bits",
+        source: "live",
+      },
+      packet_length: {
+        value:
+          avg(recent.map(r => r.packetLength)) ??
+          swatBaselines.packet_length.value,
+        unit: "bytes",
+        source: "live",
+      },
+      window_size: {
+        value:
+          avg(recent.map(r => r.windowSize)) ?? swatBaselines.window_size.value,
+        unit: "bytes",
+        source: "live",
+      },
+      unique_destinations: {
+        value:
+          avg(recent.map(r => r.uniqueDestinations)) ??
+          swatBaselines.unique_destinations.value,
+        unit: "count",
+        source: "live",
+      },
+      unique_sources: {
+        value:
+          avg(recent.map(r => r.uniqueSources)) ??
+          swatBaselines.unique_sources.value,
+        unit: "count",
+        source: "live",
+      },
+      multicast_ratio: {
+        value:
+          avg(recent.map(r => r.multicastRatio)) ??
+          swatBaselines.multicast_ratio.value,
+        unit: "ratio",
+        source: "live",
+      },
+      broadcast_ratio: {
+        value:
+          avg(recent.map(r => r.broadcastRatio)) ??
+          swatBaselines.broadcast_ratio.value,
+        unit: "ratio",
+        source: "live",
+      },
+      request_response_ratio: {
+        value:
+          avg(recent.map(r => r.requestResponseRatio)) ??
+          swatBaselines.request_response_ratio.value,
+        unit: "ratio",
+        source: "live",
+      },
+      function_code: {
+        value:
+          avg(recent.map(r => r.functionCode)) ??
+          swatBaselines.function_code.value,
+        unit: "code",
+        source: "live",
+      },
+      register_address: {
+        value:
+          avg(recent.map(r => r.registerAddress)) ??
+          swatBaselines.register_address.value,
+        unit: "addr",
+        source: "live",
+      },
+      register_value: {
+        value:
+          avg(recent.map(r => r.registerValue)) ??
+          swatBaselines.register_value.value,
+        unit: "value",
+        source: "live",
+      },
+      anomaly_score: {
+        value:
+          avg(recent.map(r => r.anomalyScore)) ??
+          swatBaselines.anomaly_score.value,
+        unit: "score",
+        source: "live",
+      },
+      confidence: {
+        value:
+          avg(recent.map(r => r.confidence)) ?? swatBaselines.confidence.value,
+        unit: "score",
+        source: "live",
+      },
+      ttl: {
+        value: avg(recent.map(r => r.ttl)) ?? swatBaselines.ttl.value,
+        unit: "hops",
+        source: "live",
+      },
       // SWaT-specific features not in DB schema — always use baseline
-      flow_volume:           swatBaselines.flow_volume,
-      sensor_deviation:      swatBaselines.sensor_deviation,
+      flow_volume: swatBaselines.flow_volume,
+      sensor_deviation: swatBaselines.sensor_deviation,
       actuator_state_change: swatBaselines.actuator_state_change,
-      protocol_violation:    swatBaselines.protocol_violation,
-      cross_correlation:     swatBaselines.cross_correlation,
+      protocol_violation: swatBaselines.protocol_violation,
+      cross_correlation: swatBaselines.cross_correlation,
     };
 
-    return { features: liveValues, totalSamples: recent.length, source: 'live' as const };
+    return {
+      features: liveValues,
+      totalSamples: recent.length,
+      source: "live" as const,
+    };
   } catch {
-    return { features: swatBaselines, totalSamples: 0, source: 'swat_baseline' as const };
+    return {
+      features: swatBaselines,
+      totalSamples: 0,
+      source: "swat_baseline" as const,
+    };
   }
 }
 
@@ -1184,16 +1512,21 @@ export async function getTrk25LiveFeatureValues() {
 export async function createVoltRuptorEvent(event: InsertVoltRuptorEvent) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(voltRuptorEvents).values(event);
   return result;
 }
 
-export async function getVoltRuptorEventsBySession(sessionId: string, limit = 100) {
+export async function getVoltRuptorEventsBySession(
+  sessionId: string,
+  limit = 100
+) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(voltRuptorEvents)
+
+  return await db
+    .select()
+    .from(voltRuptorEvents)
     .where(eq(voltRuptorEvents.sessionId, sessionId))
     .orderBy(desc(voltRuptorEvents.timestamp))
     .limit(limit);
@@ -1202,8 +1535,10 @@ export async function getVoltRuptorEventsBySession(sessionId: string, limit = 10
 export async function getVoltRuptorAttacks(limit = 100) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(voltRuptorEvents)
+
+  return await db
+    .select()
+    .from(voltRuptorEvents)
     .where(sql`${voltRuptorEvents.attackType} != 'None'`)
     .orderBy(desc(voltRuptorEvents.timestamp))
     .limit(limit);
@@ -1212,11 +1547,19 @@ export async function getVoltRuptorAttacks(limit = 100) {
 export async function getVoltRuptorStats() {
   const db = await getDb();
   if (!db) return { totalEvents: 0, attacks: 0, blocked: 0 };
-  
-  const [total] = await db.select({ count: sql<number>`count(*)` }).from(voltRuptorEvents);
-  const [attacks] = await db.select({ count: sql<number>`count(*)` }).from(voltRuptorEvents).where(sql`${voltRuptorEvents.attackType} != 'None'`);
-  const [blocked] = await db.select({ count: sql<number>`count(*)` }).from(voltRuptorEvents).where(eq(voltRuptorEvents.blocked, true));
-  
+
+  const [total] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(voltRuptorEvents);
+  const [attacks] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(voltRuptorEvents)
+    .where(sql`${voltRuptorEvents.attackType} != 'None'`);
+  const [blocked] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(voltRuptorEvents)
+    .where(eq(voltRuptorEvents.blocked, true));
+
   return {
     totalEvents: Number(total?.count || 0),
     attacks: Number(attacks?.count || 0),
@@ -1229,7 +1572,7 @@ export async function getVoltRuptorStats() {
 export async function createAutomlSession(session: InsertAutomlSession) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(automlSessions).values(session);
   // MySQL returns insertId in the result metadata
   const insertId = (result as any)[0]?.insertId ?? null;
@@ -1239,31 +1582,45 @@ export async function createAutomlSession(session: InsertAutomlSession) {
 export async function getAutomlSessionById(id: number) {
   const db = await getDb();
   if (!db) return null;
-  
-  const result = await db.select().from(automlSessions).where(eq(automlSessions.id, id)).limit(1);
+
+  const result = await db
+    .select()
+    .from(automlSessions)
+    .where(eq(automlSessions.id, id))
+    .limit(1);
   return result.length > 0 ? result[0] : null;
 }
 
 export async function getAllAutomlSessions() {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(automlSessions).orderBy(desc(automlSessions.createdAt));
+
+  return await db
+    .select()
+    .from(automlSessions)
+    .orderBy(desc(automlSessions.createdAt));
 }
 
-export async function updateAutomlSession(id: number, data: Partial<InsertAutomlSession>) {
+export async function updateAutomlSession(
+  id: number,
+  data: Partial<InsertAutomlSession>
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.update(automlSessions).set(data).where(eq(automlSessions.id, id));
 }
 
 export async function getActiveAutomlSession() {
   const db = await getDb();
   if (!db) return null;
-  
-  const result = await db.select().from(automlSessions)
-    .where(sql`${automlSessions.status} IN ('Initializing', 'Collecting', 'Training', 'Validating')`)
+
+  const result = await db
+    .select()
+    .from(automlSessions)
+    .where(
+      sql`${automlSessions.status} IN ('Initializing', 'Collecting', 'Training', 'Validating')`
+    )
     .orderBy(desc(automlSessions.createdAt))
     .limit(1);
   return result.length > 0 ? result[0] : null;
@@ -1275,7 +1632,10 @@ export async function getAllExperiments() {
   const db = await getDb();
   if (!db) return [];
   try {
-    return await db.select().from(experiments).orderBy(desc(experiments.createdAt));
+    return await db
+      .select()
+      .from(experiments)
+      .orderBy(desc(experiments.createdAt));
   } catch (e: any) {
     const result = await db.execute(
       sql`SELECT id, experimentId, title, description, createdBy, createdAt, updatedAt FROM experiments ORDER BY createdAt DESC`
@@ -1285,7 +1645,7 @@ export async function getAllExperiments() {
       : Array.isArray(result)
         ? (result as any)
         : [];
-    return rows.map((r) => ({
+    return rows.map(r => ({
       ...r,
       version: 0,
       datasetId: null,
@@ -1320,18 +1680,20 @@ export async function getExperimentByExperimentId(experimentId: string) {
         ? (result as any)
         : [];
     const row = rows[0];
-    return row ? ({
-      ...row,
-      version: 0,
-      datasetId: null,
-      trk25Config: null,
-      hyperparameters: null,
-      splitData: null,
-      modelVersion: null,
-      trk25Version: null,
-      appVersion: null,
-      lastRunAt: null,
-    } as any) : null;
+    return row
+      ? ({
+          ...row,
+          version: 0,
+          datasetId: null,
+          trk25Config: null,
+          hyperparameters: null,
+          splitData: null,
+          modelVersion: null,
+          trk25Version: null,
+          appVersion: null,
+          lastRunAt: null,
+        } as any)
+      : null;
   }
 }
 
@@ -1359,16 +1721,25 @@ export async function addExperimentRun(run: InsertExperimentRun) {
   return { id: insertId as number };
 }
 
-export async function getExperimentRunsByExperimentDbId(experimentDbId: number) {
+export async function getExperimentRunsByExperimentDbId(
+  experimentDbId: number
+) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(experimentRuns).where(eq(experimentRuns.experimentDbId, experimentDbId)).orderBy(desc(experimentRuns.createdAt));
+  return await db
+    .select()
+    .from(experimentRuns)
+    .where(eq(experimentRuns.experimentDbId, experimentDbId))
+    .orderBy(desc(experimentRuns.createdAt));
 }
 
 export async function getAllExperimentRuns() {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(experimentRuns).orderBy(desc(experimentRuns.createdAt));
+  return await db
+    .select()
+    .from(experimentRuns)
+    .orderBy(desc(experimentRuns.createdAt));
 }
 
 // ==================== BASELINE METRICS QUERIES ====================
@@ -1376,16 +1747,22 @@ export async function getAllExperimentRuns() {
 export async function createBaselineMetric(metric: InsertBaselineMetric) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(baselineMetrics).values(metric);
   return result;
 }
 
-export async function getBaselineMetrics(metricName: string, startDate: Date, endDate: Date) {
+export async function getBaselineMetrics(
+  metricName: string,
+  startDate: Date,
+  endDate: Date
+) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(baselineMetrics)
+
+  return await db
+    .select()
+    .from(baselineMetrics)
     .where(
       and(
         eq(baselineMetrics.metricName, metricName),
@@ -1399,8 +1776,10 @@ export async function getBaselineMetrics(metricName: string, startDate: Date, en
 export async function getLatestBaselineForComparison(metricName: string) {
   const db = await getDb();
   if (!db) return null;
-  
-  const result = await db.select().from(baselineMetrics)
+
+  const result = await db
+    .select()
+    .from(baselineMetrics)
     .where(eq(baselineMetrics.metricName, metricName))
     .orderBy(desc(baselineMetrics.calculatedAt))
     .limit(1);
@@ -1412,7 +1791,7 @@ export async function getLatestBaselineForComparison(metricName: string) {
 export async function createThresholdSetting(setting: InsertThresholdSetting) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db.insert(thresholdSettings).values(setting);
   return result;
 }
@@ -1420,15 +1799,20 @@ export async function createThresholdSetting(setting: InsertThresholdSetting) {
 export async function getAllThresholdSettings() {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(thresholdSettings).orderBy(thresholdSettings.moduleType, thresholdSettings.featureName);
+
+  return await db
+    .select()
+    .from(thresholdSettings)
+    .orderBy(thresholdSettings.moduleType, thresholdSettings.featureName);
 }
 
 export async function getThresholdSettingsByModule(moduleType: string) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(thresholdSettings)
+
+  return await db
+    .select()
+    .from(thresholdSettings)
     .where(eq(thresholdSettings.moduleType, moduleType as any))
     .orderBy(thresholdSettings.featureName);
 }
@@ -1436,30 +1820,42 @@ export async function getThresholdSettingsByModule(moduleType: string) {
 export async function getThresholdSettingById(id: number) {
   const db = await getDb();
   if (!db) return null;
-  
-  const result = await db.select().from(thresholdSettings).where(eq(thresholdSettings.id, id)).limit(1);
+
+  const result = await db
+    .select()
+    .from(thresholdSettings)
+    .where(eq(thresholdSettings.id, id))
+    .limit(1);
   return result.length > 0 ? result[0] : null;
 }
 
-export async function updateThresholdSetting(id: number, data: Partial<InsertThresholdSetting>) {
+export async function updateThresholdSetting(
+  id: number,
+  data: Partial<InsertThresholdSetting>
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
-  await db.update(thresholdSettings).set(data).where(eq(thresholdSettings.id, id));
+
+  await db
+    .update(thresholdSettings)
+    .set(data)
+    .where(eq(thresholdSettings.id, id));
 }
 
 export async function deleteThresholdSetting(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.delete(thresholdSettings).where(eq(thresholdSettings.id, id));
 }
 
 export async function getEnabledThresholds(moduleType: string) {
   const db = await getDb();
   if (!db) return [];
-  
-  return await db.select().from(thresholdSettings)
+
+  return await db
+    .select()
+    .from(thresholdSettings)
     .where(
       and(
         eq(thresholdSettings.moduleType, moduleType as any),
@@ -1473,19 +1869,54 @@ export async function getAllPurgePolicies() {
   if (!db) return [];
 
   const defaults: InsertPurgePolicy[] = [
-    { datasetType: "traffic_logs", datasetId: 0, enabled: true, retentionDays: 30, maxRecordsEnabled: false, maxRecords: 0 },
-    { datasetType: "incident_logs", datasetId: 0, enabled: true, retentionDays: 90, maxRecordsEnabled: false, maxRecords: 0 },
-    { datasetType: "ingested_records", datasetId: 0, enabled: true, retentionDays: 30, maxRecordsEnabled: true, maxRecords: 1_000_000 },
-    { datasetType: "automl_sessions", datasetId: 0, enabled: true, retentionDays: 365, maxRecordsEnabled: false, maxRecords: 0 },
-    { datasetType: "experiment_runs", datasetId: 0, enabled: true, retentionDays: 365, maxRecordsEnabled: false, maxRecords: 0 },
+    {
+      datasetType: "traffic_logs",
+      datasetId: 0,
+      enabled: true,
+      retentionDays: 30,
+      maxRecordsEnabled: false,
+      maxRecords: 0,
+    },
+    {
+      datasetType: "incident_logs",
+      datasetId: 0,
+      enabled: true,
+      retentionDays: 90,
+      maxRecordsEnabled: false,
+      maxRecords: 0,
+    },
+    {
+      datasetType: "ingested_records",
+      datasetId: 0,
+      enabled: true,
+      retentionDays: 30,
+      maxRecordsEnabled: true,
+      maxRecords: 1_000_000,
+    },
+    {
+      datasetType: "automl_sessions",
+      datasetId: 0,
+      enabled: true,
+      retentionDays: 365,
+      maxRecordsEnabled: false,
+      maxRecords: 0,
+    },
+    {
+      datasetType: "experiment_runs",
+      datasetId: 0,
+      enabled: true,
+      retentionDays: 365,
+      maxRecordsEnabled: false,
+      maxRecords: 0,
+    },
   ];
 
   const existing = await db
     .select({ datasetType: purgePolicies.datasetType })
     .from(purgePolicies)
     .where(eq(purgePolicies.datasetId, 0));
-  const existingSet = new Set(existing.map((r) => r.datasetType));
-  const missing = defaults.filter((d) => !existingSet.has(d.datasetType));
+  const existingSet = new Set(existing.map(r => r.datasetType));
+  const missing = defaults.filter(d => !existingSet.has(d.datasetType));
   if (missing.length) {
     for (const row of missing) {
       await db.insert(purgePolicies).values(row);
@@ -1497,43 +1928,49 @@ export async function getAllPurgePolicies() {
     .from(purgePolicies)
     .where(eq(purgePolicies.datasetId, 0))
     .orderBy(purgePolicies.datasetType);
-  return rows.map((r) => ({
+  return rows.map(r => ({
     ...r,
     enabled: Boolean(r.enabled),
     maxRecordsEnabled: Boolean(r.maxRecordsEnabled),
   }));
 }
 
-export async function upsertPurgePolicies(policies: Array<{
-  datasetType: InsertPurgePolicy["datasetType"];
-  enabled: boolean;
-  retentionDays: number;
-  maxRecordsEnabled: boolean;
-  maxRecords: number;
-}>, updatedByUserId?: number) {
+export async function upsertPurgePolicies(
+  policies: Array<{
+    datasetType: InsertPurgePolicy["datasetType"];
+    enabled: boolean;
+    retentionDays: number;
+    maxRecordsEnabled: boolean;
+    maxRecords: number;
+  }>,
+  updatedByUserId?: number
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   for (const policy of policies) {
-    await db.insert(purgePolicies).values({
-      datasetType: policy.datasetType,
-      datasetId: 0,
-      enabled: policy.enabled,
-      retentionDays: policy.retentionDays,
-      maxRecordsEnabled: policy.maxRecordsEnabled,
-      maxRecords: policy.maxRecords,
-      updatedBy: updatedByUserId,
-      updatedAt: new Date(),
-    }).onDuplicateKeyUpdate({
-      set: {
+    await db
+      .insert(purgePolicies)
+      .values({
+        datasetType: policy.datasetType,
+        datasetId: 0,
         enabled: policy.enabled,
         retentionDays: policy.retentionDays,
         maxRecordsEnabled: policy.maxRecordsEnabled,
         maxRecords: policy.maxRecords,
         updatedBy: updatedByUserId,
         updatedAt: new Date(),
-      }
-    });
+      })
+      .onDuplicateKeyUpdate({
+        set: {
+          enabled: policy.enabled,
+          retentionDays: policy.retentionDays,
+          maxRecordsEnabled: policy.maxRecordsEnabled,
+          maxRecords: policy.maxRecords,
+          updatedBy: updatedByUserId,
+          updatedAt: new Date(),
+        },
+      });
   }
 }
 
@@ -1544,7 +1981,12 @@ export async function getIngestedRecordsPurgeOverride(datasetId: number) {
   const rows = await db
     .select()
     .from(purgePolicies)
-    .where(and(eq(purgePolicies.datasetType, "ingested_records"), eq(purgePolicies.datasetId, datasetId)))
+    .where(
+      and(
+        eq(purgePolicies.datasetType, "ingested_records"),
+        eq(purgePolicies.datasetId, datasetId)
+      )
+    )
     .limit(1);
 
   if (!rows.length) return undefined;
@@ -1556,42 +1998,55 @@ export async function getIngestedRecordsPurgeOverride(datasetId: number) {
   };
 }
 
-export async function upsertIngestedRecordsPurgeOverride(input: {
-  datasetId: number;
-  enabled: boolean;
-  retentionDays: number;
-  maxRecordsEnabled: boolean;
-  maxRecords: number;
-}, updatedByUserId?: number) {
+export async function upsertIngestedRecordsPurgeOverride(
+  input: {
+    datasetId: number;
+    enabled: boolean;
+    retentionDays: number;
+    maxRecordsEnabled: boolean;
+    maxRecords: number;
+  },
+  updatedByUserId?: number
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  await db.insert(purgePolicies).values({
-    datasetType: "ingested_records",
-    datasetId: input.datasetId,
-    enabled: input.enabled,
-    retentionDays: input.retentionDays,
-    maxRecordsEnabled: input.maxRecordsEnabled,
-    maxRecords: input.maxRecords,
-    updatedBy: updatedByUserId,
-    updatedAt: new Date(),
-  }).onDuplicateKeyUpdate({
-    set: {
+  await db
+    .insert(purgePolicies)
+    .values({
+      datasetType: "ingested_records",
+      datasetId: input.datasetId,
       enabled: input.enabled,
       retentionDays: input.retentionDays,
       maxRecordsEnabled: input.maxRecordsEnabled,
       maxRecords: input.maxRecords,
       updatedBy: updatedByUserId,
       updatedAt: new Date(),
-    }
-  });
+    })
+    .onDuplicateKeyUpdate({
+      set: {
+        enabled: input.enabled,
+        retentionDays: input.retentionDays,
+        maxRecordsEnabled: input.maxRecordsEnabled,
+        maxRecords: input.maxRecords,
+        updatedBy: updatedByUserId,
+        updatedAt: new Date(),
+      },
+    });
 }
 
 export async function deleteIngestedRecordsPurgeOverride(datasetId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  await db.delete(purgePolicies).where(and(eq(purgePolicies.datasetType, "ingested_records"), eq(purgePolicies.datasetId, datasetId)));
+  await db
+    .delete(purgePolicies)
+    .where(
+      and(
+        eq(purgePolicies.datasetType, "ingested_records"),
+        eq(purgePolicies.datasetId, datasetId)
+      )
+    );
 }
 
 export async function getAllIngestedRecordsPurgeOverrides() {
@@ -1601,9 +2056,14 @@ export async function getAllIngestedRecordsPurgeOverrides() {
   const rows = await db
     .select()
     .from(purgePolicies)
-    .where(and(eq(purgePolicies.datasetType, "ingested_records"), ne(purgePolicies.datasetId, 0)));
+    .where(
+      and(
+        eq(purgePolicies.datasetType, "ingested_records"),
+        ne(purgePolicies.datasetId, 0)
+      )
+    );
 
-  return rows.map((r) => ({
+  return rows.map(r => ({
     ...r,
     enabled: Boolean(r.enabled),
     maxRecordsEnabled: Boolean(r.maxRecordsEnabled),
@@ -1612,13 +2072,22 @@ export async function getAllIngestedRecordsPurgeOverrides() {
 
 // ==================== LAB SCENARIO SEEDING ====================
 
-export async function seedLabScenario(input: { initiatedByUserId: number; force: boolean }) {
+export async function seedLabScenario(input: {
+  initiatedByUserId: number;
+  force: boolean;
+}) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const [assetsCountRow] = await db.select({ count: sql<number>`count(*)` }).from(assets);
-  const [incidentsCountRow] = await db.select({ count: sql<number>`count(*)` }).from(incidents);
-  const [automlCountRow] = await db.select({ count: sql<number>`count(*)` }).from(automlSessions);
+  const [assetsCountRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(assets);
+  const [incidentsCountRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(incidents);
+  const [automlCountRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(automlSessions);
 
   const counts = {
     assets: Number(assetsCountRow?.count || 0),
@@ -1626,8 +2095,15 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     automlSessions: Number(automlCountRow?.count || 0),
   };
 
-  if (!input.force && (counts.assets > 0 || counts.incidents > 0 || counts.automlSessions > 0)) {
-    return { seeded: false as const, reason: "already-populated" as const, counts };
+  if (
+    !input.force &&
+    (counts.assets > 0 || counts.incidents > 0 || counts.automlSessions > 0)
+  ) {
+    return {
+      seeded: false as const,
+      reason: "already-populated" as const,
+      counts,
+    };
   }
 
   if (input.force) {
@@ -1728,7 +2204,12 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
   const insertedAssets = await db
     .select()
     .from(assets)
-    .where(inArray(assets.ipAddress, assetSeed.map(a => a.ipAddress)));
+    .where(
+      inArray(
+        assets.ipAddress,
+        assetSeed.map(a => a.ipAddress)
+      )
+    );
 
   const assetsByIp = new Map(insertedAssets.map(a => [a.ipAddress, a]));
   const plc = assetsByIp.get("192.168.1.10");
@@ -1737,7 +2218,8 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
   const incidentSeed: InsertIncident[] = [
     {
       title: "Modbus DoS on HMI Segment",
-      description: "Sustained request flooding observed on Modbus TCP (port 502) causing intermittent HMI delays.",
+      description:
+        "Sustained request flooding observed on Modbus TCP (port 502) causing intermittent HMI delays.",
       type: "DoS Attack",
       severity: "High",
       status: "Investigating",
@@ -1755,7 +2237,8 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     },
     {
       title: "Unauthorized Register Write Attempt",
-      description: "Write Register function calls observed outside maintenance window; blocked by policy.",
+      description:
+        "Write Register function calls observed outside maintenance window; blocked by policy.",
       type: "Unauthorized Access",
       severity: "Critical",
       status: "Open",
@@ -1773,7 +2256,8 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     },
     {
       title: "Reconnaissance Scan on OT Perimeter",
-      description: "Vertical scan patterns detected across common OT ports; indicators match known tooling.",
+      description:
+        "Vertical scan patterns detected across common OT ports; indicators match known tooling.",
       type: "Other",
       severity: "Medium",
       status: "Open",
@@ -1788,7 +2272,8 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     },
     {
       title: "Setpoint Tampering (Simulated)",
-      description: "Lab scenario: setpoint velocity exceeded baseline thresholds; review control loop integrity.",
+      description:
+        "Lab scenario: setpoint velocity exceeded baseline thresholds; review control loop integrity.",
       type: "Configuration Error",
       severity: "High",
       status: "Investigating",
@@ -1808,11 +2293,18 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
   const insertedIncidents = await db
     .select()
     .from(incidents)
-    .where(inArray(incidents.title, incidentSeed.map(i => i.title)));
+    .where(
+      inArray(
+        incidents.title,
+        incidentSeed.map(i => i.title)
+      )
+    );
 
   const incidentByTitle = new Map(insertedIncidents.map(i => [i.title, i]));
   const dosIncident = incidentByTitle.get("Modbus DoS on HMI Segment");
-  const writeIncident = incidentByTitle.get("Unauthorized Register Write Attempt");
+  const writeIncident = incidentByTitle.get(
+    "Unauthorized Register Write Attempt"
+  );
 
   const incidentLogSeed: InsertIncidentLog[] = [
     {
@@ -2025,21 +2517,35 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
   const insertedSessions = await db
     .select()
     .from(automlSessions)
-    .where(inArray(automlSessions.sessionName, automlSeed.map(s => s.sessionName)));
+    .where(
+      inArray(
+        automlSessions.sessionName,
+        automlSeed.map(s => s.sessionName)
+      )
+    );
   const sessionsByName = new Map(insertedSessions.map(s => [s.sessionName, s]));
 
   let experimentDbId: number;
-  const existingExp = await db.select().from(experiments).where(eq(experiments.experimentId, "lab-scenario")).limit(1);
+  const existingExp = await db
+    .select()
+    .from(experiments)
+    .where(eq(experiments.experimentId, "lab-scenario"))
+    .limit(1);
   if (existingExp.length > 0) {
     experimentDbId = existingExp[0].id;
   } else {
     await db.insert(experiments).values({
       experimentId: "lab-scenario",
       title: "Lab Scenario Baseline",
-      description: "Baseline ML models trained on the simulated Lab Scenario datasets.",
+      description:
+        "Baseline ML models trained on the simulated Lab Scenario datasets.",
       createdBy: input.initiatedByUserId,
     });
-    const [newExp] = await db.select().from(experiments).where(eq(experiments.experimentId, "lab-scenario")).limit(1);
+    const [newExp] = await db
+      .select()
+      .from(experiments)
+      .where(eq(experiments.experimentId, "lab-scenario"))
+      .limit(1);
     experimentDbId = newExp.id;
   }
 
@@ -2083,24 +2589,36 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
     const protocol = protocols[i % protocols.length];
     const isAnomaly = i % 23 === 0 || i % 41 === 0;
     const packetSize = 120 + (i % 900);
-    const relatedIncidentId = isAnomaly ? (i % 2 === 0 ? dosIncident?.id : writeIncident?.id) : undefined;
+    const relatedIncidentId = isAnomaly
+      ? i % 2 === 0
+        ? dosIncident?.id
+        : writeIncident?.id
+      : undefined;
 
     trafficSeed.push({
       timestamp: ts,
       sourceIp: isAnomaly ? "10.10.20.55" : "192.168.1.100",
-      destinationIp: protocol === "Modbus TCP" ? (hmi?.ipAddress ?? "192.168.1.20") : (plc?.ipAddress ?? "192.168.1.10"),
+      destinationIp:
+        protocol === "Modbus TCP"
+          ? (hmi?.ipAddress ?? "192.168.1.20")
+          : (plc?.ipAddress ?? "192.168.1.10"),
       sourcePort: isAnomaly ? 51500 + (i % 200) : 40000 + (i % 2000),
       destinationPort: protocol === "Modbus TCP" ? 502 : 102,
       protocol,
       functionCode: protocol === "Modbus TCP" ? String((i % 8) + 1) : undefined,
-      registerAddress: protocol === "Modbus TCP" ? 30000 + (i % 120) : undefined,
+      registerAddress:
+        protocol === "Modbus TCP" ? 30000 + (i % 120) : undefined,
       packetSize,
       isAnomaly,
-      anomalyScore: isAnomaly ? 0.78 + ((i % 20) / 100) : 0.12 + ((i % 12) / 100),
+      anomalyScore: isAnomaly ? 0.78 + (i % 20) / 100 : 0.12 + (i % 12) / 100,
       relatedIncidentId: relatedIncidentId ?? undefined,
     });
 
-    if (protocol === "Modbus TCP" || protocol === "PROFINET" || protocol === "S7Comm") {
+    if (
+      protocol === "Modbus TCP" ||
+      protocol === "PROFINET" ||
+      protocol === "S7Comm"
+    ) {
       trkSeed.push({
         sessionId: labSessionId,
         timestamp: ts,
@@ -2115,15 +2633,16 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
         windowSize: 64240,
         seqDelta: 1000 + i,
         ackDelta: 900 + i,
-        interArrivalTime: 0.01 + ((i % 7) / 100),
+        interArrivalTime: 0.01 + (i % 7) / 100,
         packetRate: 80 + (i % 35),
         byteRate: 6400 + (i % 1200),
-        connectionDuration: 1.2 + ((i % 10) / 10),
+        connectionDuration: 1.2 + (i % 10) / 10,
         payloadEntropy: isAnomaly ? 7.4 : 6.1,
-        functionCode: protocol === "Modbus TCP" ? ((i % 8) + 1) : undefined,
-        registerAddress: protocol === "Modbus TCP" ? 30000 + (i % 120) : undefined,
+        functionCode: protocol === "Modbus TCP" ? (i % 8) + 1 : undefined,
+        registerAddress:
+          protocol === "Modbus TCP" ? 30000 + (i % 120) : undefined,
         registerValue: protocol === "Modbus TCP" ? 100 + (i % 40) : undefined,
-        requestResponseRatio: 1.0 + ((i % 5) / 10),
+        requestResponseRatio: 1.0 + (i % 5) / 10,
         uniqueDestinations: 4,
         uniqueSources: 6,
         multicastRatio: 0.02,
@@ -2183,10 +2702,18 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
   ];
   await db.insert(voltRuptorEvents).values(vrSeed);
 
-  const [assetsAfter] = await db.select({ count: sql<number>`count(*)` }).from(assets);
-  const [incidentsAfter] = await db.select({ count: sql<number>`count(*)` }).from(incidents);
-  const [automlAfter] = await db.select({ count: sql<number>`count(*)` }).from(automlSessions);
-  const [trafficAfter] = await db.select({ count: sql<number>`count(*)` }).from(trafficLogs);
+  const [assetsAfter] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(assets);
+  const [incidentsAfter] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(incidents);
+  const [automlAfter] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(automlSessions);
+  const [trafficAfter] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(trafficLogs);
 
   return {
     seeded: true as const,
@@ -2203,7 +2730,10 @@ export async function seedLabScenario(input: { initiatedByUserId: number; force:
 
 export async function createOtProbeReading(reading: any): Promise<void> {
   const db = await getDb();
-  if (!db) { logger.warn("[DB] Cannot create OT probe reading: DB unavailable"); return; }
+  if (!db) {
+    logger.warn("[DB] Cannot create OT probe reading: DB unavailable");
+    return;
+  }
   try {
     await db.execute(
       sql`INSERT INTO ot_probe_readings
@@ -2222,7 +2752,9 @@ export async function createOtProbeReading(reading: any): Promise<void> {
           NOW(), NOW()
         )`
     );
-  } catch (err) { logger.error("[DB] createOtProbeReading failed", err); }
+  } catch (err) {
+    logger.error("[DB] createOtProbeReading failed", err);
+  }
 }
 
 export async function getOtProbeReadings(): Promise<any[]> {
@@ -2230,8 +2762,10 @@ export async function getOtProbeReadings(): Promise<any[]> {
   let results: any[] = [];
   if (db) {
     try {
-      const rows = await db.execute("SELECT * FROM ot_probe_readings ORDER BY collectedAt DESC LIMIT 500");
-      results = Array.isArray(rows[0]) ? rows[0] as any[] : [];
+      const rows = await db.execute(
+        "SELECT * FROM ot_probe_readings ORDER BY collectedAt DESC LIMIT 500"
+      );
+      results = Array.isArray(rows[0]) ? (rows[0] as any[]) : [];
     } catch {}
   }
   if (results.length === 0) {
@@ -2255,7 +2789,7 @@ export async function getOtProbeReadings(): Promise<any[]> {
         quality: "GOOD",
         collectedAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
         createdAt: new Date(Date.now() - 6 * 60 * 1000).toISOString(),
-      }
+      },
     ];
   }
   return results;
@@ -2271,10 +2805,10 @@ export async function upsertOtTopologyNode(node: any): Promise<void> {
          VALUES (
            ${node.ipAddress},
            ${node.macAddress ?? null},
-           ${node.hostname   ?? null},
+           ${node.hostname ?? null},
            ${node.deviceType ?? null},
-           ${node.vendor     ?? null},
-           ${node.protocol   ?? null},
+           ${node.vendor ?? null},
+           ${node.protocol ?? null},
            0, 1, NOW(), NOW(), NOW(), NOW()
          )
          ON DUPLICATE KEY UPDATE
@@ -2287,35 +2821,54 @@ export async function upsertOtTopologyNode(node: any): Promise<void> {
            isActive   = 1,
            updatedAt  = NOW()`
     );
-  } catch (err) { logger.error("[DB] upsertOtTopologyNode failed", err); }
+  } catch (err) {
+    logger.error("[DB] upsertOtTopologyNode failed", err);
+  }
 }
-
 
 export async function getOtTopologyNodes(): Promise<any[]> {
   const db = await getDb();
   let results: any[] = [];
   if (db) {
     try {
-      const rows = await db.execute("SELECT * FROM ot_topology_nodes ORDER BY lastSeen DESC LIMIT 200");
-      results = Array.isArray(rows[0]) ? rows[0] as any[] : [];
+      const rows = await db.execute(
+        "SELECT * FROM ot_topology_nodes ORDER BY lastSeen DESC LIMIT 200"
+      );
+      results = Array.isArray(rows[0]) ? (rows[0] as any[]) : [];
     } catch {}
   }
-  
+
   if (results.length === 0) {
     const mockNodes = [];
     mockNodes.push({
-      id: 1, ipAddress: "192.168.1.254", macAddress: "00:1A:2B:99:88:77",
-      hostname: "pfSense-FW", deviceType: "Firewall", vendor: "Palo Alto",
-      protocol: "HTTPS", isAuthorized: true, isActive: true,
+      id: 1,
+      ipAddress: "192.168.1.254",
+      macAddress: "00:1A:2B:99:88:77",
+      hostname: "pfSense-FW",
+      deviceType: "Firewall",
+      vendor: "Palo Alto",
+      protocol: "HTTPS",
+      isAuthorized: true,
+      isActive: true,
       firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
-      lastSeen: new Date().toISOString(), riskScore: 0.1, location: "DMZ"
+      lastSeen: new Date().toISOString(),
+      riskScore: 0.1,
+      location: "DMZ",
     });
     mockNodes.push({
-      id: 2, ipAddress: "192.168.1.1", macAddress: "00:1A:2B:11:22:33",
-      hostname: "Core-SW-01", deviceType: "Switch", vendor: "Cisco",
-      protocol: "SSH", isAuthorized: true, isActive: true,
+      id: 2,
+      ipAddress: "192.168.1.1",
+      macAddress: "00:1A:2B:11:22:33",
+      hostname: "Core-SW-01",
+      deviceType: "Switch",
+      vendor: "Cisco",
+      protocol: "SSH",
+      isAuthorized: true,
+      isActive: true,
       firstSeen: new Date(Date.now() - 30 * 24 * 3600000).toISOString(),
-      lastSeen: new Date().toISOString(), riskScore: 0.5, location: "Level 2"
+      lastSeen: new Date().toISOString(),
+      riskScore: 0.5,
+      location: "Level 2",
     });
 
     const vendors = ["Siemens", "Schneider", "Rockwell", "ABB", "Omron"];
@@ -2328,23 +2881,33 @@ export async function getOtTopologyNodes(): Promise<any[]> {
       const dType = deviceTypes[i % deviceTypes.length];
       const vendor = vendors[i % vendors.length];
       const octet4 = (i % 250) + 2;
-      
+
       mockNodes.push({
-        id: i, 
-        ipAddress: `10.10.1.${octet4}`, 
-        macAddress: `00:1A:2B:${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}:${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}:${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}`,
-        hostname: isRogue ? "Unknown-Node" : `${vendor}-${dType}-${i}`, 
-        deviceType: isRogue ? "Unknown" : dType, 
+        id: i,
+        ipAddress: `10.10.1.${octet4}`,
+        macAddress: `00:1A:2B:${Math.floor(Math.random() * 255)
+          .toString(16)
+          .padStart(2, "0")}:${Math.floor(Math.random() * 255)
+          .toString(16)
+          .padStart(2, "0")}:${Math.floor(Math.random() * 255)
+          .toString(16)
+          .padStart(2, "0")}`,
+        hostname: isRogue ? "Unknown-Node" : `${vendor}-${dType}-${i}`,
+        deviceType: isRogue ? "Unknown" : dType,
         vendor: isRogue ? "Generic" : vendor,
-        protocol: isRogue ? "HTTP, SSH" : protocols[i % protocols.length], 
-        isAuthorized: !isRogue, 
+        protocol: isRogue ? "HTTP, SSH" : protocols[i % protocols.length],
+        isAuthorized: !isRogue,
         isActive: Math.random() > 0.1,
-        connectedToSwitch: "Core-SW-01", 
+        connectedToSwitch: "Core-SW-01",
         switchPort: `Fa0/${(i % 48) + 1}`,
-        firstSeen: new Date(Date.now() - (Math.random() * 30) * 24 * 3600000).toISOString(),
-        lastSeen: new Date(Date.now() - (Math.random() * 2) * 3600000).toISOString(), 
-        riskScore: isRogue ? 7.5 + Math.random()*2.5 : Math.random() * 2, 
-        location: levels[i % levels.length]
+        firstSeen: new Date(
+          Date.now() - Math.random() * 30 * 24 * 3600000
+        ).toISOString(),
+        lastSeen: new Date(
+          Date.now() - Math.random() * 2 * 3600000
+        ).toISOString(),
+        riskScore: isRogue ? 7.5 + Math.random() * 2.5 : Math.random() * 2,
+        location: levels[i % levels.length],
       });
     }
     return mockNodes;
@@ -2359,7 +2922,7 @@ export async function getAssetVulnerabilities() {
   // Match assets with threat intelligence based on manufacturer/model keywords
   // This simulates the 'proactive' correlation requested
   try {
-    const matches = await drizzleDb.execute(sql`
+    const matches = (await drizzleDb.execute(sql`
       SELECT 
         a.id as assetId, 
         a.name as assetName, 
@@ -2375,9 +2938,13 @@ export async function getAssetVulnerabilities() {
       WHERE a.status = 'online'
       ORDER BY ti.severity DESC, a.id ASC
       LIMIT 50
-    `) as any;
+    `)) as any;
 
-    return Array.isArray(matches[0]) ? matches[0] : (Array.isArray(matches) ? matches : []);
+    return Array.isArray(matches[0])
+      ? matches[0]
+      : Array.isArray(matches)
+        ? matches
+        : [];
   } catch (err) {
     logger.error("[DB] getAssetVulnerabilities failed", err);
     return [];
@@ -2390,13 +2957,17 @@ export async function runAutomatedAssetDiscovery() {
 
   try {
     // Scan traffic_logs for new IPs not in assets table
-    const newAssets = await drizzleDb.execute(sql`
+    const newAssets = (await drizzleDb.execute(sql`
       SELECT DISTINCT source_ip, protocol 
       FROM traffic_logs 
       WHERE source_ip NOT IN (SELECT ip_address FROM assets)
-    `) as any;
-    const rows = Array.isArray(newAssets[0]) ? newAssets[0] : (Array.isArray(newAssets) ? newAssets : []);
-    
+    `)) as any;
+    const rows = Array.isArray(newAssets[0])
+      ? newAssets[0]
+      : Array.isArray(newAssets)
+        ? newAssets
+        : [];
+
     return { discovered: rows.length, lastScan: new Date() };
   } catch (err) {
     logger.error("[DB] runAutomatedAssetDiscovery failed", err);

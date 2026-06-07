@@ -1,17 +1,29 @@
 import { eq, desc } from "drizzle-orm";
 import { getDb } from "./db";
-import { experiments, InsertExperiment, experimentRuns, automlSessions } from "../drizzle/schema";
+import {
+  experiments,
+  InsertExperiment,
+  experimentRuns,
+  automlSessions,
+} from "../drizzle/schema";
 
 export async function getAllExperiments() {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(experiments).orderBy(desc(experiments.createdAt));
+  return await db
+    .select()
+    .from(experiments)
+    .orderBy(desc(experiments.createdAt));
 }
 
 export async function getExperimentById(id: number) {
   const db = await getDb();
   if (!db) return null;
-  const res = await db.select().from(experiments).where(eq(experiments.id, id)).limit(1);
+  const res = await db
+    .select()
+    .from(experiments)
+    .where(eq(experiments.id, id))
+    .limit(1);
   return res.length > 0 ? res[0] : null;
 }
 
@@ -25,11 +37,19 @@ export async function createExperiment(data: InsertExperiment) {
 export async function getExperimentRuns(experimentDbId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(experimentRuns).where(eq(experimentRuns.experimentDbId, experimentDbId)).orderBy(desc(experimentRuns.createdAt));
+  return await db
+    .select()
+    .from(experimentRuns)
+    .where(eq(experimentRuns.experimentDbId, experimentDbId))
+    .orderBy(desc(experimentRuns.createdAt));
 }
 
 export async function getExperimentSessions(experimentId: string) {
-    const db = await getDb();
-    if (!db) return [];
-    return await db.select().from(automlSessions).where(eq(automlSessions.experimentId, experimentId)).orderBy(desc(automlSessions.createdAt));
+  const db = await getDb();
+  if (!db) return [];
+  return await db
+    .select()
+    .from(automlSessions)
+    .where(eq(automlSessions.experimentId, experimentId))
+    .orderBy(desc(automlSessions.createdAt));
 }

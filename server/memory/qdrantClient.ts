@@ -13,7 +13,9 @@ const VECTOR_SIZE = 4096; // Adjust based on embedding model (e.g. nomic-embed-t
 export async function initQdrant() {
   try {
     const collections = await qdrant.getCollections();
-    const exists = collections.collections.some((c) => c.name === COLLECTION_NAME);
+    const exists = collections.collections.some(
+      c => c.name === COLLECTION_NAME
+    );
 
     if (!exists) {
       console.log(`[Qdrant] Creating collection: ${COLLECTION_NAME}`);
@@ -23,7 +25,9 @@ export async function initQdrant() {
           distance: "Cosine",
         },
       });
-      console.log(`[Qdrant] Collection ${COLLECTION_NAME} created successfully.`);
+      console.log(
+        `[Qdrant] Collection ${COLLECTION_NAME} created successfully.`
+      );
     } else {
       console.log(`[Qdrant] Collection ${COLLECTION_NAME} already exists.`);
     }
@@ -48,13 +52,13 @@ export async function embedText(text: string): Promise<number[]> {
     }
 
     const data = await response.json();
-    
+
     // Ensure the vector matches VECTOR_SIZE (pad or truncate if necessary)
     const vector = data.embedding;
     if (vector.length < VECTOR_SIZE) {
-       const padded = new Array(VECTOR_SIZE).fill(0);
-       for(let i=0; i<vector.length; i++) padded[i] = vector[i];
-       return padded;
+      const padded = new Array(VECTOR_SIZE).fill(0);
+      for (let i = 0; i < vector.length; i++) padded[i] = vector[i];
+      return padded;
     }
     return vector.slice(0, VECTOR_SIZE);
   } catch (error) {
@@ -64,7 +68,10 @@ export async function embedText(text: string): Promise<number[]> {
   }
 }
 
-export async function saveMemoryFact(text: string, payload: Record<string, any>) {
+export async function saveMemoryFact(
+  text: string,
+  payload: Record<string, any>
+) {
   try {
     const vector = await embedText(text);
     const id = randomUUID();
@@ -77,7 +84,7 @@ export async function saveMemoryFact(text: string, payload: Record<string, any>)
           payload: {
             ...payload,
             text,
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
           },
         },
       ],

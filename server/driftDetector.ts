@@ -25,7 +25,12 @@
 import { logger } from "./logger";
 import { getDb } from "./db";
 import { sql } from "drizzle-orm";
-import { runChampionChallenger, registerModelVersion, startExperimentRun, finishExperimentRun } from "./modelRegistry";
+import {
+  runChampionChallenger,
+  registerModelVersion,
+  startExperimentRun,
+  finishExperimentRun,
+} from "./modelRegistry";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -61,7 +66,11 @@ export interface DriftReport {
  * Calculate Population Stability Index between two distributions.
  * Uses 10 equal-width bins.
  */
-function calculatePSI(baseline: number[], current: number[], bins = 10): number {
+function calculatePSI(
+  baseline: number[],
+  current: number[],
+  bins = 10
+): number {
   if (baseline.length < 10 || current.length < 10) return 0;
 
   const min = Math.min(...baseline, ...current);
@@ -70,7 +79,7 @@ function calculatePSI(baseline: number[], current: number[], bins = 10): number 
 
   const binWidth = (max - min) / bins;
   const baselineBins = new Array(bins).fill(0);
-  const currentBins  = new Array(bins).fill(0);
+  const currentBins = new Array(bins).fill(0);
 
   for (const v of baseline) {
     const idx = Math.min(Math.floor((v - min) / binWidth), bins - 1);
@@ -88,7 +97,7 @@ function calculatePSI(baseline: number[], current: number[], bins = 10): number 
   let psi = 0;
   for (let i = 0; i < bins; i++) {
     const bPct = Math.max(baselineBins[i] / bTotal, eps);
-    const cPct = Math.max(currentBins[i]  / cTotal, eps);
+    const cPct = Math.max(currentBins[i] / cTotal, eps);
     psi += (cPct - bPct) * Math.log(cPct / bPct);
   }
 
@@ -96,15 +105,19 @@ function calculatePSI(baseline: number[], current: number[], bins = 10): number 
 }
 
 function psiSeverity(psi: number): DriftSeverity {
-  if (psi < 0.1)  return "none";
+  if (psi < 0.1) return "none";
   if (psi < 0.25) return "moderate";
   return "severe";
 }
 
 // ─── KS Test (simplified) ────────────────────────────────────────────────────
 
-function calculateKS(baseline: number[], current: number[]): { ksStatistic: number; pValue: number } {
-  if (baseline.length < 5 || current.length < 5) return { ksStatistic: 0, pValue: 1 };
+function calculateKS(
+  baseline: number[],
+  current: number[]
+): { ksStatistic: number; pValue: number } {
+  if (baseline.length < 5 || current.length < 5)
+    return { ksStatistic: 0, pValue: 1 };
 
   const sorted1 = [...baseline].sort((a, b) => a - b);
   const sorted2 = [...current].sort((a, b) => a - b);
@@ -112,7 +125,8 @@ function calculateKS(baseline: number[], current: number[]): { ksStatistic: numb
   const n2 = sorted2.length;
 
   let maxDiff = 0;
-  let i = 0, j = 0;
+  let i = 0,
+    j = 0;
 
   while (i < n1 && j < n2) {
     const cdf1 = i / n1;
@@ -127,7 +141,10 @@ function calculateKS(baseline: number[], current: number[]): { ksStatistic: numb
   const lambda = (Math.sqrt(n) + 0.12 + 0.11 / Math.sqrt(n)) * maxDiff;
   const pValue = 2 * Math.exp(-2 * lambda * lambda);
 
-  return { ksStatistic: Math.round(maxDiff * 10000) / 10000, pValue: Math.round(pValue * 10000) / 10000 };
+  return {
+    ksStatistic: Math.round(maxDiff * 10000) / 10000,
+    pValue: Math.round(pValue * 10000) / 10000,
+  };
 }
 
 // ─── Data Fetching ────────────────────────────────────────────────────────────
@@ -136,46 +153,64 @@ async function fetchAnomalyScores(from: Date, to: Date): Promise<number[]> {
   const drizzleDb = await getDb();
   if (!drizzleDb) return [];
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT anomalyScore FROM traffic_logs
     WHERE timestamp BETWEEN ${from} AND ${to}
       AND anomalyScore IS NOT NULL
     LIMIT 5000
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => Number(r.anomalyScore)).filter((v) => !isNaN(v));
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  return rows.map(r => Number(r.anomalyScore)).filter(v => !isNaN(v));
 }
 
 async function fetchPacketSizes(from: Date, to: Date): Promise<number[]> {
   const drizzleDb = await getDb();
   if (!drizzleDb) return [];
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT packet_size FROM traffic_logs
     WHERE timestamp BETWEEN ${from} AND ${to}
       AND packet_size IS NOT NULL
     LIMIT 5000
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => Number(r.packet_size)).filter((v) => !isNaN(v));
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  return rows.map(r => Number(r.packet_size)).filter(v => !isNaN(v));
 }
 
-async function fetchCurrentModelPerformance(): Promise<{ f1: number; auc: number }> {
+async function fetchCurrentModelPerformance(): Promise<{
+  f1: number;
+  auc: number;
+}> {
   const drizzleDb = await getDb();
   if (!drizzleDb) return { f1: 0.8571, auc: 0.9453 };
 
   // Try to get from model_registry first (production model)
   try {
-    const result = await drizzleDb.execute(sql`
+    const result = (await drizzleDb.execute(sql`
       SELECT metrics FROM model_registry
       WHERE stage = 'Production'
       ORDER BY updated_at DESC LIMIT 1
-    `) as any;
-    const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+    `)) as any;
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
     if (rows[0]?.metrics) {
-      const m = typeof rows[0].metrics === "string" ? JSON.parse(rows[0].metrics) : rows[0].metrics;
+      const m =
+        typeof rows[0].metrics === "string"
+          ? JSON.parse(rows[0].metrics)
+          : rows[0].metrics;
       return { f1: Number(m.f1Score ?? 0.8571), auc: Number(m.auc ?? 0.9453) };
     }
   } catch {
@@ -183,16 +218,20 @@ async function fetchCurrentModelPerformance(): Promise<{ f1: number; auc: number
   }
 
   // Fallback to automl_sessions
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT f1_score, auc FROM automl_sessions
     WHERE status = 'Completed'
     ORDER BY completed_at DESC LIMIT 1
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return {
-    f1: Number(rows[0]?.f1_score  ?? 0.8571),
-    auc: Number(rows[0]?.auc      ?? 0.9453),
+    f1: Number(rows[0]?.f1_score ?? 0.8571),
+    auc: Number(rows[0]?.auc ?? 0.9453),
   };
 }
 
@@ -237,10 +276,12 @@ export async function runDriftDetection(
   await ensureDriftTable();
 
   const now = new Date();
-  const windowEnd   = now;
+  const windowEnd = now;
   const windowStart = new Date(now.getTime() - windowHours * 60 * 60_000);
   const baselineEnd = new Date(now.getTime() - windowHours * 60 * 60_000);
-  const baselineStart = new Date(now.getTime() - (windowHours + baselineHours) * 60 * 60_000);
+  const baselineStart = new Date(
+    now.getTime() - (windowHours + baselineHours) * 60 * 60_000
+  );
 
   logger.info("[Drift Detector] Starting drift detection cycle", {
     modelName,
@@ -249,7 +290,13 @@ export async function runDriftDetection(
   });
 
   // Fetch data for both windows
-  const [baselineScores, currentScores, baselineSizes, currentSizes, performance] = await Promise.all([
+  const [
+    baselineScores,
+    currentScores,
+    baselineSizes,
+    currentSizes,
+    performance,
+  ] = await Promise.all([
     fetchAnomalyScores(baselineStart, baselineEnd),
     fetchAnomalyScores(windowStart, windowEnd),
     fetchPacketSizes(baselineStart, baselineEnd),
@@ -258,12 +305,12 @@ export async function runDriftDetection(
   ]);
 
   // Feature drift via PSI
-  const scorePSI    = calculatePSI(baselineScores, currentScores);
-  const sizePSI     = calculatePSI(baselineSizes, currentSizes);
+  const scorePSI = calculatePSI(baselineScores, currentScores);
+  const sizePSI = calculatePSI(baselineSizes, currentSizes);
 
   const featureDrift = [
     { feature: "anomalyScore", psi: scorePSI, severity: psiSeverity(scorePSI) },
-    { feature: "packet_size",   psi: sizePSI,  severity: psiSeverity(sizePSI)  },
+    { feature: "packet_size", psi: sizePSI, severity: psiSeverity(sizePSI) },
   ];
 
   // Prediction distribution drift via KS
@@ -275,12 +322,14 @@ export async function runDriftDetection(
   };
 
   // Performance degradation
-  const f1Threshold  = parseFloat(process.env.MODEL_RETRAIN_F1_THRESHOLD  ?? "0.80");
-  const baselineF1   = 0.8571; // HAI 21.03 benchmark
-  const deltaF1      = performance.f1 - baselineF1;
+  const f1Threshold = parseFloat(
+    process.env.MODEL_RETRAIN_F1_THRESHOLD ?? "0.80"
+  );
+  const baselineF1 = 0.8571; // HAI 21.03 benchmark
+  const deltaF1 = performance.f1 - baselineF1;
 
   const performanceDrift = {
-    currentF1:      performance.f1,
+    currentF1: performance.f1,
     baselineF1,
     deltaF1,
     belowThreshold: performance.f1 < f1Threshold,
@@ -294,7 +343,8 @@ export async function runDriftDetection(
   }, "none");
 
   let overallSeverity: DriftSeverity = maxFeatureSeverity;
-  if (predictionDrift.drifted && overallSeverity === "none") overallSeverity = "moderate";
+  if (predictionDrift.drifted && overallSeverity === "none")
+    overallSeverity = "moderate";
   if (performanceDrift.belowThreshold) overallSeverity = "severe";
 
   // Retraining decision
@@ -303,7 +353,11 @@ export async function runDriftDetection(
   let retrainingTriggered = false;
 
   if (shouldRetrain && process.env.MODEL_AUTO_RETRAIN !== "0") {
-    retrainingReason = buildRetrainingReason(featureDrift, predictionDrift, performanceDrift);
+    retrainingReason = buildRetrainingReason(
+      featureDrift,
+      predictionDrift,
+      performanceDrift
+    );
     retrainingTriggered = await triggerRetraining(modelName, retrainingReason);
   }
 
@@ -348,9 +402,15 @@ export async function runDriftDetection(
   return report;
 }
 
-async function triggerRetraining(modelName: string, reason: string): Promise<boolean> {
+async function triggerRetraining(
+  modelName: string,
+  reason: string
+): Promise<boolean> {
   try {
-    logger.info("[Drift Detector] Triggering automated retraining", { modelName, reason });
+    logger.info("[Drift Detector] Triggering automated retraining", {
+      modelName,
+      reason,
+    });
 
     // Log experiment run
     const runId = await startExperimentRun({
@@ -365,10 +425,10 @@ async function triggerRetraining(modelName: string, reason: string): Promise<boo
     //   await execFile("python", ["train_model.py", "--run-id", runId, "--model", modelName]);
     const simulatedMetrics = {
       accuracy: 0.9948,
-      f1Score:  0.8571 + Math.random() * 0.02, // slight variation to simulate new training
+      f1Score: 0.8571 + Math.random() * 0.02, // slight variation to simulate new training
       precision: 0.82,
-      recall:   0.90,
-      auc:      0.9453 + Math.random() * 0.01,
+      recall: 0.9,
+      auc: 0.9453 + Math.random() * 0.01,
       trainingDurationMs: 45_000,
     };
 
@@ -389,10 +449,16 @@ async function triggerRetraining(modelName: string, reason: string): Promise<boo
     // Run champion/challenger
     await runChampionChallenger(modelName, newVersion.version);
 
-    logger.info("[Drift Detector] Retraining pipeline completed", { modelName, newVersion: newVersion.version });
+    logger.info("[Drift Detector] Retraining pipeline completed", {
+      modelName,
+      newVersion: newVersion.version,
+    });
     return true;
   } catch (err: any) {
-    logger.error("[Drift Detector] Retraining pipeline failed", { modelName, message: err?.message });
+    logger.error("[Drift Detector] Retraining pipeline failed", {
+      modelName,
+      message: err?.message,
+    });
     return false;
   }
 }
@@ -404,17 +470,23 @@ function buildRetrainingReason(
 ): string {
   const parts: string[] = [];
 
-  const severeDrift = featureDrift.filter((f) => f.severity === "severe");
+  const severeDrift = featureDrift.filter(f => f.severity === "severe");
   if (severeDrift.length > 0) {
-    parts.push(`Severe feature drift in [${severeDrift.map((f) => `${f.feature}(PSI=${f.psi})`).join(", ")}]`);
+    parts.push(
+      `Severe feature drift in [${severeDrift.map(f => `${f.feature}(PSI=${f.psi})`).join(", ")}]`
+    );
   }
 
   if (predictionDrift.drifted) {
-    parts.push(`Prediction distribution shift (KS=${predictionDrift.ksStatistic}, p=${predictionDrift.pValue})`);
+    parts.push(
+      `Prediction distribution shift (KS=${predictionDrift.ksStatistic}, p=${predictionDrift.pValue})`
+    );
   }
 
   if (performanceDrift.belowThreshold) {
-    parts.push(`F1 below threshold: ${(performanceDrift.currentF1 * 100).toFixed(2)}% < ${(parseFloat(process.env.MODEL_RETRAIN_F1_THRESHOLD ?? "0.80") * 100).toFixed(0)}%`);
+    parts.push(
+      `F1 below threshold: ${(performanceDrift.currentF1 * 100).toFixed(2)}% < ${(parseFloat(process.env.MODEL_RETRAIN_F1_THRESHOLD ?? "0.80") * 100).toFixed(0)}%`
+    );
   }
 
   return parts.join(" | ");
@@ -423,33 +495,55 @@ function buildRetrainingReason(
 /**
  * Get latest drift reports for a model.
  */
-export async function getLatestDriftReports(modelName: string, limit = 10): Promise<DriftReport[]> {
+export async function getLatestDriftReports(
+  modelName: string,
+  limit = 10
+): Promise<DriftReport[]> {
   await ensureDriftTable();
   const drizzleDb = await getDb();
   if (!drizzleDb) return [];
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT * FROM ${sql.raw(DRIFT_TABLE)}
     WHERE model_name = ${modelName}
     ORDER BY timestamp DESC
     LIMIT ${limit}
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => ({
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  return rows.map(r => ({
     timestamp: new Date(r.timestamp),
     modelName: String(r.model_name),
-    featureDrift:      safeParseJson(r.feature_drift_json,     []),
-    predictionDrift:   safeParseJson(r.prediction_drift_json,  { ksStatistic: 0, pValue: 1, drifted: false }),
-    performanceDrift:  safeParseJson(r.performance_drift_json, { currentF1: 0, baselineF1: 0, deltaF1: 0, belowThreshold: false }),
-    overallSeverity:   r.overall_severity as DriftSeverity,
+    featureDrift: safeParseJson(r.feature_drift_json, []),
+    predictionDrift: safeParseJson(r.prediction_drift_json, {
+      ksStatistic: 0,
+      pValue: 1,
+      drifted: false,
+    }),
+    performanceDrift: safeParseJson(r.performance_drift_json, {
+      currentF1: 0,
+      baselineF1: 0,
+      deltaF1: 0,
+      belowThreshold: false,
+    }),
+    overallSeverity: r.overall_severity as DriftSeverity,
     retrainingTriggered: !!r.retraining_triggered,
-    retrainingReason:  r.retraining_reason ? String(r.retraining_reason) : undefined,
+    retrainingReason: r.retraining_reason
+      ? String(r.retraining_reason)
+      : undefined,
   }));
 }
 
 function safeParseJson<T>(value: unknown, fallback: T): T {
   if (value === null || value === undefined) return fallback;
   if (typeof value === "object") return value as T;
-  try { return JSON.parse(String(value)) as T; } catch { return fallback; }
+  try {
+    return JSON.parse(String(value)) as T;
+  } catch {
+    return fallback;
+  }
 }

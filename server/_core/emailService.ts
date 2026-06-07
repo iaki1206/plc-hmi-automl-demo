@@ -13,7 +13,9 @@ function getTransporter() {
   const port = parseInt(process.env.SMTP_PORT || "465", 10);
 
   if (!user || !pass) {
-    logger.warn("[EmailService] SMTP credentials not configured. Emails will be logged to console instead of sent.");
+    logger.warn(
+      "[EmailService] SMTP credentials not configured. Emails will be logged to console instead of sent."
+    );
     return null;
   }
 
@@ -63,10 +65,15 @@ export async function sendVerificationCode(to: string, code: string) {
       subject,
       html,
     });
-    logger.info(`[EmailService] Verification email sent to ${to}: ${info.messageId}`);
+    logger.info(
+      `[EmailService] Verification email sent to ${to}: ${info.messageId}`
+    );
     return true;
   } catch (error) {
-    logger.error(`[EmailService] Failed to send verification email to ${to}:`, error);
+    logger.error(
+      `[EmailService] Failed to send verification email to ${to}:`,
+      error
+    );
     throw new Error("Failed to send email");
   }
 }

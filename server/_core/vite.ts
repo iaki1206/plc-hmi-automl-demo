@@ -4,11 +4,14 @@ import { type Server } from "http";
 import path from "path";
 import { logger } from "../logger";
 
-export async function setupVite(app: Express, server: Server, hmrClientPort: number, hmrHost: string) {
-  const [{ createServer: createViteServer }, { default: viteConfigExport }] = await Promise.all([
-    import("vite"),
-    import("../../vite.config"),
-  ]);
+export async function setupVite(
+  app: Express,
+  server: Server,
+  hmrClientPort: number,
+  hmrHost: string
+) {
+  const [{ createServer: createViteServer }, { default: viteConfigExport }] =
+    await Promise.all([import("vite"), import("../../vite.config")]);
 
   const resolvedViteConfig =
     typeof viteConfigExport === "function"

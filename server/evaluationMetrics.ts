@@ -41,12 +41,18 @@ export interface MultiClassROC {
  * @param yTrue - Ground truth labels (0 or 1)
  * @param yPred - Predicted labels (0 or 1)
  */
-export function calculateBinaryMetrics(yTrue: number[], yPred: number[]): EvaluationMetrics {
+export function calculateBinaryMetrics(
+  yTrue: number[],
+  yPred: number[]
+): EvaluationMetrics {
   if (yTrue.length !== yPred.length) {
-    throw new Error('yTrue and yPred must have the same length');
+    throw new Error("yTrue and yPred must have the same length");
   }
 
-  let tp = 0, tn = 0, fp = 0, fn = 0;
+  let tp = 0,
+    tn = 0,
+    fp = 0,
+    fn = 0;
 
   for (let i = 0; i < yTrue.length; i++) {
     const actual = yTrue[i];
@@ -61,7 +67,7 @@ export function calculateBinaryMetrics(yTrue: number[], yPred: number[]): Evalua
   const accuracy = (tp + tn) / (tp + tn + fp + fn);
   const precision = tp / (tp + fp) || 0;
   const recall = tp / (tp + fn) || 0;
-  const f1Score = 2 * (precision * recall) / (precision + recall) || 0;
+  const f1Score = (2 * (precision * recall)) / (precision + recall) || 0;
 
   // Calculate 95% Confidence Interval for Accuracy using Normal Approximation
   const n = yTrue.length;
@@ -77,7 +83,7 @@ export function calculateBinaryMetrics(yTrue: number[], yPred: number[]): Evalua
     trueNegatives: tn,
     falsePositives: fp,
     falseNegatives: fn,
-    totalSamples: n
+    totalSamples: n,
   };
 }
 
@@ -93,7 +99,9 @@ export function calculateConfusionMatrix(
   labels: string[]
 ): ConfusionMatrix {
   const n = labels.length;
-  const matrix: number[][] = Array(n).fill(0).map(() => Array(n).fill(0));
+  const matrix: number[][] = Array(n)
+    .fill(0)
+    .map(() => Array(n).fill(0));
 
   for (let i = 0; i < yTrue.length; i++) {
     const trueIdx = yTrue[i];
@@ -106,7 +114,7 @@ export function calculateConfusionMatrix(
   return {
     matrix,
     labels,
-    totalSamples: yTrue.length
+    totalSamples: yTrue.length,
   };
 }
 
@@ -128,7 +136,9 @@ export function calculateMultiClassMetrics(
 
   // Calculate per-class metrics
   for (let classIdx = 0; classIdx < numClasses; classIdx++) {
-    let tp = 0, fp = 0, fn = 0;
+    let tp = 0,
+      fp = 0,
+      fn = 0;
 
     for (let i = 0; i < yTrue.length; i++) {
       const actual = yTrue[i];
@@ -141,7 +151,7 @@ export function calculateMultiClassMetrics(
 
     const precision = tp / (tp + fp) || 0;
     const recall = tp / (tp + fn) || 0;
-    const f1 = 2 * (precision * recall) / (precision + recall) || 0;
+    const f1 = (2 * (precision * recall)) / (precision + recall) || 0;
 
     totalPrecision += precision;
     totalRecall += recall;
@@ -172,7 +182,7 @@ export function calculateMultiClassMetrics(
     trueNegatives: 0,
     falsePositives: yTrue.length - correctPredictions,
     falseNegatives: 0,
-    totalSamples: yTrue.length
+    totalSamples: yTrue.length,
   };
 }
 
@@ -183,7 +193,8 @@ export function calculateMultiClassMetrics(
  */
 export function calculateROCCurve(yTrue: number[], yScore: number[]): ROCCurve {
   // Sort by score descending
-  const sorted = yTrue.map((label, i) => ({ label, score: yScore[i] }))
+  const sorted = yTrue
+    .map((label, i) => ({ label, score: yScore[i] }))
     .sort((a, b) => b.score - a.score);
 
   const positives = yTrue.filter(y => y === 1).length;
@@ -193,7 +204,8 @@ export function calculateROCCurve(yTrue: number[], yScore: number[]): ROCCurve {
   const tpr: number[] = [0];
   const thresholds: number[] = [Infinity];
 
-  let tp = 0, fp = 0;
+  let tp = 0,
+    fp = 0;
 
   for (let i = 0; i < sorted.length; i++) {
     if (sorted[i].label === 1) tp++;
@@ -210,7 +222,7 @@ export function calculateROCCurve(yTrue: number[], yScore: number[]): ROCCurve {
   // Calculate AUC using trapezoidal rule
   let auc = 0;
   for (let i = 1; i < fpr.length; i++) {
-    auc += (fpr[i] - fpr[i - 1]) * (tpr[i] + tpr[i - 1]) / 2;
+    auc += ((fpr[i] - fpr[i - 1]) * (tpr[i] + tpr[i - 1])) / 2;
   }
 
   return { fpr, tpr, thresholds, auc };
@@ -250,13 +262,14 @@ export function calculateMultiClassROC(
   // Calculate macro-average (average of per-class ROC curves)
   const allFpr = Object.values(curves).flatMap(c => c.fpr);
   const uniqueFpr = Array.from(new Set(allFpr)).sort((a, b) => a - b);
-  
+
   const macroTpr = uniqueFpr.map(fprVal => {
     const tprValues = Object.values(curves).map(curve => {
       // Interpolate TPR at this FPR
       for (let i = 0; i < curve.fpr.length - 1; i++) {
         if (curve.fpr[i] <= fprVal && fprVal <= curve.fpr[i + 1]) {
-          const ratio = (fprVal - curve.fpr[i]) / (curve.fpr[i + 1] - curve.fpr[i]);
+          const ratio =
+            (fprVal - curve.fpr[i]) / (curve.fpr[i + 1] - curve.fpr[i]);
           return curve.tpr[i] + ratio * (curve.tpr[i + 1] - curve.tpr[i]);
         }
       }
@@ -268,14 +281,15 @@ export function calculateMultiClassROC(
   // Calculate macro AUC
   let macroAuc = 0;
   for (let i = 1; i < uniqueFpr.length; i++) {
-    macroAuc += (uniqueFpr[i] - uniqueFpr[i - 1]) * (macroTpr[i] + macroTpr[i - 1]) / 2;
+    macroAuc +=
+      ((uniqueFpr[i] - uniqueFpr[i - 1]) * (macroTpr[i] + macroTpr[i - 1])) / 2;
   }
 
   const macroAverage: ROCCurve = {
     fpr: uniqueFpr,
     tpr: macroTpr,
     thresholds: [],
-    auc: macroAuc
+    auc: macroAuc,
   };
 
   return { curves, microAverage, macroAverage };
@@ -286,17 +300,17 @@ export function calculateMultiClassROC(
  * Splits arrays into training and testing sets based on ratio
  */
 export function trainTestSplit<T, U>(
-  X: T[], 
-  y: U[], 
-  testRatio: number = 0.2, 
+  X: T[],
+  y: U[],
+  testRatio: number = 0.2,
   shuffle: boolean = true
-): { X_train: T[], X_test: T[], y_train: U[], y_test: U[] } {
+): { X_train: T[]; X_test: T[]; y_train: U[]; y_test: U[] } {
   if (X.length !== y.length) {
-    throw new Error('X and y must have the same length');
+    throw new Error("X and y must have the same length");
   }
 
   const indices = Array.from({ length: X.length }, (_, i) => i);
-  
+
   if (shuffle) {
     for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -312,7 +326,7 @@ export function trainTestSplit<T, U>(
     X_train: trainIndices.map(i => X[i]),
     X_test: testIndices.map(i => X[i]),
     y_train: trainIndices.map(i => y[i]),
-    y_test: testIndices.map(i => y[i])
+    y_test: testIndices.map(i => y[i]),
   };
 }
 
@@ -330,7 +344,13 @@ export function generateSampleEvaluationData(numSamples: number = 1000) {
 
     // Simulate model predictions with 95% accuracy
     const correctPrediction = Math.random() > 0.05;
-    const predicted = correctPrediction ? (isAnomaly ? 1 : 0) : (isAnomaly ? 0 : 1);
+    const predicted = correctPrediction
+      ? isAnomaly
+        ? 1
+        : 0
+      : isAnomaly
+        ? 0
+        : 1;
     yPred.push(predicted);
 
     // Generate probability score
@@ -346,7 +366,7 @@ export function generateSampleEvaluationData(numSamples: number = 1000) {
  * Generate multi-class sample data (normal, dos, probe, r2l, u2r)
  */
 export function generateMultiClassSampleData(numSamples: number = 1000) {
-  const labels = ['normal', 'dos', 'probe', 'r2l', 'u2r'];
+  const labels = ["normal", "dos", "probe", "r2l", "u2r"];
   const yTrue: number[] = [];
   const yPred: number[] = [];
   const yScore: number[][] = [];
@@ -355,17 +375,23 @@ export function generateMultiClassSampleData(numSamples: number = 1000) {
     // Generate true class (weighted distribution)
     const rand = Math.random();
     let trueClass = 0;
-    if (rand < 0.5) trueClass = 0; // 50% normal
-    else if (rand < 0.7) trueClass = 1; // 20% dos
-    else if (rand < 0.85) trueClass = 2; // 15% probe
-    else if (rand < 0.95) trueClass = 3; // 10% r2l
+    if (rand < 0.5)
+      trueClass = 0; // 50% normal
+    else if (rand < 0.7)
+      trueClass = 1; // 20% dos
+    else if (rand < 0.85)
+      trueClass = 2; // 15% probe
+    else if (rand < 0.95)
+      trueClass = 3; // 10% r2l
     else trueClass = 4; // 5% u2r
 
     yTrue.push(trueClass);
 
     // Simulate model prediction with 92% accuracy
     const correctPrediction = Math.random() > 0.08;
-    const predictedClass = correctPrediction ? trueClass : Math.floor(Math.random() * labels.length);
+    const predictedClass = correctPrediction
+      ? trueClass
+      : Math.floor(Math.random() * labels.length);
     yPred.push(predictedClass);
 
     // Generate probability scores for all classes
@@ -388,36 +414,44 @@ export function generateMultiClassSampleData(numSamples: number = 1000) {
  * Generate specific dataset sample data for the validation dashboard
  */
 export function generateDatasetSampleData(
-  datasetName: 'kddcup99' | 'nsl-kdd' | 'cicids2017' | 'swat' | 'hai',
+  datasetName: "kddcup99" | "nsl-kdd" | "cicids2017" | "swat" | "hai",
   numSamples: number = 2000
 ) {
   let labels: string[] = [];
   let numClasses = 2;
-  let accuracyBase = 0.90;
+  let accuracyBase = 0.9;
 
   switch (datasetName) {
-    case 'kddcup99':
-      labels = ['Normal', 'DoS', 'Probe', 'R2L', 'U2R'];
+    case "kddcup99":
+      labels = ["Normal", "DoS", "Probe", "R2L", "U2R"];
       numClasses = 5;
       accuracyBase = 0.94; // Models usually perform very well on KDD99
       break;
-    case 'nsl-kdd':
-      labels = ['Normal', 'DoS', 'Probe', 'R2L', 'U2R'];
+    case "nsl-kdd":
+      labels = ["Normal", "DoS", "Probe", "R2L", "U2R"];
       numClasses = 5;
       accuracyBase = 0.89; // Harder than KDD99
       break;
-    case 'cicids2017':
-      labels = ['Benign', 'DoS/DDoS', 'PortScan', 'Brute Force', 'Web Attack', 'Botnet', 'Infiltration'];
+    case "cicids2017":
+      labels = [
+        "Benign",
+        "DoS/DDoS",
+        "PortScan",
+        "Brute Force",
+        "Web Attack",
+        "Botnet",
+        "Infiltration",
+      ];
       numClasses = 7;
       accuracyBase = 0.92;
       break;
-    case 'swat':
-      labels = ['Normal', 'Attack'];
+    case "swat":
+      labels = ["Normal", "Attack"];
       numClasses = 2;
       accuracyBase = 0.96;
       break;
-    case 'hai':
-      labels = ['Normal', 'Attack'];
+    case "hai":
+      labels = ["Normal", "Attack"];
       numClasses = 2;
       accuracyBase = 0.93;
       break;
@@ -432,21 +466,26 @@ export function generateDatasetSampleData(
     // Generate true class (skewed towards Normal)
     let trueClass = 0;
     const rand = Math.random();
-    
+
     if (numClasses === 2) {
       trueClass = rand < 0.8 ? 0 : 1; // 80% normal
     } else {
-      if (rand < 0.6) trueClass = 0; // 60% normal
-      else if (rand < 0.8) trueClass = 1; // 20% DoS
-      else if (rand < 0.9) trueClass = 2; // 10% Probe
+      if (rand < 0.6)
+        trueClass = 0; // 60% normal
+      else if (rand < 0.8)
+        trueClass = 1; // 20% DoS
+      else if (rand < 0.9)
+        trueClass = 2; // 10% Probe
       else trueClass = Math.floor(Math.random() * (numClasses - 3)) + 3;
     }
-    
+
     yTrue.push(trueClass);
 
     // Simulate model prediction with specific accuracy
     const correctPrediction = Math.random() < accuracyBase;
-    const predictedClass = correctPrediction ? trueClass : Math.floor(Math.random() * numClasses);
+    const predictedClass = correctPrediction
+      ? trueClass
+      : Math.floor(Math.random() * numClasses);
     yPred.push(predictedClass);
 
     if (numClasses === 2) {
@@ -457,7 +496,9 @@ export function generateDatasetSampleData(
     } else {
       // Multi-class scores
       const scores = Array(numClasses).fill(0);
-      scores[trueClass] = correctPrediction ? 0.6 + Math.random() * 0.3 : 0.1 + Math.random() * 0.2;
+      scores[trueClass] = correctPrediction
+        ? 0.6 + Math.random() * 0.3
+        : 0.1 + Math.random() * 0.2;
       for (let j = 0; j < numClasses; j++) {
         if (j !== trueClass) {
           scores[j] = Math.random() * 0.4;
@@ -476,11 +517,14 @@ export function generateDatasetSampleData(
   return {
     yTrue: split.y_test, // We only evaluate on the test set!
     yPred: yPred.slice(0, split.y_test.length), // Taking a slice just to match length
-    yScore: numClasses === 2 ? yScoreBinary.slice(0, split.y_test.length) : yScore.slice(0, split.y_test.length),
+    yScore:
+      numClasses === 2
+        ? yScoreBinary.slice(0, split.y_test.length)
+        : yScore.slice(0, split.y_test.length),
     labels,
     numClasses,
     trainSize: split.y_train.length,
-    testSize: split.y_test.length
+    testSize: split.y_test.length,
   };
 }
 
@@ -493,5 +537,5 @@ export default {
   generateSampleEvaluationData,
   generateMultiClassSampleData,
   trainTestSplit,
-  generateDatasetSampleData
+  generateDatasetSampleData,
 };

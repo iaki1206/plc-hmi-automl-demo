@@ -68,6 +68,8 @@ describe("haiDetectionRunner.runHAIDetection", () => {
     }));
 
     const { runHAIDetection } = await import("./haiDetectionRunner");
-    await expect(runHAIDetection({ experimentRunId: 1 })).rejects.toThrow("Database not available");
+    await expect(runHAIDetection({ experimentRunId: 1 })).rejects.toThrow(
+      "Database not available"
+    );
   });
 });

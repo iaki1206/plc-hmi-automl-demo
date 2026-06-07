@@ -1,6 +1,6 @@
-import { getDb } from '../server/db.js';
-import { sql } from 'drizzle-orm';
-import * as dotenv from 'dotenv';
+import { getDb } from "../server/db.js";
+import { sql } from "drizzle-orm";
+import * as dotenv from "dotenv";
 dotenv.config();
 process.env.DATABASE_URL = "mysql://neoflame:neoflame@localhost:3306/neoflame";
 
@@ -10,7 +10,7 @@ async function run() {
     console.log("Database not available.");
     return;
   }
-  
+
   console.log("Creating ml_experiments table...");
   try {
     await db.execute(sql`

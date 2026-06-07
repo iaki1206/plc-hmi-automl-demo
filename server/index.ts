@@ -31,4 +31,4 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => logger.error("Server failed to start:", err));
+startServer().catch(err => logger.error("Server failed to start:", err));

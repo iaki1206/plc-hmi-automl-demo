@@ -28,8 +28,9 @@ describe("callDataApi (security)", () => {
     globalThis.fetch = fetchSpy;
 
     const { callDataApi } = await import("./dataApi");
-    await expect(callDataApi("Youtube/search", { query: { q: "x" } })).rejects.toThrow(/forge.*url/i);
+    await expect(
+      callDataApi("Youtube/search", { query: { q: "x" } })
+    ).rejects.toThrow(/forge.*url/i);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
-

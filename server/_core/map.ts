@@ -1,9 +1,9 @@
 /**
  * Google Maps API Integration for Hermes WebDev Templates
- * 
+ *
  * Main function: makeRequest<T>(endpoint, params) - Makes authenticated requests to Google Maps APIs
  * All credentials are automatically injected. Array parameters use | as separator.
- * 
+ *
  * See API examples below the type definitions for usage patterns.
  */
 
@@ -46,7 +46,7 @@ interface RequestOptions {
 
 /**
  * Make authenticated requests to Google Maps APIs
- * 
+ *
  * @param endpoint - The API endpoint (e.g., "/maps/api/geocode/json")
  * @param params - Query parameters for the request
  * @param options - Additional request options
@@ -107,7 +107,11 @@ function validateForgeApiBaseUrl(baseUrl: string) {
     throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
   }
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local")
+  ) {
     throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
   }
   if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
@@ -123,7 +127,7 @@ function isPrivateOrLoopbackIp(ip: string) {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (ipv4) {
     const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if ([a, b].some(n => Number.isNaN(n) || n < 0 || n > 255)) return true;
     if (a === 10) return true;
     if (a === 127) return true;
     if (a === 0) return true;
@@ -363,7 +367,3 @@ export type RoadsResult = {
  * Output: Image URL (not JSON) - use directly in <img src={url} />
  * Note: Construct URL manually with getMapsConfig() for auth
  */
-
-
-
-

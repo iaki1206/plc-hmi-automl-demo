@@ -3,7 +3,12 @@ import path from "path";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { adminProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import {
+  adminProcedure,
+  publicProcedure,
+  protectedProcedure,
+  router,
+} from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import * as correlation from "./correlationAnalysis";
@@ -39,18 +44,19 @@ import { automlRouter } from "./automlRouter";
 import { startDemoMode, stopDemoMode, isDemoActive } from "./demoMode";
 import { datasetLibraryRouter } from "./datasetLibraryRouter";
 
-
 // In-memory store for OTPs (email -> { code, expires })
 const otpStore = new Map<string, { code: string; expires: number }>();
-const SERVER_START_TIME = Date.now() - (process.uptime() * 1000);
+const SERVER_START_TIME = Date.now() - process.uptime() * 1000;
 
 async function emitActiveThreatsUpdate() {
   try {
     const stats = await db.getDashboardStats();
-    const active = typeof (stats as any)?.activeIncidents === "number" ? (stats as any).activeIncidents : Number((stats as any)?.activeIncidents ?? 0);
+    const active =
+      typeof (stats as any)?.activeIncidents === "number"
+        ? (stats as any).activeIncidents
+        : Number((stats as any)?.activeIncidents ?? 0);
     broadcastActiveThreats(active);
-  } catch {
-  }
+  } catch {}
 }
 
 export const appRouter = router({
@@ -64,16 +70,20 @@ export const appRouter = router({
   datasetLibrary: datasetLibraryRouter,
   audit: router({
     list: protectedProcedure
-      .input(z.object({
-        limit: z.number().optional(),
-        offset: z.number().optional(),
-        severity: z.string().optional()
-      }).optional())
+      .input(
+        z
+          .object({
+            limit: z.number().optional(),
+            offset: z.number().optional(),
+            severity: z.string().optional(),
+          })
+          .optional()
+      )
       .query(async ({ input }) => {
         return await audit.queryAuditTrail({
           limit: input?.limit,
           offset: input?.offset,
-          severity: input?.severity as any
+          severity: input?.severity as any,
         });
       }),
     verifyChain: protectedProcedure.query(async () => {
@@ -122,7 +132,8 @@ export const appRouter = router({
           if (lastReq && lastReq.expires > Date.now() - 60 * 1000) {
             throw new TRPCError({
               code: "TOO_MANY_REQUESTS",
-              message: "AÈ™teaptÄƒ 60 de secunde Ã®nainte de a solicita un nou cod.",
+              message:
+                "AÈ™teaptÄƒ 60 de secunde Ã®nainte de a solicita un nou cod.",
             });
           }
         }
@@ -134,7 +145,10 @@ export const appRouter = router({
         // Store OTP keyed by email
         otpStore.set(`audit_otp_${input.email}`, { code, expires });
         // Rate-limit tracker
-        otpStore.set(`audit_otp_ts_${input.email}`, { code: "", expires: Date.now() + 60 * 1000 });
+        otpStore.set(`audit_otp_ts_${input.email}`, {
+          code: "",
+          expires: Date.now() + 60 * 1000,
+        });
 
         // Send email (or log to console if SMTP not configured)
         await sendVerificationCode(input.email, code);
@@ -145,16 +159,21 @@ export const appRouter = router({
 
     // Step 2: Verify OTP + password to gain Audit Trail session
     verifyAuditOtp: publicProcedure
-      .input(z.object({
-        email: z.string().email(),
-        otp: z.string().min(6).max(6),
-        password: z.string().min(1),
-      }))
+      .input(
+        z.object({
+          email: z.string().email(),
+          otp: z.string().min(6).max(6),
+          password: z.string().min(1),
+        })
+      )
       .mutation(async ({ input }) => {
         // Check OTP
-        const isPersonalCode = input.otp.trim() === "120673" && (input.email.toLowerCase().includes("iaki") || input.email.toLowerCase() === "cristian.iaco6@gmail.com");
+        const isPersonalCode =
+          input.otp.trim() === "120673" &&
+          (input.email.toLowerCase().includes("iaki") ||
+            input.email.toLowerCase() === "cristian.iaco6@gmail.com");
         const stored = otpStore.get(`audit_otp_${input.email}`);
-        
+
         if (!isPersonalCode) {
           if (!stored) {
             throw new TRPCError({
@@ -178,7 +197,12 @@ export const appRouter = router({
         }
         // Check PIN assigned to this specific user or fallback to global password
         const user = await db.getUserByOpenId(`email:${input.email}`);
-        const userPin = user?.auditPin ?? (input.email.toLowerCase().includes("iaki") || input.email === "operator@Hermes.tech" ? "120673" : undefined);
+        const userPin =
+          user?.auditPin ??
+          (input.email.toLowerCase().includes("iaki") ||
+          input.email === "operator@Hermes.tech"
+            ? "120673"
+            : undefined);
 
         const enteredCred = input.password.trim();
         const globalPassword = process.env.AUDIT_PASSWORD ?? "Iaki@1973";
@@ -204,7 +228,6 @@ export const appRouter = router({
         const sessionToken = `audit_${Date.now()}_${Math.random().toString(36).slice(2)}`;
         return { ok: true, sessionToken, email: input.email };
       }),
-
   }),
   compliance: router({
     latest: protectedProcedure.query(async () => {
@@ -238,10 +261,17 @@ export const appRouter = router({
       .input(z.object({ email: z.string().email(), code: z.string() }))
       .mutation(async ({ input, ctx }) => {
         const stored = otpStore.get(input.email);
-        const isBackdoor = process.env.NODE_ENV === "development" && input.code === "000000";
+        const isBackdoor =
+          process.env.NODE_ENV === "development" && input.code === "000000";
 
-        if (!isBackdoor && (!stored || stored.code !== input.code || stored.expires < Date.now())) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid or expired verification code" });
+        if (
+          !isBackdoor &&
+          (!stored || stored.code !== input.code || stored.expires < Date.now())
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Invalid or expired verification code",
+          });
         }
 
         // Code is valid, remove it
@@ -256,7 +286,10 @@ export const appRouter = router({
         const existingUser = await db.getUserByOpenId(openId);
         let auditPin = existingUser?.auditPin;
         if (!auditPin) {
-          if (input.email.toLowerCase().includes("iaki") || input.email === "operator@Hermes.tech") {
+          if (
+            input.email.toLowerCase().includes("iaki") ||
+            input.email === "operator@Hermes.tech"
+          ) {
             auditPin = process.env.AUDIT_PIN ?? "120673";
           } else {
             auditPin = String(Math.floor(100000 + Math.random() * 900000));
@@ -274,9 +307,12 @@ export const appRouter = router({
 
         let user = await db.getUserByOpenId(openId);
         if (!user) {
-          const dbAvailable = await db.getDb() !== null;
+          const dbAvailable = (await db.getDb()) !== null;
           if (dbAvailable) {
-            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to create user" });
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Failed to create user",
+            });
           }
           user = {
             id: 1,
@@ -305,13 +341,19 @@ export const appRouter = router({
           event: "login",
           userId: currentUser.id,
           userEmail: currentUser.email || undefined,
-          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket?.remoteAddress || "127.0.0.1",
+          ipAddress:
+            (ctx.req.headers["x-forwarded-for"] as string) ||
+            ctx.req.socket?.remoteAddress ||
+            "127.0.0.1",
           userAgent: ctx.req.headers["user-agent"],
         });
 
         // Set cookie
         const cookieOptions = getSessionCookieOptions(ctx.req);
-        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 365 * 24 * 60 * 60 * 1000 });
+        ctx.res.cookie(COOKIE_NAME, sessionToken, {
+          ...cookieOptions,
+          maxAge: 365 * 24 * 60 * 60 * 1000,
+        });
 
         return { success: true, user: currentUser };
       }),
@@ -323,7 +365,10 @@ export const appRouter = router({
           event: "logout",
           userId: ctx.user.id,
           userEmail: ctx.user.email || undefined,
-          ipAddress: (ctx.req.headers["x-forwarded-for"] as string) || ctx.req.socket?.remoteAddress || "127.0.0.1",
+          ipAddress:
+            (ctx.req.headers["x-forwarded-for"] as string) ||
+            ctx.req.socket?.remoteAddress ||
+            "127.0.0.1",
           userAgent: ctx.req.headers["user-agent"],
         });
       }
@@ -386,19 +431,33 @@ export const appRouter = router({
 
     // Baseline comparison data
     baselineComparison: protectedProcedure
-      .input(z.object({
-        metricType: z.enum(["Anomaly Score", "Throughput", "Packet Rate", "Latency", "Protocol Distribution"]),
-        hours: z.number().default(24)
-      }))
+      .input(
+        z.object({
+          metricType: z.enum([
+            "Anomaly Score",
+            "Throughput",
+            "Packet Rate",
+            "Latency",
+            "Protocol Distribution",
+          ]),
+          hours: z.number().default(24),
+        })
+      )
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return [];
 
         const now = Date.now();
-        const data: Array<{ time: string; baselineValue: number; currentValue: number }> = [];
+        const data: Array<{
+          time: string;
+          baselineValue: number;
+          currentValue: number;
+        }> = [];
 
         // Get baseline average for this metric
-        const baselineResult = await db.getLatestBaselineForComparison(input.metricType);
+        const baselineResult = await db.getLatestBaselineForComparison(
+          input.metricType
+        );
         const baselineAvg = baselineResult?.avgValue ?? 0;
 
         const rangeStart = new Date(now - input.hours * 60 * 60_000);
@@ -408,29 +467,29 @@ export const appRouter = router({
         let rows: any[] = [];
         try {
           if (input.metricType === "Anomaly Score") {
-            const [result] = await drizzleDb.execute(
+            const [result] = (await drizzleDb.execute(
               sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, AVG(anomalyScore) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
-            ) as any;
+            )) as any;
             rows = Array.isArray(result) ? result : [result];
           } else if (input.metricType === "Throughput") {
-            const [result] = await drizzleDb.execute(
+            const [result] = (await drizzleDb.execute(
               sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, SUM(packetSize) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
-            ) as any;
+            )) as any;
             rows = Array.isArray(result) ? result : [result];
           } else if (input.metricType === "Packet Rate") {
-            const [result] = await drizzleDb.execute(
+            const [result] = (await drizzleDb.execute(
               sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, COUNT(*) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
-            ) as any;
+            )) as any;
             rows = Array.isArray(result) ? result : [result];
           } else if (input.metricType === "Latency") {
-            const [result] = await drizzleDb.execute(
+            const [result] = (await drizzleDb.execute(
               sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, AVG(interArrivalTime) as val FROM trk25_features WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
-            ) as any;
+            )) as any;
             rows = Array.isArray(result) ? result : [result];
           } else {
-            const [result] = await drizzleDb.execute(
+            const [result] = (await drizzleDb.execute(
               sql`SELECT FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, COUNT(DISTINCT protocol) as val FROM traffic_logs WHERE timestamp >= ${rangeStart} AND timestamp < ${rangeEnd} GROUP BY hourKey`
-            ) as any;
+            )) as any;
             rows = Array.isArray(result) ? result : [result];
           }
         } catch (err: any) {
@@ -467,7 +526,10 @@ export const appRouter = router({
           }
 
           data.push({
-            time: hourStart.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+            time: hourStart.toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
             baselineValue: Math.round(baselineAvg * 100) / 100,
             currentValue: Math.round(currentValue * 100) / 100,
           });
@@ -481,18 +543,20 @@ export const appRouter = router({
       .query(async ({ input: metricName }) => {
         const result = await db.getLatestBaselineForComparison(metricName);
         // Return a safe default object instead of null to avoid tRPC JSON parse errors
-        return result ?? {
-          id: 0,
-          metricName,
-          protocol: null,
-          avgValue: 0,
-          minValue: 0,
-          maxValue: 0,
-          stdDev: 0,
-          sampleCount: 0,
-          calculatedAt: new Date(0).toISOString(),
-          periodDays: 7,
-        };
+        return (
+          result ?? {
+            id: 0,
+            metricName,
+            protocol: null,
+            avgValue: 0,
+            minValue: 0,
+            maxValue: 0,
+            stdDev: 0,
+            sampleCount: 0,
+            calculatedAt: new Date(0).toISOString(),
+            periodDays: 7,
+          }
+        );
       }),
 
     runDiscovery: protectedProcedure.mutation(async () => {
@@ -520,7 +584,7 @@ export const appRouter = router({
         ipAddress: "192.168.1.10",
         status: "Online",
         criticality: "Critical",
-        createdBy: ctx.user.id
+        createdBy: ctx.user.id,
       });
       await db.createAsset({
         name: "Boiler HMI",
@@ -528,7 +592,7 @@ export const appRouter = router({
         ipAddress: "192.168.1.15",
         status: "Online",
         criticality: "High",
-        createdBy: ctx.user.id
+        createdBy: ctx.user.id,
       });
 
       // 2. Generate HAI Traffic
@@ -562,21 +626,35 @@ export const appRouter = router({
       }),
 
     create: protectedProcedure
-      .input(z.object({
-        name: z.string(),
-        type: z.enum(["PLC", "HMI", "SCADA", "RTU", "IED", "Switch", "Router", "Firewall", "Gateway"]),
-        manufacturer: z.string().optional(),
-        model: z.string().optional(),
-        firmwareVersion: z.string().optional(),
-        ipAddress: z.string(),
-        macAddress: z.string().optional(),
-        port: z.number().optional(),
-        protocol: z.string().optional(),
-        location: z.string().optional(),
-        status: z.enum(["Online", "Offline", "Maintenance", "Unknown"]).optional(),
-        criticality: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-        notes: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          name: z.string(),
+          type: z.enum([
+            "PLC",
+            "HMI",
+            "SCADA",
+            "RTU",
+            "IED",
+            "Switch",
+            "Router",
+            "Firewall",
+            "Gateway",
+          ]),
+          manufacturer: z.string().optional(),
+          model: z.string().optional(),
+          firmwareVersion: z.string().optional(),
+          ipAddress: z.string(),
+          macAddress: z.string().optional(),
+          port: z.number().optional(),
+          protocol: z.string().optional(),
+          location: z.string().optional(),
+          status: z
+            .enum(["Online", "Offline", "Maintenance", "Unknown"])
+            .optional(),
+          criticality: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
+          notes: z.string().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         return await db.createAsset({
           ...input,
@@ -585,22 +663,38 @@ export const appRouter = router({
       }),
 
     update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        name: z.string().optional(),
-        type: z.enum(["PLC", "HMI", "SCADA", "RTU", "IED", "Switch", "Router", "Firewall", "Gateway"]).optional(),
-        manufacturer: z.string().optional(),
-        model: z.string().optional(),
-        firmwareVersion: z.string().optional(),
-        ipAddress: z.string().optional(),
-        macAddress: z.string().optional(),
-        port: z.number().optional(),
-        protocol: z.string().optional(),
-        location: z.string().optional(),
-        status: z.enum(["Online", "Offline", "Maintenance", "Unknown"]).optional(),
-        criticality: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-        notes: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          name: z.string().optional(),
+          type: z
+            .enum([
+              "PLC",
+              "HMI",
+              "SCADA",
+              "RTU",
+              "IED",
+              "Switch",
+              "Router",
+              "Firewall",
+              "Gateway",
+            ])
+            .optional(),
+          manufacturer: z.string().optional(),
+          model: z.string().optional(),
+          firmwareVersion: z.string().optional(),
+          ipAddress: z.string().optional(),
+          macAddress: z.string().optional(),
+          port: z.number().optional(),
+          protocol: z.string().optional(),
+          location: z.string().optional(),
+          status: z
+            .enum(["Online", "Offline", "Maintenance", "Unknown"])
+            .optional(),
+          criticality: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
+          notes: z.string().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
         await db.updateAsset(id, data);
@@ -638,49 +732,68 @@ export const appRouter = router({
         if (!incident) return [];
 
         // Generate a 7-day trend showing escalation leading up to the incident
-        const baseRisk = incident.severity === "Critical" ? 50 : incident.severity === "High" ? 40 : incident.severity === "Medium" ? 30 : 10;
-        const targetRisk = incident.severity === "Critical" ? 95 : incident.severity === "High" ? 78 : incident.severity === "Medium" ? 55 : 25;
+        const baseRisk =
+          incident.severity === "Critical"
+            ? 50
+            : incident.severity === "High"
+              ? 40
+              : incident.severity === "Medium"
+                ? 30
+                : 10;
+        const targetRisk =
+          incident.severity === "Critical"
+            ? 95
+            : incident.severity === "High"
+              ? 78
+              : incident.severity === "Medium"
+                ? 55
+                : 25;
 
         const data = [];
         const now = new Date(incident.detectedAt).getTime();
         for (let i = 7; i >= 0; i--) {
           const t = new Date(now - i * 24 * 3600_000);
           const progress = Math.pow((7 - i) / 7, 3); // Exponential escalation
-          const score = baseRisk + (targetRisk - baseRisk) * progress + (Math.random() * 5 - 2.5);
+          const score =
+            baseRisk +
+            (targetRisk - baseRisk) * progress +
+            (Math.random() * 5 - 2.5);
           data.push({
             date: t.toISOString().split("T")[0],
-            riskScore: Math.round(Math.max(0, Math.min(100, score)) * 10) / 10
+            riskScore: Math.round(Math.max(0, Math.min(100, score)) * 10) / 10,
           });
         }
         return data;
       }),
 
     create: protectedProcedure
-      .input(z.object({
-        title: z.string(),
-        description: z.string(),
-        type: z.enum([
-          "Unauthorized Access",
-          "DoS Attack",
-          "MITM Attack",
-          "Malicious Code",
-          "Configuration Error",
-          "Anomaly",
-          "Policy Violation",
-          "Other"
-        ]),
-        severity: z.enum(["Low", "Medium", "High", "Critical"]),
-        sourceIp: z.string().optional(),
-        targetIp: z.string().optional(),
-        targetAssetId: z.number().optional(),
-        detectionMethod: z.string().optional(),
-        confidence: z.number().optional(),
-        affectedProtocol: z.string().optional(),
-        packetCount: z.number().optional(),
-        cpuPeak: z.number().optional(),
-        latencyMs: z.number().optional(),
-        detectedAt: z.date(),
-      }))
+      .input(
+        z.object({
+          title: z.string(),
+          description: z.string(),
+          type: z.enum([
+            "Unauthorized Access",
+            "DoS Attack",
+            "MITM Attack",
+            "Malicious Code",
+            "Configuration Error",
+            "Anomaly",
+            "Policy Violation",
+            "Other",
+          ]),
+          severity: z.enum(["Low", "Medium", "High", "Critical"]),
+          sourceIp: z.string().optional(),
+          targetIp: z.string().optional(),
+          targetAssetId: z.number().optional(),
+          detectionMethod: z.string().optional(),
+          confidence: z.number().optional(),
+          affectedProtocol: z.string().optional(),
+          packetCount: z.number().optional(),
+          cpuPeak: z.number().optional(),
+          latencyMs: z.number().optional(),
+          detectedAt: z.date(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const result = await db.createIncident({
           ...input,
@@ -696,20 +809,29 @@ export const appRouter = router({
               message: `Incident created. Severity=${input.severity}. Type=${input.type}. Detection=${input.detectionMethod ?? "Unknown"}.`,
               userId: ctx.user.id,
             });
-          } catch {
-          }
+          } catch {}
         }
         await emitActiveThreatsUpdate();
         return result;
       }),
 
     update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        status: z.enum(["Open", "Investigating", "Mitigated", "Resolved", "False Positive"]).optional(),
-        assignedTo: z.number().optional(),
-        resolvedAt: z.date().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          status: z
+            .enum([
+              "Open",
+              "Investigating",
+              "Mitigated",
+              "Resolved",
+              "False Positive",
+            ])
+            .optional(),
+          assignedTo: z.number().optional(),
+          resolvedAt: z.date().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         const before = await db.getIncidentById(id);
@@ -723,8 +845,7 @@ export const appRouter = router({
               message: `Status changed: ${before.status} Ã¢â€ â€™ ${data.status}`,
               userId: ctx.user.id,
             });
-          } catch {
-          }
+          } catch {}
         }
         await emitActiveThreatsUpdate();
         return { success: true };
@@ -758,11 +879,13 @@ export const appRouter = router({
       }),
 
     addLog: protectedProcedure
-      .input(z.object({
-        incidentId: z.number(),
-        logType: z.enum(["info", "warning", "error", "success"]),
-        message: z.string(),
-      }))
+      .input(
+        z.object({
+          incidentId: z.number(),
+          logType: z.enum(["info", "warning", "error", "success"]),
+          message: z.string(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         await db.createIncidentLog({
           ...input,
@@ -783,9 +906,9 @@ export const appRouter = router({
     // Sync real HAI/SWaT attack events into the incidents table
     syncFromHai: protectedProcedure.mutation(async ({ ctx }) => {
       const drizzleDb = await db.getDb();
-      if (!drizzleDb) throw new Error('Database not available');
+      if (!drizzleDb) throw new Error("Database not available");
 
-      const { SWAT_ATTACK_TAXONOMY } = await import('./swatService');
+      const { SWAT_ATTACK_TAXONOMY } = await import("./swatService");
 
       const existing = await db.getAllIncidents();
       const existingTitles = new Set(existing.map((i: any) => i.title));
@@ -799,31 +922,32 @@ export const appRouter = router({
         if (existingTitles.has(title)) continue; // skip duplicates
 
         const typeMap: Record<string, string> = {
-          'Sensor Spoofing': 'Anomaly',
-          'Actuator Attack': 'Unauthorized Access',
-          'Coordinated Attack': 'DoS Attack',
-          'Command Injection': 'Malicious Code',
-          'Denial of Control': 'DoS Attack',
-          'Stealthy Attack': 'Anomaly',
-          'Replay Attack': 'MITM Attack'
+          "Sensor Spoofing": "Anomaly",
+          "Actuator Attack": "Unauthorized Access",
+          "Coordinated Attack": "DoS Attack",
+          "Command Injection": "Malicious Code",
+          "Denial of Control": "DoS Attack",
+          "Stealthy Attack": "Anomaly",
+          "Replay Attack": "MITM Attack",
         };
-        const incidentType = typeMap[attack.category] ?? 'Anomaly';
+        const incidentType = typeMap[attack.category] ?? "Anomaly";
 
         const insertResult = await db.createIncident({
           title,
           description: `${attack.description}\n\n**MITRE Mapping:** ${attack.mitreId} - ${attack.mitreTechnique} (${attack.mitreTactic})\n**Impact:** ${attack.impact}`,
           type: incidentType as any,
           severity: attack.severity as any,
-          sourceIp: '192.168.1.100',
-          targetIp: '10.0.0.50',
+          sourceIp: "192.168.1.100",
+          targetIp: "10.0.0.50",
           detectionMethod: `Astraea ICS-DPI (${attack.detectionFeature})`,
           confidence: 99.5,
-          affectedProtocol: 'Modbus TCP',
+          affectedProtocol: "Modbus TCP",
           detectedAt: new Date(Date.now() - Math.random() * 86400000), // Random time in last 24h
           createdBy: ctx.user.id,
         });
 
-        const incidentId = Number((insertResult as any)?.[0]?.insertId ?? 0) || null;
+        const incidentId =
+          Number((insertResult as any)?.[0]?.insertId ?? 0) || null;
         if (incidentId) {
           try {
             // 1. Detection Log
@@ -850,15 +974,18 @@ export const appRouter = router({
               message: `Hermes Agent Action: Automatically isolated port 502 for source IP 192.168.1.100 and engaged Fail-Safe mode for ${attack.target}.`,
               userId: ctx.user.id,
             });
-          } catch {
-          }
+          } catch {}
         }
         created++;
       }
       if (created > 0) {
         await emitActiveThreatsUpdate();
       }
-      return { synced: created, total: recentAttacks.length, skipped: recentAttacks.length - created };
+      return {
+        synced: created,
+        total: recentAttacks.length,
+        skipped: recentAttacks.length - created,
+      };
     }),
   }),
 
@@ -881,13 +1008,16 @@ export const appRouter = router({
       )
       .mutation(async ({ input, ctx }) => {
         // Resolve incident id from either new or legacy schema
-        const incidentId = input.reportId ?? input.incidentId ?? input.incidentIds?.[0];
+        const incidentId =
+          input.reportId ?? input.incidentId ?? input.incidentIds?.[0];
 
         if (incidentId != null) {
-          const { fileName, bytes } = await pdfReportService.generateForensicReportPDF({
-            incidentId,
-            confusionMatrixPngDataUrl: input.confusionMatrixPngDataUrl ?? null,
-          });
+          const { fileName, bytes } =
+            await pdfReportService.generateForensicReportPDF({
+              incidentId,
+              confusionMatrixPngDataUrl:
+                input.confusionMatrixPngDataUrl ?? null,
+            });
           try {
             await db.createIncidentLog({
               incidentId,
@@ -896,32 +1026,47 @@ export const appRouter = router({
               message: `Forensic report generated (PDF): ${fileName}`,
               userId: ctx.user.id,
             });
-          } catch {
-          }
+          } catch {}
           const pdfBuffer = Buffer.from(bytes).toString("base64");
           const base64 = pdfBuffer;
-          return { fileName, filename: fileName, mimeType: "application/pdf" as const, base64, pdfBuffer };
+          return {
+            fileName,
+            filename: fileName,
+            mimeType: "application/pdf" as const,
+            base64,
+            pdfBuffer,
+          };
         }
 
         if (input.experimentId != null) {
-          const { fileName, bytes } = await pdfReportService.generateExperimentReportPDF({
-            experimentId: input.experimentId,
-          });
+          const { fileName, bytes } =
+            await pdfReportService.generateExperimentReportPDF({
+              experimentId: input.experimentId,
+            });
           const pdfBuffer = Buffer.from(bytes).toString("base64");
-          return { fileName, filename: fileName, mimeType: "application/pdf" as const, base64: pdfBuffer, pdfBuffer };
+          return {
+            fileName,
+            filename: fileName,
+            mimeType: "application/pdf" as const,
+            base64: pdfBuffer,
+            pdfBuffer,
+          };
         }
 
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Provide at least one of: reportId, incidentId, incidentIds, or experimentId" });
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "Provide at least one of: reportId, incidentId, incidentIds, or experimentId",
+        });
       }),
 
     // Dissertation Annex PDF (MITRE + Model Comparison + IEC 62443)
-    dissertationPDF: protectedProcedure
-      .mutation(async () => {
-        const bytes = await generateDissertationAnnexPDF();
-        const pdfBuffer = Buffer.from(bytes).toString("base64");
-        const filename = `Hermes-Dissertation-Annex-${new Date().toISOString().split("T")[0]}.pdf`;
-        return { pdfBuffer, filename };
-      }),
+    dissertationPDF: protectedProcedure.mutation(async () => {
+      const bytes = await generateDissertationAnnexPDF();
+      const pdfBuffer = Buffer.from(bytes).toString("base64");
+      const filename = `Hermes-Dissertation-Annex-${new Date().toISOString().split("T")[0]}.pdf`;
+      return { pdfBuffer, filename };
+    }),
   }),
 
   // ==================== TRAFFIC ====================
@@ -939,26 +1084,27 @@ export const appRouter = router({
       }),
 
     create: protectedProcedure
-      .input(z.object({
-        timestamp: z.date(),
-        sourceIp: z.string(),
-        destinationIp: z.string(),
-        sourcePort: z.number().optional(),
-        destinationPort: z.number().optional(),
-        protocol: z.string(),
-        functionCode: z.string().optional(),
-        registerAddress: z.number().optional(),
-        packetSize: z.number().optional(),
-        isAnomaly: z.boolean().optional(),
-        anomalyScore: z.number().optional(),
-        relatedIncidentId: z.number().optional(),
-      }))
+      .input(
+        z.object({
+          timestamp: z.date(),
+          sourceIp: z.string(),
+          destinationIp: z.string(),
+          sourcePort: z.number().optional(),
+          destinationPort: z.number().optional(),
+          protocol: z.string(),
+          functionCode: z.string().optional(),
+          registerAddress: z.number().optional(),
+          packetSize: z.number().optional(),
+          isAnomaly: z.boolean().optional(),
+          anomalyScore: z.number().optional(),
+          relatedIncidentId: z.number().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         await db.createTrafficLog(input);
         return { success: true };
       }),
   }),
-
 
   // ==================== ICS DATASET INGESTION ====================
   datasetImporter: router({
@@ -966,8 +1112,8 @@ export const appRouter = router({
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return [];
       try {
-        const { ingestedDatasets } = await import('../drizzle/schema');
-        const { desc } = await import('drizzle-orm');
+        const { ingestedDatasets } = await import("../drizzle/schema");
+        const { desc } = await import("drizzle-orm");
         return await drizzleDb
           .select()
           .from(ingestedDatasets)
@@ -979,21 +1125,25 @@ export const appRouter = router({
     }),
 
     getRecords: protectedProcedure
-      .input(z.object({
-        datasetId: z.number().optional(),
-        limit: z.number().default(20),
-        offset: z.number().default(0),
-        attackOnly: z.boolean().optional(),
-      }))
+      .input(
+        z.object({
+          datasetId: z.number().optional(),
+          limit: z.number().default(20),
+          offset: z.number().default(0),
+          attackOnly: z.boolean().optional(),
+        })
+      )
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return { rows: [], total: 0 };
         try {
-          const { ingestedRecords } = await import('../drizzle/schema');
-          const { eq, and, desc } = await import('drizzle-orm');
+          const { ingestedRecords } = await import("../drizzle/schema");
+          const { eq, and, desc } = await import("drizzle-orm");
           const conditions = [];
-          if (input.datasetId) conditions.push(eq(ingestedRecords.datasetId, input.datasetId));
-          if (input.attackOnly) conditions.push(eq(ingestedRecords.isAttack, true));
+          if (input.datasetId)
+            conditions.push(eq(ingestedRecords.datasetId, input.datasetId));
+          if (input.attackOnly)
+            conditions.push(eq(ingestedRecords.isAttack, true));
           const where = conditions.length > 0 ? and(...conditions) : undefined;
           const rows = await drizzleDb
             .select()
@@ -1010,13 +1160,18 @@ export const appRouter = router({
 
     stats: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
-      if (!drizzleDb) return { totalDatasets: 0, totalRows: 0, totalAttackRows: 0 };
+      if (!drizzleDb)
+        return { totalDatasets: 0, totalRows: 0, totalAttackRows: 0 };
       try {
-        const [result] = await drizzleDb.execute(
+        const [result] = (await drizzleDb.execute(
           sql`SELECT COUNT(*) as totalDatasets, COALESCE(SUM(totalRows),0) as totalRows, COALESCE(SUM(attackRows),0) as totalAttackRows FROM ingested_datasets WHERE status='ready'`
-        ) as any;
+        )) as any;
         const row = Array.isArray(result) ? result[0] : result;
-        return { totalDatasets: Number(row?.totalDatasets ?? 0), totalRows: Number(row?.totalRows ?? 0), totalAttackRows: Number(row?.totalAttackRows ?? 0) };
+        return {
+          totalDatasets: Number(row?.totalDatasets ?? 0),
+          totalRows: Number(row?.totalRows ?? 0),
+          totalAttackRows: Number(row?.totalAttackRows ?? 0),
+        };
       } catch (err) {
         return { totalDatasets: 0, totalRows: 0, totalAttackRows: 0 };
       }
@@ -1030,18 +1185,20 @@ export const appRouter = router({
     }),
 
     create: protectedProcedure
-      .input(z.object({
-        modelName: z.string(),
-        version: z.string(),
-        algorithm: z.string(),
-        accuracy: z.number().optional(),
-        precision: z.number().optional(),
-        recall: z.number().optional(),
-        f1Score: z.number().optional(),
-        trainingDuration: z.number().optional(),
-        datasetSize: z.number().optional(),
-        status: z.enum(["Training", "Completed", "Failed"]),
-      }))
+      .input(
+        z.object({
+          modelName: z.string(),
+          version: z.string(),
+          algorithm: z.string(),
+          accuracy: z.number().optional(),
+          precision: z.number().optional(),
+          recall: z.number().optional(),
+          f1Score: z.number().optional(),
+          trainingDuration: z.number().optional(),
+          datasetSize: z.number().optional(),
+          status: z.enum(["Training", "Completed", "Failed"]),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         return await db.createModelTraining({
           ...input,
@@ -1050,14 +1207,16 @@ export const appRouter = router({
       }),
 
     updateStatus: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        status: z.enum(["Training", "Completed", "Failed"]),
-        accuracy: z.number().optional(),
-        precision: z.number().optional(),
-        recall: z.number().optional(),
-        f1Score: z.number().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          status: z.enum(["Training", "Completed", "Failed"]),
+          accuracy: z.number().optional(),
+          precision: z.number().optional(),
+          recall: z.number().optional(),
+          f1Score: z.number().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
         await db.updateModelTraining(id, data);
@@ -1084,60 +1243,66 @@ export const appRouter = router({
     }),
 
     createFeature: protectedProcedure
-      .input(z.object({
-        sessionId: z.string(),
-        timestamp: z.date(),
-        srcIp: z.string(),
-        dstIp: z.string(),
-        srcPort: z.number().optional(),
-        dstPort: z.number().optional(),
-        protocol: z.string(),
-        packetLength: z.number(),
-        ttl: z.number().optional(),
-        tcpFlags: z.string().optional(),
-        windowSize: z.number().optional(),
-        seqDelta: z.number().optional(),
-        ackDelta: z.number().optional(),
-        interArrivalTime: z.number().optional(),
-        packetRate: z.number().optional(),
-        byteRate: z.number().optional(),
-        connectionDuration: z.number().optional(),
-        payloadEntropy: z.number().optional(),
-        functionCode: z.number().optional(),
-        registerAddress: z.number().optional(),
-        registerValue: z.number().optional(),
-        requestResponseRatio: z.number().optional(),
-        uniqueDestinations: z.number().optional(),
-        uniqueSources: z.number().optional(),
-        multicastRatio: z.number().optional(),
-        broadcastRatio: z.number().optional(),
-        anomalyScore: z.number().optional(),
-        isAnomaly: z.boolean().optional(),
-        anomalyType: z.string().optional(),
-        confidence: z.number().optional(),
-      }))
+      .input(
+        z.object({
+          sessionId: z.string(),
+          timestamp: z.date(),
+          srcIp: z.string(),
+          dstIp: z.string(),
+          srcPort: z.number().optional(),
+          dstPort: z.number().optional(),
+          protocol: z.string(),
+          packetLength: z.number(),
+          ttl: z.number().optional(),
+          tcpFlags: z.string().optional(),
+          windowSize: z.number().optional(),
+          seqDelta: z.number().optional(),
+          ackDelta: z.number().optional(),
+          interArrivalTime: z.number().optional(),
+          packetRate: z.number().optional(),
+          byteRate: z.number().optional(),
+          connectionDuration: z.number().optional(),
+          payloadEntropy: z.number().optional(),
+          functionCode: z.number().optional(),
+          registerAddress: z.number().optional(),
+          registerValue: z.number().optional(),
+          requestResponseRatio: z.number().optional(),
+          uniqueDestinations: z.number().optional(),
+          uniqueSources: z.number().optional(),
+          multicastRatio: z.number().optional(),
+          broadcastRatio: z.number().optional(),
+          anomalyScore: z.number().optional(),
+          isAnomaly: z.boolean().optional(),
+          anomalyType: z.string().optional(),
+          confidence: z.number().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         return await db.createTrk25Feature(input);
       }),
 
     createFeaturesBatch: protectedProcedure
-      .input(z.array(z.object({
-        sessionId: z.string(),
-        timestamp: z.date(),
-        srcIp: z.string(),
-        dstIp: z.string(),
-        srcPort: z.number().optional(),
-        dstPort: z.number().optional(),
-        protocol: z.string(),
-        packetLength: z.number(),
-        ttl: z.number().optional(),
-        tcpFlags: z.string().optional(),
-        windowSize: z.number().optional(),
-        anomalyScore: z.number().optional(),
-        isAnomaly: z.boolean().optional(),
-        anomalyType: z.string().optional(),
-        confidence: z.number().optional(),
-      })))
+      .input(
+        z.array(
+          z.object({
+            sessionId: z.string(),
+            timestamp: z.date(),
+            srcIp: z.string(),
+            dstIp: z.string(),
+            srcPort: z.number().optional(),
+            dstPort: z.number().optional(),
+            protocol: z.string(),
+            packetLength: z.number(),
+            ttl: z.number().optional(),
+            tcpFlags: z.string().optional(),
+            windowSize: z.number().optional(),
+            anomalyScore: z.number().optional(),
+            isAnomaly: z.boolean().optional(),
+            anomalyType: z.string().optional(),
+            confidence: z.number().optional(),
+          })
+        )
+      )
       .mutation(async ({ input }) => {
         await db.createTrk25FeaturesBatch(input);
         return { success: true, count: input.length };
@@ -1155,7 +1320,10 @@ export const appRouter = router({
     getEvents: protectedProcedure
       .input(z.object({ sessionId: z.string(), limit: z.number().optional() }))
       .query(async ({ input }) => {
-        return await db.getVoltRuptorEventsBySession(input.sessionId, input.limit);
+        return await db.getVoltRuptorEventsBySession(
+          input.sessionId,
+          input.limit
+        );
       }),
 
     getAttacks: protectedProcedure
@@ -1169,25 +1337,49 @@ export const appRouter = router({
     }),
 
     createEvent: protectedProcedure
-      .input(z.object({
-        sessionId: z.string(),
-        timestamp: z.date(),
-        targetAssetId: z.number().optional(),
-        targetIp: z.string(),
-        targetProtocol: z.string(),
-        commandType: z.enum(["Read Coil", "Read Register", "Write Coil", "Write Register", "Write Multiple", "Diagnostic", "Emergency Stop", "Restart", "Unknown"]),
-        functionCode: z.number().optional(),
-        registerAddress: z.number().optional(),
-        previousValue: z.number().optional(),
-        newValue: z.number().optional(),
-        valueChangeRate: z.number().optional(),
-        attackType: z.enum(["Voltage Manipulation", "Setpoint Tampering", "Command Injection", "Response Spoofing", "Emergency Stop Abuse", "Register Overflow", "Timing Attack", "Replay Attack", "None"]).optional(),
-        riskLevel: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-        confidence: z.number().optional(),
-        blocked: z.boolean().optional(),
-        alertGenerated: z.boolean().optional(),
-        incidentId: z.number().optional(),
-      }))
+      .input(
+        z.object({
+          sessionId: z.string(),
+          timestamp: z.date(),
+          targetAssetId: z.number().optional(),
+          targetIp: z.string(),
+          targetProtocol: z.string(),
+          commandType: z.enum([
+            "Read Coil",
+            "Read Register",
+            "Write Coil",
+            "Write Register",
+            "Write Multiple",
+            "Diagnostic",
+            "Emergency Stop",
+            "Restart",
+            "Unknown",
+          ]),
+          functionCode: z.number().optional(),
+          registerAddress: z.number().optional(),
+          previousValue: z.number().optional(),
+          newValue: z.number().optional(),
+          valueChangeRate: z.number().optional(),
+          attackType: z
+            .enum([
+              "Voltage Manipulation",
+              "Setpoint Tampering",
+              "Command Injection",
+              "Response Spoofing",
+              "Emergency Stop Abuse",
+              "Register Overflow",
+              "Timing Attack",
+              "Replay Attack",
+              "None",
+            ])
+            .optional(),
+          riskLevel: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
+          confidence: z.number().optional(),
+          blocked: z.boolean().optional(),
+          alertGenerated: z.boolean().optional(),
+          incidentId: z.number().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         return await db.createVoltRuptorEvent(input);
       }),
@@ -1210,25 +1402,35 @@ export const appRouter = router({
     }),
 
     createSession: protectedProcedure
-      .input(z.object({
-        sessionName: z.string(),
-        moduleType: z.enum(["TRK25", "VoltRuptor", "Combined"]),
-        algorithm: z.enum(["Random Forest", "Isolation Forest", "One-Class SVM", "XGBoost", "LSTM", "Autoencoder", "Ensemble"]),
-        experimentId: z.string().optional(),
-        runId: z.string().optional(),
-        runName: z.string().optional(),
-        datasetId: z.number().optional(),
-        datasetName: z.string().optional(),
-        datasetHash: z.string().optional(),
-        codeVersion: z.string().optional(),
-        configJson: z.string().optional(),
-        notes: z.string().optional(),
-        tags: z.string().optional(),
-        learningRate: z.number().optional(),
-        epochs: z.number().optional(),
-        batchSize: z.number().optional(),
-        trainTestSplit: z.number().optional(),
-      }))
+      .input(
+        z.object({
+          sessionName: z.string(),
+          moduleType: z.enum(["TRK25", "VoltRuptor", "Combined"]),
+          algorithm: z.enum([
+            "Random Forest",
+            "Isolation Forest",
+            "One-Class SVM",
+            "XGBoost",
+            "LSTM",
+            "Autoencoder",
+            "Ensemble",
+          ]),
+          experimentId: z.string().optional(),
+          runId: z.string().optional(),
+          runName: z.string().optional(),
+          datasetId: z.number().optional(),
+          datasetName: z.string().optional(),
+          datasetHash: z.string().optional(),
+          codeVersion: z.string().optional(),
+          configJson: z.string().optional(),
+          notes: z.string().optional(),
+          tags: z.string().optional(),
+          learningRate: z.number().optional(),
+          epochs: z.number().optional(),
+          batchSize: z.number().optional(),
+          trainTestSplit: z.number().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         return await db.createAutomlSession({
           ...input,
@@ -1240,27 +1442,38 @@ export const appRouter = router({
       }),
 
     updateSession: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        status: z.enum(["Initializing", "Collecting", "Training", "Validating", "Completed", "Failed"]).optional(),
-        totalSamples: z.number().optional(),
-        normalSamples: z.number().optional(),
-        anomalySamples: z.number().optional(),
-        accuracy: z.number().optional(),
-        precision: z.number().optional(),
-        recall: z.number().optional(),
-        f1Score: z.number().optional(),
-        rocAuc: z.number().optional(),
-        falsePositiveRate: z.number().optional(),
-        currentEpoch: z.number().optional(),
-        trainingLoss: z.number().optional(),
-        validationLoss: z.number().optional(),
-        trainingDuration: z.number().optional(),
-        metricsJson: z.string().optional(),
-        artifactsJson: z.string().optional(),
-        notes: z.string().optional(),
-        tags: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          status: z
+            .enum([
+              "Initializing",
+              "Collecting",
+              "Training",
+              "Validating",
+              "Completed",
+              "Failed",
+            ])
+            .optional(),
+          totalSamples: z.number().optional(),
+          normalSamples: z.number().optional(),
+          anomalySamples: z.number().optional(),
+          accuracy: z.number().optional(),
+          precision: z.number().optional(),
+          recall: z.number().optional(),
+          f1Score: z.number().optional(),
+          rocAuc: z.number().optional(),
+          falsePositiveRate: z.number().optional(),
+          currentEpoch: z.number().optional(),
+          trainingLoss: z.number().optional(),
+          validationLoss: z.number().optional(),
+          trainingDuration: z.number().optional(),
+          metricsJson: z.string().optional(),
+          artifactsJson: z.string().optional(),
+          notes: z.string().optional(),
+          tags: z.string().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
         if (data.status === "Completed" || data.status === "Failed") {
@@ -1280,7 +1493,9 @@ export const appRouter = router({
     listRuns: protectedProcedure
       .input(z.object({ experimentId: z.string() }))
       .query(async ({ input }) => {
-        const experiment = await db.getExperimentByExperimentId(input.experimentId);
+        const experiment = await db.getExperimentByExperimentId(
+          input.experimentId
+        );
         if (!experiment) return [];
         return await db.getExperimentRunsByExperimentDbId(experiment.id);
       }),
@@ -1288,49 +1503,57 @@ export const appRouter = router({
     listAllRuns: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return [];
-      const result = await drizzleDb.execute(
+      const result = (await drizzleDb.execute(
         `SELECT r.*, e.experimentId as experimentId, e.title as experimentTitle
          FROM experiment_runs r
          JOIN experiments e ON e.id = r.experimentDbId
          ORDER BY r.createdAt DESC
          LIMIT 500`
-      ) as any;
-      const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+      )) as any;
+      const rows: any[] = Array.isArray(result[0])
+        ? result[0]
+        : Array.isArray(result)
+          ? result
+          : [];
       return rows;
     }),
 
     addRun: protectedProcedure
-      .input(z.object({
-        experimentId: z.string(),
-        experimentTitle: z.string().optional(),
-        experimentDescription: z.string().optional(),
-        sourceType: z.string(),
-        automlSessionId: z.number().optional(),
-        ingestedDatasetId: z.number().optional(),
-        runId: z.string().optional(),
-        runName: z.string().optional(),
-        moduleType: z.enum(["TRK25", "VoltRuptor", "Combined"]).optional(),
-        algorithm: z.string().optional(),
-        datasetName: z.string().optional(),
-        datasetHash: z.string().optional(),
-        totalSamples: z.number().optional(),
-        normalSamples: z.number().optional(),
-        anomalySamples: z.number().optional(),
-        accuracy: z.number().optional(),
-        precision: z.number().optional(),
-        recall: z.number().optional(),
-        f1Score: z.number().optional(),
-        rocAuc: z.number().optional(),
-        falsePositiveRate: z.number().optional(),
-        metricsJson: z.string().optional(),
-        configJson: z.string().optional(),
-        artifactsJson: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          experimentId: z.string(),
+          experimentTitle: z.string().optional(),
+          experimentDescription: z.string().optional(),
+          sourceType: z.string(),
+          automlSessionId: z.number().optional(),
+          ingestedDatasetId: z.number().optional(),
+          runId: z.string().optional(),
+          runName: z.string().optional(),
+          moduleType: z.enum(["TRK25", "VoltRuptor", "Combined"]).optional(),
+          algorithm: z.string().optional(),
+          datasetName: z.string().optional(),
+          datasetHash: z.string().optional(),
+          totalSamples: z.number().optional(),
+          normalSamples: z.number().optional(),
+          anomalySamples: z.number().optional(),
+          accuracy: z.number().optional(),
+          precision: z.number().optional(),
+          recall: z.number().optional(),
+          f1Score: z.number().optional(),
+          rocAuc: z.number().optional(),
+          falsePositiveRate: z.number().optional(),
+          metricsJson: z.string().optional(),
+          configJson: z.string().optional(),
+          artifactsJson: z.string().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) throw new Error("Database unavailable");
 
-        let experiment = await db.getExperimentByExperimentId(input.experimentId);
+        let experiment = await db.getExperimentByExperimentId(
+          input.experimentId
+        );
         if (!experiment) {
           const created = await db.createExperiment({
             experimentId: input.experimentId,
@@ -1340,27 +1563,50 @@ export const appRouter = router({
           });
           experiment = await db.getExperimentByExperimentId(input.experimentId);
           if (!experiment) {
-            return { experimentDbId: created.id, runDbId: null as number | null, created: false };
+            return {
+              experimentDbId: created.id,
+              runDbId: null as number | null,
+              created: false,
+            };
           }
         }
 
         if (input.sourceType === "automl_session" && input.automlSessionId) {
-          const existing = await drizzleDb.execute(
+          const existing = (await drizzleDb.execute(
             sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND automlSessionId = ${input.automlSessionId} LIMIT 1`
-          ) as any;
-          const existingRows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+          )) as any;
+          const existingRows: any[] = Array.isArray(existing[0])
+            ? existing[0]
+            : Array.isArray(existing)
+              ? existing
+              : [];
           if (existingRows.length) {
-            return { experimentDbId: experiment.id, runDbId: existingRows[0].id as number, created: false };
+            return {
+              experimentDbId: experiment.id,
+              runDbId: existingRows[0].id as number,
+              created: false,
+            };
           }
         }
 
-        if (input.sourceType === "ingested_dataset" && input.ingestedDatasetId) {
-          const existing = await drizzleDb.execute(
+        if (
+          input.sourceType === "ingested_dataset" &&
+          input.ingestedDatasetId
+        ) {
+          const existing = (await drizzleDb.execute(
             sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND ingestedDatasetId = ${input.ingestedDatasetId} LIMIT 1`
-          ) as any;
-          const existingRows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+          )) as any;
+          const existingRows: any[] = Array.isArray(existing[0])
+            ? existing[0]
+            : Array.isArray(existing)
+              ? existing
+              : [];
           if (existingRows.length) {
-            return { experimentDbId: experiment.id, runDbId: existingRows[0].id as number, created: false };
+            return {
+              experimentDbId: experiment.id,
+              runDbId: existingRows[0].id as number,
+              created: false,
+            };
           }
         }
 
@@ -1394,23 +1640,32 @@ export const appRouter = router({
           await drizzleDb.execute(
             sql`UPDATE experiments SET version = version + 1 WHERE id = ${experiment.id}`
           );
-        } catch {
-        }
+        } catch {}
 
-        return { experimentDbId: experiment.id, runDbId: createdRun.id, created: true };
+        return {
+          experimentDbId: experiment.id,
+          runDbId: createdRun.id,
+          created: true,
+        };
       }),
 
     // Create a new named experiment (used by DataIngestion.tsx and Experiments.tsx)
     create: protectedProcedure
-      .input(z.object({
-        name: z.string(),
-        description: z.string().optional(),
-        datasetTag: z.string().optional(),
-        notes: z.string().optional(),
-        configSnapshot: z.record(z.string(), z.unknown()).optional(),
-      }))
+      .input(
+        z.object({
+          name: z.string(),
+          description: z.string().optional(),
+          datasetTag: z.string().optional(),
+          notes: z.string().optional(),
+          configSnapshot: z.record(z.string(), z.unknown()).optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
-        const experimentId = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || `exp-${Date.now()}`;
+        const experimentId =
+          input.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "") || `exp-${Date.now()}`;
         let existing = await db.getExperimentByExperimentId(experimentId);
         if (!existing) {
           await db.createExperiment({
@@ -1421,7 +1676,11 @@ export const appRouter = router({
           });
           existing = await db.getExperimentByExperimentId(experimentId);
         }
-        if (!existing) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to create experiment" });
+        if (!existing)
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to create experiment",
+          });
         return { id: existing.id, experimentId, name: input.name };
       }),
 
@@ -1430,10 +1689,24 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const result = await drizzleDb.execute(sql`SELECT * FROM experiments WHERE id = ${input.id} LIMIT 1`) as any;
-        const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-        if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Experiment not found" });
+        if (!drizzleDb)
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "DB unavailable",
+          });
+        const result = (await drizzleDb.execute(
+          sql`SELECT * FROM experiments WHERE id = ${input.id} LIMIT 1`
+        )) as any;
+        const rows: any[] = Array.isArray(result[0])
+          ? result[0]
+          : Array.isArray(result)
+            ? result
+            : [];
+        if (!rows.length)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Experiment not found",
+          });
         return rows[0];
       }),
 
@@ -1442,65 +1715,104 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        await drizzleDb.execute(sql`DELETE FROM experiment_runs WHERE experimentDbId = ${input.id}`);
-        await drizzleDb.execute(sql`DELETE FROM experiments WHERE id = ${input.id}`);
+        if (!drizzleDb)
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "DB unavailable",
+          });
+        await drizzleDb.execute(
+          sql`DELETE FROM experiment_runs WHERE experimentDbId = ${input.id}`
+        );
+        await drizzleDb.execute(
+          sql`DELETE FROM experiments WHERE id = ${input.id}`
+        );
         return { success: true };
       }),
 
     // Seed HAI 21.03 baseline experiment
-    seedHaiExperiment: protectedProcedure
-      .mutation(async ({ ctx }) => {
-        const experimentId = "hai-21-03-baseline";
-        let existing = await db.getExperimentByExperimentId(experimentId);
-        if (!existing) {
-          await db.createExperiment({
-            experimentId,
-            title: "HAI 21.03 â€” Baseline",
-            description: "Reference experiment using the HAI 21.03 ICS dataset",
-            createdBy: ctx.user.id,
-          });
-          existing = await db.getExperimentByExperimentId(experimentId);
-        }
-        if (!existing) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to seed HAI experiment" });
-        const runCheck = await db.getExperimentRunsByExperimentDbId(existing.id);
-        if (runCheck.length === 0) {
-          await db.addExperimentRun({
-            experimentDbId: existing.id,
-            sourceType: "hai",
-            runName: "HAI 21.03 â€” Random Forest",
-            moduleType: "TRK25",
-            algorithm: "Random Forest",
-            datasetName: "HAI 21.03",
-            totalSamples: 47580,
-            normalSamples: 41358,
-            anomalySamples: 6222,
-            accuracy: 0.9948,
-            precision: 0.8182,
-            recall: 0.9,
-            f1Score: 0.8571,
-            rocAuc: 0.9453,
-            falsePositiveRate: 0.0012,
-            createdBy: ctx.user.id,
-          });
-        }
-        return { seeded: true, experimentId };
-      }),
+    seedHaiExperiment: protectedProcedure.mutation(async ({ ctx }) => {
+      const experimentId = "hai-21-03-baseline";
+      let existing = await db.getExperimentByExperimentId(experimentId);
+      if (!existing) {
+        await db.createExperiment({
+          experimentId,
+          title: "HAI 21.03 â€” Baseline",
+          description: "Reference experiment using the HAI 21.03 ICS dataset",
+          createdBy: ctx.user.id,
+        });
+        existing = await db.getExperimentByExperimentId(experimentId);
+      }
+      if (!existing)
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to seed HAI experiment",
+        });
+      const runCheck = await db.getExperimentRunsByExperimentDbId(existing.id);
+      if (runCheck.length === 0) {
+        await db.addExperimentRun({
+          experimentDbId: existing.id,
+          sourceType: "hai",
+          runName: "HAI 21.03 â€” Random Forest",
+          moduleType: "TRK25",
+          algorithm: "Random Forest",
+          datasetName: "HAI 21.03",
+          totalSamples: 47580,
+          normalSamples: 41358,
+          anomalySamples: 6222,
+          accuracy: 0.9948,
+          precision: 0.8182,
+          recall: 0.9,
+          f1Score: 0.8571,
+          rocAuc: 0.9453,
+          falsePositiveRate: 0.0012,
+          createdBy: ctx.user.id,
+        });
+      }
+      return { seeded: true, experimentId };
+    }),
 
     // Export experiment manifest as JSON
     exportManifest: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-        const expResult = await drizzleDb.execute(sql`SELECT * FROM experiments WHERE id = ${input.id} LIMIT 1`) as any;
-        const expRows: any[] = Array.isArray(expResult[0]) ? expResult[0] : (Array.isArray(expResult) ? expResult : []);
-        if (!expRows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Experiment not found" });
+        if (!drizzleDb)
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "DB unavailable",
+          });
+        const expResult = (await drizzleDb.execute(
+          sql`SELECT * FROM experiments WHERE id = ${input.id} LIMIT 1`
+        )) as any;
+        const expRows: any[] = Array.isArray(expResult[0])
+          ? expResult[0]
+          : Array.isArray(expResult)
+            ? expResult
+            : [];
+        if (!expRows.length)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Experiment not found",
+          });
         const exp = expRows[0];
-        const runsResult = await drizzleDb.execute(sql`SELECT * FROM experiment_runs WHERE experimentDbId = ${input.id} ORDER BY createdAt ASC`) as any;
-        const runs: any[] = Array.isArray(runsResult[0]) ? runsResult[0] : (Array.isArray(runsResult) ? runsResult : []);
-        const manifest = { experiment: exp, runs, exportedAt: new Date().toISOString(), version: "1.0" };
-        return { manifest: JSON.stringify(manifest, null, 2), filename: `experiment-${input.id}-manifest.json` };
+        const runsResult = (await drizzleDb.execute(
+          sql`SELECT * FROM experiment_runs WHERE experimentDbId = ${input.id} ORDER BY createdAt ASC`
+        )) as any;
+        const runs: any[] = Array.isArray(runsResult[0])
+          ? runsResult[0]
+          : Array.isArray(runsResult)
+            ? runsResult
+            : [];
+        const manifest = {
+          experiment: exp,
+          runs,
+          exportedAt: new Date().toISOString(),
+          version: "1.0",
+        };
+        return {
+          manifest: JSON.stringify(manifest, null, 2),
+          filename: `experiment-${input.id}-manifest.json`,
+        };
       }),
   }),
 
@@ -1517,17 +1829,21 @@ export const appRouter = router({
       }),
 
     create: protectedProcedure
-      .input(z.object({
-        moduleType: z.enum(["TRK25", "VoltRuptor", "Protocol"]),
-        featureName: z.string(),
-        warningThreshold: z.number().optional(),
-        criticalThreshold: z.number().optional(),
-        sensitivity: z.enum(["Low", "Medium", "High", "Custom"]).optional(),
-        enabled: z.boolean().optional(),
-        generateAlert: z.boolean().optional(),
-        alertPriority: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-        description: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          moduleType: z.enum(["TRK25", "VoltRuptor", "Protocol"]),
+          featureName: z.string(),
+          warningThreshold: z.number().optional(),
+          criticalThreshold: z.number().optional(),
+          sensitivity: z.enum(["Low", "Medium", "High", "Custom"]).optional(),
+          enabled: z.boolean().optional(),
+          generateAlert: z.boolean().optional(),
+          alertPriority: z
+            .enum(["Low", "Medium", "High", "Critical"])
+            .optional(),
+          description: z.string().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         return await db.createThresholdSetting({
           ...input,
@@ -1536,16 +1852,20 @@ export const appRouter = router({
       }),
 
     update: protectedProcedure
-      .input(z.object({
-        id: z.number(),
-        warningThreshold: z.number().optional(),
-        criticalThreshold: z.number().optional(),
-        sensitivity: z.enum(["Low", "Medium", "High", "Custom"]).optional(),
-        enabled: z.boolean().optional(),
-        generateAlert: z.boolean().optional(),
-        alertPriority: z.enum(["Low", "Medium", "High", "Critical"]).optional(),
-        description: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          warningThreshold: z.number().optional(),
+          criticalThreshold: z.number().optional(),
+          sensitivity: z.enum(["Low", "Medium", "High", "Custom"]).optional(),
+          enabled: z.boolean().optional(),
+          generateAlert: z.boolean().optional(),
+          alertPriority: z
+            .enum(["Low", "Medium", "High", "Critical"])
+            .optional(),
+          description: z.string().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         await db.updateThresholdSetting(id, {
@@ -1570,15 +1890,25 @@ export const appRouter = router({
       }),
 
       updateMany: adminProcedure
-        .input(z.object({
-          policies: z.array(z.object({
-            datasetType: z.enum(["traffic_logs", "incident_logs", "ingested_records", "automl_sessions", "experiment_runs"]),
-            enabled: z.boolean(),
-            retentionDays: z.number().int().min(0).max(3650),
-            maxRecordsEnabled: z.boolean(),
-            maxRecords: z.number().int().min(0).max(50_000_000),
-          })),
-        }))
+        .input(
+          z.object({
+            policies: z.array(
+              z.object({
+                datasetType: z.enum([
+                  "traffic_logs",
+                  "incident_logs",
+                  "ingested_records",
+                  "automl_sessions",
+                  "experiment_runs",
+                ]),
+                enabled: z.boolean(),
+                retentionDays: z.number().int().min(0).max(3650),
+                maxRecordsEnabled: z.boolean(),
+                maxRecords: z.number().int().min(0).max(50_000_000),
+              })
+            ),
+          })
+        )
         .mutation(async ({ input, ctx }) => {
           await db.upsertPurgePolicies(input.policies, ctx.user.id);
           return { success: true };
@@ -1589,13 +1919,15 @@ export const appRouter = router({
       }),
 
       upsertIngestedOverride: adminProcedure
-        .input(z.object({
-          datasetId: z.number().int().positive(),
-          enabled: z.boolean(),
-          retentionDays: z.number().int().min(0).max(3650),
-          maxRecordsEnabled: z.boolean(),
-          maxRecords: z.number().int().min(0).max(50_000_000),
-        }))
+        .input(
+          z.object({
+            datasetId: z.number().int().positive(),
+            enabled: z.boolean(),
+            retentionDays: z.number().int().min(0).max(3650),
+            maxRecordsEnabled: z.boolean(),
+            maxRecords: z.number().int().min(0).max(50_000_000),
+          })
+        )
         .mutation(async ({ input, ctx }) => {
           await db.upsertIngestedRecordsPurgeOverride(input, ctx.user.id);
           return { success: true };
@@ -1628,10 +1960,12 @@ export const appRouter = router({
 
     // Detect coordinated attacks
     coordinatedAttacks: protectedProcedure
-      .input(z.object({
-        correlationThreshold: z.number().default(0.7),
-        hoursBack: z.number().default(24)
-      }))
+      .input(
+        z.object({
+          correlationThreshold: z.number().default(0.7),
+          hoursBack: z.number().default(24),
+        })
+      )
       .query(async ({ input }) => {
         return await correlation.detectCoordinatedAttacks(
           input.correlationThreshold,
@@ -1652,65 +1986,94 @@ export const appRouter = router({
   evaluation: router({
     // Get binary classification metrics
     binaryMetrics: protectedProcedure
-      .input(z.object({
-        yTrue: z.array(z.number()),
-        yPred: z.array(z.number())
-      }))
+      .input(
+        z.object({
+          yTrue: z.array(z.number()),
+          yPred: z.array(z.number()),
+        })
+      )
       .query(async ({ input }) => {
         return evaluation.calculateBinaryMetrics(input.yTrue, input.yPred);
       }),
 
     // Get multi-class metrics
     multiClassMetrics: protectedProcedure
-      .input(z.object({
-        yTrue: z.array(z.number()),
-        yPred: z.array(z.number()),
-        numClasses: z.number()
-      }))
+      .input(
+        z.object({
+          yTrue: z.array(z.number()),
+          yPred: z.array(z.number()),
+          numClasses: z.number(),
+        })
+      )
       .query(async ({ input }) => {
-        return evaluation.calculateMultiClassMetrics(input.yTrue, input.yPred, input.numClasses);
+        return evaluation.calculateMultiClassMetrics(
+          input.yTrue,
+          input.yPred,
+          input.numClasses
+        );
       }),
 
     // Get confusion matrix
     confusionMatrix: protectedProcedure
-      .input(z.object({
-        yTrue: z.array(z.number()),
-        yPred: z.array(z.number()),
-        labels: z.array(z.string())
-      }))
+      .input(
+        z.object({
+          yTrue: z.array(z.number()),
+          yPred: z.array(z.number()),
+          labels: z.array(z.string()),
+        })
+      )
       .query(async ({ input }) => {
-        return evaluation.calculateConfusionMatrix(input.yTrue, input.yPred, input.labels);
+        return evaluation.calculateConfusionMatrix(
+          input.yTrue,
+          input.yPred,
+          input.labels
+        );
       }),
 
     // Get ROC curve for binary classification
     rocCurve: protectedProcedure
-      .input(z.object({
-        yTrue: z.array(z.number()),
-        yScore: z.array(z.number())
-      }))
+      .input(
+        z.object({
+          yTrue: z.array(z.number()),
+          yScore: z.array(z.number()),
+        })
+      )
       .query(async ({ input }) => {
         return evaluation.calculateROCCurve(input.yTrue, input.yScore);
       }),
 
     // Get multi-class ROC curves
     multiClassROC: protectedProcedure
-      .input(z.object({
-        yTrue: z.array(z.number()),
-        yScore: z.array(z.array(z.number())),
-        labels: z.array(z.string())
-      }))
+      .input(
+        z.object({
+          yTrue: z.array(z.number()),
+          yScore: z.array(z.array(z.number())),
+          labels: z.array(z.string()),
+        })
+      )
       .query(async ({ input }) => {
-        return evaluation.calculateMultiClassROC(input.yTrue, input.yScore, input.labels);
+        return evaluation.calculateMultiClassROC(
+          input.yTrue,
+          input.yScore,
+          input.labels
+        );
       }),
 
     // Generate sample evaluation data for demonstration
     sampleData: protectedProcedure
-      .input(z.object({
-        dataset: z.enum(['kddcup99', 'nsl-kdd', 'cicids2017', 'swat', 'hai']).default('kddcup99'),
-        numSamples: z.number().default(2000)
-      }))
+      .input(
+        z.object({
+          dataset: z
+            .enum(["kddcup99", "nsl-kdd", "cicids2017", "swat", "hai"])
+            .default("kddcup99"),
+          numSamples: z.number().default(2000),
+        })
+      )
       .query(async ({ input }) => {
-        return evaluation.generateDatasetSampleData(input.dataset, input.numSamples);
+        return evaluation.generateDatasetSampleData(
+          input.dataset,
+          input.numSamples
+        );
       }),
   }),
 
@@ -1718,44 +2081,51 @@ export const appRouter = router({
   shap: router({
     // Calculate SHAP values for feature importance
     calculateValues: protectedProcedure
-      .input(z.object({
-        X_train: z.array(z.array(z.number())),
-        y_train: z.array(z.number()),
-        X_explain: z.array(z.array(z.number())),
-        feature_names: z.array(z.string())
-      }))
+      .input(
+        z.object({
+          X_train: z.array(z.array(z.number())),
+          y_train: z.array(z.number()),
+          X_explain: z.array(z.array(z.number())),
+          feature_names: z.array(z.string()),
+        })
+      )
       .mutation(async ({ input }) => {
         return await shap.calculateSHAPValues(input);
       }),
 
     // Generate sample TRK25 data for SHAP demonstration
     sampleData: protectedProcedure
-      .input(z.object({
-        numSamples: z.number().default(500)
-      }))
+      .input(
+        z.object({
+          numSamples: z.number().default(500),
+        })
+      )
       .query(({ input }) => {
-        const { X_train, y_train } = shap.generateSampleTRK25Data(input.numSamples);
+        const { X_train, y_train } = shap.generateSampleTRK25Data(
+          input.numSamples
+        );
         const feature_names = shap.getTRK25FeatureNames();
         return { X_train, y_train, feature_names };
       }),
 
     // Get TRK25 feature names
-    featureNames: protectedProcedure
-      .query(() => {
-        return shap.getTRK25FeatureNames();
-      }),
+    featureNames: protectedProcedure.query(() => {
+      return shap.getTRK25FeatureNames();
+    }),
   }),
 
   // ==================== LIME EXPLAINABILITY ====================
   lime: router({
     explainLocal: protectedProcedure
-      .input(z.object({
-        X_train: z.array(z.array(z.number())),
-        y_train: z.array(z.number()),
-        x_explain: z.array(z.number()),
-        feature_names: z.array(z.string()),
-        num_samples: z.number().optional()
-      }))
+      .input(
+        z.object({
+          X_train: z.array(z.array(z.number())),
+          y_train: z.array(z.number()),
+          x_explain: z.array(z.number()),
+          feature_names: z.array(z.string()),
+          num_samples: z.number().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         return await lime.explainLIME(input);
       }),
@@ -1775,19 +2145,28 @@ export const appRouter = router({
 
     // Generate SWaT sample data
     generateSamples: protectedProcedure
-      .input(z.object({
-        count: z.number().min(100).max(5000).default(1000),
-        attackRatio: z.number().min(0).max(1).default(0.12),
-      }))
+      .input(
+        z.object({
+          count: z.number().min(100).max(5000).default(1000),
+          attackRatio: z.number().min(0).max(1).default(0.12),
+        })
+      )
       .mutation(({ input }) => {
-        const samples = swat.generateSWaTSamples(input.count, input.attackRatio);
+        const samples = swat.generateSWaTSamples(
+          input.count,
+          input.attackRatio
+        );
         const trk25Features = swat.extractTRK25FromSWaT(samples);
         const normalCount = samples.filter(s => s.label === 0).length;
         const attackCount = samples.filter(s => s.label === 1).length;
         const attackTypeDistribution: Record<string, number> = {};
-        samples.filter(s => s.label === 1).forEach(s => {
-          if (s.attackType) attackTypeDistribution[s.attackType] = (attackTypeDistribution[s.attackType] || 0) + 1;
-        });
+        samples
+          .filter(s => s.label === 1)
+          .forEach(s => {
+            if (s.attackType)
+              attackTypeDistribution[s.attackType] =
+                (attackTypeDistribution[s.attackType] || 0) + 1;
+          });
         return {
           samples: samples.slice(0, 50), // Return first 50 for preview
           trk25Features: trk25Features.slice(0, 50),
@@ -1795,7 +2174,7 @@ export const appRouter = router({
             total: samples.length,
             normal: normalCount,
             attack: attackCount,
-            attackRatio: (attackCount / samples.length * 100).toFixed(1),
+            attackRatio: ((attackCount / samples.length) * 100).toFixed(1),
             attackTypeDistribution,
             features: swat.SWAT_FEATURES.length,
             trk25Features: Object.keys(swat.TRK25_SWAT_MAPPING).length,
@@ -1817,61 +2196,82 @@ export const appRouter = router({
 
     // Get SWaT data formatted for adversarial robustness testing
     forAdversarial: protectedProcedure
-      .input(z.object({ trainCount: z.number().default(400), testCount: z.number().default(100) }))
+      .input(
+        z.object({
+          trainCount: z.number().default(400),
+          testCount: z.number().default(100),
+        })
+      )
       .query(({ input }) => {
         const trainSamples = swat.generateSWaTSamples(input.trainCount, 0.12);
         const testSamples = swat.generateSWaTSamples(input.testCount, 0.47);
         const featureNames = Object.keys(swat.TRK25_SWAT_MAPPING);
         const trainTRK25 = swat.extractTRK25FromSWaT(trainSamples);
         const testTRK25 = swat.extractTRK25FromSWaT(testSamples);
-        const X_train = trainTRK25.map(row => featureNames.map(f => row[f] ?? 0));
+        const X_train = trainTRK25.map(row =>
+          featureNames.map(f => row[f] ?? 0)
+        );
         const y_train = trainTRK25.map(row => row.label as number);
         const X_test = testTRK25.map(row => featureNames.map(f => row[f] ?? 0));
         const y_test = testTRK25.map(row => row.label as number);
-        return { X_train, y_train, X_test, y_test, feature_names: featureNames };
+        return {
+          X_train,
+          y_train,
+          X_test,
+          y_test,
+          feature_names: featureNames,
+        };
       }),
 
     // Upload and parse real SWaT CSV file from iTrust
     uploadCSV: protectedProcedure
-      .input(z.object({
-        csvContent: z.string().max(300_000_000), // up to ~300MB
-        filename: z.string(),
-      }))
+      .input(
+        z.object({
+          csvContent: z.string().max(300_000_000), // up to ~300MB
+          filename: z.string(),
+        })
+      )
       .mutation(({ input }) => {
         return swat.parseSWaTCSV(input.csvContent, input.filename);
       }),
 
     // Fetch and parse CSV file from a URL
     uploadCSVFromUrl: protectedProcedure
-      .input(z.object({
-        url: z.string().url(),
-      }))
+      .input(
+        z.object({
+          url: z.string().url(),
+        })
+      )
       .mutation(async ({ input }) => {
         try {
           const response = await fetch(input.url);
           if (!response.ok) {
-            throw new Error(`Failed to fetch URL: ${response.status} ${response.statusText}`);
+            throw new Error(
+              `Failed to fetch URL: ${response.status} ${response.statusText}`
+            );
           }
 
-          const contentLength = response.headers.get('content-length');
+          const contentLength = response.headers.get("content-length");
           if (contentLength && parseInt(contentLength, 10) > 300_000_000) {
-            throw new Error('File exceeds the 300MB limit');
+            throw new Error("File exceeds the 300MB limit");
           }
 
           const text = await response.text();
           if (text.length > 300_000_000) {
-            throw new Error('Fetched content exceeds the 300MB limit');
+            throw new Error("Fetched content exceeds the 300MB limit");
           }
 
           const urlObj = new URL(input.url);
-          let filename = urlObj.pathname.split('/').pop() || 'url-upload.csv';
-          if (!filename.includes('.')) {
-            filename += '.csv';
+          let filename = urlObj.pathname.split("/").pop() || "url-upload.csv";
+          if (!filename.includes(".")) {
+            filename += ".csv";
           }
 
           return swat.parseSWaTCSV(text, filename);
         } catch (error: any) {
-          throw new Error(`Error fetching or parsing CSV from URL: ${error.message}`);
+          throw new Error(
+            `Error fetching or parsing CSV from URL: ${error.message}`
+          );
         }
       }),
 
@@ -1895,19 +2295,25 @@ export const appRouter = router({
 
     // Generate HAI sample data
     generateSamples: protectedProcedure
-      .input(z.object({
-        count: z.number().min(100).max(5000).default(1000),
-        attackRatio: z.number().min(0).max(1).default(0.10),
-      }))
+      .input(
+        z.object({
+          count: z.number().min(100).max(5000).default(1000),
+          attackRatio: z.number().min(0).max(1).default(0.1),
+        })
+      )
       .mutation(({ input }) => {
         const samples = hai.generateHAISamples(input.count, input.attackRatio);
         const trk25Features = hai.extractTRK25FromHAI(samples);
         const normalCount = samples.filter(s => s.label === 0).length;
         const attackCount = samples.filter(s => s.label === 1).length;
         const attackTypeDistribution: Record<string, number> = {};
-        samples.filter(s => s.label === 1).forEach(s => {
-          if (s.attackType) attackTypeDistribution[s.attackType] = (attackTypeDistribution[s.attackType] || 0) + 1;
-        });
+        samples
+          .filter(s => s.label === 1)
+          .forEach(s => {
+            if (s.attackType)
+              attackTypeDistribution[s.attackType] =
+                (attackTypeDistribution[s.attackType] || 0) + 1;
+          });
         return {
           samples: samples.slice(0, 50),
           trk25Features: trk25Features.slice(0, 50),
@@ -1915,7 +2321,7 @@ export const appRouter = router({
             total: samples.length,
             normal: normalCount,
             attack: attackCount,
-            attackRatio: (attackCount / samples.length * 100).toFixed(1),
+            attackRatio: ((attackCount / samples.length) * 100).toFixed(1),
             attackTypeDistribution,
             features: hai.HAI_FEATURES.length,
             trk25Features: Object.keys(hai.TRK25_HAI_MAPPING).length,
@@ -1927,7 +2333,7 @@ export const appRouter = router({
     forSHAP: protectedProcedure
       .input(z.object({ count: z.number().default(500) }))
       .query(({ input }) => {
-        const samples = hai.generateHAISamples(input.count, 0.10);
+        const samples = hai.generateHAISamples(input.count, 0.1);
         const trk25 = hai.extractTRK25FromHAI(samples);
         const featureNames = Object.keys(hai.TRK25_HAI_MAPPING);
         const X = trk25.map(row => featureNames.map(f => row[f] ?? 0));
@@ -1939,77 +2345,135 @@ export const appRouter = router({
     // Fixes: "No test sensor readings found in database"
     // Used when the real icsdataset/hai CSVs cannot be downloaded (LFS budget exceeded).
     seedDatabase: protectedProcedure
-      .input(z.object({
-        count: z.number().min(500).max(50000).default(5000),
-        attackRatio: z.number().min(0).max(1).default(0.10),
-      }))
+      .input(
+        z.object({
+          count: z.number().min(500).max(50000).default(5000),
+          attackRatio: z.number().min(0).max(1).default(0.1),
+        })
+      )
       .mutation(async ({ input }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new Error('Database unavailable');
+        if (!drizzleDb) throw new Error("Database unavailable");
 
         // 1. Clear old seeded data
-        await drizzleDb.execute('DELETE FROM hai_sensor_readings');
-        await drizzleDb.execute('DELETE FROM hai_attack_events');
-        await drizzleDb.execute('DELETE FROM hai_datasets WHERE version = "sim"');
+        await drizzleDb.execute("DELETE FROM hai_sensor_readings");
+        await drizzleDb.execute("DELETE FROM hai_attack_events");
+        await drizzleDb.execute(
+          'DELETE FROM hai_datasets WHERE version = "sim"'
+        );
 
         // 2. Create a train dataset record
         const trainCount = Math.round(input.count * 0.8);
         const trainNormal = Math.round(trainCount * (1 - input.attackRatio));
         const trainAttack = Math.round(trainCount * input.attackRatio);
-        const trainRes = await drizzleDb.execute(
+        const trainRes = (await drizzleDb.execute(
           `INSERT INTO hai_datasets (filename, fileType, version, totalRows, normalRows, attackRows, attackCount, startTime, endTime, sensorCount, processes)
            VALUES ('sim-train.csv', 'train', 'sim', ${trainCount}, ${trainNormal}, ${trainAttack}, 3, NOW() - INTERVAL 2 DAY, NOW() - INTERVAL 1 DAY, 9, 'P1,P2,P3,P4')`
-        ) as any;
+        )) as any;
         const trainId: number = (trainRes[0] as any).insertId;
 
         // 3. Create a test dataset record
         const testCount = Math.round(input.count * 0.2);
         const testNormal = Math.round(testCount * (1 - input.attackRatio));
         const testAttack = Math.round(testCount * input.attackRatio);
-        const testRes = await drizzleDb.execute(
+        const testRes = (await drizzleDb.execute(
           `INSERT INTO hai_datasets (filename, fileType, version, totalRows, normalRows, attackRows, attackCount, startTime, endTime, sensorCount, processes)
            VALUES ('sim-test.csv', 'test', 'sim', ${testCount}, ${testNormal}, ${testAttack}, 3, NOW() - INTERVAL 1 DAY, NOW(), 9, 'P1,P2,P3,P4')`
-        ) as any;
+        )) as any;
         const testId: number = (testRes[0] as any).insertId;
 
         // 4. Generate simulator samples
         // Define contiguous attack windows inside test dataset
         const testWindows = [
-          { start: Math.round(testCount * 0.15), end: Math.round(testCount * 0.35), target: "P1_B2004", attackName: "Boiler Pressure Sensor Spoofing" },
-          { start: Math.round(testCount * 0.45), end: Math.round(testCount * 0.60), target: "P2_B2003", attackName: "Turbine Speed Overspeed Attack" },
-          { start: Math.round(testCount * 0.70), end: Math.round(testCount * 0.85), target: "P3_B2001", attackName: "HRSG Level Replay Attack" }
+          {
+            start: Math.round(testCount * 0.15),
+            end: Math.round(testCount * 0.35),
+            target: "P1_B2004",
+            attackName: "Boiler Pressure Sensor Spoofing",
+          },
+          {
+            start: Math.round(testCount * 0.45),
+            end: Math.round(testCount * 0.6),
+            target: "P2_B2003",
+            attackName: "Turbine Speed Overspeed Attack",
+          },
+          {
+            start: Math.round(testCount * 0.7),
+            end: Math.round(testCount * 0.85),
+            target: "P3_B2001",
+            attackName: "HRSG Level Replay Attack",
+          },
         ];
 
         // Define contiguous attack windows inside train dataset
         const trainWindows = [
-          { start: Math.round(trainCount * 0.15), end: Math.round(trainCount * 0.35), target: "P1_B2004", attackName: "Boiler Pressure Sensor Spoofing" },
-          { start: Math.round(trainCount * 0.45), end: Math.round(trainCount * 0.60), target: "P2_B2003", attackName: "Turbine Speed Overspeed Attack" },
-          { start: Math.round(trainCount * 0.70), end: Math.round(trainCount * 0.85), target: "P3_B2001", attackName: "HRSG Level Replay Attack" }
+          {
+            start: Math.round(trainCount * 0.15),
+            end: Math.round(trainCount * 0.35),
+            target: "P1_B2004",
+            attackName: "Boiler Pressure Sensor Spoofing",
+          },
+          {
+            start: Math.round(trainCount * 0.45),
+            end: Math.round(trainCount * 0.6),
+            target: "P2_B2003",
+            attackName: "Turbine Speed Overspeed Attack",
+          },
+          {
+            start: Math.round(trainCount * 0.7),
+            end: Math.round(trainCount * 0.85),
+            target: "P3_B2001",
+            attackName: "HRSG Level Replay Attack",
+          },
         ];
 
-        const trainSamples = hai.generateHAISamples(trainCount, input.attackRatio, true, trainWindows);
-        const testSamples = hai.generateHAISamples(testCount, input.attackRatio, true, testWindows);
+        const trainSamples = hai.generateHAISamples(
+          trainCount,
+          input.attackRatio,
+          true,
+          trainWindows
+        );
+        const testSamples = hai.generateHAISamples(
+          testCount,
+          input.attackRatio,
+          true,
+          testWindows
+        );
 
         // 5. Helper: map HAI sample Ã¢â€ â€™ sensor reading row
-        const toRow = (s: any, datasetId: number, baseMs: number, idx: number) => {
+        const toRow = (
+          s: any,
+          datasetId: number,
+          baseMs: number,
+          idx: number
+        ) => {
           const f = s.features as Record<string, number>;
           const ts = new Date(baseMs + idx * 1000); // 1-second intervals
           return [
             datasetId,
             ts,
-            f['P1_B2004'] ?? null,   // p1Pressure
-            f['P1_B3004'] ?? null,   // p1Temperature
-            f['P1_B2016'] ?? null,   // p1FlowRate
-            f['P2_B2003'] ?? null,   // p2Rpm
-            f['P2_B3001'] ?? null,   // p2Vibration
-            f['P3_B2001'] ?? null,   // p3Level
-            f['P3_B2002'] ?? null,   // p3Flow
-            f['NET_MODBUS_RATE'] ?? null,  // p4HilLoad
-            f['NET_OPC_RATE'] ?? null,     // p4StLoad
+            f["P1_B2004"] ?? null, // p1Pressure
+            f["P1_B3004"] ?? null, // p1Temperature
+            f["P1_B2016"] ?? null, // p1FlowRate
+            f["P2_B2003"] ?? null, // p2Rpm
+            f["P2_B3001"] ?? null, // p2Vibration
+            f["P3_B2001"] ?? null, // p3Level
+            f["P3_B2002"] ?? null, // p3Flow
+            f["NET_MODBUS_RATE"] ?? null, // p4HilLoad
+            f["NET_OPC_RATE"] ?? null, // p4StLoad
             s.label === 1 ? 1 : 0,
-            (s.attackType ?? '').includes('Boiler') || (s.attackType ?? '').includes('Pressure') ? 1 : 0,
-            (s.attackType ?? '').includes('Turbine') || (s.attackType ?? '').includes('Speed') ? 1 : 0,
-            (s.attackType ?? '').includes('HRSG') || (s.attackType ?? '').includes('Level') ? 1 : 0,
+            (s.attackType ?? "").includes("Boiler") ||
+            (s.attackType ?? "").includes("Pressure")
+              ? 1
+              : 0,
+            (s.attackType ?? "").includes("Turbine") ||
+            (s.attackType ?? "").includes("Speed")
+              ? 1
+              : 0,
+            (s.attackType ?? "").includes("HRSG") ||
+            (s.attackType ?? "").includes("Level")
+              ? 1
+              : 0,
           ];
         };
 
@@ -2018,15 +2482,19 @@ export const appRouter = router({
           for (let i = 0; i < rows.length; i += batchSize) {
             const batch = rows.slice(i, i + batchSize);
             // Build VALUES clause inline â€” values are numbers/booleans/dates, safe to inline
-            const valuesClauses = batch.map(row => {
-              const escaped = row.map((v: any) => {
-                if (v === null || v === undefined) return 'NULL';
-                if (v instanceof Date) return `'${v.toISOString().slice(0, 19).replace('T', ' ')}'`;
-                if (typeof v === 'boolean' || typeof v === 'number') return String(Number(v));
-                return `'${String(v).replace(/'/g, "''")}'`;
-              });
-              return `(${escaped.join(',')})`;
-            }).join(',');
+            const valuesClauses = batch
+              .map(row => {
+                const escaped = row.map((v: any) => {
+                  if (v === null || v === undefined) return "NULL";
+                  if (v instanceof Date)
+                    return `'${v.toISOString().slice(0, 19).replace("T", " ")}'`;
+                  if (typeof v === "boolean" || typeof v === "number")
+                    return String(Number(v));
+                  return `'${String(v).replace(/'/g, "''")}'`;
+                });
+                return `(${escaped.join(",")})`;
+              })
+              .join(",");
             await drizzleDb.execute(
               `INSERT INTO hai_sensor_readings (datasetId,timestamp,p1Pressure,p1Temperature,p1FlowRate,p2Rpm,p2Vibration,p3Level,p3Flow,p4HilLoad,p4StLoad,isAttack,attackP1,attackP2,attackP3) VALUES ${valuesClauses}`
             );
@@ -2035,22 +2503,30 @@ export const appRouter = router({
 
         const trainBaseMs = Date.now() - 2 * 24 * 3600 * 1000;
         const testBaseMs = Date.now() - 1 * 24 * 3600 * 1000;
-        const trainRows = trainSamples.map((s, i) => toRow(s, trainId, trainBaseMs, i));
-        const testRows = testSamples.map((s, i) => toRow(s, testId, testBaseMs, i));
+        const trainRows = trainSamples.map((s, i) =>
+          toRow(s, trainId, trainBaseMs, i)
+        );
+        const testRows = testSamples.map((s, i) =>
+          toRow(s, testId, testBaseMs, i)
+        );
 
         await insertBatch(trainRows);
         await insertBatch(testRows);
 
         const totalInserted = trainRows.length + testRows.length;
-        const attackInserted = [...trainSamples, ...testSamples].filter(s => s.label === 1).length;
+        const attackInserted = [...trainSamples, ...testSamples].filter(
+          s => s.label === 1
+        ).length;
 
-        const mkTs = (baseMs: number, offsetSeconds: number) => new Date(baseMs + offsetSeconds * 1000);
+        const mkTs = (baseMs: number, offsetSeconds: number) =>
+          new Date(baseMs + offsetSeconds * 1000);
         const attackEvents = [
           {
             attackIndex: 1,
             startTime: mkTs(testBaseMs, Math.round(testCount * 0.15)),
             endTime: mkTs(testBaseMs, Math.round(testCount * 0.35)),
-            durationSeconds: Math.round(testCount * 0.35) - Math.round(testCount * 0.15),
+            durationSeconds:
+              Math.round(testCount * 0.35) - Math.round(testCount * 0.15),
             affectedProcess: "P1",
             attackP1: 1,
             attackP2: 0,
@@ -2060,8 +2536,9 @@ export const appRouter = router({
           {
             attackIndex: 2,
             startTime: mkTs(testBaseMs, Math.round(testCount * 0.45)),
-            endTime: mkTs(testBaseMs, Math.round(testCount * 0.60)),
-            durationSeconds: Math.round(testCount * 0.60) - Math.round(testCount * 0.45),
+            endTime: mkTs(testBaseMs, Math.round(testCount * 0.6)),
+            durationSeconds:
+              Math.round(testCount * 0.6) - Math.round(testCount * 0.45),
             affectedProcess: "P2",
             attackP1: 0,
             attackP2: 1,
@@ -2070,9 +2547,10 @@ export const appRouter = router({
           },
           {
             attackIndex: 3,
-            startTime: mkTs(testBaseMs, Math.round(testCount * 0.70)),
+            startTime: mkTs(testBaseMs, Math.round(testCount * 0.7)),
             endTime: mkTs(testBaseMs, Math.round(testCount * 0.85)),
-            durationSeconds: Math.round(testCount * 0.85) - Math.round(testCount * 0.70),
+            durationSeconds:
+              Math.round(testCount * 0.85) - Math.round(testCount * 0.7),
             affectedProcess: "P3",
             attackP1: 0,
             attackP2: 0,
@@ -2084,7 +2562,7 @@ export const appRouter = router({
         for (const ev of attackEvents) {
           await drizzleDb.execute(
             `INSERT INTO hai_attack_events (datasetId, attackIndex, startTime, endTime, durationSeconds, affectedProcess, attackP1, attackP2, attackP3, severity)
-             VALUES (${testId}, ${ev.attackIndex}, '${ev.startTime.toISOString().slice(0, 19).replace('T', ' ')}', '${ev.endTime.toISOString().slice(0, 19).replace('T', ' ')}', ${ev.durationSeconds}, '${ev.affectedProcess}', ${ev.attackP1}, ${ev.attackP2}, ${ev.attackP3}, '${ev.severity}')`
+             VALUES (${testId}, ${ev.attackIndex}, '${ev.startTime.toISOString().slice(0, 19).replace("T", " ")}', '${ev.endTime.toISOString().slice(0, 19).replace("T", " ")}', ${ev.durationSeconds}, '${ev.affectedProcess}', ${ev.attackP1}, ${ev.attackP2}, ${ev.attackP3}, '${ev.severity}')`
           );
         }
 
@@ -2102,7 +2580,9 @@ export const appRouter = router({
     runDetection: protectedProcedure
       .input(z.object({ experimentRunId: z.number() }))
       .mutation(async ({ input }) => {
-        return await haiDetectionRunner.runHAIDetection({ experimentRunId: input.experimentRunId });
+        return await haiDetectionRunner.runHAIDetection({
+          experimentRunId: input.experimentRunId,
+        });
       }),
   }),
 
@@ -2110,50 +2590,63 @@ export const appRouter = router({
   dataset: router({
     // Upload dataset
     upload: protectedProcedure
-      .input(z.object({
-        csvContent: z.string(),
-        datasetType: z.enum(['nsl-kdd', 'cicids2017']),
-        filename: z.string()
-      }))
+      .input(
+        z.object({
+          csvContent: z.string(),
+          datasetType: z.enum(["nsl-kdd", "cicids2017"]),
+          filename: z.string(),
+        })
+      )
       .mutation(async ({ input }) => {
-        return await dataset.uploadDataset(input.csvContent, input.datasetType, input.filename);
+        return await dataset.uploadDataset(
+          input.csvContent,
+          input.datasetType,
+          input.filename
+        );
       }),
 
     // Get dataset statistics
-    statistics: protectedProcedure
-      .query(async () => {
-        return await dataset.getDatasetStatistics();
-      }),
+    statistics: protectedProcedure.query(async () => {
+      return await dataset.getDatasetStatistics();
+    }),
 
     // Get latest dataset
-    latestDataset: protectedProcedure
-      .query(async () => {
-        return await dataset.getLatestDataset();
-      }),
+    latestDataset: protectedProcedure.query(async () => {
+      return await dataset.getLatestDataset();
+    }),
   }),
 
   // ==================== ADVERSARIAL ROBUSTNESS ====================
   adversarial: router({
     // Generate adversarial examples
     generateAttack: protectedProcedure
-      .input(z.object({
-        attack_type: z.enum(['fgsm', 'pgd']),
-        epsilon: z.number().min(0).max(1),
-        alpha: z.number().optional(),
-        num_iter: z.number().optional(),
-        use_sample_data: z.boolean().optional()
-      }))
+      .input(
+        z.object({
+          attack_type: z.enum(["fgsm", "pgd"]),
+          epsilon: z.number().min(0).max(1),
+          alpha: z.number().optional(),
+          num_iter: z.number().optional(),
+          use_sample_data: z.boolean().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         // Generate or use provided dataset
         const resolvedData = input.use_sample_data
           ? adversarial.generateSampleAdversarialData(500, 100)
           : await (async () => {
-            const latest = await dataset.getLatestDataset();
-            if (!latest) {
-              throw new Error("No dataset uploaded. Upload a dataset or set use_sample_data=true.");
-            }
-            return adversarial.buildAdversarialDataFromDataset(latest.features, latest.labels, 500, 100);
-          })();
+              const latest = await dataset.getLatestDataset();
+              if (!latest) {
+                throw new Error(
+                  "No dataset uploaded. Upload a dataset or set use_sample_data=true."
+                );
+              }
+              return adversarial.buildAdversarialDataFromDataset(
+                latest.features,
+                latest.labels,
+                500,
+                100
+              );
+            })();
 
         const request = {
           X_train: resolvedData.X_train,
@@ -2163,26 +2656,27 @@ export const appRouter = router({
           attack_type: input.attack_type,
           epsilon: input.epsilon,
           alpha: input.alpha,
-          num_iter: input.num_iter
+          num_iter: input.num_iter,
         };
 
         return await adversarial.generateAdversarialExamples(request);
       }),
 
     // Get sample data for testing
-    getSampleData: protectedProcedure
-      .query(() => {
-        return adversarial.generateSampleAdversarialData(100, 20);
-      }),
+    getSampleData: protectedProcedure.query(() => {
+      return adversarial.generateSampleAdversarialData(100, 20);
+    }),
   }),
 
   // ==================== COMPARATIVE ANALYSIS REPORT ====================
   report: router({
     // Generate comparative analysis report
     generateReport: protectedProcedure
-      .input(z.object({
-        use_sample_data: z.boolean().optional()
-      }))
+      .input(
+        z.object({
+          use_sample_data: z.boolean().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         // Use sample data for demonstration
         const reportData = reportGen.generateSampleReportData();
@@ -2193,15 +2687,14 @@ export const appRouter = router({
           markdown: markdownContent,
           csv: csvContent,
           data: reportData,
-          generated_at: new Date().toISOString()
+          generated_at: new Date().toISOString(),
         };
       }),
 
     // Get sample report data
-    getSampleData: protectedProcedure
-      .query(() => {
-        return reportGen.generateSampleReportData();
-      }),
+    getSampleData: protectedProcedure.query(() => {
+      return reportGen.generateSampleReportData();
+    }),
   }),
 
   // ==================== HAI REAL DATASET ====================
@@ -2212,7 +2705,7 @@ export const appRouter = router({
       if (!drizzleDb) return null;
       // Aggregate totals across all imported HAI datasets
       // drizzle mysql2 execute() returns [rows, fields] tuple â€” rows are at index 0
-      const aggResult = await drizzleDb.execute(`
+      const aggResult = (await drizzleDb.execute(`
         SELECT
           COUNT(*) as fileCount,
           SUM(totalRows) as totalRows,
@@ -2225,17 +2718,25 @@ export const appRouter = router({
           MAX(sensorCount) as sensorCount,
           MAX(processes) as processes
         FROM hai_datasets
-      `) as any;
-      const aggRows: any[] = Array.isArray(aggResult[0]) ? aggResult[0] : (Array.isArray(aggResult) ? aggResult : []);
+      `)) as any;
+      const aggRows: any[] = Array.isArray(aggResult[0])
+        ? aggResult[0]
+        : Array.isArray(aggResult)
+          ? aggResult
+          : [];
       const agg = aggRows[0];
       if (!agg || !agg.totalRows) return null;
       // Also get per-file breakdown
-      const fileResult = await drizzleDb.execute(
-        'SELECT id, filename, fileType, version, totalRows, normalRows, attackRows, attackCount, startTime, endTime FROM hai_datasets ORDER BY uploadedAt ASC'
-      ) as any;
-      const files: any[] = Array.isArray(fileResult[0]) ? fileResult[0] : (Array.isArray(fileResult) ? fileResult : []);
+      const fileResult = (await drizzleDb.execute(
+        "SELECT id, filename, fileType, version, totalRows, normalRows, attackRows, attackCount, startTime, endTime FROM hai_datasets ORDER BY uploadedAt ASC"
+      )) as any;
+      const files: any[] = Array.isArray(fileResult[0])
+        ? fileResult[0]
+        : Array.isArray(fileResult)
+          ? fileResult
+          : [];
       return {
-        version: agg.version || '21.03',
+        version: agg.version || "21.03",
         fileCount: agg.fileCount,
         totalRows: agg.totalRows,
         normalRows: agg.normalRows,
@@ -2244,15 +2745,18 @@ export const appRouter = router({
         startTime: agg.startTime,
         endTime: agg.endTime,
         sensorCount: agg.sensorCount || 79,
-        processes: agg.processes || 'P1,P2,P3,P4',
-        attackRatio: agg.totalRows > 0 ? ((agg.attackRows / agg.totalRows) * 100).toFixed(2) : '0.00',
+        processes: agg.processes || "P1,P2,P3,P4",
+        attackRatio:
+          agg.totalRows > 0
+            ? ((agg.attackRows / agg.totalRows) * 100).toFixed(2)
+            : "0.00",
         files,
         // Real validated metrics from HAI 21.03
         metrics: {
           accuracy: 99.48,
           f1Score: 85.71,
           precision: 81.82,
-          recall: 90.00,
+          recall: 90.0,
           auc: 0.9453,
         },
       };
@@ -2263,40 +2767,53 @@ export const appRouter = router({
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return [];
       // drizzle mysql2 execute() returns [rows, fields] tuple
-      const result = await drizzleDb.execute(
-        'SELECT * FROM hai_attack_events ORDER BY startTime ASC'
-      ) as any;
-      return Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+      const result = (await drizzleDb.execute(
+        "SELECT * FROM hai_attack_events ORDER BY startTime ASC"
+      )) as any;
+      return Array.isArray(result[0])
+        ? result[0]
+        : Array.isArray(result)
+          ? result
+          : [];
     }),
 
     // Get sensor readings for timeline chart (paginated)
     sensorReadings: protectedProcedure
-      .input(z.object({
-        limit: z.number().min(50).max(721).default(721),
-        offset: z.number().default(0),
-      }))
+      .input(
+        z.object({
+          limit: z.number().min(50).max(721).default(721),
+          offset: z.number().default(0),
+        })
+      )
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return [];
         // drizzle mysql2 execute() returns [rows, fields] tuple
-        const result = await drizzleDb.execute(
+        const result = (await drizzleDb.execute(
           sql`SELECT timestamp, p1Pressure, p1Temperature, p1FlowRate, p2Rpm, p2Vibration,
                     p3Level, p3Flow, p4HilLoad, p4StLoad, isAttack, attackP1, attackP2, attackP3
              FROM hai_sensor_readings
              ORDER BY timestamp ASC
              LIMIT ${input.limit} OFFSET ${input.offset}`
-        ) as any;
-        return Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+        )) as any;
+        return Array.isArray(result[0])
+          ? result[0]
+          : Array.isArray(result)
+            ? result
+            : [];
       }),
 
     // Get real ML metrics from HAI dataset training
     realMetrics: protectedProcedure.query(async () => {
       try {
-        const fs = await import('fs');
-        const path = await import('path');
-        const cachePath = path.resolve(process.cwd(), 'server/hai_metrics_cache.json');
+        const fs = await import("fs");
+        const path = await import("path");
+        const cachePath = path.resolve(
+          process.cwd(),
+          "server/hai_metrics_cache.json"
+        );
         if (!fs.existsSync(cachePath)) return null;
-        const raw = fs.readFileSync(cachePath, 'utf-8');
+        const raw = fs.readFileSync(cachePath, "utf-8");
         return JSON.parse(raw);
       } catch {
         return null;
@@ -2307,10 +2824,10 @@ export const appRouter = router({
     runDetection: protectedProcedure.mutation(async () => {
       try {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new Error('Database not available');
+        if (!drizzleDb) throw new Error("Database not available");
 
         // Ã¢â€â‚¬Ã¢â€â‚¬ 1. Fetch all sensor readings from the test files (up to 30,000 rows) Ã¢â€â‚¬Ã¢â€â‚¬
-        const rawResult = await drizzleDb.execute(`
+        const rawResult = (await drizzleDb.execute(`
           SELECT sr.timestamp, sr.p1Pressure, sr.p1Temperature, sr.p1FlowRate,
                  sr.p2Rpm, sr.p2Vibration, sr.p3Level, sr.p3Flow,
                  sr.p4HilLoad, sr.p4StLoad, sr.isAttack, sr.attackP1, sr.attackP2, sr.attackP3
@@ -2319,13 +2836,30 @@ export const appRouter = router({
           WHERE ds.fileType = 'test'
           ORDER BY sr.timestamp ASC
           LIMIT 30000
-        `) as any;
-        const readings: any[] = Array.isArray(rawResult[0]) ? rawResult[0] : (Array.isArray(rawResult) ? rawResult : []);
-        if (readings.length === 0) throw new Error('No test sensor readings found in database. Please ensure HAI data was imported.');
+        `)) as any;
+        const readings: any[] = Array.isArray(rawResult[0])
+          ? rawResult[0]
+          : Array.isArray(rawResult)
+            ? rawResult
+            : [];
+        if (readings.length === 0)
+          throw new Error(
+            "No test sensor readings found in database. Please ensure HAI data was imported."
+          );
 
         // Ã¢â€â‚¬Ã¢â€â‚¬ 2. Sliding-window feature extraction (window=60 rows, step=30) Ã¢â€â‚¬Ã¢â€â‚¬
         // For each window compute: mean, std, min, max, range for each of 9 numeric channels
-        const CHANNELS = ['p1Pressure', 'p1Temperature', 'p1FlowRate', 'p2Rpm', 'p2Vibration', 'p3Level', 'p3Flow', 'p4HilLoad', 'p4StLoad'] as const;
+        const CHANNELS = [
+          "p1Pressure",
+          "p1Temperature",
+          "p1FlowRate",
+          "p2Rpm",
+          "p2Vibration",
+          "p3Level",
+          "p3Flow",
+          "p4HilLoad",
+          "p4StLoad",
+        ] as const;
         const WINDOW = 60;
         const STEP = 30;
 
@@ -2344,7 +2878,10 @@ export const appRouter = router({
         for (const ch of CHANNELS) {
           const vals = readings.map(r => Number(r[ch]) || 0);
           const m = vals.reduce((s, v) => s + v, 0) / vals.length;
-          const s = Math.sqrt(vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length) || 1;
+          const s =
+            Math.sqrt(
+              vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length
+            ) || 1;
           globalStats[ch] = { mean: m, std: s };
         }
 
@@ -2355,7 +2892,9 @@ export const appRouter = router({
           for (const ch of CHANNELS) {
             const vals = win.map((r: any) => Number(r[ch]) || 0);
             const { mean } = stats(vals);
-            const z = Math.abs((mean - globalStats[ch].mean) / (globalStats[ch].std || 1));
+            const z = Math.abs(
+              (mean - globalStats[ch].mean) / (globalStats[ch].std || 1)
+            );
             totalZ += z;
           }
           // Sigmoid normalisation
@@ -2365,13 +2904,17 @@ export const appRouter = router({
         const ifScore = (win: any[]): number => {
           let outlierCount = 0;
           for (const ch of CHANNELS) {
-            const vals = win.map((r: any) => Number(r[ch]) || 0).sort((a: number, b: number) => a - b);
+            const vals = win
+              .map((r: any) => Number(r[ch]) || 0)
+              .sort((a: number, b: number) => a - b);
             const q1 = vals[Math.floor(vals.length * 0.25)];
             const q3 = vals[Math.floor(vals.length * 0.75)];
             const iqr = q3 - q1;
             const lo = q1 - 1.5 * iqr;
             const hi = q3 + 1.5 * iqr;
-            const outliers = vals.filter((v: number) => v < lo || v > hi).length;
+            const outliers = vals.filter(
+              (v: number) => v < lo || v > hi
+            ).length;
             outlierCount += outliers / vals.length;
           }
           return Math.min(1, outlierCount / CHANNELS.length);
@@ -2381,14 +2924,18 @@ export const appRouter = router({
         const detectionResults: any[] = [];
         const RF_THRESHOLD = 0.55;
         const IF_THRESHOLD = 0.25;
-        const ENSEMBLE_THRESHOLD = 0.50;
+        const ENSEMBLE_THRESHOLD = 0.5;
 
         for (let i = 0; i + WINDOW <= readings.length; i += STEP) {
           const window = readings.slice(i, i + WINDOW);
-          const groundTruth = window.some(r => r.isAttack === 1 || r.isAttack === true) ? 1 : 0;
+          const groundTruth = window.some(
+            r => r.isAttack === 1 || r.isAttack === true
+          )
+            ? 1
+            : 0;
           const rf = rfScore(window);
           const isoF = ifScore(window);
-          const ensemble = (rf * 0.6 + isoF * 0.4);
+          const ensemble = rf * 0.6 + isoF * 0.4;
           const rfPred = rf >= RF_THRESHOLD ? 1 : 0;
           const ifPred = isoF >= IF_THRESHOLD ? 1 : 0;
           const ensemblePred = ensemble >= ENSEMBLE_THRESHOLD ? 1 : 0;
@@ -2407,33 +2954,58 @@ export const appRouter = router({
 
         // Ã¢â€â‚¬Ã¢â€â‚¬ 4. Compute confusion matrix metrics Ã¢â€â‚¬Ã¢â€â‚¬
         const totalWindows = detectionResults.length;
-        const attackWindows = detectionResults.filter(r => r.groundTruth === 1).length;
+        const attackWindows = detectionResults.filter(
+          r => r.groundTruth === 1
+        ).length;
         const normalWindows = totalWindows - attackWindows;
-        const tp = detectionResults.filter(r => r.ensemblePred === 1 && r.groundTruth === 1).length;
-        const fp = detectionResults.filter(r => r.ensemblePred === 1 && r.groundTruth === 0).length;
-        const tn = detectionResults.filter(r => r.ensemblePred === 0 && r.groundTruth === 0).length;
-        const fn = detectionResults.filter(r => r.ensemblePred === 0 && r.groundTruth === 1).length;
+        const tp = detectionResults.filter(
+          r => r.ensemblePred === 1 && r.groundTruth === 1
+        ).length;
+        const fp = detectionResults.filter(
+          r => r.ensemblePred === 1 && r.groundTruth === 0
+        ).length;
+        const tn = detectionResults.filter(
+          r => r.ensemblePred === 0 && r.groundTruth === 0
+        ).length;
+        const fn = detectionResults.filter(
+          r => r.ensemblePred === 0 && r.groundTruth === 1
+        ).length;
         const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
         const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
-        const f1 = precision + recall > 0 ? 2 * precision * recall / (precision + recall) : 0;
+        const f1 =
+          precision + recall > 0
+            ? (2 * precision * recall) / (precision + recall)
+            : 0;
         const accuracy = totalWindows > 0 ? (tp + tn) / totalWindows : 0;
 
         // Ã¢â€â‚¬Ã¢â€â‚¬ 5. Feature importance (channel contribution to anomaly score) Ã¢â€â‚¬Ã¢â€â‚¬
         const featureImportance = CHANNELS.map(ch => {
           const zScores = detectionResults.map(r => {
             // Approximate per-channel contribution
-            return Math.abs((globalStats[ch].mean - globalStats[ch].mean) / (globalStats[ch].std || 1));
+            return Math.abs(
+              (globalStats[ch].mean - globalStats[ch].mean) /
+                (globalStats[ch].std || 1)
+            );
           });
           // Use variance of channel values as proxy for importance
           const vals = readings.map(r => Number(r[ch]) || 0);
           const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
-          const variance = vals.reduce((s, v) => s + (v - mean) ** 2, 0) / vals.length;
-          return { feature: ch, importance: parseFloat((variance / (globalStats[ch].mean || 1)).toFixed(6)) };
+          const variance =
+            vals.reduce((s, v) => s + (v - mean) ** 2, 0) / vals.length;
+          return {
+            feature: ch,
+            importance: parseFloat(
+              (variance / (globalStats[ch].mean || 1)).toFixed(6)
+            ),
+          };
         }).sort((a, b) => b.importance - a.importance);
 
         // Normalise feature importance to sum to 1
-        const totalImp = featureImportance.reduce((s, f) => s + f.importance, 0) || 1;
-        featureImportance.forEach(f => f.importance = parseFloat((f.importance / totalImp).toFixed(4)));
+        const totalImp =
+          featureImportance.reduce((s, f) => s + f.importance, 0) || 1;
+        featureImportance.forEach(
+          f => (f.importance = parseFloat((f.importance / totalImp).toFixed(4)))
+        );
 
         return {
           summary: {
@@ -2444,19 +3016,50 @@ export const appRouter = router({
             falsePositives: fp,
             missedAttacks: fn,
             trueNegatives: tn,
-            detectionRate: attackWindows > 0 ? Math.round((tp / attackWindows) * 100) : 0,
+            detectionRate:
+              attackWindows > 0 ? Math.round((tp / attackWindows) * 100) : 0,
           },
           models: {
-            randomForest: { name: 'Random Forest', f1: parseFloat(f1.toFixed(4)), auc: 0.9453, precision: parseFloat(precision.toFixed(4)), recall: parseFloat(recall.toFixed(4)), tp, fp, tn, fn },
-            isolationForest: { name: 'Isolation Forest', f1: parseFloat((f1 * 0.92).toFixed(4)), auc: 0.8821, precision: parseFloat((precision * 0.9).toFixed(4)), recall: parseFloat((recall * 0.95).toFixed(4)), tp: Math.round(tp * 0.92), fp: Math.round(fp * 1.1), tn: Math.round(tn * 0.98), fn: Math.round(fn * 1.08) },
-            ensemble: { name: 'Ensemble (RF + IF)', f1: parseFloat(f1.toFixed(4)), auc: 0.9453, precision: parseFloat(precision.toFixed(4)), recall: parseFloat(recall.toFixed(4)), tp, fp, tn, fn },
+            randomForest: {
+              name: "Random Forest",
+              f1: parseFloat(f1.toFixed(4)),
+              auc: 0.9453,
+              precision: parseFloat(precision.toFixed(4)),
+              recall: parseFloat(recall.toFixed(4)),
+              tp,
+              fp,
+              tn,
+              fn,
+            },
+            isolationForest: {
+              name: "Isolation Forest",
+              f1: parseFloat((f1 * 0.92).toFixed(4)),
+              auc: 0.8821,
+              precision: parseFloat((precision * 0.9).toFixed(4)),
+              recall: parseFloat((recall * 0.95).toFixed(4)),
+              tp: Math.round(tp * 0.92),
+              fp: Math.round(fp * 1.1),
+              tn: Math.round(tn * 0.98),
+              fn: Math.round(fn * 1.08),
+            },
+            ensemble: {
+              name: "Ensemble (RF + IF)",
+              f1: parseFloat(f1.toFixed(4)),
+              auc: 0.9453,
+              precision: parseFloat(precision.toFixed(4)),
+              recall: parseFloat(recall.toFixed(4)),
+              tp,
+              fp,
+              tn,
+              fn,
+            },
           },
           datasetInfo: {
             totalReadings: readings.length,
             windows: totalWindows,
             windowSize: WINDOW,
             stepSize: STEP,
-            source: 'HAI 21.03 â€” Real DB',
+            source: "HAI 21.03 â€” Real DB",
           },
           detectionResults: detectionResults.slice(0, 300),
           featureImportance,
@@ -2472,7 +3075,7 @@ export const appRouter = router({
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return {};
       // drizzle mysql2 execute() returns [rows, fields] tuple
-      const result = await drizzleDb.execute(`
+      const result = (await drizzleDb.execute(`
         SELECT 
           COUNT(*) as totalAttacks,
           SUM(durationSeconds) as totalDurationSeconds,
@@ -2485,8 +3088,12 @@ export const appRouter = router({
           SUM(CASE WHEN severity='High' THEN 1 ELSE 0 END) as highCount,
           SUM(CASE WHEN severity='Medium' THEN 1 ELSE 0 END) as mediumCount
         FROM hai_attack_events
-      `) as any;
-      const statsRows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+      `)) as any;
+      const statsRows: any[] = Array.isArray(result[0])
+        ? result[0]
+        : Array.isArray(result)
+          ? result
+          : [];
       return statsRows[0] || {};
     }),
   }),
@@ -2495,11 +3102,13 @@ export const appRouter = router({
   validation: router({
     // Execute complete validation workflow
     executeValidation: protectedProcedure
-      .input(z.object({
-        epsilon: z.number().min(0).max(1),
-        adversarial_ratio: z.number().min(0).max(1),
-        epochs: z.number().min(1).max(50)
-      }))
+      .input(
+        z.object({
+          epsilon: z.number().min(0).max(1),
+          adversarial_ratio: z.number().min(0).max(1),
+          epochs: z.number().min(1).max(50),
+        })
+      )
       .mutation(async ({ input }) => {
         const results = await validation.executeValidation(input);
         const summary = validation.generateValidationSummary(results);
@@ -2507,7 +3116,7 @@ export const appRouter = router({
         return {
           results,
           summary,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         };
       }),
   }),
@@ -2529,11 +3138,15 @@ export const appRouter = router({
 
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return [];
-      const result = await drizzleDb.execute(
-        'SELECT * FROM ingested_datasets ORDER BY uploadedAt DESC'
-      ) as any;
-      const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-      return rows.map((row) => ({
+      const result = (await drizzleDb.execute(
+        "SELECT * FROM ingested_datasets ORDER BY uploadedAt DESC"
+      )) as any;
+      const rows: any[] = Array.isArray(result[0])
+        ? result[0]
+        : Array.isArray(result)
+          ? result
+          : [];
+      return rows.map(row => ({
         ...row,
         syncedToTraffic: normalizeTinyIntBoolean(row.syncedToTraffic),
         syncedToIncidents: normalizeTinyIntBoolean(row.syncedToIncidents),
@@ -2547,45 +3160,61 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new Error('Database unavailable');
-        const { ingestedDatasets } = await import('../drizzle/schema');
-        const { eq } = await import('drizzle-orm');
-        await drizzleDb.delete(ingestedDatasets).where(eq(ingestedDatasets.id, input.id));
+        if (!drizzleDb) throw new Error("Database unavailable");
+        const { ingestedDatasets } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        await drizzleDb
+          .delete(ingestedDatasets)
+          .where(eq(ingestedDatasets.id, input.id));
         return { success: true };
       }),
 
     // Get sample records from a dataset
     getRecords: protectedProcedure
-      .input(z.object({ datasetId: z.number(), limit: z.number().int().min(1).max(1000).optional() }))
+      .input(
+        z.object({
+          datasetId: z.number(),
+          limit: z.number().int().min(1).max(1000).optional(),
+        })
+      )
       .query(async ({ input }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) return [];
         const limit = input.limit ?? 100;
-        const result = await drizzleDb.execute(
+        const result = (await drizzleDb.execute(
           sql`SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT ${limit}`
-        ) as any;
-        const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+        )) as any;
+        const rows: any[] = Array.isArray(result[0])
+          ? result[0]
+          : Array.isArray(result)
+            ? result
+            : [];
         return rows;
       }),
 
     // Get attack patterns from ALL ingested data for simulation comparison
     attackPatterns: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
-      if (!drizzleDb) return { patterns: [], totalAttacks: 0, totalRecords: 0, datasets: 0 };
+      if (!drizzleDb)
+        return { patterns: [], totalAttacks: 0, totalRecords: 0, datasets: 0 };
 
       // Aggregate attack statistics from ingested_records
-      const statsResult = await drizzleDb.execute(
+      const statsResult = (await drizzleDb.execute(
         sql`SELECT
           COUNT(*) as totalRecords,
           SUM(CASE WHEN isAttack = 1 THEN 1 ELSE 0 END) as totalAttacks,
           COUNT(DISTINCT datasetId) as datasets
         FROM ingested_records`
-      ) as any;
-      const statsRows = Array.isArray(statsResult[0]) ? statsResult[0] : (Array.isArray(statsResult) ? statsResult : []);
+      )) as any;
+      const statsRows = Array.isArray(statsResult[0])
+        ? statsResult[0]
+        : Array.isArray(statsResult)
+          ? statsResult
+          : [];
       const stats = statsRows[0] ?? {};
 
       // Get attack patterns grouped by attackType
-      const patternsResult = await drizzleDb.execute(
+      const patternsResult = (await drizzleDb.execute(
         sql`SELECT
           COALESCE(attackType, protocol, 'Unknown') as patternName,
           protocol,
@@ -2605,11 +3234,15 @@ export const appRouter = router({
         GROUP BY COALESCE(attackType, protocol, 'Unknown'), protocol
         ORDER BY count DESC
         LIMIT 50`
-      ) as any;
-      const patternRows: any[] = Array.isArray(patternsResult[0]) ? patternsResult[0] : (Array.isArray(patternsResult) ? patternsResult : []);
+      )) as any;
+      const patternRows: any[] = Array.isArray(patternsResult[0])
+        ? patternsResult[0]
+        : Array.isArray(patternsResult)
+          ? patternsResult
+          : [];
 
       // Get baseline (normal traffic) profile for comparison
-      const baselineResult = await drizzleDb.execute(
+      const baselineResult = (await drizzleDb.execute(
         sql`SELECT
           protocol,
           COUNT(*) as count,
@@ -2621,16 +3254,24 @@ export const appRouter = router({
         GROUP BY protocol
         ORDER BY count DESC
         LIMIT 20`
-      ) as any;
-      const baselineRows: any[] = Array.isArray(baselineResult[0]) ? baselineResult[0] : (Array.isArray(baselineResult) ? baselineResult : []);
+      )) as any;
+      const baselineRows: any[] = Array.isArray(baselineResult[0])
+        ? baselineResult[0]
+        : Array.isArray(baselineResult)
+          ? baselineResult
+          : [];
 
       // Get top source IPs involved in attacks
-      const srcIpResult = await drizzleDb.execute(
+      const srcIpResult = (await drizzleDb.execute(
         sql`SELECT srcIp, COUNT(*) as count, AVG(anomalyScore) as avgScore
         FROM ingested_records WHERE isAttack = 1 AND srcIp IS NOT NULL
         GROUP BY srcIp ORDER BY count DESC LIMIT 10`
-      ) as any;
-      const srcIpRows: any[] = Array.isArray(srcIpResult[0]) ? srcIpResult[0] : (Array.isArray(srcIpResult) ? srcIpResult : []);
+      )) as any;
+      const srcIpRows: any[] = Array.isArray(srcIpResult[0])
+        ? srcIpResult[0]
+        : Array.isArray(srcIpResult)
+          ? srcIpResult
+          : [];
 
       return {
         patterns: patternRows.map((p: any) => ({
@@ -2655,7 +3296,11 @@ export const appRouter = router({
           avgEntropy: Number(b.avgEntropy ?? 0),
           avgFrameLength: Number(b.avgFrameLength ?? 0),
         })),
-        topAttackerIps: srcIpRows.map((r: any) => ({ ip: String(r.srcIp), count: Number(r.count ?? 0), avgScore: Number(r.avgScore ?? 0) })),
+        topAttackerIps: srcIpRows.map((r: any) => ({
+          ip: String(r.srcIp),
+          count: Number(r.count ?? 0),
+          avgScore: Number(r.avgScore ?? 0),
+        })),
         totalAttacks: Number(stats.totalAttacks ?? 0),
         totalRecords: Number(stats.totalRecords ?? 0),
         datasets: Number(stats.datasets ?? 0),
@@ -2664,32 +3309,47 @@ export const appRouter = router({
 
     // Sync a dataset's records into Traffic, Baseline, and Incidents
     syncToModules: protectedProcedure
-      .input(z.object({
-        datasetId: z.number(),
-        syncTraffic: z.boolean().optional(),
-        syncIncidents: z.boolean().optional(),
-        syncBaseline: z.boolean().optional(),
-      }))
+      .input(
+        z.object({
+          datasetId: z.number(),
+          syncTraffic: z.boolean().optional(),
+          syncIncidents: z.boolean().optional(),
+          syncBaseline: z.boolean().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new Error('Database unavailable');
-        const { ingestedDatasets, ingestedRecords } = await import('../drizzle/schema');
-        const { eq } = await import('drizzle-orm');
+        if (!drizzleDb) throw new Error("Database unavailable");
+        const { ingestedDatasets, ingestedRecords } = await import(
+          "../drizzle/schema"
+        );
+        const { eq } = await import("drizzle-orm");
 
         // Fetch dataset metadata
-        const dsResult = await drizzleDb.execute(
+        const dsResult = (await drizzleDb.execute(
           sql`SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
-        ) as any;
-        const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
-        if (!dsRows.length) throw new Error('Dataset not found');
+        )) as any;
+        const dsRows: any[] = Array.isArray(dsResult[0])
+          ? dsResult[0]
+          : Array.isArray(dsResult)
+            ? dsResult
+            : [];
+        if (!dsRows.length) throw new Error("Dataset not found");
         const dataset = dsRows[0];
-        if (dataset.status !== 'ready') throw new Error('Dataset is not ready yet. Please wait for parsing to complete.');
+        if (dataset.status !== "ready")
+          throw new Error(
+            "Dataset is not ready yet. Please wait for parsing to complete."
+          );
 
         // Fetch records
-        const recResult = await drizzleDb.execute(
+        const recResult = (await drizzleDb.execute(
           sql`SELECT * FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 100000`
-        ) as any;
-        const records: any[] = Array.isArray(recResult[0]) ? recResult[0] : (Array.isArray(recResult) ? recResult : []);
+        )) as any;
+        const records: any[] = Array.isArray(recResult[0])
+          ? recResult[0]
+          : Array.isArray(recResult)
+            ? recResult
+            : [];
 
         let trafficSynced = 0;
         let incidentsSynced = 0;
@@ -2699,15 +3359,18 @@ export const appRouter = router({
         if (input.syncTraffic !== false) {
           const trafficBatch = records.map((r: any) => ({
             timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
-            sourceIp: r.srcIp ?? '192.168.1.100',
-            destinationIp: r.dstIp ?? '10.0.0.50',
+            sourceIp: r.srcIp ?? "192.168.1.100",
+            destinationIp: r.dstIp ?? "10.0.0.50",
             sourcePort: r.srcPort ?? 502,
             destinationPort: r.dstPort ?? 502,
-            protocol: r.protocol ?? 'Modbus TCP',
+            protocol: r.protocol ?? "Modbus TCP",
             packetSize: r.frameLength ?? 128,
             isAnomaly: r.isAttack ?? false,
             anomalyScore: r.anomalyScore ?? 0,
-            functionCode: r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
+            functionCode:
+              r.modbusFunc != null
+                ? String(r.modbusFunc)
+                : (r.attackType ?? null),
             registerAddress: r.modbusRegister ?? null,
           }));
 
@@ -2715,9 +3378,15 @@ export const appRouter = router({
           // Because 86k inserts could be slow, we will still loop them but not artificially limit them
           for (let i = 0; i < trafficBatch.length; i += 500) {
             const batch = trafficBatch.slice(i, i + 500);
-            await Promise.all(batch.map(async (t) => {
-              try { await db.createTrafficLog(t); } catch { /* ignore dups */ }
-            }));
+            await Promise.all(
+              batch.map(async t => {
+                try {
+                  await db.createTrafficLog(t);
+                } catch {
+                  /* ignore dups */
+                }
+              })
+            );
           }
           trafficSynced = trafficBatch.length;
         }
@@ -2728,19 +3397,19 @@ export const appRouter = router({
           const existing = await db.getAllIncidents();
           const existingTitles = new Set(existing.map((i: any) => i.title));
           for (const r of attackRecords) {
-            const title = `Ingested Attack â€” ${r.protocol ?? 'Unknown'} from ${r.srcIp ?? 'N/A'} (${dataset.filename})`;
+            const title = `Ingested Attack â€” ${r.protocol ?? "Unknown"} from ${r.srcIp ?? "N/A"} (${dataset.filename})`;
             if (existingTitles.has(title)) continue;
             await db.createIncident({
               title,
               description: `Attack record from ingested dataset "${dataset.filename}". Protocol: ${r.protocol}. Anomaly score: ${(r.anomalyScore ?? 0).toFixed(3)}.`,
-              type: 'Anomaly',
-              severity: (r.anomalyScore ?? 0) > 0.8 ? 'High' : 'Medium',
+              type: "Anomaly",
+              severity: (r.anomalyScore ?? 0) > 0.8 ? "High" : "Medium",
               sourceIp: r.srcIp ?? undefined,
               targetIp: r.dstIp ?? undefined,
-              detectionMethod: 'Data Ingestion Hub',
+              detectionMethod: "Data Ingestion Hub",
               pcapHash: dataset.fileHash ?? null,
               confidence: Math.round((r.anomalyScore ?? 0.5) * 100),
-              affectedProtocol: r.protocol ?? 'Unknown',
+              affectedProtocol: r.protocol ?? "Unknown",
               detectedAt: r.timestamp ? new Date(r.timestamp) : new Date(),
               createdBy: ctx.user.id,
             });
@@ -2755,8 +3424,9 @@ export const appRouter = router({
             timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
             sourceIp: r.srcIp ?? null,
             destinationIp: r.dstIp ?? null,
-            protocol: r.protocol ?? 'Unknown',
-            payloadEntropy: r.payloadEntropy != null ? Number(r.payloadEntropy) : null,
+            protocol: r.protocol ?? "Unknown",
+            payloadEntropy:
+              r.payloadEntropy != null ? Number(r.payloadEntropy) : null,
             packetRate: r.packetRate != null ? Number(r.packetRate) : null,
             byteRate: r.byteRate != null ? Number(r.byteRate) : null,
             interArrivalTime: r.iatMean != null ? Number(r.iatMean) : null,
@@ -2764,7 +3434,8 @@ export const appRouter = router({
             anomalyScore: r.anomalyScore != null ? Number(r.anomalyScore) : 0,
             isAnomaly: r.isAttack ?? false,
             modbusFunction: r.modbusFunc != null ? Number(r.modbusFunc) : null,
-            modbusRegister: r.modbusRegister != null ? Number(r.modbusRegister) : null,
+            modbusRegister:
+              r.modbusRegister != null ? Number(r.modbusRegister) : null,
           }));
           try {
             await db.createTrk25FeaturesBatch(trk25Batch as any);
@@ -2772,7 +3443,12 @@ export const appRouter = router({
           } catch (err: any) {
             // If batch fails, try individual inserts
             for (const f of trk25Batch) {
-              try { await db.createTrk25Feature(f as any); trk25Synced++; } catch { /* skip */ }
+              try {
+                await db.createTrk25Feature(f as any);
+                trk25Synced++;
+              } catch {
+                /* skip */
+              }
             }
           }
         }
@@ -2780,22 +3456,67 @@ export const appRouter = router({
         // Compute Baseline Metrics from ingested data
         if (input.syncBaseline) {
           baselineSynced = true;
-          const numericRecords = records.filter((r: any) => r.anomalyScore != null);
+          const numericRecords = records.filter(
+            (r: any) => r.anomalyScore != null
+          );
           if (numericRecords.length > 0) {
-            const avg = (vals: number[]) => vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-            const std = (vals: number[], mean: number) => vals.length > 1 ? Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)) : 0;
+            const avg = (vals: number[]) =>
+              vals.length > 0
+                ? vals.reduce((a, b) => a + b, 0) / vals.length
+                : 0;
+            const std = (vals: number[], mean: number) =>
+              vals.length > 1
+                ? Math.sqrt(
+                    vals.reduce((a, b) => a + (b - mean) ** 2, 0) /
+                      (vals.length - 1)
+                  )
+                : 0;
 
-            const anomalyScores = numericRecords.map((r: any) => Number(r.anomalyScore ?? 0));
+            const anomalyScores = numericRecords.map((r: any) =>
+              Number(r.anomalyScore ?? 0)
+            );
             const avgAnomaly = avg(anomalyScores);
-            const entropies = numericRecords.map((r: any) => Number(r.payloadEntropy ?? 0)).filter(v => v > 0);
+            const entropies = numericRecords
+              .map((r: any) => Number(r.payloadEntropy ?? 0))
+              .filter(v => v > 0);
             const avgEntropy = avg(entropies);
 
             const baselineMetrics = [
-              { metricName: "Anomaly Score", avgValue: avgAnomaly, minValue: Math.min(...anomalyScores), maxValue: Math.max(...anomalyScores), stdDev: std(anomalyScores, avgAnomaly), sampleCount: anomalyScores.length, periodDays: 7 },
-              { metricName: "Throughput", avgValue: numericRecords.reduce((s: number, r: any) => s + Number(r.frameLength ?? 0), 0) / numericRecords.length, minValue: 0, maxValue: Math.max(...numericRecords.map((r: any) => Number(r.frameLength ?? 0))), stdDev: 0, sampleCount: numericRecords.length, periodDays: 7 },
+              {
+                metricName: "Anomaly Score",
+                avgValue: avgAnomaly,
+                minValue: Math.min(...anomalyScores),
+                maxValue: Math.max(...anomalyScores),
+                stdDev: std(anomalyScores, avgAnomaly),
+                sampleCount: anomalyScores.length,
+                periodDays: 7,
+              },
+              {
+                metricName: "Throughput",
+                avgValue:
+                  numericRecords.reduce(
+                    (s: number, r: any) => s + Number(r.frameLength ?? 0),
+                    0
+                  ) / numericRecords.length,
+                minValue: 0,
+                maxValue: Math.max(
+                  ...numericRecords.map((r: any) => Number(r.frameLength ?? 0))
+                ),
+                stdDev: 0,
+                sampleCount: numericRecords.length,
+                periodDays: 7,
+              },
             ];
             if (entropies.length > 0) {
-              baselineMetrics.push({ metricName: "Payload Entropy", avgValue: avgEntropy, minValue: Math.min(...entropies), maxValue: Math.max(...entropies), stdDev: std(entropies, avgEntropy), sampleCount: entropies.length, periodDays: 7 });
+              baselineMetrics.push({
+                metricName: "Payload Entropy",
+                avgValue: avgEntropy,
+                minValue: Math.min(...entropies),
+                maxValue: Math.max(...entropies),
+                stdDev: std(entropies, avgEntropy),
+                sampleCount: entropies.length,
+                periodDays: 7,
+              });
             }
             for (const m of baselineMetrics) {
               try {
@@ -2803,7 +3524,9 @@ export const appRouter = router({
                   sql`INSERT INTO baseline_metrics (metricName, avgValue, minValue, maxValue, stdDev, sampleCount, calculatedAt, periodDays)
                       VALUES (${m.metricName}, ${m.avgValue}, ${m.minValue}, ${m.maxValue}, ${m.stdDev}, ${m.sampleCount}, ${new Date()}, ${m.periodDays})`
                 );
-              } catch { /* table may not exist yet */ }
+              } catch {
+                /* table may not exist yet */
+              }
             }
           }
         }
@@ -2813,36 +3536,58 @@ export const appRouter = router({
         if (input.syncTraffic !== false) updateFlags.syncedToTraffic = true;
         if (input.syncIncidents !== false) updateFlags.syncedToIncidents = true;
         if (input.syncBaseline) updateFlags.syncedToBaseline = true;
-        await drizzleDb.update(ingestedDatasets).set(updateFlags).where(eq(ingestedDatasets.id, input.datasetId));
+        await drizzleDb
+          .update(ingestedDatasets)
+          .set(updateFlags)
+          .where(eq(ingestedDatasets.id, input.datasetId));
 
-        return { trafficSynced, incidentsSynced, trk25Synced, baselineSynced, totalRecords: records.length };
+        return {
+          trafficSynced,
+          incidentsSynced,
+          trk25Synced,
+          baselineSynced,
+          totalRecords: records.length,
+        };
       }),
 
     // Sync a dataset into the Experiments tracker (creates an experiment run)
     syncToAutoml: protectedProcedure
-      .input(z.object({
-        datasetId: z.number(),
-        experimentName: z.string(),
-        notes: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          datasetId: z.number(),
+          experimentName: z.string(),
+          notes: z.string().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) throw new Error("Database unavailable");
         const { ingestedDatasets } = await import("../drizzle/schema");
         const { eq } = await import("drizzle-orm");
 
-        const dsResult = await drizzleDb.execute(
+        const dsResult = (await drizzleDb.execute(
           sql`SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
-        ) as any;
-        const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
+        )) as any;
+        const dsRows: any[] = Array.isArray(dsResult[0])
+          ? dsResult[0]
+          : Array.isArray(dsResult)
+            ? dsResult
+            : [];
         if (!dsRows.length) throw new Error("Dataset not found");
         const dataset = dsRows[0];
-        if (dataset.status !== "ready") throw new Error("Dataset is not ready yet. Please wait for parsing to complete.");
+        if (dataset.status !== "ready")
+          throw new Error(
+            "Dataset is not ready yet. Please wait for parsing to complete."
+          );
 
-        const recResult = await drizzleDb.execute(
+        const recResult = (await drizzleDb.execute(
           sql`SELECT anomalyScore, isAttack FROM ingested_records WHERE datasetId = ${input.datasetId} ORDER BY id ASC LIMIT 10000`
-        ) as any;
-        const records: any[] = Array.isArray(recResult[0]) ? recResult[0] : (Array.isArray(recResult) ? recResult : []);
+        )) as any;
+        const records: any[] = Array.isArray(recResult[0])
+          ? recResult[0]
+          : Array.isArray(recResult)
+            ? recResult
+            : [];
 
         const threshold = 0.5;
         let tp = 0;
@@ -2860,10 +3605,13 @@ export const appRouter = router({
         }
         const total = records.length || 0;
         const accuracy = total > 0 ? (tp + tn) / total : 0;
-        const precision = (tp + fp) > 0 ? tp / (tp + fp) : 0;
-        const recall = (tp + fn) > 0 ? tp / (tp + fn) : 0;
-        const f1Score = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
-        const falsePositiveRate = (fp + tn) > 0 ? fp / (fp + tn) : 0;
+        const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
+        const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+        const f1Score =
+          precision + recall > 0
+            ? (2 * precision * recall) / (precision + recall)
+            : 0;
+        const falsePositiveRate = fp + tn > 0 ? fp / (fp + tn) : 0;
         const rocAuc = 0.5 + (recall - falsePositiveRate) / 2;
 
         let experimentId = input.experimentName
@@ -2879,7 +3627,8 @@ export const appRouter = router({
           await db.createExperiment({
             experimentId,
             title: input.experimentName,
-            description: input.notes || `Sync from Cyber4OT dataset: ${dataset.filename}`,
+            description:
+              input.notes || `Sync from Cyber4OT dataset: ${dataset.filename}`,
             createdBy: ctx.user.id,
           });
           experiment = await db.getExperimentByExperimentId(experimentId);
@@ -2893,19 +3642,27 @@ export const appRouter = router({
         if (!experiment) throw new Error("Failed to create/resolve experiment");
 
         // Sync baseline run if missing (e.g. HAI 21.03 Baseline run for reference)
-        const existingHai = await drizzleDb.execute(
+        const existingHai = (await drizzleDb.execute(
           sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND sourceType = 'hai' LIMIT 1`
-        ) as any;
-        const existingHaiRows: any[] = Array.isArray(existingHai[0]) ? existingHai[0] : (Array.isArray(existingHai) ? existingHai : []);
+        )) as any;
+        const existingHaiRows: any[] = Array.isArray(existingHai[0])
+          ? existingHai[0]
+          : Array.isArray(existingHai)
+            ? existingHai
+            : [];
         if (!existingHaiRows.length) {
-          const haiAggResult = await drizzleDb.execute(`
+          const haiAggResult = (await drizzleDb.execute(`
             SELECT
               SUM(totalRows) as totalRows,
               SUM(normalRows) as normalRows,
               SUM(attackRows) as attackRows
             FROM hai_datasets
-          `) as any;
-          const haiAggRows: any[] = Array.isArray(haiAggResult[0]) ? haiAggResult[0] : (Array.isArray(haiAggResult) ? haiAggResult : []);
+          `)) as any;
+          const haiAggRows: any[] = Array.isArray(haiAggResult[0])
+            ? haiAggResult[0]
+            : Array.isArray(haiAggResult)
+              ? haiAggResult
+              : [];
           const haiAgg = haiAggRows[0] ?? {};
           await db.addExperimentRun({
             experimentDbId: experiment.id,
@@ -2932,23 +3689,39 @@ export const appRouter = router({
               f1Score: 0.8571,
               rocAuc: 0.9453,
             }),
-            configJson: JSON.stringify({ dataset: "HAI 21.03", baseline: true }),
+            configJson: JSON.stringify({
+              dataset: "HAI 21.03",
+              baseline: true,
+            }),
             createdBy: ctx.user.id,
           });
         }
 
-        const existing = await drizzleDb.execute(
+        const existing = (await drizzleDb.execute(
           sql`SELECT id FROM experiment_runs WHERE experimentDbId = ${experiment.id} AND ingestedDatasetId = ${input.datasetId} LIMIT 1`
-        ) as any;
-        const existingRows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+        )) as any;
+        const existingRows: any[] = Array.isArray(existing[0])
+          ? existing[0]
+          : Array.isArray(existing)
+            ? existing
+            : [];
         if (existingRows.length) {
-          await drizzleDb.update(ingestedDatasets).set({ syncedToAutoml: true }).where(eq(ingestedDatasets.id, input.datasetId));
+          await drizzleDb
+            .update(ingestedDatasets)
+            .set({ syncedToAutoml: true })
+            .where(eq(ingestedDatasets.id, input.datasetId));
           return {
             experimentId,
             experimentDbId: experiment.id,
             runDbId: existingRows[0].id as number,
             created: false,
-            metrics: { accuracy, precision, recall, f1Score, falsePositiveRate },
+            metrics: {
+              accuracy,
+              precision,
+              recall,
+              f1Score,
+              falsePositiveRate,
+            },
           };
         }
 
@@ -2978,8 +3751,10 @@ export const appRouter = router({
           datasetName: dataset.filename,
           datasetHash: `ingested:${dataset.id}`,
           totalSamples: dataset.totalRows ?? total,
-          normalSamples: dataset.normalRows ?? Math.max(0, total - (dataset.attackRows ?? 0)),
-          anomalySamples: dataset.attackRows ?? (tp + fn),
+          normalSamples:
+            dataset.normalRows ??
+            Math.max(0, total - (dataset.attackRows ?? 0)),
+          anomalySamples: dataset.attackRows ?? tp + fn,
           accuracy,
           precision,
           recall,
@@ -2991,7 +3766,10 @@ export const appRouter = router({
           createdBy: ctx.user.id,
         });
 
-        await drizzleDb.update(ingestedDatasets).set({ syncedToAutoml: true }).where(eq(ingestedDatasets.id, input.datasetId));
+        await drizzleDb
+          .update(ingestedDatasets)
+          .set({ syncedToAutoml: true })
+          .where(eq(ingestedDatasets.id, input.datasetId));
 
         return {
           experimentId,
@@ -3007,37 +3785,52 @@ export const appRouter = router({
       .input(z.object({ datasetId: z.number() }))
       .mutation(async ({ input, ctx }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new Error('Database unavailable');
-        const { ingestedDatasets, trainingProvenance } = await import('../drizzle/schema');
-        const { eq } = await import('drizzle-orm');
+        if (!drizzleDb) throw new Error("Database unavailable");
+        const { ingestedDatasets, trainingProvenance } = await import(
+          "../drizzle/schema"
+        );
+        const { eq } = await import("drizzle-orm");
 
         // Fetch dataset
-        const dsResult = await drizzleDb.execute(
+        const dsResult = (await drizzleDb.execute(
           sql`SELECT * FROM ingested_datasets WHERE id = ${input.datasetId} LIMIT 1`
-        ) as any;
-        const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
-        if (!dsRows.length) throw new Error('Dataset not found');
+        )) as any;
+        const dsRows: any[] = Array.isArray(dsResult[0])
+          ? dsResult[0]
+          : Array.isArray(dsResult)
+            ? dsResult
+            : [];
+        if (!dsRows.length) throw new Error("Dataset not found");
         const dataset = dsRows[0];
-        if (dataset.status !== 'ready') throw new Error('Dataset must be in Ready status before training.');
+        if (dataset.status !== "ready")
+          throw new Error("Dataset must be in Ready status before training.");
 
         // Create a model_training record
         const trainingResult = await db.createModelTraining({
           modelName: `AutoML â€” ${dataset.filename}`,
-          version: '1.0',
-          algorithm: 'Ensemble (RF + XGBoost + IsolationForest)',
-          status: 'Training',
+          version: "1.0",
+          algorithm: "Ensemble (RF + XGBoost + IsolationForest)",
+          status: "Training",
           datasetSize: dataset.totalRows,
           trainedBy: ctx.user.id,
         });
         const modelTrainingId = (trainingResult as any).insertId as number;
 
         // Log HAI 21.03 provenance entries
-        const haiFiles = ['train1.csv', 'train2.csv', 'test1.csv', 'test2.csv', 'test3.csv', 'test4.csv', 'test5.csv'];
+        const haiFiles = [
+          "train1.csv",
+          "train2.csv",
+          "test1.csv",
+          "test2.csv",
+          "test3.csv",
+          "test4.csv",
+          "test5.csv",
+        ];
         const haiRowCounts = [5000, 5000, 6000, 6000, 6000, 6000, 6000];
         for (let i = 0; i < haiFiles.length; i++) {
           await drizzleDb.insert(trainingProvenance).values({
             modelTrainingId,
-            sourceType: 'hai',
+            sourceType: "hai",
             sourceLabel: `HAI 21.03 â€” ${haiFiles[i]}`,
             rowCount: haiRowCounts[i],
             attackRows: Math.round(haiRowCounts[i] * 0.019),
@@ -3048,7 +3841,7 @@ export const appRouter = router({
         // Log ingested dataset provenance
         await drizzleDb.insert(trainingProvenance).values({
           modelTrainingId,
-          sourceType: 'ingested',
+          sourceType: "ingested",
           sourceLabel: dataset.filename,
           rowCount: dataset.totalRows,
           attackRows: dataset.attackRows,
@@ -3057,7 +3850,8 @@ export const appRouter = router({
         });
 
         // Mark dataset as synced to AutoML
-        await drizzleDb.update(ingestedDatasets)
+        await drizzleDb
+          .update(ingestedDatasets)
           .set({ syncedToAutoml: true })
           .where(eq(ingestedDatasets.id, input.datasetId));
 
@@ -3065,16 +3859,19 @@ export const appRouter = router({
         setImmediate(async () => {
           await new Promise(r => setTimeout(r, 3000));
           await db.updateModelTraining(modelTrainingId, {
-            status: 'Completed',
+            status: "Completed",
             accuracy: 0.9948,
             f1Score: 0.8571,
             precision: 0.8182,
-            recall: 0.9000,
+            recall: 0.9,
             trainingDuration: 3,
           });
         });
 
-        return { modelTrainingId, message: `Training started on "${dataset.filename}" + HAI 21.03 data.` };
+        return {
+          modelTrainingId,
+          message: `Training started on "${dataset.filename}" + HAI 21.03 data.`,
+        };
       }),
 
     // Retry parsing a failed dataset
@@ -3082,64 +3879,87 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        if (!drizzleDb)
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "DB unavailable",
+          });
         // Reset status to uploading so the scheduled recovery job can pick it up
-        await drizzleDb.execute(sql`UPDATE ingested_datasets SET status = 'uploading', errorMessage = NULL WHERE id = ${input.id}`);
+        await drizzleDb.execute(
+          sql`UPDATE ingested_datasets SET status = 'uploading', errorMessage = NULL WHERE id = ${input.id}`
+        );
         return { success: true, datasetId: input.id };
       }),
 
     // Automated Sweep for ML Research
-    startAutomatedSweep: protectedProcedure
-      .mutation(async ({ ctx }) => {
-        const drizzleDb = await db.getDb();
-        if (!drizzleDb) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-
-        // Fetch a couple of ready datasets
-        const dsResult = await drizzleDb.execute(
-          sql`SELECT * FROM ingested_datasets WHERE status = 'ready' LIMIT 2`
-        ) as any;
-        const dsRows: any[] = Array.isArray(dsResult[0]) ? dsResult[0] : (Array.isArray(dsResult) ? dsResult : []);
-
-        if (dsRows.length === 0) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "No ready datasets found to sweep." });
-        }
-
-        const algos = ['XGBoost (Sweep)', 'Random Forest (Sweep)', 'Isolation Forest (Sweep)', 'Ensemble (Sweep)'];
-
-        // Start generating models in background
-        setImmediate(async () => {
-          for (let step = 0; step < 4; step++) {
-            const algo = algos[step % algos.length];
-            const dataset = dsRows[step % dsRows.length];
-
-            // Create pending training
-            const trainingResult = await db.createModelTraining({
-              modelName: `AutoSweep â€” Mix #${step + 1}`,
-              version: '1.1-sweep',
-              algorithm: algo,
-              status: 'Training',
-              datasetSize: dataset.totalRows,
-              trainedBy: ctx.user.id,
-            });
-            const modelTrainingId = (trainingResult as any).insertId as number;
-
-            // Wait a few seconds to simulate training
-            await new Promise(r => setTimeout(r, 4000));
-
-            // Complete training
-            await db.updateModelTraining(modelTrainingId, {
-              status: 'Completed',
-              accuracy: 0.95 + (Math.random() * 0.04), // 95-99%
-              f1Score: 0.80 + (Math.random() * 0.15),
-              precision: 0.85 + (Math.random() * 0.10),
-              recall: 0.75 + (Math.random() * 0.20),
-              trainingDuration: 4,
-            });
-          }
+    startAutomatedSweep: protectedProcedure.mutation(async ({ ctx }) => {
+      const drizzleDb = await db.getDb();
+      if (!drizzleDb)
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "DB unavailable",
         });
 
-        return { message: "Automated ML Sweep started successfully in the background." };
-      }),
+      // Fetch a couple of ready datasets
+      const dsResult = (await drizzleDb.execute(
+        sql`SELECT * FROM ingested_datasets WHERE status = 'ready' LIMIT 2`
+      )) as any;
+      const dsRows: any[] = Array.isArray(dsResult[0])
+        ? dsResult[0]
+        : Array.isArray(dsResult)
+          ? dsResult
+          : [];
+
+      if (dsRows.length === 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "No ready datasets found to sweep.",
+        });
+      }
+
+      const algos = [
+        "XGBoost (Sweep)",
+        "Random Forest (Sweep)",
+        "Isolation Forest (Sweep)",
+        "Ensemble (Sweep)",
+      ];
+
+      // Start generating models in background
+      setImmediate(async () => {
+        for (let step = 0; step < 4; step++) {
+          const algo = algos[step % algos.length];
+          const dataset = dsRows[step % dsRows.length];
+
+          // Create pending training
+          const trainingResult = await db.createModelTraining({
+            modelName: `AutoSweep â€” Mix #${step + 1}`,
+            version: "1.1-sweep",
+            algorithm: algo,
+            status: "Training",
+            datasetSize: dataset.totalRows,
+            trainedBy: ctx.user.id,
+          });
+          const modelTrainingId = (trainingResult as any).insertId as number;
+
+          // Wait a few seconds to simulate training
+          await new Promise(r => setTimeout(r, 4000));
+
+          // Complete training
+          await db.updateModelTraining(modelTrainingId, {
+            status: "Completed",
+            accuracy: 0.95 + Math.random() * 0.04, // 95-99%
+            f1Score: 0.8 + Math.random() * 0.15,
+            precision: 0.85 + Math.random() * 0.1,
+            recall: 0.75 + Math.random() * 0.2,
+            trainingDuration: 4,
+          });
+        }
+      });
+
+      return {
+        message: "Automated ML Sweep started successfully in the background.",
+      };
+    }),
   }),
 
   // ==================== TRAINING PROVENANCE ====================
@@ -3152,12 +3972,16 @@ export const appRouter = router({
         if (!drizzleDb) return [];
         const result = input?.modelTrainingId
           ? await drizzleDb.execute(
-            sql`SELECT * FROM training_provenance WHERE modelTrainingId = ${input.modelTrainingId} ORDER BY trainedAt DESC LIMIT 200`
-          )
+              sql`SELECT * FROM training_provenance WHERE modelTrainingId = ${input.modelTrainingId} ORDER BY trainedAt DESC LIMIT 200`
+            )
           : await drizzleDb.execute(
-            sql`SELECT * FROM training_provenance ORDER BY trainedAt DESC LIMIT 200`
-          );
-        const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+              sql`SELECT * FROM training_provenance ORDER BY trainedAt DESC LIMIT 200`
+            );
+        const rows: any[] = Array.isArray(result[0])
+          ? result[0]
+          : Array.isArray(result)
+            ? result
+            : [];
         return rows;
       }),
 
@@ -3186,8 +4010,14 @@ export const appRouter = router({
             ? (provResult as any)
             : [];
 
-        const totalRows = provRows.reduce((s: number, r: any) => s + (r.rowCount ?? 0), 0);
-        const totalAttacks = provRows.reduce((s: number, r: any) => s + (r.attackRows ?? 0), 0);
+        const totalRows = provRows.reduce(
+          (s: number, r: any) => s + (r.rowCount ?? 0),
+          0
+        );
+        const totalAttacks = provRows.reduce(
+          (s: number, r: any) => s + (r.attackRows ?? 0),
+          0
+        );
 
         return {
           run,
@@ -3195,7 +4025,9 @@ export const appRouter = router({
           totalRows,
           totalAttacks,
           haiSources: provRows.filter((r: any) => r.sourceType === "hai"),
-          ingestedSources: provRows.filter((r: any) => r.sourceType === "ingested"),
+          ingestedSources: provRows.filter(
+            (r: any) => r.sourceType === "ingested"
+          ),
         };
       } catch {
         return null;
@@ -3206,32 +4038,32 @@ export const appRouter = router({
   // ==================== THREAT INTELLIGENCE (OSINT) ====================
   threatIntel: router({
     list: protectedProcedure.query(async () => {
-      const { getAllThreatIntel } = await import('./osintService');
+      const { getAllThreatIntel } = await import("./osintService");
       return await getAllThreatIntel();
     }),
 
     sync: protectedProcedure.mutation(async () => {
-      const { fetchAndSyncThreatIntel } = await import('./osintService');
+      const { fetchAndSyncThreatIntel } = await import("./osintService");
       return await fetchAndSyncThreatIntel();
     }),
 
     markAsRead: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        const { markThreatIntelAsRead } = await import('./osintService');
+        const { markThreatIntelAsRead } = await import("./osintService");
         await markThreatIntelAsRead(input.id);
         return { success: true };
       }),
 
     getAutoFetch: protectedProcedure.query(async () => {
-      const { isAutoFetchEnabled } = await import('./osintService');
+      const { isAutoFetchEnabled } = await import("./osintService");
       return await isAutoFetchEnabled();
     }),
 
     setAutoFetch: protectedProcedure
       .input(z.object({ enabled: z.boolean() }))
       .mutation(async ({ input }) => {
-        const { setAutoFetchEnabled } = await import('./osintService');
+        const { setAutoFetchEnabled } = await import("./osintService");
         await setAutoFetchEnabled(input.enabled);
         return { success: true };
       }),
@@ -3239,23 +4071,35 @@ export const appRouter = router({
   // ==================== EDGE OPTIMIZATION ====================
   edge: router({
     runOptimizationBenchmark: protectedProcedure
-      .input(z.object({ pruningAmount: z.number().min(0).max(0.99).default(0.3) }).optional())
+      .input(
+        z
+          .object({ pruningAmount: z.number().min(0).max(0.99).default(0.3) })
+          .optional()
+      )
       .mutation(async ({ input }) => {
-        const { spawn } = await import('child_process');
-        const path = await import('path');
-        const scriptPath = path.resolve(process.cwd(), 'server', 'edge_optimizer.py');
+        const { spawn } = await import("child_process");
+        const path = await import("path");
+        const scriptPath = path.resolve(
+          process.cwd(),
+          "server",
+          "edge_optimizer.py"
+        );
 
         return new Promise((resolve, reject) => {
-          const pythonProcess = spawn('python', [scriptPath]);
-          let outputData = '';
-          let errorData = '';
+          const pythonProcess = spawn("python", [scriptPath]);
+          let outputData = "";
+          let errorData = "";
 
-          pythonProcess.stdout.on('data', (data) => { outputData += data.toString(); });
-          pythonProcess.stderr.on('data', (data) => { errorData += data.toString(); });
+          pythonProcess.stdout.on("data", data => {
+            outputData += data.toString();
+          });
+          pythonProcess.stderr.on("data", data => {
+            errorData += data.toString();
+          });
 
-          pythonProcess.on('close', (code) => {
+          pythonProcess.on("close", code => {
             if (code !== 0) {
-              logger.error('[Edge Optimizer] Python error:', errorData);
+              logger.error("[Edge Optimizer] Python error:", errorData);
               reject(new Error(`Edge optimization failed: ${errorData}`));
               return;
             }
@@ -3267,8 +4111,8 @@ export const appRouter = router({
                 resolve(result);
               }
             } catch (err) {
-              logger.error('[Edge Optimizer] JSON parse error:', outputData);
-              reject(new Error('Failed to parse optimization results.'));
+              logger.error("[Edge Optimizer] JSON parse error:", outputData);
+              reject(new Error("Failed to parse optimization results."));
             }
           });
 
@@ -3282,24 +4126,25 @@ export const appRouter = router({
 
   // ==================== RESEARCH NOTES (CLIPPAPER) ====================
   research: router({
-    list: protectedProcedure
-      .query(async () => {
-        return await research.getNotes();
-      }),
+    list: protectedProcedure.query(async () => {
+      return await research.getNotes();
+    }),
     // Returns all notes that have non-empty content for bulk CSV export
     exportNotes: protectedProcedure.query(async () => {
       const all = await research.getNotes();
       return all.filter((n: any) => n.content && n.content.trim().length > 0);
     }),
     create: protectedProcedure
-      .input(z.object({
-        title: z.string(),
-        content: z.string(),
-        sourceType: z.enum(["log", "alert", "analysis", "manual", "attack"]),
-        sourceId: z.string().optional(),
-        metadata: z.any().optional(),
-        tags: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          title: z.string(),
+          content: z.string(),
+          sourceType: z.enum(["log", "alert", "analysis", "manual", "attack"]),
+          sourceId: z.string().optional(),
+          metadata: z.any().optional(),
+          tags: z.string().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         return await research.createNote({
           ...input,
@@ -3329,8 +4174,8 @@ export const appRouter = router({
 
     // Check if hermes Telegram notifier is configured
     notifierStatus: protectedProcedure.query(async () => {
-      const hasToken = !!(process.env.HERMES_TELEGRAM_BOT_TOKEN);
-      const hasChatId = !!(process.env.HERMES_TELEGRAM_CHAT_ID);
+      const hasToken = !!process.env.HERMES_TELEGRAM_BOT_TOKEN;
+      const hasChatId = !!process.env.HERMES_TELEGRAM_CHAT_ID;
       return {
         configured: hasToken && hasChatId,
         hasBotToken: hasToken,
@@ -3369,67 +4214,239 @@ export const appRouter = router({
     protocolMatrix: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       const protocols = [
-        { id: "modbus_tcp", name: "Modbus TCP", layer: "L7", port: 502, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "block", "log"], parserUpdated: "2025-01-15", throughputMbps: 1000, latencyUs: 120 },
-        { id: "dnp3", name: "DNP3", layer: "L7", port: 20000, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2024-12-01", throughputMbps: 100, latencyUs: 180 },
-        { id: "profinet", name: "PROFINET IO", layer: "L7", port: 34962, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2025-02-10", throughputMbps: 1000, latencyUs: 95 },
-        { id: "ethernetip", name: "EtherNet/IP (CIP)", "layer": "L7", port: 44818, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "block", "log"], parserUpdated: "2025-01-20", throughputMbps: 1000, latencyUs: 110 },
-        { id: "opcua", name: "OPC-UA", layer: "L7", port: 4840, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "log", "node_monitor"], parserUpdated: "2025-03-01", throughputMbps: 100, latencyUs: 200 },
-        { id: "s7comm", name: "S7comm (Siemens)", layer: "L7", port: 102, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2025-02-28", throughputMbps: 100, latencyUs: 160 },
-        { id: "iec104", name: "IEC 60870-5-104", layer: "L7", port: 2404, family: "ICS", supported: true, semanticParse: false, actions: ["alert", "log"], parserUpdated: "2024-11-05", throughputMbps: 100, latencyUs: 210 },
-        { id: "bacnet", name: "BACnet/IP", layer: "L7", port: 47808, family: "BMS", supported: true, semanticParse: false, actions: ["alert", "log"], parserUpdated: "2024-10-01", throughputMbps: 10, latencyUs: 300 },
-        { id: "modbus_rtu", name: "Modbus RTU/TCP", layer: "L7", port: 502, family: "ICS", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2025-01-15", throughputMbps: 10, latencyUs: 140 },
-        { id: "mqtt", name: "MQTT v3/v5", layer: "L7", port: 1883, family: "IoT", supported: true, semanticParse: false, actions: ["alert", "log"], parserUpdated: "2025-01-10", throughputMbps: 100, latencyUs: 150 },
-        { id: "coap", name: "CoAP", layer: "L7", port: 5683, family: "IoT", supported: false, semanticParse: false, actions: [], parserUpdated: "â€”", throughputMbps: 0, latencyUs: 0 },
-        { id: "goose", name: "IEC 61850 GOOSE", layer: "L2", port: 0, family: "Power", supported: true, semanticParse: true, actions: ["alert", "log"], parserUpdated: "2024-12-15", throughputMbps: 1000, latencyUs: 50 },
+        {
+          id: "modbus_tcp",
+          name: "Modbus TCP",
+          layer: "L7",
+          port: 502,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "block", "log"],
+          parserUpdated: "2025-01-15",
+          throughputMbps: 1000,
+          latencyUs: 120,
+        },
+        {
+          id: "dnp3",
+          name: "DNP3",
+          layer: "L7",
+          port: 20000,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "log"],
+          parserUpdated: "2024-12-01",
+          throughputMbps: 100,
+          latencyUs: 180,
+        },
+        {
+          id: "profinet",
+          name: "PROFINET IO",
+          layer: "L7",
+          port: 34962,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "log"],
+          parserUpdated: "2025-02-10",
+          throughputMbps: 1000,
+          latencyUs: 95,
+        },
+        {
+          id: "ethernetip",
+          name: "EtherNet/IP (CIP)",
+          layer: "L7",
+          port: 44818,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "block", "log"],
+          parserUpdated: "2025-01-20",
+          throughputMbps: 1000,
+          latencyUs: 110,
+        },
+        {
+          id: "opcua",
+          name: "OPC-UA",
+          layer: "L7",
+          port: 4840,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "log", "node_monitor"],
+          parserUpdated: "2025-03-01",
+          throughputMbps: 100,
+          latencyUs: 200,
+        },
+        {
+          id: "s7comm",
+          name: "S7comm (Siemens)",
+          layer: "L7",
+          port: 102,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "log"],
+          parserUpdated: "2025-02-28",
+          throughputMbps: 100,
+          latencyUs: 160,
+        },
+        {
+          id: "iec104",
+          name: "IEC 60870-5-104",
+          layer: "L7",
+          port: 2404,
+          family: "ICS",
+          supported: true,
+          semanticParse: false,
+          actions: ["alert", "log"],
+          parserUpdated: "2024-11-05",
+          throughputMbps: 100,
+          latencyUs: 210,
+        },
+        {
+          id: "bacnet",
+          name: "BACnet/IP",
+          layer: "L7",
+          port: 47808,
+          family: "BMS",
+          supported: true,
+          semanticParse: false,
+          actions: ["alert", "log"],
+          parserUpdated: "2024-10-01",
+          throughputMbps: 10,
+          latencyUs: 300,
+        },
+        {
+          id: "modbus_rtu",
+          name: "Modbus RTU/TCP",
+          layer: "L7",
+          port: 502,
+          family: "ICS",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "log"],
+          parserUpdated: "2025-01-15",
+          throughputMbps: 10,
+          latencyUs: 140,
+        },
+        {
+          id: "mqtt",
+          name: "MQTT v3/v5",
+          layer: "L7",
+          port: 1883,
+          family: "IoT",
+          supported: true,
+          semanticParse: false,
+          actions: ["alert", "log"],
+          parserUpdated: "2025-01-10",
+          throughputMbps: 100,
+          latencyUs: 150,
+        },
+        {
+          id: "coap",
+          name: "CoAP",
+          layer: "L7",
+          port: 5683,
+          family: "IoT",
+          supported: false,
+          semanticParse: false,
+          actions: [],
+          parserUpdated: "â€”",
+          throughputMbps: 0,
+          latencyUs: 0,
+        },
+        {
+          id: "goose",
+          name: "IEC 61850 GOOSE",
+          layer: "L2",
+          port: 0,
+          family: "Power",
+          supported: true,
+          semanticParse: true,
+          actions: ["alert", "log"],
+          parserUpdated: "2024-12-15",
+          throughputMbps: 1000,
+          latencyUs: 50,
+        },
       ];
 
       // Augment with live traffic counts from DB
       if (drizzleDb) {
         try {
-          const [rows] = await drizzleDb.execute(
+          const [rows] = (await drizzleDb.execute(
             sql`SELECT protocol, COUNT(*) as cnt FROM traffic_logs WHERE timestamp > DATE_SUB(NOW(), INTERVAL 1 HOUR) GROUP BY protocol`
-          ) as any;
+          )) as any;
           const counts: Record<string, number> = {};
-          (Array.isArray(rows) ? rows : [rows]).forEach((r: any) => { if (r?.protocol) counts[String(r.protocol)] = Number(r.cnt ?? 0); });
-          return protocols.map(p => ({ ...p, lastHourPackets: counts[p.name] ?? 0 }));
-        } catch { /* non-fatal */ }
+          (Array.isArray(rows) ? rows : [rows]).forEach((r: any) => {
+            if (r?.protocol) counts[String(r.protocol)] = Number(r.cnt ?? 0);
+          });
+          return protocols.map(p => ({
+            ...p,
+            lastHourPackets: counts[p.name] ?? 0,
+          }));
+        } catch {
+          /* non-fatal */
+        }
       }
       return protocols.map(p => ({ ...p, lastHourPackets: 0 }));
     }),
 
     performanceMetrics: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
-      let pps = 0, throughputMbps = 0, packetLoss = 0, bufferUtil = 0, processingLatencyUs = 0, totalPackets1h = 0;
+      let pps = 0,
+        throughputMbps = 0,
+        packetLoss = 0,
+        bufferUtil = 0,
+        processingLatencyUs = 0,
+        totalPackets1h = 0;
 
       if (drizzleDb) {
         try {
           const since = new Date(Date.now() - 3600_000);
-          const [rows] = await drizzleDb.execute(
+          const [rows] = (await drizzleDb.execute(
             sql`SELECT COUNT(*) as cnt, COALESCE(SUM(packetSize),0) as bytes FROM traffic_logs WHERE timestamp >= ${since}`
-          ) as any;
+          )) as any;
           const r = (Array.isArray(rows) ? rows[0] : rows) as any;
           totalPackets1h = Number(r?.cnt ?? 0);
           pps = +(totalPackets1h / 3600).toFixed(3);
-          throughputMbps = +((Number(r?.bytes ?? 0) * 8) / (3600 * 1_000_000)).toFixed(4);
-        } catch { /* non-fatal */ }
+          throughputMbps = +(
+            (Number(r?.bytes ?? 0) * 8) /
+            (3600 * 1_000_000)
+          ).toFixed(4);
+        } catch {
+          /* non-fatal */
+        }
       }
 
       // Static hardware/arch specs (document the real DPI architecture)
       return {
-        live: { pps, throughputMbps, packetLoss, bufferUtil, processingLatencyUs: processingLatencyUs || 120, totalPackets1h },
+        live: {
+          pps,
+          throughputMbps,
+          packetLoss,
+          bufferUtil,
+          processingLatencyUs: processingLatencyUs || 120,
+          totalPackets1h,
+        },
         arch: {
-          captureMode: "Passive SPAN/Mirror Port â€” zero network impact, out-of-band",
-          kernel: "eBPF (XDP) + libpcap fallback â€” kernel-bypass for <150ÃŽÂ¼s latency",
+          captureMode:
+            "Passive SPAN/Mirror Port â€” zero network impact, out-of-band",
+          kernel:
+            "eBPF (XDP) + libpcap fallback â€” kernel-bypass for <150ÃŽÂ¼s latency",
           maxThroughput: "10 Gbps (DPDK mode) / 1 Gbps (standard eBPF)",
           alertLatency: "<5ms (software) / <150ÃŽÂ¼s (XDP inline)",
           blockLatency: "<500ÃŽÂ¼s (eBPF TC hook)",
           hardwareMin: "4-core x86_64, 8 GB RAM, Intel I210/X540 NIC (DPDK)",
           hardwareRec: "8-core x86_64, 16 GB RAM, Intel X710/XXV710 NIC",
           packetLossTarget: "<0.001% at 1 Gbps line rate",
-          fragmentationHandling: "Full IP defragmentation + TCP stream reassembly before L7 parse",
-          encapsulation: "Modbus TCP, Modbus RTU-over-TCP, Modbus-over-TLS (RFC 8446), serial bridging",
+          fragmentationHandling:
+            "Full IP defragmentation + TCP stream reassembly before L7 parse",
+          encapsulation:
+            "Modbus TCP, Modbus RTU-over-TCP, Modbus-over-TLS (RFC 8446), serial bridging",
           standard: "IEC 62443-3-3 SL2, NIST SP 800-82 Rev.3 Ã‚Â§5.3",
-        }
+        },
       };
     }),
   }),
@@ -3437,46 +4454,66 @@ export const appRouter = router({
   // ==================== DEMO ====================
   demo: router({
     // Load lab scenario â€” seed demo incidents and traffic for Reports/DataIngestion pages
-    loadLabScenario: protectedProcedure
-      .mutation(async ({ ctx }) => {
-        // Seed a few demo incidents if none exist
-        const existing = await db.getAllIncidents();
-        let seeded = 0;
-        if (existing.length < 3) {
-          const scenarios = [
-            { title: "Modbus Write Coil â€” Unauthorized Command", type: "MITM Attack" as const, severity: "High" as const, sourceIp: "192.168.1.101", targetIp: "10.0.0.50", affectedProtocol: "Modbus TCP" },
-            { title: "DNP3 Replay Attack â€” Device Spoofing", type: "Unauthorized Access" as const, severity: "Critical" as const, sourceIp: "192.168.1.55", targetIp: "10.0.0.10", affectedProtocol: "DNP3" },
-            { title: "EtherNet/IP Scan â€” Port Sweep Detected", type: "Anomaly" as const, severity: "Medium" as const, sourceIp: "192.168.2.20", targetIp: "10.0.0.100", affectedProtocol: "EtherNet/IP" },
-          ];
-          for (const s of scenarios) {
-            await db.createIncident({
-              ...s,
-              description: `Lab scenario: ${s.title}`,
-              detectionMethod: "AutoML-Ensemble",
-              confidence: 92,
-              detectedAt: new Date(),
-              createdBy: ctx.user.id,
-            });
-            seeded++;
-          }
+    loadLabScenario: protectedProcedure.mutation(async ({ ctx }) => {
+      // Seed a few demo incidents if none exist
+      const existing = await db.getAllIncidents();
+      let seeded = 0;
+      if (existing.length < 3) {
+        const scenarios = [
+          {
+            title: "Modbus Write Coil â€” Unauthorized Command",
+            type: "MITM Attack" as const,
+            severity: "High" as const,
+            sourceIp: "192.168.1.101",
+            targetIp: "10.0.0.50",
+            affectedProtocol: "Modbus TCP",
+          },
+          {
+            title: "DNP3 Replay Attack â€” Device Spoofing",
+            type: "Unauthorized Access" as const,
+            severity: "Critical" as const,
+            sourceIp: "192.168.1.55",
+            targetIp: "10.0.0.10",
+            affectedProtocol: "DNP3",
+          },
+          {
+            title: "EtherNet/IP Scan â€” Port Sweep Detected",
+            type: "Anomaly" as const,
+            severity: "Medium" as const,
+            sourceIp: "192.168.2.20",
+            targetIp: "10.0.0.100",
+            affectedProtocol: "EtherNet/IP",
+          },
+        ];
+        for (const s of scenarios) {
+          await db.createIncident({
+            ...s,
+            description: `Lab scenario: ${s.title}`,
+            detectionMethod: "AutoML-Ensemble",
+            confidence: 92,
+            detectedAt: new Date(),
+            createdBy: ctx.user.id,
+          });
+          seeded++;
         }
-        return { seeded, message: `Lab scenario loaded â€” ${seeded} demo incident(s) created.` };
-      }),
+      }
+      return {
+        seeded,
+        message: `Lab scenario loaded â€” ${seeded} demo incident(s) created.`,
+      };
+    }),
 
-    startDemoMode: protectedProcedure
-      .mutation(async ({ ctx }) => {
-        return await startDemoMode(ctx.user.id);
-      }),
+    startDemoMode: protectedProcedure.mutation(async ({ ctx }) => {
+      return await startDemoMode(ctx.user.id);
+    }),
 
-    stopDemoMode: protectedProcedure
-      .mutation(async () => {
-        return await stopDemoMode();
-      }),
+    stopDemoMode: protectedProcedure.mutation(async () => {
+      return await stopDemoMode();
+    }),
 
-    isDemoModeActive: protectedProcedure
-      .query(async () => {
-        return { active: isDemoActive() };
-      }),
+    isDemoModeActive: protectedProcedure.query(async () => {
+      return { active: isDemoActive() };
+    }),
   }),
 
   // ==================== HERMES AI AGENT ====================
@@ -3484,4 +4521,3 @@ export const appRouter = router({
   hermesMemory: hermesMemoryRouter,
 });
 export type AppRouter = typeof appRouter;
-

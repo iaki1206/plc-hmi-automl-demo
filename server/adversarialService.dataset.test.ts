@@ -19,7 +19,9 @@ describe("server/adversarialService buildAdversarialDataFromDataset", () => {
     expect(a.X_test.length).toBeGreaterThan(0);
     expect(a.X_train.length).toBeLessThanOrEqual(10);
     expect(a.X_test.length).toBeLessThanOrEqual(5);
-    expect(a.X_train.length + a.X_test.length).toBeLessThanOrEqual(features.length);
+    expect(a.X_train.length + a.X_test.length).toBeLessThanOrEqual(
+      features.length
+    );
 
     expect(a).toEqual(b);
   });
@@ -36,4 +38,3 @@ describe("server/adversarialService buildAdversarialDataFromDataset", () => {
     expect(out.X_test.length).toBeGreaterThan(0);
   });
 });
-

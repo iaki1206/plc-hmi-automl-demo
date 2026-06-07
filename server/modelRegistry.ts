@@ -26,11 +26,11 @@ export type ModelStage = "None" | "Staging" | "Production" | "Archived";
 export interface ModelVersion {
   id: number;
   modelName: string;
-  version: string;            // semver: "1.0.0", "1.1.0", etc.
+  version: string; // semver: "1.0.0", "1.1.0", etc.
   stage: ModelStage;
   algorithm: string;
-  runId: string;              // unique experiment run ID (UUID)
-  datasetHash: string;        // SHA-256 of training dataset
+  runId: string; // unique experiment run ID (UUID)
+  datasetHash: string; // SHA-256 of training dataset
   params: Record<string, unknown>;
   metrics: {
     accuracy?: number;
@@ -41,7 +41,7 @@ export interface ModelVersion {
     trainingDurationMs?: number;
     datasetSize?: number;
   };
-  artifactPath?: string;      // S3 path to serialized model
+  artifactPath?: string; // S3 path to serialized model
   description?: string;
   tags: string[];
   createdAt: Date;
@@ -141,13 +141,17 @@ export async function registerModelVersion(input: {
   if (!drizzleDb) throw new Error("Database unavailable");
 
   // Determine next version number
-  const existing = await drizzleDb.execute(sql`
+  const existing = (await drizzleDb.execute(sql`
     SELECT version FROM ${sql.raw(REGISTRY_TABLE)}
     WHERE model_name = ${input.modelName}
     ORDER BY created_at DESC
     LIMIT 1
-  `) as any;
-  const rows: any[] = Array.isArray(existing[0]) ? existing[0] : (Array.isArray(existing) ? existing : []);
+  `)) as any;
+  const rows: any[] = Array.isArray(existing[0])
+    ? existing[0]
+    : Array.isArray(existing)
+      ? existing
+      : [];
   const lastVersion = rows[0]?.version ?? "0.0.0";
   const nextVersion = incrementSemver(lastVersion);
 
@@ -204,61 +208,84 @@ export async function transitionModelStage(
     WHERE model_name = ${modelName} AND version = ${version}
   `);
 
-  logger.info("[Model Registry] Stage transition", { modelName, version, stage });
+  logger.info("[Model Registry] Stage transition", {
+    modelName,
+    version,
+    stage,
+  });
 }
 
 /**
  * Get current production model for inference.
  */
-export async function getProductionModel(modelName: string): Promise<ModelVersion | null> {
+export async function getProductionModel(
+  modelName: string
+): Promise<ModelVersion | null> {
   await ensureRegistrySchema();
   const drizzleDb = await getDb();
   if (!drizzleDb) return null;
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT * FROM ${sql.raw(REGISTRY_TABLE)}
     WHERE model_name = ${modelName} AND stage = 'Production'
     ORDER BY updated_at DESC LIMIT 1
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows[0] ? rowToModelVersion(rows[0]) : null;
 }
 
 /**
  * Get a specific model version.
  */
-export async function getModelVersion(modelName: string, version: string): Promise<ModelVersion | null> {
+export async function getModelVersion(
+  modelName: string,
+  version: string
+): Promise<ModelVersion | null> {
   await ensureRegistrySchema();
   const drizzleDb = await getDb();
   if (!drizzleDb) return null;
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT * FROM ${sql.raw(REGISTRY_TABLE)}
     WHERE model_name = ${modelName} AND version = ${version}
     LIMIT 1
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows[0] ? rowToModelVersion(rows[0]) : null;
 }
 
 /**
  * List all versions for a model, newest first.
  */
-export async function listModelVersions(modelName: string): Promise<ModelVersion[]> {
+export async function listModelVersions(
+  modelName: string
+): Promise<ModelVersion[]> {
   await ensureRegistrySchema();
   const drizzleDb = await getDb();
   if (!drizzleDb) return [];
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT * FROM ${sql.raw(REGISTRY_TABLE)}
     WHERE model_name = ${modelName}
     ORDER BY created_at DESC
     LIMIT 50
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows.map(rowToModelVersion);
 }
 
@@ -270,12 +297,16 @@ export async function listRegisteredModels(): Promise<string[]> {
   const drizzleDb = await getDb();
   if (!drizzleDb) return [];
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT DISTINCT model_name FROM ${sql.raw(REGISTRY_TABLE)} ORDER BY model_name
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => String(r.model_name));
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  return rows.map(r => String(r.model_name));
 }
 
 // ─── Champion/Challenger ─────────────────────────────────────────────────────
@@ -293,15 +324,21 @@ export async function runChampionChallenger(
   modelName: string,
   challengerVersion: string
 ): Promise<ChampionChallengerResult> {
-  const minF1Gain = parseFloat(process.env.MODEL_PROMOTION_MIN_F1_GAIN ?? "0.005");
-  const minAucGain = parseFloat(process.env.MODEL_PROMOTION_MIN_AUC_GAIN ?? "0.002");
+  const minF1Gain = parseFloat(
+    process.env.MODEL_PROMOTION_MIN_F1_GAIN ?? "0.005"
+  );
+  const minAucGain = parseFloat(
+    process.env.MODEL_PROMOTION_MIN_AUC_GAIN ?? "0.002"
+  );
   const autoPromote = process.env.MODEL_PROMOTION_AUTO === "1";
 
   const champion = await getProductionModel(modelName);
   const challenger = await getModelVersion(modelName, challengerVersion);
 
   if (!challenger) {
-    throw new Error(`Challenger version ${challengerVersion} not found for model ${modelName}`);
+    throw new Error(
+      `Challenger version ${challengerVersion} not found for model ${modelName}`
+    );
   }
 
   const champF1 = champion?.metrics?.f1Score ?? 0;
@@ -345,7 +382,15 @@ export async function runChampionChallenger(
     promoted,
   });
 
-  return { champion, challenger, winner, deltaF1, deltaAuc, recommendation, promoted };
+  return {
+    champion,
+    challenger,
+    winner,
+    deltaF1,
+    deltaAuc,
+    recommendation,
+    promoted,
+  };
 }
 
 // ─── Experiment Tracking ──────────────────────────────────────────────────────
@@ -370,7 +415,10 @@ export async function startExperimentRun(input: {
        ${JSON.stringify(input.tags ?? {})})
   `);
 
-  logger.info("[Model Registry] Experiment run started", { runId, modelName: input.modelName });
+  logger.info("[Model Registry] Experiment run started", {
+    runId,
+    modelName: input.modelName,
+  });
   return runId;
 }
 
@@ -392,22 +440,33 @@ export async function finishExperimentRun(
     WHERE run_id = ${runId}
   `);
 
-  logger.info("[Model Registry] Experiment run finished", { runId, status, metrics });
+  logger.info("[Model Registry] Experiment run finished", {
+    runId,
+    status,
+    metrics,
+  });
 }
 
-export async function listExperimentRuns(modelName: string, limit = 20): Promise<ExperimentRun[]> {
+export async function listExperimentRuns(
+  modelName: string,
+  limit = 20
+): Promise<ExperimentRun[]> {
   await ensureRegistrySchema();
   const drizzleDb = await getDb();
   if (!drizzleDb) return [];
 
-  const result = await drizzleDb.execute(sql`
+  const result = (await drizzleDb.execute(sql`
     SELECT * FROM ${sql.raw(EXPERIMENT_RUNS_TABLE)}
     WHERE model_name = ${modelName}
     ORDER BY start_time DESC LIMIT ${limit}
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => ({
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  return rows.map(r => ({
     runId: String(r.run_id),
     modelName: String(r.model_name),
     status: r.status as ExperimentRun["status"],
@@ -426,15 +485,25 @@ function incrementSemver(version: string): string {
   const parts = version.split(".").map(Number);
   if (parts.length !== 3 || parts.some(isNaN)) return "1.0.0";
   parts[2]++;
-  if (parts[2] >= 100) { parts[2] = 0; parts[1]++; }
-  if (parts[1] >= 100) { parts[1] = 0; parts[0]++; }
+  if (parts[2] >= 100) {
+    parts[2] = 0;
+    parts[1]++;
+  }
+  if (parts[1] >= 100) {
+    parts[1] = 0;
+    parts[0]++;
+  }
   return parts.join(".");
 }
 
 function safeParseJson<T>(value: unknown, fallback: T): T {
   if (value === null || value === undefined) return fallback;
   if (typeof value === "object") return value as T;
-  try { return JSON.parse(String(value)) as T; } catch { return fallback; }
+  try {
+    return JSON.parse(String(value)) as T;
+  } catch {
+    return fallback;
+  }
 }
 
 function rowToModelVersion(r: any): ModelVersion {

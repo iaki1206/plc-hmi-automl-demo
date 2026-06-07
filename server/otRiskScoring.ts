@@ -23,20 +23,37 @@ export interface RiskResult {
 // ── 1. TTL Fingerprinting ──────────────────────────────────────────────────────
 // Common TTL values and their OS family inference
 // ICS/OT devices often use embedded RTOSes with unusual TTL values
-const TTL_FINGERPRINTS: Array<{ min: number; max: number; os: string; risk: RiskLevel }> = [
-  { min: 255, max: 255, os: "Cisco IOS / Juniper / embedded RTOS", risk: "High" },
+const TTL_FINGERPRINTS: Array<{
+  min: number;
+  max: number;
+  os: string;
+  risk: RiskLevel;
+}> = [
+  {
+    min: 255,
+    max: 255,
+    os: "Cisco IOS / Juniper / embedded RTOS",
+    risk: "High",
+  },
   { min: 254, max: 254, os: "Cisco IOS (1 hop)", risk: "High" },
   { min: 128, max: 128, os: "Windows (standard)", risk: "Low" },
   { min: 127, max: 127, os: "Windows (1 hop)", risk: "Low" },
-  { min: 64,  max: 64,  os: "Linux/Unix (standard)", risk: "Low" },
-  { min: 63,  max: 63,  os: "Linux/Unix (1 hop)", risk: "Low" },
-  { min: 32,  max: 32,  os: "Older Windows / embedded", risk: "Medium" },
-  { min: 30,  max: 31,  os: "Embedded RTOS (VxWorks/QNX)", risk: "High" },
-  { min: 15,  max: 29,  os: "Embedded device / PLC firmware", risk: "Critical" },
-  { min: 1,   max: 14,  os: "Very short TTL — possible PLC/RTU", risk: "Critical" },
+  { min: 64, max: 64, os: "Linux/Unix (standard)", risk: "Low" },
+  { min: 63, max: 63, os: "Linux/Unix (1 hop)", risk: "Low" },
+  { min: 32, max: 32, os: "Older Windows / embedded", risk: "Medium" },
+  { min: 30, max: 31, os: "Embedded RTOS (VxWorks/QNX)", risk: "High" },
+  { min: 15, max: 29, os: "Embedded device / PLC firmware", risk: "Critical" },
+  {
+    min: 1,
+    max: 14,
+    os: "Very short TTL — possible PLC/RTU",
+    risk: "Critical",
+  },
 ];
 
-function scoreTtl(ttl: number | null): { risk: RiskLevel; reason: string } | null {
+function scoreTtl(
+  ttl: number | null
+): { risk: RiskLevel; reason: string } | null {
   if (ttl === null) return null;
   for (const fp of TTL_FINGERPRINTS) {
     if (ttl >= fp.min && ttl <= fp.max) {
@@ -48,7 +65,10 @@ function scoreTtl(ttl: number | null): { risk: RiskLevel; reason: string } | nul
   }
   // Unusual TTL
   if (ttl < 64) {
-    return { risk: "High", reason: `TTL=${ttl} — unusually low, possible embedded device` };
+    return {
+      risk: "High",
+      reason: `TTL=${ttl} — unusually low, possible embedded device`,
+    };
   }
   return null;
 }
@@ -101,7 +121,9 @@ const ICS_VENDOR_OUIS: Record<string, { vendor: string; risk: RiskLevel }> = {
   "00:D0:C9": { vendor: "Advantech", risk: "Medium" },
 };
 
-function scoreMac(mac: string | null): { risk: RiskLevel; reason: string } | null {
+function scoreMac(
+  mac: string | null
+): { risk: RiskLevel; reason: string } | null {
   if (!mac) return null;
   // Normalise: upper-case, colon-separated
   const normalised = mac.toUpperCase().replace(/-/g, ":").trim();
@@ -118,44 +140,59 @@ function scoreMac(mac: string | null): { risk: RiskLevel; reason: string } | nul
 
 // ── 3. Hostname Pattern Matching ──────────────────────────────────────────────
 // Patterns that suggest ICS/OT devices or critical infrastructure
-const HOSTNAME_PATTERNS: Array<{ pattern: RegExp; label: string; risk: RiskLevel }> = [
+const HOSTNAME_PATTERNS: Array<{
+  pattern: RegExp;
+  label: string;
+  risk: RiskLevel;
+}> = [
   // PLC patterns
-  { pattern: /\bplc\b/i,          label: "PLC in hostname",           risk: "Critical" },
-  { pattern: /\bscada\b/i,        label: "SCADA in hostname",         risk: "Critical" },
-  { pattern: /\bhmi\b/i,          label: "HMI in hostname",           risk: "Critical" },
-  { pattern: /\brtu\b/i,          label: "RTU in hostname",           risk: "Critical" },
-  { pattern: /\bdcs\b/i,          label: "DCS in hostname",           risk: "Critical" },
-  { pattern: /\bied\b/i,          label: "IED in hostname",           risk: "High" },
+  { pattern: /\bplc\b/i, label: "PLC in hostname", risk: "Critical" },
+  { pattern: /\bscada\b/i, label: "SCADA in hostname", risk: "Critical" },
+  { pattern: /\bhmi\b/i, label: "HMI in hostname", risk: "Critical" },
+  { pattern: /\brtu\b/i, label: "RTU in hostname", risk: "Critical" },
+  { pattern: /\bdcs\b/i, label: "DCS in hostname", risk: "Critical" },
+  { pattern: /\bied\b/i, label: "IED in hostname", risk: "High" },
   // Historian / data servers
-  { pattern: /\bhistorian\b/i,    label: "Historian server",          risk: "High" },
-  { pattern: /\bopi\b/i,          label: "OPC/OPI server",            risk: "High" },
-  { pattern: /\bopc\b/i,          label: "OPC server",                risk: "High" },
+  { pattern: /\bhistorian\b/i, label: "Historian server", risk: "High" },
+  { pattern: /\bopi\b/i, label: "OPC/OPI server", risk: "High" },
+  { pattern: /\bopc\b/i, label: "OPC server", risk: "High" },
   // Field devices
-  { pattern: /\bfield\b/i,        label: "Field device",              risk: "High" },
-  { pattern: /\bsensor\b/i,       label: "Sensor in hostname",        risk: "Medium" },
-  { pattern: /\bactuator\b/i,     label: "Actuator in hostname",      risk: "High" },
-  { pattern: /\bvalve\b/i,        label: "Valve controller",          risk: "High" },
-  { pattern: /\bpump\b/i,         label: "Pump controller",           risk: "High" },
-  { pattern: /\bmotor\b/i,        label: "Motor controller",          risk: "High" },
+  { pattern: /\bfield\b/i, label: "Field device", risk: "High" },
+  { pattern: /\bsensor\b/i, label: "Sensor in hostname", risk: "Medium" },
+  { pattern: /\bactuator\b/i, label: "Actuator in hostname", risk: "High" },
+  { pattern: /\bvalve\b/i, label: "Valve controller", risk: "High" },
+  { pattern: /\bpump\b/i, label: "Pump controller", risk: "High" },
+  { pattern: /\bmotor\b/i, label: "Motor controller", risk: "High" },
   // Network infrastructure
-  { pattern: /\bfirewall\b/i,     label: "Firewall in hostname",      risk: "Medium" },
-  { pattern: /\bswitch\b/i,       label: "Switch in hostname",        risk: "Low" },
-  { pattern: /\brouter\b/i,       label: "Router in hostname",        risk: "Low" },
+  { pattern: /\bfirewall\b/i, label: "Firewall in hostname", risk: "Medium" },
+  { pattern: /\bswitch\b/i, label: "Switch in hostname", risk: "Low" },
+  { pattern: /\brouter\b/i, label: "Router in hostname", risk: "Low" },
   // Vendor-specific naming
-  { pattern: /s7-\d+/i,           label: "Siemens S7 PLC",            risk: "Critical" },
-  { pattern: /\bsimatic\b/i,      label: "Siemens SIMATIC",           risk: "Critical" },
-  { pattern: /\bcompactlogix\b/i, label: "Rockwell CompactLogix",     risk: "Critical" },
-  { pattern: /\bcontrollogix\b/i, label: "Rockwell ControlLogix",     risk: "Critical" },
-  { pattern: /\bmodicon\b/i,      label: "Schneider Modicon",         risk: "Critical" },
-  { pattern: /\bquantum\b/i,      label: "Schneider Quantum PLC",     risk: "Critical" },
+  { pattern: /s7-\d+/i, label: "Siemens S7 PLC", risk: "Critical" },
+  { pattern: /\bsimatic\b/i, label: "Siemens SIMATIC", risk: "Critical" },
+  {
+    pattern: /\bcompactlogix\b/i,
+    label: "Rockwell CompactLogix",
+    risk: "Critical",
+  },
+  {
+    pattern: /\bcontrollogix\b/i,
+    label: "Rockwell ControlLogix",
+    risk: "Critical",
+  },
+  { pattern: /\bmodicon\b/i, label: "Schneider Modicon", risk: "Critical" },
+  { pattern: /\bquantum\b/i, label: "Schneider Quantum PLC", risk: "Critical" },
   // Protocol indicators
-  { pattern: /\bmodbus\b/i,       label: "Modbus device",             risk: "High" },
-  { pattern: /\bdnp3\b/i,         label: "DNP3 device",               risk: "High" },
-  { pattern: /\bprofinet\b/i,     label: "PROFINET device",           risk: "High" },
-  { pattern: /\bethernet-ip\b/i,  label: "EtherNet/IP device",        risk: "High" },
+  { pattern: /\bmodbus\b/i, label: "Modbus device", risk: "High" },
+  { pattern: /\bdnp3\b/i, label: "DNP3 device", risk: "High" },
+  { pattern: /\bprofinet\b/i, label: "PROFINET device", risk: "High" },
+  { pattern: /\bethernet-ip\b/i, label: "EtherNet/IP device", risk: "High" },
 ];
 
-function scoreHostname(hostname: string | null, netbiosName: string | null): { risk: RiskLevel; reason: string } | null {
+function scoreHostname(
+  hostname: string | null,
+  netbiosName: string | null
+): { risk: RiskLevel; reason: string } | null {
   const names = [hostname, netbiosName].filter(Boolean) as string[];
   if (names.length === 0) return null;
   let highestRisk: RiskLevel = "Low";

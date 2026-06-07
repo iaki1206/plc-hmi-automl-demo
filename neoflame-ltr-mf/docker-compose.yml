@@ -1,8 +1,8 @@
-version: '3.8'
+version: "3.8"
 
 services:
   edge-gateway:
-    build: 
+    build:
       context: ./gateway
     container_name: neoflame-edge
     ports:

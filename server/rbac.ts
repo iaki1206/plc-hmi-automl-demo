@@ -45,17 +45,17 @@ export type Resource =
   | "threat_intel";
 
 export type Action =
-  | "read"       // view data, dashboards
-  | "create"     // create new records
-  | "update"     // modify existing records
-  | "delete"     // remove records
-  | "export"     // export data (PDF, CSV)
-  | "dismiss"    // dismiss alerts/incidents
-  | "retrain"    // trigger model retraining
-  | "promote"    // promote model to production
-  | "configure"  // change system config
-  | "manage"     // manage users/roles
-  | "execute";   // run scans, simulations
+  | "read" // view data, dashboards
+  | "create" // create new records
+  | "update" // modify existing records
+  | "delete" // remove records
+  | "export" // export data (PDF, CSV)
+  | "dismiss" // dismiss alerts/incidents
+  | "retrain" // trigger model retraining
+  | "promote" // promote model to production
+  | "configure" // change system config
+  | "manage" // manage users/roles
+  | "execute"; // run scans, simulations
 
 // ─── Permission Matrix ────────────────────────────────────────────────────────
 // Format: { [role]: { [resource]: Action[] } }
@@ -63,73 +63,81 @@ export type Action =
 
 const PERMISSIONS: Record<UserRole, Partial<Record<Resource, Action[]>>> = {
   operator: {
-    dashboard:    ["read"],
-    incidents:    ["read"],
-    assets:       ["read"],
-    traffic:      ["read"],
-    topology:     ["read"],
+    dashboard: ["read"],
+    incidents: ["read"],
+    assets: ["read"],
+    traffic: ["read"],
+    topology: ["read"],
     threat_intel: ["read"],
-    compliance:   ["read"],
-    reports:      ["read"],
-    alerts:       ["read"],
+    compliance: ["read"],
+    reports: ["read"],
+    alerts: ["read"],
   },
 
   analyst: {
-    dashboard:    ["read"],
-    incidents:    ["read", "create", "update", "dismiss", "export"],
-    assets:       ["read", "create", "update"],
-    traffic:      ["read", "export"],
-    topology:     ["read"],
+    dashboard: ["read"],
+    incidents: ["read", "create", "update", "dismiss", "export"],
+    assets: ["read", "create", "update"],
+    traffic: ["read", "export"],
+    topology: ["read"],
     threat_intel: ["read", "export"],
-    compliance:   ["read", "export"],
-    reports:      ["read", "create", "export"],
-    alerts:       ["read", "dismiss"],
-    audit_trail:  ["read"],
-    automl:       ["read"],
-    models:       ["read"],
-    baselines:    ["read"],
+    compliance: ["read", "export"],
+    reports: ["read", "create", "export"],
+    alerts: ["read", "dismiss"],
+    audit_trail: ["read"],
+    automl: ["read"],
+    models: ["read"],
+    baselines: ["read"],
     data_ingestion: ["read"],
   },
 
   security_engineer: {
-    dashboard:    ["read"],
-    incidents:    ["read", "create", "update", "delete", "dismiss", "export"],
-    assets:       ["read", "create", "update", "delete"],
-    traffic:      ["read", "export"],
-    topology:     ["read", "update"],
+    dashboard: ["read"],
+    incidents: ["read", "create", "update", "delete", "dismiss", "export"],
+    assets: ["read", "create", "update", "delete"],
+    traffic: ["read", "export"],
+    topology: ["read", "update"],
     threat_intel: ["read", "export", "execute"],
-    compliance:   ["read", "export", "configure"],
-    reports:      ["read", "create", "export"],
-    alerts:       ["read", "create", "update", "dismiss"],
-    audit_trail:  ["read", "export"],
-    automl:       ["read", "create", "execute"],
-    models:       ["read", "create", "retrain", "promote"],
-    baselines:    ["read", "create", "update", "configure"],
-    drift:        ["read", "configure"],
+    compliance: ["read", "export", "configure"],
+    reports: ["read", "create", "export"],
+    alerts: ["read", "create", "update", "dismiss"],
+    audit_trail: ["read", "export"],
+    automl: ["read", "create", "execute"],
+    models: ["read", "create", "retrain", "promote"],
+    baselines: ["read", "create", "update", "configure"],
+    drift: ["read", "configure"],
     feature_store: ["read", "configure"],
     data_ingestion: ["read", "create", "execute"],
-    settings:     ["read", "configure"],
+    settings: ["read", "configure"],
   },
 
   admin: {
-    dashboard:    ["read"],
-    incidents:    ["read", "create", "update", "delete", "dismiss", "export"],
-    assets:       ["read", "create", "update", "delete"],
-    traffic:      ["read", "export", "delete"],
-    topology:     ["read", "create", "update", "delete"],
+    dashboard: ["read"],
+    incidents: ["read", "create", "update", "delete", "dismiss", "export"],
+    assets: ["read", "create", "update", "delete"],
+    traffic: ["read", "export", "delete"],
+    topology: ["read", "create", "update", "delete"],
     threat_intel: ["read", "export", "execute", "configure"],
-    compliance:   ["read", "export", "configure", "manage"],
-    reports:      ["read", "create", "export", "delete"],
-    alerts:       ["read", "create", "update", "delete", "dismiss", "configure"],
-    audit_trail:  ["read", "export"],
-    automl:       ["read", "create", "execute", "delete"],
-    models:       ["read", "create", "update", "delete", "retrain", "promote", "configure"],
-    baselines:    ["read", "create", "update", "delete", "configure"],
-    drift:        ["read", "configure", "execute"],
+    compliance: ["read", "export", "configure", "manage"],
+    reports: ["read", "create", "export", "delete"],
+    alerts: ["read", "create", "update", "delete", "dismiss", "configure"],
+    audit_trail: ["read", "export"],
+    automl: ["read", "create", "execute", "delete"],
+    models: [
+      "read",
+      "create",
+      "update",
+      "delete",
+      "retrain",
+      "promote",
+      "configure",
+    ],
+    baselines: ["read", "create", "update", "delete", "configure"],
+    drift: ["read", "configure", "execute"],
     feature_store: ["read", "create", "configure"],
     data_ingestion: ["read", "create", "execute", "delete"],
-    settings:     ["read", "update", "configure", "manage"],
-    users:        ["read", "create", "update", "delete", "manage"],
+    settings: ["read", "update", "configure", "manage"],
+    users: ["read", "create", "update", "delete", "manage"],
   },
 };
 
@@ -163,7 +171,12 @@ export function hasPermission(
  * Use inside tRPC procedures after user authentication.
  */
 export function requirePermission(
-  user: { id: number; role: string; name?: string | null; email?: string | null } | null,
+  user: {
+    id: number;
+    role: string;
+    name?: string | null;
+    email?: string | null;
+  } | null,
   resource: Resource,
   action: Action
 ): void {
@@ -198,10 +211,13 @@ export function requireMinRole(
   minRole: UserRole
 ): void {
   if (!user) {
-    throw new TRPCError({ code: "UNAUTHORIZED", message: "Authentication required" });
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "Authentication required",
+    });
   }
   const userRank = ROLE_RANK[normalizeRole(user.role)] ?? 0;
-  const minRank  = ROLE_RANK[minRole];
+  const minRank = ROLE_RANK[minRole];
   if (userRank < minRank) {
     throw new TRPCError({
       code: "FORBIDDEN",
@@ -213,7 +229,9 @@ export function requireMinRole(
 /**
  * Get all permissions for a role — useful for UI permission rendering.
  */
-export function getRolePermissions(role: UserRole | string): Partial<Record<Resource, Action[]>> {
+export function getRolePermissions(
+  role: UserRole | string
+): Partial<Record<Resource, Action[]>> {
   return PERMISSIONS[normalizeRole(role)] ?? {};
 }
 
@@ -229,10 +247,10 @@ export function getAllRoles(): UserRole[] {
  */
 export function getRoleDisplayName(role: UserRole | string): string {
   const names: Record<UserRole, string> = {
-    operator:          "Operator",
-    analyst:           "Security Analyst",
+    operator: "Operator",
+    analyst: "Security Analyst",
     security_engineer: "Security Engineer",
-    admin:             "Administrator",
+    admin: "Administrator",
   };
   return names[normalizeRole(role)] ?? role;
 }
@@ -258,7 +276,12 @@ export function getRoleDescription(role: UserRole | string): string {
 
 function normalizeRole(role: string): UserRole {
   // Map legacy "admin" → admin, anything else unknown → operator (safest)
-  const valid: UserRole[] = ["operator", "analyst", "security_engineer", "admin"];
+  const valid: UserRole[] = [
+    "operator",
+    "analyst",
+    "security_engineer",
+    "admin",
+  ];
   if (valid.includes(role as UserRole)) return role as UserRole;
   // Legacy compatibility: old 'admin' string maps correctly; anything else → operator
   if (role === "admin") return "admin";

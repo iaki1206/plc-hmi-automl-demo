@@ -102,7 +102,7 @@ export interface AuditEntry {
   action: string;
   outcome: "success" | "failure" | "partial";
   details: Record<string, unknown>;
-  hashChain: string;            // SHA-256 of (prevHash || content)
+  hashChain: string; // SHA-256 of (prevHash || content)
   sessionId?: string;
 }
 
@@ -120,19 +120,30 @@ export interface AuditFilter {
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
-const AUDIT_TABLE         = "audit_trail";
+const AUDIT_TABLE = "audit_trail";
 const AUDIT_ARCHIVE_TABLE = "audit_trail_archive";
 
 // In-memory cache of last hash for performance (chain continuity)
-const AUDIT_SECRET = process.env.AUDIT_SECRET || process.env.JWT_SECRET || "default-audit-anchor-change-me";
-let lastAuditHash = crypto.createHash("sha256").update(`genesis|${AUDIT_SECRET}`).digest("hex");
+const AUDIT_SECRET =
+  process.env.AUDIT_SECRET ||
+  process.env.JWT_SECRET ||
+  "default-audit-anchor-change-me";
+let lastAuditHash = crypto
+  .createHash("sha256")
+  .update(`genesis|${AUDIT_SECRET}`)
+  .digest("hex");
 
 async function ensureAuditSchema() {
   const db = await getDb();
   if (!db) return;
 
-  if (AUDIT_SECRET === "default-audit-anchor-change-me" && process.env.NODE_ENV === "production") {
-    logger.error("[Audit Trail] CRITICAL SECURITY WARNING: Running with default AUDIT_SECRET. Audit integrity is at risk.");
+  if (
+    AUDIT_SECRET === "default-audit-anchor-change-me" &&
+    process.env.NODE_ENV === "production"
+  ) {
+    logger.error(
+      "[Audit Trail] CRITICAL SECURITY WARNING: Running with default AUDIT_SECRET. Audit integrity is at risk."
+    );
   }
 
   await db.execute(sql`
@@ -163,20 +174,28 @@ async function ensureAuditSchema() {
       COMMENT='WORM audit log — no UPDATE/DELETE permitted'
   `);
 
-  await db.execute(sql`
+  await db
+    .execute(
+      sql`
     CREATE TABLE IF NOT EXISTS ${sql.raw(AUDIT_ARCHIVE_TABLE)} (
       LIKE ${sql.raw(AUDIT_TABLE)} INCLUDING ALL
     )
-  `).catch(() => {
-    // MySQL doesn't support "LIKE ... INCLUDING ALL" — create manually
-  });
+  `
+    )
+    .catch(() => {
+      // MySQL doesn't support "LIKE ... INCLUDING ALL" — create manually
+    });
 
   // Load last hash from DB on startup
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT hash_chain FROM ${sql.raw(AUDIT_TABLE)}
     ORDER BY id DESC LIMIT 1
-  `) as any;
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  `)) as any;
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   if (rows[0]?.hash_chain) {
     lastAuditHash = String(rows[0].hash_chain);
   }
@@ -252,15 +271,21 @@ export async function auditLog(entry: {
 
     // Log critical events to system logger as well
     if (severity === "critical" || severity === "high") {
-      logger.warn(`[AUDIT:${severity.toUpperCase()}] ${entry.eventType}: ${entry.action}`, {
-        userId: entry.userId,
-        resource: entry.resource,
-        outcome: entry.outcome,
-      });
+      logger.warn(
+        `[AUDIT:${severity.toUpperCase()}] ${entry.eventType}: ${entry.action}`,
+        {
+          userId: entry.userId,
+          resource: entry.resource,
+          outcome: entry.outcome,
+        }
+      );
     }
   } catch (err: any) {
     // Audit logging must never throw — log to stderr only
-    logger.error("[Audit Trail] Failed to write audit entry", { message: err?.message, eventType: entry.eventType });
+    logger.error("[Audit Trail] Failed to write audit entry", {
+      message: err?.message,
+      eventType: entry.eventType,
+    });
   }
 }
 
@@ -282,7 +307,7 @@ export async function queryAuditTrail(filter: AuditFilter): Promise<{
   const db = await getDb();
   if (!db) return { entries: [], total: 0, hasMore: false };
 
-  const limit  = Math.min(filter.limit  ?? 50, 500);
+  const limit = Math.min(filter.limit ?? 50, 500);
   const offset = filter.offset ?? 0;
 
   // Build WHERE clause dynamically
@@ -322,8 +347,14 @@ export async function queryAuditTrail(filter: AuditFilter): Promise<{
     `) as Promise<any>,
   ]);
 
-  const dataRows: any[] = Array.isArray(rows[0]) ? rows[0] : (Array.isArray(rows) ? rows : []);
-  const countRow: any   = Array.isArray(countRows[0]) ? countRows[0][0] : countRows[0];
+  const dataRows: any[] = Array.isArray(rows[0])
+    ? rows[0]
+    : Array.isArray(rows)
+      ? rows
+      : [];
+  const countRow: any = Array.isArray(countRows[0])
+    ? countRows[0][0]
+    : countRows[0];
   const total = Number(countRow?.total ?? 0);
 
   const entries: AuditEntry[] = dataRows.map(rowToEntry);
@@ -335,7 +366,10 @@ export async function queryAuditTrail(filter: AuditFilter): Promise<{
  * Verify audit chain integrity for a time range.
  * Returns list of any broken chain entries (tamper detection).
  */
-export async function verifyAuditChain(fromDate?: Date, toDate?: Date): Promise<{
+export async function verifyAuditChain(
+  fromDate?: Date,
+  toDate?: Date
+): Promise<{
   valid: boolean;
   checked: number;
   brokenAt: number[];
@@ -347,24 +381,46 @@ export async function verifyAuditChain(fromDate?: Date, toDate?: Date): Promise<
   }
 
   const db = await getDb();
-  if (!db) return { valid: false, checked: 0, brokenAt: [], message: "Database unavailable" };
+  if (!db)
+    return {
+      valid: false,
+      checked: 0,
+      brokenAt: [],
+      message: "Database unavailable",
+    };
 
-  const where = fromDate && toDate
-    ? `WHERE timestamp BETWEEN '${fromDate.toISOString()}' AND '${toDate.toISOString()}'`
-    : "";
+  const where =
+    fromDate && toDate
+      ? `WHERE timestamp BETWEEN '${fromDate.toISOString()}' AND '${toDate.toISOString()}'`
+      : "";
 
-  const result = await db.execute(sql.raw(`
+  const result = (await db.execute(
+    sql.raw(`
     SELECT id, timestamp, user_id, action, resource, event_type, outcome, details, hash_chain
     FROM ${AUDIT_TABLE} ${where}
     ORDER BY id ASC
     LIMIT 10000
-  `)) as any;
+  `)
+  )) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  if (rows.length === 0) return { valid: true, checked: 0, brokenAt: [], message: "No entries to verify" };
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  if (rows.length === 0)
+    return {
+      valid: true,
+      checked: 0,
+      brokenAt: [],
+      message: "No entries to verify",
+    };
 
   const brokenAt: number[] = [];
-  let prevHash = crypto.createHash("sha256").update(`genesis|${AUDIT_SECRET}`).digest("hex");
+  let prevHash = crypto
+    .createHash("sha256")
+    .update(`genesis|${AUDIT_SECRET}`)
+    .digest("hex");
 
   for (const row of rows) {
     const content = [
@@ -376,11 +432,13 @@ export async function verifyAuditChain(fromDate?: Date, toDate?: Date): Promise<
       String(row.resource ?? ""),
       String(row.event_type),
       String(row.outcome),
-      typeof row.details === "string" ? row.details : JSON.stringify(row.details ?? {}),
+      typeof row.details === "string"
+        ? row.details
+        : JSON.stringify(row.details ?? {}),
     ].join("|");
 
     const expected = crypto.createHash("sha256").update(content).digest("hex");
-    const stored   = String(row.hash_chain);
+    const stored = String(row.hash_chain);
 
     if (expected !== stored) {
       brokenAt.push(Number(row.id));
@@ -423,36 +481,80 @@ export async function getAuditStats(): Promise<{
   }
 
   const db = await getDb();
-  if (!db) return { totalEntries: 0, last24h: 0, criticalLast24h: 0, failedAuth: 0, topUsers: [] };
+  if (!db)
+    return {
+      totalEntries: 0,
+      last24h: 0,
+      criticalLast24h: 0,
+      failedAuth: 0,
+      topUsers: [],
+    };
 
   const since24h = new Date(Date.now() - 24 * 60 * 60_000);
 
   const [total, last24h, critical, failedAuth, topUsers] = await Promise.all([
-    db.execute(sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)}`).then(extractCount),
-    db.execute(sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)} WHERE timestamp > ${since24h}`).then(extractCount),
-    db.execute(sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)} WHERE severity = 'critical' AND timestamp > ${since24h}`).then(extractCount),
-    db.execute(sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)} WHERE event_type = 'auth.login_failed' AND timestamp > ${since24h}`).then(extractCount),
-    db.execute(sql`
+    db
+      .execute(sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)}`)
+      .then(extractCount),
+    db
+      .execute(
+        sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)} WHERE timestamp > ${since24h}`
+      )
+      .then(extractCount),
+    db
+      .execute(
+        sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)} WHERE severity = 'critical' AND timestamp > ${since24h}`
+      )
+      .then(extractCount),
+    db
+      .execute(
+        sql`SELECT COUNT(*) as n FROM ${sql.raw(AUDIT_TABLE)} WHERE event_type = 'auth.login_failed' AND timestamp > ${since24h}`
+      )
+      .then(extractCount),
+    db
+      .execute(
+        sql`
       SELECT user_id, COUNT(*) as cnt FROM ${sql.raw(AUDIT_TABLE)}
       WHERE timestamp > ${since24h} AND user_id IS NOT NULL
       GROUP BY user_id ORDER BY cnt DESC LIMIT 5
-    `).then(extractRows).then((rows) => rows.map((r: any) => ({ userId: Number(r.user_id), count: Number(r.cnt) }))),
+    `
+      )
+      .then(extractRows)
+      .then(rows =>
+        rows.map((r: any) => ({
+          userId: Number(r.user_id),
+          count: Number(r.cnt),
+        }))
+      ),
   ]);
 
-  return { totalEntries: total, last24h, criticalLast24h: critical, failedAuth, topUsers };
+  return {
+    totalEntries: total,
+    last24h,
+    criticalLast24h: critical,
+    failedAuth,
+    topUsers,
+  };
 }
 
 /**
  * Export a cryptographically signed version of the audit trail.
  * Compliant with forensic evidence preservation requirements.
  */
-export async function exportSignedAuditLog(): Promise<{ filename: string; content: string; signature: string }> {
+export async function exportSignedAuditLog(): Promise<{
+  filename: string;
+  content: string;
+  signature: string;
+}> {
   const { entries } = await queryAuditTrail({ limit: 1000 });
   const content = JSON.stringify(entries, null, 2);
-  const signature = crypto.createHmac("sha256", AUDIT_SECRET).update(content).digest("hex");
-  
+  const signature = crypto
+    .createHmac("sha256", AUDIT_SECRET)
+    .update(content)
+    .digest("hex");
+
   return {
-    filename: `neoflame_audit_signed_${new Date().toISOString().split('T')[0]}.json`,
+    filename: `neoflame_audit_signed_${new Date().toISOString().split("T")[0]}.json`,
     content,
     signature,
   };
@@ -462,7 +564,13 @@ export async function exportSignedAuditLog(): Promise<{ filename: string; conten
 
 /** Log authentication events from middleware/routes */
 export function auditAuth(opts: {
-  event: "login" | "logout" | "login_failed" | "mfa_verify" | "mfa_failed" | "session_expired";
+  event:
+    | "login"
+    | "logout"
+    | "login_failed"
+    | "mfa_verify"
+    | "mfa_failed"
+    | "session_expired";
   userId?: number;
   userEmail?: string;
   ipAddress?: string;
@@ -470,24 +578,27 @@ export function auditAuth(opts: {
   details?: Record<string, unknown>;
 }): Promise<void> {
   const eventMap: Record<string, AuditEventType> = {
-    login:           "auth.login",
-    logout:          "auth.logout",
-    login_failed:    "auth.login_failed",
-    mfa_verify:      "auth.mfa_verify",
-    mfa_failed:      "auth.mfa_failed",
+    login: "auth.login",
+    logout: "auth.logout",
+    login_failed: "auth.login_failed",
+    mfa_verify: "auth.mfa_verify",
+    mfa_failed: "auth.mfa_failed",
     session_expired: "auth.session_expired",
   };
 
   return auditLog({
-    eventType:  eventMap[opts.event],
-    severity:   opts.event === "login_failed" || opts.event === "mfa_failed" ? "medium" : "low",
-    userId:     opts.userId,
-    userEmail:  opts.userEmail,
-    ipAddress:  opts.ipAddress,
-    userAgent:  opts.userAgent,
-    action:     `User ${opts.event.replace("_", " ")}`,
-    outcome:    opts.event.endsWith("_failed") ? "failure" : "success",
-    details:    opts.details,
+    eventType: eventMap[opts.event],
+    severity:
+      opts.event === "login_failed" || opts.event === "mfa_failed"
+        ? "medium"
+        : "low",
+    userId: opts.userId,
+    userEmail: opts.userEmail,
+    ipAddress: opts.ipAddress,
+    userAgent: opts.userAgent,
+    action: `User ${opts.event.replace("_", " ")}`,
+    outcome: opts.event.endsWith("_failed") ? "failure" : "success",
+    details: opts.details,
   });
 }
 
@@ -500,32 +611,62 @@ export function auditAccessDenied(opts: {
   ipAddress?: string;
 }): Promise<void> {
   return auditLog({
-    eventType:  "authz.access_denied",
-    severity:   "medium",
-    userId:     opts.userId,
-    userRole:   opts.role,
-    ipAddress:  opts.ipAddress,
-    resource:   opts.resource,
-    action:     `Access denied: ${opts.action} on ${opts.resource}`,
-    outcome:    "failure",
-    details:    { role: opts.role, attemptedAction: opts.action, resource: opts.resource },
+    eventType: "authz.access_denied",
+    severity: "medium",
+    userId: opts.userId,
+    userRole: opts.role,
+    ipAddress: opts.ipAddress,
+    resource: opts.resource,
+    action: `Access denied: ${opts.action} on ${opts.resource}`,
+    outcome: "failure",
+    details: {
+      role: opts.role,
+      attemptedAction: opts.action,
+      resource: opts.resource,
+    },
   });
 }
 
 // ─── Private helpers ──────────────────────────────────────────────────────────
 
 function inferSeverity(eventType: AuditEventType): AuditSeverity {
-  if (["auth.login_failed", "auth.mfa_failed", "authz.access_denied"].includes(eventType)) return "medium";
-  if (["ml.model_promoted", "config.user_role_change", "config.user_delete"].includes(eventType)) return "high";
-  if (["data.delete", "system.config_change", "system.integrity_check"].includes(eventType)) return "high";
+  if (
+    ["auth.login_failed", "auth.mfa_failed", "authz.access_denied"].includes(
+      eventType
+    )
+  )
+    return "medium";
+  if (
+    [
+      "ml.model_promoted",
+      "config.user_role_change",
+      "config.user_delete",
+    ].includes(eventType)
+  )
+    return "high";
+  if (
+    ["data.delete", "system.config_change", "system.integrity_check"].includes(
+      eventType
+    )
+  )
+    return "high";
   if (["authz.access_denied"].includes(eventType)) return "high";
   return "low";
 }
 
-function sanitizeDetails(details: Record<string, unknown>): Record<string, unknown> {
+function sanitizeDetails(
+  details: Record<string, unknown>
+): Record<string, unknown> {
   // Remove sensitive fields from audit details
   const sanitized = { ...details };
-  const sensitiveKeys = ["password", "secret", "token", "key", "otp", "mfa_secret"];
+  const sensitiveKeys = [
+    "password",
+    "secret",
+    "token",
+    "key",
+    "otp",
+    "mfa_secret",
+  ];
   for (const key of sensitiveKeys) {
     if (key in sanitized) sanitized[key] = "[REDACTED]";
   }
@@ -534,24 +675,23 @@ function sanitizeDetails(details: Record<string, unknown>): Record<string, unkno
 
 function rowToEntry(r: any): AuditEntry {
   return {
-    id:          Number(r.id),
-    timestamp:   new Date(r.timestamp),
-    eventType:   r.event_type as AuditEventType,
-    severity:    r.severity as AuditSeverity,
-    userId:      r.user_id ? Number(r.user_id) : null,
-    userEmail:   r.user_email ? String(r.user_email) : undefined,
-    userRole:    r.user_role  ? String(r.user_role)  : undefined,
-    ipAddress:   r.ip_address ? String(r.ip_address) : undefined,
-    userAgent:   r.user_agent ? String(r.user_agent) : undefined,
-    resource:    r.resource   ? String(r.resource)   : undefined,
-    resourceId:  r.resource_id ? String(r.resource_id) : undefined,
-    action:      String(r.action),
-    outcome:     r.outcome as "success" | "failure" | "partial",
-    details:     typeof r.details === "string"
-      ? JSON.parse(r.details)
-      : (r.details ?? {}),
-    hashChain:   String(r.hash_chain),
-    sessionId:   r.session_id ? String(r.session_id) : undefined,
+    id: Number(r.id),
+    timestamp: new Date(r.timestamp),
+    eventType: r.event_type as AuditEventType,
+    severity: r.severity as AuditSeverity,
+    userId: r.user_id ? Number(r.user_id) : null,
+    userEmail: r.user_email ? String(r.user_email) : undefined,
+    userRole: r.user_role ? String(r.user_role) : undefined,
+    ipAddress: r.ip_address ? String(r.ip_address) : undefined,
+    userAgent: r.user_agent ? String(r.user_agent) : undefined,
+    resource: r.resource ? String(r.resource) : undefined,
+    resourceId: r.resource_id ? String(r.resource_id) : undefined,
+    action: String(r.action),
+    outcome: r.outcome as "success" | "failure" | "partial",
+    details:
+      typeof r.details === "string" ? JSON.parse(r.details) : (r.details ?? {}),
+    hashChain: String(r.hash_chain),
+    sessionId: r.session_id ? String(r.session_id) : undefined,
   };
 }
 
@@ -561,24 +701,39 @@ export async function deleteAuditEntry(id: number): Promise<boolean> {
   await db.execute(sql`DELETE FROM ${sql.raw(AUDIT_TABLE)} WHERE id = ${id}`);
 
   // Re-load last hash from DB in case we deleted the latest entry
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT hash_chain FROM ${sql.raw(AUDIT_TABLE)}
     ORDER BY id DESC LIMIT 1
-  `) as any;
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  `)) as any;
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   if (rows[0]?.hash_chain) {
     lastAuditHash = String(rows[0].hash_chain);
   } else {
-    lastAuditHash = crypto.createHash("sha256").update(`genesis|${AUDIT_SECRET}`).digest("hex");
+    lastAuditHash = crypto
+      .createHash("sha256")
+      .update(`genesis|${AUDIT_SECRET}`)
+      .digest("hex");
   }
   return true;
 }
 
 function extractCount(result: any): number {
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return Number(rows[0]?.n ?? rows[0]?.count ?? 0);
 }
 
 function extractRows(result: any): any[] {
-  return Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  return Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
 }

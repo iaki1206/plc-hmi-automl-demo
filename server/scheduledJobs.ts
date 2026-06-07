@@ -1,16 +1,31 @@
 import { updateAllBaselines } from "./baselineLearning";
 import { fetchAndSyncThreatIntel, isAutoFetchEnabled } from "./osintService";
-import { pushNewIncidentsToNeo, sendToNeo, notifyHermesScanDiff } from "./hermesNotifier";
+import {
+  pushNewIncidentsToNeo,
+  sendToNeo,
+  notifyHermesScanDiff,
+} from "./hermesNotifier";
 import { logger } from "./logger";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import * as db from "./db";
-import { automlSessions, ingestedDatasets, modelTraining } from "../drizzle/schema";
+import {
+  automlSessions,
+  ingestedDatasets,
+  modelTraining,
+} from "../drizzle/schema";
 import { storageGet } from "./storage";
 import { parseAndPersistIngestedDataset } from "./ingestion";
 import { runDriftDetection } from "./driftDetector";
-import { materializeFeatures, startFeatureStoreCacheCleanup, stopFeatureStoreCacheCleanup } from "./featureStore";
+import {
+  materializeFeatures,
+  startFeatureStoreCacheCleanup,
+  stopFeatureStoreCacheCleanup,
+} from "./featureStore";
 import { startLiveDataAdapters, stopLiveDataAdapters } from "./mqttAdapter";
-import { runEnsembleOnRecentTraffic, ensureEnsembleColumns } from "./adaptive/ensembleEngine";
+import {
+  runEnsembleOnRecentTraffic,
+  ensureEnsembleColumns,
+} from "./adaptive/ensembleEngine";
 import { runDemoTwinEvaluation } from "./digitalTwin";
 import { syncIcsRawData } from "./icsRawDataFetcher";
 import { extractPatternsInBackground } from "./memory/memoryExtractor";
@@ -43,18 +58,29 @@ const jobState = {
   recovery: false,
 };
 
-async function runExclusive(key: keyof typeof jobState, label: string, fn: () => Promise<void>) {
+async function runExclusive(
+  key: keyof typeof jobState,
+  label: string,
+  fn: () => Promise<void>
+) {
   if (jobState[key]) {
-    logger.warn(`[Scheduled Jobs] ${label} skipped (previous run still active)`);
+    logger.warn(
+      `[Scheduled Jobs] ${label} skipped (previous run still active)`
+    );
     return;
   }
   jobState[key] = true;
   const startedAt = Date.now();
   try {
     await fn();
-    logger.info(`[Scheduled Jobs] ${label} completed`, { durationMs: Date.now() - startedAt });
+    logger.info(`[Scheduled Jobs] ${label} completed`, {
+      durationMs: Date.now() - startedAt,
+    });
   } catch (error) {
-    logger.error(`[Scheduled Jobs] ${label} failed`, { error, durationMs: Date.now() - startedAt });
+    logger.error(`[Scheduled Jobs] ${label} failed`, {
+      error,
+      durationMs: Date.now() - startedAt,
+    });
   } finally {
     jobState[key] = false;
   }
@@ -79,8 +105,19 @@ export function classifyIngestedDatasetRecovery(input: {
 export function buildModelTrainingAutoCompleteUpdate(input: {
   createdAt: Date;
   nowMs: number;
-}): { status: "Failed"; accuracy: number; f1Score: number; precision: number; recall: number; trainingDuration: number; notes: string } {
-  const durationSeconds = Math.max(1, Math.round((input.nowMs - input.createdAt.getTime()) / 1000));
+}): {
+  status: "Failed";
+  accuracy: number;
+  f1Score: number;
+  precision: number;
+  recall: number;
+  trainingDuration: number;
+  notes: string;
+} {
+  const durationSeconds = Math.max(
+    1,
+    Math.round((input.nowMs - input.createdAt.getTime()) / 1000)
+  );
   return {
     status: "Failed",
     accuracy: 0,
@@ -108,20 +145,25 @@ export function startBaselineUpdateJob() {
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(0, 0, 0, 0);
   const msUntilMidnight = tomorrow.getTime() - now.getTime();
-  
+
   logger.info("[Scheduled Jobs] Baseline update job scheduled");
-  logger.info(`[Scheduled Jobs] Next run at midnight (in ${Math.round(msUntilMidnight / 1000 / 60)} minutes)`);
-  
+  logger.info(
+    `[Scheduled Jobs] Next run at midnight (in ${Math.round(msUntilMidnight / 1000 / 60)} minutes)`
+  );
+
   // Run first update at midnight
   baselineUpdateTimeout = setTimeout(() => {
     void runBaselineUpdate();
-    
+
     // Then run daily at midnight
-    baselineUpdateInterval = setInterval(() => {
-      void runBaselineUpdate();
-    }, 24 * 60 * 60 * 1000); // 24 hours
+    baselineUpdateInterval = setInterval(
+      () => {
+        void runBaselineUpdate();
+      },
+      24 * 60 * 60 * 1000
+    ); // 24 hours
   }, msUntilMidnight);
-  
+
   // Also run immediately on startup to ensure we have fresh baselines
   logger.info("[Scheduled Jobs] Running initial baseline calculation...");
   void runBaselineUpdate();
@@ -151,14 +193,17 @@ export function startOsintUpdateJob() {
     return;
   }
   logger.info("[Scheduled Jobs] OSINT fetch job scheduled (every 12 hours)");
-  
+
   // Run first update immediately
   void runOsintUpdate();
-  
+
   // Then run every 12 hours
-  osintUpdateInterval = setInterval(() => {
-    void runOsintUpdate();
-  }, 12 * 60 * 60 * 1000); // 12 hours
+  osintUpdateInterval = setInterval(
+    () => {
+      void runOsintUpdate();
+    },
+    12 * 60 * 60 * 1000
+  ); // 12 hours
 }
 
 export function stopOsintUpdateJob() {
@@ -180,9 +225,12 @@ export function startPurgeJob() {
   }
   logger.info("[Scheduled Jobs] Purge job scheduled (every 6 hours)");
   void runPurgeJob();
-  purgeInterval = setInterval(() => {
-    void runPurgeJob();
-  }, 6 * 60 * 60 * 1000);
+  purgeInterval = setInterval(
+    () => {
+      void runPurgeJob();
+    },
+    6 * 60 * 60 * 1000
+  );
 }
 
 export function stopPurgeJob() {
@@ -200,7 +248,9 @@ async function runOsintUpdate() {
   await runExclusive("osint", "OSINT fetch", async () => {
     const isEnabled = await isAutoFetchEnabled();
     if (!isEnabled) {
-      logger.info("[Scheduled Jobs] OSINT fetch skipped (disabled in settings)");
+      logger.info(
+        "[Scheduled Jobs] OSINT fetch skipped (disabled in settings)"
+      );
       return;
     }
     logger.info("[Scheduled Jobs] Starting OSINT Threat Intel sync...");
@@ -212,10 +262,13 @@ async function runOsintUpdate() {
       }
     } catch (error) {
       if (!osintRetryTimeout) {
-        osintRetryTimeout = setTimeout(() => {
-          osintRetryTimeout = null;
-          void runOsintUpdate();
-        }, 5 * 60 * 1000);
+        osintRetryTimeout = setTimeout(
+          () => {
+            osintRetryTimeout = null;
+            void runOsintUpdate();
+          },
+          5 * 60 * 1000
+        );
       }
       throw error;
     }
@@ -239,38 +292,72 @@ async function runPurgeJob() {
 
     const policies = await db.getAllPurgePolicies();
     const policyByType = new Map<string, any>();
-    for (const p of policies as any[]) policyByType.set(String(p.datasetType), p);
+    for (const p of policies as any[])
+      policyByType.set(String(p.datasetType), p);
 
     const nowMs = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
-    const cutoffForDays = (days: number) => new Date(nowMs - Math.max(0, days) * dayMs);
+    const cutoffForDays = (days: number) =>
+      new Date(nowMs - Math.max(0, days) * dayMs);
 
     const trafficPolicy = policyByType.get("traffic_logs");
     if (trafficPolicy?.enabled) {
       const cutoff = cutoffForDays(Number(trafficPolicy.retentionDays ?? 0));
-      await drizzleDb.execute(sql`DELETE FROM traffic_logs WHERE timestamp < ${cutoff}`);
-      if (trafficPolicy.maxRecordsEnabled && Number(trafficPolicy.maxRecords ?? 0) > 0) {
+      await drizzleDb.execute(
+        sql`DELETE FROM traffic_logs WHERE timestamp < ${cutoff}`
+      );
+      if (
+        trafficPolicy.maxRecordsEnabled &&
+        Number(trafficPolicy.maxRecords ?? 0) > 0
+      ) {
         const keep = Number(trafficPolicy.maxRecords);
-        const r = await drizzleDb.execute(sql`SELECT timestamp FROM traffic_logs ORDER BY timestamp DESC LIMIT 1 OFFSET ${keep - 1}`) as any;
-        const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
-        const threshold = rows[0]?.timestamp ? new Date(rows[0].timestamp) : null;
+        const r = (await drizzleDb.execute(
+          sql`SELECT timestamp FROM traffic_logs ORDER BY timestamp DESC LIMIT 1 OFFSET ${keep - 1}`
+        )) as any;
+        const rows: any[] = Array.isArray(r[0])
+          ? r[0]
+          : Array.isArray(r)
+            ? r
+            : [];
+        const threshold = rows[0]?.timestamp
+          ? new Date(rows[0].timestamp)
+          : null;
         if (threshold) {
-          await drizzleDb.execute(sql`DELETE FROM traffic_logs WHERE timestamp < ${threshold}`);
+          await drizzleDb.execute(
+            sql`DELETE FROM traffic_logs WHERE timestamp < ${threshold}`
+          );
         }
       }
     }
 
     const incidentLogsPolicy = policyByType.get("incident_logs");
     if (incidentLogsPolicy?.enabled) {
-      const cutoff = cutoffForDays(Number(incidentLogsPolicy.retentionDays ?? 0));
-      await drizzleDb.execute(sql`DELETE FROM incident_logs WHERE timestamp < ${cutoff}`);
-      if (incidentLogsPolicy.maxRecordsEnabled && Number(incidentLogsPolicy.maxRecords ?? 0) > 0) {
+      const cutoff = cutoffForDays(
+        Number(incidentLogsPolicy.retentionDays ?? 0)
+      );
+      await drizzleDb.execute(
+        sql`DELETE FROM incident_logs WHERE timestamp < ${cutoff}`
+      );
+      if (
+        incidentLogsPolicy.maxRecordsEnabled &&
+        Number(incidentLogsPolicy.maxRecords ?? 0) > 0
+      ) {
         const keep = Number(incidentLogsPolicy.maxRecords);
-        const r = await drizzleDb.execute(sql`SELECT timestamp FROM incident_logs ORDER BY timestamp DESC LIMIT 1 OFFSET ${keep - 1}`) as any;
-        const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
-        const threshold = rows[0]?.timestamp ? new Date(rows[0].timestamp) : null;
+        const r = (await drizzleDb.execute(
+          sql`SELECT timestamp FROM incident_logs ORDER BY timestamp DESC LIMIT 1 OFFSET ${keep - 1}`
+        )) as any;
+        const rows: any[] = Array.isArray(r[0])
+          ? r[0]
+          : Array.isArray(r)
+            ? r
+            : [];
+        const threshold = rows[0]?.timestamp
+          ? new Date(rows[0].timestamp)
+          : null;
         if (threshold) {
-          await drizzleDb.execute(sql`DELETE FROM incident_logs WHERE timestamp < ${threshold}`);
+          await drizzleDb.execute(
+            sql`DELETE FROM incident_logs WHERE timestamp < ${threshold}`
+          );
         }
       }
     }
@@ -278,36 +365,70 @@ async function runPurgeJob() {
     const ingestedPolicy = policyByType.get("ingested_records");
     if (ingestedPolicy?.enabled) {
       const overrides = await db.getAllIngestedRecordsPurgeOverrides();
-      const overrideIds = new Set<number>((overrides as any[]).map((o: any) => Number(o.datasetId)));
+      const overrideIds = new Set<number>(
+        (overrides as any[]).map((o: any) => Number(o.datasetId))
+      );
 
       for (const o of overrides as any[]) {
         const datasetId = Number(o.datasetId);
         if (!Number.isFinite(datasetId) || datasetId <= 0) continue;
         if (!o.enabled) continue;
         const cutoff = cutoffForDays(Number(o.retentionDays ?? 0));
-        const r = await drizzleDb.execute(sql`SELECT id FROM ingested_datasets WHERE id = ${datasetId} AND uploadedAt < ${cutoff} LIMIT 1`) as any;
-        const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
+        const r = (await drizzleDb.execute(
+          sql`SELECT id FROM ingested_datasets WHERE id = ${datasetId} AND uploadedAt < ${cutoff} LIMIT 1`
+        )) as any;
+        const rows: any[] = Array.isArray(r[0])
+          ? r[0]
+          : Array.isArray(r)
+            ? r
+            : [];
         if (rows.length) {
-          await drizzleDb.execute(sql`DELETE FROM purge_policies WHERE datasetType = 'ingested_records' AND datasetId = ${datasetId}`);
-          await drizzleDb.execute(sql`DELETE FROM ingested_datasets WHERE id = ${datasetId}`);
+          await drizzleDb.execute(
+            sql`DELETE FROM purge_policies WHERE datasetType = 'ingested_records' AND datasetId = ${datasetId}`
+          );
+          await drizzleDb.execute(
+            sql`DELETE FROM ingested_datasets WHERE id = ${datasetId}`
+          );
         }
       }
 
-      const globalCutoff = cutoffForDays(Number(ingestedPolicy.retentionDays ?? 0));
+      const globalCutoff = cutoffForDays(
+        Number(ingestedPolicy.retentionDays ?? 0)
+      );
       if (overrideIds.size > 0) {
         const ids = Array.from(overrideIds);
-        await drizzleDb.execute(sql`DELETE FROM ingested_datasets WHERE uploadedAt < ${globalCutoff} AND id NOT IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+        await drizzleDb.execute(
+          sql`DELETE FROM ingested_datasets WHERE uploadedAt < ${globalCutoff} AND id NOT IN (${sql.join(
+            ids.map(id => sql`${id}`),
+            sql`, `
+          )})`
+        );
       } else {
-        await drizzleDb.execute(sql`DELETE FROM ingested_datasets WHERE uploadedAt < ${globalCutoff}`);
+        await drizzleDb.execute(
+          sql`DELETE FROM ingested_datasets WHERE uploadedAt < ${globalCutoff}`
+        );
       }
 
-      if (ingestedPolicy.maxRecordsEnabled && Number(ingestedPolicy.maxRecords ?? 0) > 0) {
+      if (
+        ingestedPolicy.maxRecordsEnabled &&
+        Number(ingestedPolicy.maxRecords ?? 0) > 0
+      ) {
         const keep = Number(ingestedPolicy.maxRecords);
-        const r = await drizzleDb.execute(sql`SELECT createdAt FROM ingested_records ORDER BY createdAt DESC LIMIT 1 OFFSET ${keep - 1}`) as any;
-        const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
-        const threshold = rows[0]?.createdAt ? new Date(rows[0].createdAt) : null;
+        const r = (await drizzleDb.execute(
+          sql`SELECT createdAt FROM ingested_records ORDER BY createdAt DESC LIMIT 1 OFFSET ${keep - 1}`
+        )) as any;
+        const rows: any[] = Array.isArray(r[0])
+          ? r[0]
+          : Array.isArray(r)
+            ? r
+            : [];
+        const threshold = rows[0]?.createdAt
+          ? new Date(rows[0].createdAt)
+          : null;
         if (threshold) {
-          await drizzleDb.execute(sql`DELETE FROM ingested_records WHERE createdAt < ${threshold}`);
+          await drizzleDb.execute(
+            sql`DELETE FROM ingested_records WHERE createdAt < ${threshold}`
+          );
         }
       }
     }
@@ -315,14 +436,29 @@ async function runPurgeJob() {
     const automlPolicy = policyByType.get("automl_sessions");
     if (automlPolicy?.enabled) {
       const cutoff = cutoffForDays(Number(automlPolicy.retentionDays ?? 0));
-      await drizzleDb.execute(sql`DELETE FROM automl_sessions WHERE createdAt < ${cutoff}`);
-      if (automlPolicy.maxRecordsEnabled && Number(automlPolicy.maxRecords ?? 0) > 0) {
+      await drizzleDb.execute(
+        sql`DELETE FROM automl_sessions WHERE createdAt < ${cutoff}`
+      );
+      if (
+        automlPolicy.maxRecordsEnabled &&
+        Number(automlPolicy.maxRecords ?? 0) > 0
+      ) {
         const keep = Number(automlPolicy.maxRecords);
-        const r = await drizzleDb.execute(sql`SELECT createdAt FROM automl_sessions ORDER BY createdAt DESC LIMIT 1 OFFSET ${keep - 1}`) as any;
-        const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
-        const threshold = rows[0]?.createdAt ? new Date(rows[0].createdAt) : null;
+        const r = (await drizzleDb.execute(
+          sql`SELECT createdAt FROM automl_sessions ORDER BY createdAt DESC LIMIT 1 OFFSET ${keep - 1}`
+        )) as any;
+        const rows: any[] = Array.isArray(r[0])
+          ? r[0]
+          : Array.isArray(r)
+            ? r
+            : [];
+        const threshold = rows[0]?.createdAt
+          ? new Date(rows[0].createdAt)
+          : null;
         if (threshold) {
-          await drizzleDb.execute(sql`DELETE FROM automl_sessions WHERE createdAt < ${threshold}`);
+          await drizzleDb.execute(
+            sql`DELETE FROM automl_sessions WHERE createdAt < ${threshold}`
+          );
         }
       }
     }
@@ -330,14 +466,29 @@ async function runPurgeJob() {
     const experimentPolicy = policyByType.get("experiment_runs");
     if (experimentPolicy?.enabled) {
       const cutoff = cutoffForDays(Number(experimentPolicy.retentionDays ?? 0));
-      await drizzleDb.execute(sql`DELETE FROM experiment_runs WHERE createdAt < ${cutoff}`);
-      if (experimentPolicy.maxRecordsEnabled && Number(experimentPolicy.maxRecords ?? 0) > 0) {
+      await drizzleDb.execute(
+        sql`DELETE FROM experiment_runs WHERE createdAt < ${cutoff}`
+      );
+      if (
+        experimentPolicy.maxRecordsEnabled &&
+        Number(experimentPolicy.maxRecords ?? 0) > 0
+      ) {
         const keep = Number(experimentPolicy.maxRecords);
-        const r = await drizzleDb.execute(sql`SELECT createdAt FROM experiment_runs ORDER BY createdAt DESC LIMIT 1 OFFSET ${keep - 1}`) as any;
-        const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
-        const threshold = rows[0]?.createdAt ? new Date(rows[0].createdAt) : null;
+        const r = (await drizzleDb.execute(
+          sql`SELECT createdAt FROM experiment_runs ORDER BY createdAt DESC LIMIT 1 OFFSET ${keep - 1}`
+        )) as any;
+        const rows: any[] = Array.isArray(r[0])
+          ? r[0]
+          : Array.isArray(r)
+            ? r
+            : [];
+        const threshold = rows[0]?.createdAt
+          ? new Date(rows[0].createdAt)
+          : null;
         if (threshold) {
-          await drizzleDb.execute(sql`DELETE FROM experiment_runs WHERE createdAt < ${threshold}`);
+          await drizzleDb.execute(
+            sql`DELETE FROM experiment_runs WHERE createdAt < ${threshold}`
+          );
         }
       }
     }
@@ -349,11 +500,16 @@ export function startTaskRecoveryJob() {
     logger.warn("[Scheduled Jobs] Task recovery job already scheduled");
     return;
   }
-  logger.info("[Scheduled Jobs] Task recovery job scheduled (every 10 minutes)");
+  logger.info(
+    "[Scheduled Jobs] Task recovery job scheduled (every 10 minutes)"
+  );
   void runTaskRecoveryJob();
-  taskRecoveryInterval = setInterval(() => {
-    void runTaskRecoveryJob();
-  }, 10 * 60 * 1000);
+  taskRecoveryInterval = setInterval(
+    () => {
+      void runTaskRecoveryJob();
+    },
+    10 * 60 * 1000
+  );
 }
 
 export function stopTaskRecoveryJob() {
@@ -405,10 +561,14 @@ async function runTaskRecoveryJob() {
 
       if (action === "none") continue;
       if (action === "fail") {
-        await drizzleDb.update(ingestedDatasets).set({
-          status: "error",
-          errorMessage: "Ingestion task could not be resumed (missing archived file). Please re-upload.",
-        }).where(eq(ingestedDatasets.id, Number(ds.id)));
+        await drizzleDb
+          .update(ingestedDatasets)
+          .set({
+            status: "error",
+            errorMessage:
+              "Ingestion task could not be resumed (missing archived file). Please re-upload.",
+          })
+          .where(eq(ingestedDatasets.id, Number(ds.id)));
         failed++;
         continue;
       }
@@ -431,11 +591,17 @@ async function runTaskRecoveryJob() {
         });
         resumed++;
       } catch (err: any) {
-        logger.error("[Scheduled Jobs] Failed to resume ingestion dataset", { datasetId: Number(ds.id), message: String(err?.message ?? err) });
-        await drizzleDb.update(ingestedDatasets).set({
-          status: "error",
-          errorMessage: `Resume failed: ${String(err?.message ?? err)}`,
-        }).where(eq(ingestedDatasets.id, Number(ds.id)));
+        logger.error("[Scheduled Jobs] Failed to resume ingestion dataset", {
+          datasetId: Number(ds.id),
+          message: String(err?.message ?? err),
+        });
+        await drizzleDb
+          .update(ingestedDatasets)
+          .set({
+            status: "error",
+            errorMessage: `Resume failed: ${String(err?.message ?? err)}`,
+          })
+          .where(eq(ingestedDatasets.id, Number(ds.id)));
         failed++;
       }
     }
@@ -443,13 +609,24 @@ async function runTaskRecoveryJob() {
     const staleTraining = await drizzleDb
       .select()
       .from(modelTraining)
-      .where(and(eq(modelTraining.status, "Training"), lt(modelTraining.createdAt, trainingCutoff)))
+      .where(
+        and(
+          eq(modelTraining.status, "Training"),
+          lt(modelTraining.createdAt, trainingCutoff)
+        )
+      )
       .limit(25);
 
     let completedTraining = 0;
     for (const row of staleTraining as any[]) {
-      const update = buildModelTrainingAutoCompleteUpdate({ createdAt: new Date(row.createdAt), nowMs });
-      await drizzleDb.update(modelTraining).set(update).where(eq(modelTraining.id, Number(row.id)));
+      const update = buildModelTrainingAutoCompleteUpdate({
+        createdAt: new Date(row.createdAt),
+        nowMs,
+      });
+      await drizzleDb
+        .update(modelTraining)
+        .set(update)
+        .where(eq(modelTraining.id, Number(row.id)));
       completedTraining++;
     }
 
@@ -458,7 +635,12 @@ async function runTaskRecoveryJob() {
       .from(automlSessions)
       .where(
         and(
-          inArray(automlSessions.status, ["Initializing", "Collecting", "Training", "Validating"]),
+          inArray(automlSessions.status, [
+            "Initializing",
+            "Collecting",
+            "Training",
+            "Validating",
+          ]),
           lt(automlSessions.updatedAt, automlCutoff)
         )
       )
@@ -467,17 +649,29 @@ async function runTaskRecoveryJob() {
     let failedAutoml = 0;
     for (const s of staleAutoml as any[]) {
       const previous = typeof s.notes === "string" ? s.notes : "";
-      const nextNotes = `${previous ? `${previous}\n` : ""}[Auto-Recovery] Marked as Failed due to stale status at ${new Date(nowMs).toISOString()}`.slice(0, 2000);
-      await drizzleDb.update(automlSessions).set({
-        status: "Failed",
-        completedAt: new Date(nowMs),
-        notes: nextNotes,
-      }).where(eq(automlSessions.id, Number(s.id)));
+      const nextNotes =
+        `${previous ? `${previous}\n` : ""}[Auto-Recovery] Marked as Failed due to stale status at ${new Date(nowMs).toISOString()}`.slice(
+          0,
+          2000
+        );
+      await drizzleDb
+        .update(automlSessions)
+        .set({
+          status: "Failed",
+          completedAt: new Date(nowMs),
+          notes: nextNotes,
+        })
+        .where(eq(automlSessions.id, Number(s.id)));
       failedAutoml++;
     }
 
     if (resumed || failed || completedTraining || failedAutoml) {
-      logger.info("[Scheduled Jobs] Task recovery summary", { resumedIngestion: resumed, failedIngestion: failed, completedTraining, failedAutomlSessions: failedAutoml });
+      logger.info("[Scheduled Jobs] Task recovery summary", {
+        resumedIngestion: resumed,
+        failedIngestion: failed,
+        completedTraining,
+        failedAutomlSessions: failedAutoml,
+      });
     }
   });
 }
@@ -487,24 +681,48 @@ async function runTaskRecoveryJob() {
 // so the Live Traffic page always has data.
 
 const OT_PROTOCOLS = [
-  { name: "Modbus TCP", port: 502, funcs: ["Read Holding Registers", "Write Single Register", "Read Coils"] },
-  { name: "DNP3",       port: 20000, funcs: ["Read", "Write", "Unsolicited Response"] },
-  { name: "PROFINET",   port: 34962, funcs: ["Cyclic Data", "Alarm", "Read Record"] },
-  { name: "EtherNet/IP",port: 44818, funcs: ["Get Attribute", "Set Attribute", "Send Unit Data"] },
-  { name: "OPC-UA",     port: 4840,  funcs: ["Browse", "Read", "Write", "Publish"] },
-  { name: "IEC 60870",  port: 2404,  funcs: ["C_IC_NA", "M_SP_NA", "M_ME_NC"] },
+  {
+    name: "Modbus TCP",
+    port: 502,
+    funcs: ["Read Holding Registers", "Write Single Register", "Read Coils"],
+  },
+  {
+    name: "DNP3",
+    port: 20000,
+    funcs: ["Read", "Write", "Unsolicited Response"],
+  },
+  {
+    name: "PROFINET",
+    port: 34962,
+    funcs: ["Cyclic Data", "Alarm", "Read Record"],
+  },
+  {
+    name: "EtherNet/IP",
+    port: 44818,
+    funcs: ["Get Attribute", "Set Attribute", "Send Unit Data"],
+  },
+  { name: "OPC-UA", port: 4840, funcs: ["Browse", "Read", "Write", "Publish"] },
+  { name: "IEC 60870", port: 2404, funcs: ["C_IC_NA", "M_SP_NA", "M_ME_NC"] },
 ];
 
 const OT_DEVICES = [
-  "192.168.1.10", "192.168.1.11", "192.168.1.12",
-  "192.168.1.20", "192.168.1.21",
-  "10.0.1.5",     "10.0.1.6",
+  "192.168.1.10",
+  "192.168.1.11",
+  "192.168.1.12",
+  "192.168.1.20",
+  "192.168.1.21",
+  "10.0.1.5",
+  "10.0.1.6",
 ];
 
 const SCADA_HOSTS = ["192.168.1.100", "192.168.1.101", "10.0.0.50"];
 
-function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
-function rand(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function rand(min: number, max: number) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
 let trafficGenInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -512,24 +730,28 @@ async function generateTrafficBurst() {
   try {
     const burst = rand(3, 8); // 3-8 packets per tick
     for (let i = 0; i < burst; i++) {
-      const proto   = pick(OT_PROTOCOLS);
-      const srcIp   = Math.random() > 0.5 ? pick(SCADA_HOSTS) : pick(OT_DEVICES);
-      const dstIp   = srcIp.startsWith("192.168.1.1") ? pick(SCADA_HOSTS) : pick(OT_DEVICES);
+      const proto = pick(OT_PROTOCOLS);
+      const srcIp = Math.random() > 0.5 ? pick(SCADA_HOSTS) : pick(OT_DEVICES);
+      const dstIp = srcIp.startsWith("192.168.1.1")
+        ? pick(SCADA_HOSTS)
+        : pick(OT_DEVICES);
       const isAnomaly = Math.random() < 0.03; // 3% anomaly rate
-      const anomalyScore = isAnomaly ? Math.random() * 0.4 + 0.6 : Math.random() * 0.25;
+      const anomalyScore = isAnomaly
+        ? Math.random() * 0.4 + 0.6
+        : Math.random() * 0.25;
 
       await db.createTrafficLog({
-        timestamp:       new Date(Date.now() - rand(0, 4000)),
-        sourceIp:        srcIp,
-        destinationIp:   dstIp,
-        sourcePort:      rand(1024, 65535),
+        timestamp: new Date(Date.now() - rand(0, 4000)),
+        sourceIp: srcIp,
+        destinationIp: dstIp,
+        sourcePort: rand(1024, 65535),
         destinationPort: proto.port,
-        protocol:        proto.name,
-        functionCode:    pick(proto.funcs),
+        protocol: proto.name,
+        functionCode: pick(proto.funcs),
         registerAddress: rand(0, 65535),
-        packetSize:      rand(500_000, 2_500_000), // Simulate large payloads (0.5MB - 2.5MB) so throughput shows up
+        packetSize: rand(500_000, 2_500_000), // Simulate large payloads (0.5MB - 2.5MB) so throughput shows up
         isAnomaly,
-        anomalyScore:    Math.round(anomalyScore * 1000) / 1000,
+        anomalyScore: Math.round(anomalyScore * 1000) / 1000,
       });
     }
   } catch (err: any) {
@@ -541,12 +763,19 @@ export function startTrafficGeneratorJob() {
   if (trafficGenInterval) return;
   // Seed initial 50 packets covering last 24h so the chart isn't empty on first load
   void seedHistoricalTraffic();
-  trafficGenInterval = setInterval(() => { void generateTrafficBurst(); }, 5000);
-  logger.info("[Traffic Generator] Live OT traffic simulation started (5s interval)");
+  trafficGenInterval = setInterval(() => {
+    void generateTrafficBurst();
+  }, 5000);
+  logger.info(
+    "[Traffic Generator] Live OT traffic simulation started (5s interval)"
+  );
 }
 
 export function stopTrafficGeneratorJob() {
-  if (trafficGenInterval) { clearInterval(trafficGenInterval); trafficGenInterval = null; }
+  if (trafficGenInterval) {
+    clearInterval(trafficGenInterval);
+    trafficGenInterval = null;
+  }
 }
 
 async function seedHistoricalTraffic() {
@@ -559,25 +788,30 @@ async function seedHistoricalTraffic() {
     const count = 200; // 200 seed packets spread over 24h
     for (let i = 0; i < count; i++) {
       const proto = pick(OT_PROTOCOLS);
-      const ageMs = (count - i) * (24 * 3600 * 1000 / count);
+      const ageMs = (count - i) * ((24 * 3600 * 1000) / count);
       const isAnomaly = Math.random() < 0.05;
       await db.createTrafficLog({
-        timestamp:       new Date(now - ageMs),
-        sourceIp:        Math.random() > 0.5 ? pick(SCADA_HOSTS) : pick(OT_DEVICES),
-        destinationIp:   pick(OT_DEVICES),
-        sourcePort:      rand(1024, 65535),
+        timestamp: new Date(now - ageMs),
+        sourceIp: Math.random() > 0.5 ? pick(SCADA_HOSTS) : pick(OT_DEVICES),
+        destinationIp: pick(OT_DEVICES),
+        sourcePort: rand(1024, 65535),
         destinationPort: proto.port,
-        protocol:        proto.name,
-        functionCode:    pick(proto.funcs),
+        protocol: proto.name,
+        functionCode: pick(proto.funcs),
         registerAddress: rand(0, 65535),
-        packetSize:      rand(64, 512),
+        packetSize: rand(64, 512),
         isAnomaly,
-        anomalyScore:    isAnomaly ? Math.random() * 0.4 + 0.6 : Math.random() * 0.2,
+        anomalyScore: isAnomaly
+          ? Math.random() * 0.4 + 0.6
+          : Math.random() * 0.2,
       });
     }
     logger.info("[Traffic Generator] Seeded 200 historical OT traffic packets");
   } catch (e: any) {
-    logger.warn("[Traffic Generator] Historical seed failed (non-critical): " + (e?.message ?? e));
+    logger.warn(
+      "[Traffic Generator] Historical seed failed (non-critical): " +
+        (e?.message ?? e)
+    );
   }
 }
 
@@ -590,15 +824,78 @@ async function seedTopologyNodes() {
     if (existing && existing.length > 0) return; // already seeded
 
     const nodes = [
-      { ipAddress: "192.168.1.10", hostname: "PLC-S7-1500-01",   deviceType: "PLC",     vendor: "Siemens",           protocol: "s7comm,modbus",  macAddress: "00:1A:4B:11:22:01" },
-      { ipAddress: "192.168.1.11", hostname: "PLC-S7-1500-02",   deviceType: "PLC",     vendor: "Siemens",           protocol: "s7comm",         macAddress: "00:1A:4B:11:22:02" },
-      { ipAddress: "192.168.1.12", hostname: "Modicon-M340-01",  deviceType: "PLC",     vendor: "Schneider Electric", protocol: "modbus",         macAddress: "00:80:F4:33:44:01" },
-      { ipAddress: "192.168.1.20", hostname: "RTU-DNP3-01",      deviceType: "RTU",     vendor: "ABB",               protocol: "dnp3",           macAddress: "00:30:48:55:66:01" },
-      { ipAddress: "192.168.1.21", hostname: "RTU-IEC104-01",    deviceType: "RTU",     vendor: "GE",                protocol: "iec104",         macAddress: "00:1E:C0:77:88:01" },
-      { ipAddress: "192.168.1.100",hostname: "SCADA-Wonderware", deviceType: "SCADA",   vendor: "AVEVA",             protocol: "opc-ua,modbus",  macAddress: "B4:2E:99:AA:BB:01" },
-      { ipAddress: "192.168.1.101",hostname: "HMI-WinCC-01",     deviceType: "HMI",     vendor: "Siemens",           protocol: "opc-ua",         macAddress: "B4:2E:99:AA:BB:02" },
-      { ipAddress: "10.0.1.5",     hostname: "SW-PROFINET-01",   deviceType: "Switch",  vendor: "Cisco",             protocol: "profinet",       macAddress: "A8:4E:3F:CC:DD:01" },
-      { ipAddress: "10.0.1.6",     hostname: "GW-EtherIP-01",    deviceType: "Gateway", vendor: "Rockwell",          protocol: "ethernet-ip",    macAddress: "A8:4E:3F:CC:DD:02" },
+      {
+        ipAddress: "192.168.1.10",
+        hostname: "PLC-S7-1500-01",
+        deviceType: "PLC",
+        vendor: "Siemens",
+        protocol: "s7comm,modbus",
+        macAddress: "00:1A:4B:11:22:01",
+      },
+      {
+        ipAddress: "192.168.1.11",
+        hostname: "PLC-S7-1500-02",
+        deviceType: "PLC",
+        vendor: "Siemens",
+        protocol: "s7comm",
+        macAddress: "00:1A:4B:11:22:02",
+      },
+      {
+        ipAddress: "192.168.1.12",
+        hostname: "Modicon-M340-01",
+        deviceType: "PLC",
+        vendor: "Schneider Electric",
+        protocol: "modbus",
+        macAddress: "00:80:F4:33:44:01",
+      },
+      {
+        ipAddress: "192.168.1.20",
+        hostname: "RTU-DNP3-01",
+        deviceType: "RTU",
+        vendor: "ABB",
+        protocol: "dnp3",
+        macAddress: "00:30:48:55:66:01",
+      },
+      {
+        ipAddress: "192.168.1.21",
+        hostname: "RTU-IEC104-01",
+        deviceType: "RTU",
+        vendor: "GE",
+        protocol: "iec104",
+        macAddress: "00:1E:C0:77:88:01",
+      },
+      {
+        ipAddress: "192.168.1.100",
+        hostname: "SCADA-Wonderware",
+        deviceType: "SCADA",
+        vendor: "AVEVA",
+        protocol: "opc-ua,modbus",
+        macAddress: "B4:2E:99:AA:BB:01",
+      },
+      {
+        ipAddress: "192.168.1.101",
+        hostname: "HMI-WinCC-01",
+        deviceType: "HMI",
+        vendor: "Siemens",
+        protocol: "opc-ua",
+        macAddress: "B4:2E:99:AA:BB:02",
+      },
+      {
+        ipAddress: "10.0.1.5",
+        hostname: "SW-PROFINET-01",
+        deviceType: "Switch",
+        vendor: "Cisco",
+        protocol: "profinet",
+        macAddress: "A8:4E:3F:CC:DD:01",
+      },
+      {
+        ipAddress: "10.0.1.6",
+        hostname: "GW-EtherIP-01",
+        deviceType: "Gateway",
+        vendor: "Rockwell",
+        protocol: "ethernet-ip",
+        macAddress: "A8:4E:3F:CC:DD:02",
+      },
     ];
 
     for (const node of nodes) {
@@ -610,7 +907,9 @@ async function seedTopologyNodes() {
     }
     logger.info(`[OT Topology] Seeded ${nodes.length} topology nodes`);
   } catch (e: any) {
-    logger.warn("[OT Topology] Seed failed (non-critical): " + (e?.message ?? e));
+    logger.warn(
+      "[OT Topology] Seed failed (non-critical): " + (e?.message ?? e)
+    );
   }
 }
 
@@ -630,13 +929,13 @@ function startHermesNotifierJob() {
     const now = new Date();
     let nextRun = new Date(now);
     nextRun.setHours(7, 0, 0, 0);
-    
+
     if (now.getTime() >= nextRun.getTime()) {
       nextRun.setDate(nextRun.getDate() + 1);
     }
-    
+
     const delay = nextRun.getTime() - now.getTime();
-    
+
     hermesNotifierTimeout = setTimeout(() => {
       void pushNewIncidentsToNeo();
       scheduleNextRun();
@@ -644,12 +943,20 @@ function startHermesNotifierJob() {
   };
 
   scheduleNextRun();
-  logger.info("[Hermes Notifier] Started — pushing incidents to Hermes daily at 7 AM");
+  logger.info(
+    "[Hermes Notifier] Started — pushing incidents to Hermes daily at 7 AM"
+  );
 }
 
 function stopHermesNotifierJob() {
-  if (hermesNotifierInterval) { clearInterval(hermesNotifierInterval); hermesNotifierInterval = null; }
-  if (hermesNotifierTimeout) { clearTimeout(hermesNotifierTimeout); hermesNotifierTimeout = null; }
+  if (hermesNotifierInterval) {
+    clearInterval(hermesNotifierInterval);
+    hermesNotifierInterval = null;
+  }
+  if (hermesNotifierTimeout) {
+    clearTimeout(hermesNotifierTimeout);
+    hermesNotifierTimeout = null;
+  }
 }
 
 // ─── OT Network Monitor Job ──────────────────────────────────────────────────
@@ -667,7 +974,9 @@ async function runScheduledOtScan() {
     const { existsSync } = await import("fs");
     const scannerScript = process.cwd() + "/neoagent/ot_scanner.py";
     if (!existsSync(scannerScript)) {
-      logger.debug("[OT Monitor] ot_scanner.py not found, skipping scheduled scan");
+      logger.debug(
+        "[OT Monitor] ot_scanner.py not found, skipping scheduled scan"
+      );
       return;
     }
 
@@ -687,65 +996,104 @@ async function runScheduledOtScan() {
     const pythonBin = isWindows
       ? "C:\\Users\\iaki\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe"
       : (process.env.PYTHON_BIN ?? "python3");
-    const { stdout } = await execFileAsync(pythonBin, [
-      scannerScript, "--target", subnet, "--output", "json", "--delay", "30"
-    ], { timeout: 180000 });
+    const { stdout } = await execFileAsync(
+      pythonBin,
+      [scannerScript, "--target", subnet, "--output", "json", "--delay", "30"],
+      { timeout: 180000 }
+    );
 
     // Parse discovered IPs from JSON output
     const discovered: Set<string> = new Set();
     try {
       const hosts = JSON.parse(stdout);
       for (const h of hosts) if (h.ip) discovered.add(h.ip);
-    } catch { /* non-critical */ }
+    } catch {
+      /* non-critical */
+    }
 
     // Diff with previous scan
-    const added   = [...discovered].filter(ip => !lastDiscoveredIps.has(ip));
+    const added = [...discovered].filter(ip => !lastDiscoveredIps.has(ip));
     const removed = [...lastDiscoveredIps].filter(ip => !discovered.has(ip));
 
     if (added.length > 0 || removed.length > 0) {
-      logger.info(`[OT Monitor] Diff: +${added.length} -${removed.length} devices`);
+      logger.info(
+        `[OT Monitor] Diff: +${added.length} -${removed.length} devices`
+      );
       await notifyHermesScanDiff(added, removed);
     }
 
     // Upsert new devices into topology
     for (const ip of added) {
-      await db.upsertOtTopologyNode({ ipAddress: ip, isActive: true, lastSeen: new Date() });
+      await db.upsertOtTopologyNode({
+        ipAddress: ip,
+        isActive: true,
+        lastSeen: new Date(),
+      });
     }
 
     lastDiscoveredIps = discovered;
-    logger.info(`[OT Monitor] Scheduled scan complete: ${discovered.size} hosts found`);
+    logger.info(
+      `[OT Monitor] Scheduled scan complete: ${discovered.size} hosts found`
+    );
   } catch (e: any) {
-    logger.warn("[OT Monitor] Scheduled scan failed (non-critical): " + (e?.message ?? e));
+    logger.warn(
+      "[OT Monitor] Scheduled scan failed (non-critical): " + (e?.message ?? e)
+    );
   }
 }
 
 function startOtScanScheduleJob() {
   // First scan 2 minutes after startup
-  setTimeout(() => { void runScheduledOtScan(); }, 2 * 60 * 1000);
+  setTimeout(
+    () => {
+      void runScheduledOtScan();
+    },
+    2 * 60 * 1000
+  );
   // Then every 6 hours
-  otScanScheduleInterval = setInterval(() => {
-    void runScheduledOtScan();
-  }, 6 * 60 * 60 * 1000);
+  otScanScheduleInterval = setInterval(
+    () => {
+      void runScheduledOtScan();
+    },
+    6 * 60 * 60 * 1000
+  );
   logger.info("[OT Monitor] Started — OT-Safe discovery scan every 6 hours");
 }
 
 function stopOtScanScheduleJob() {
-  if (otScanScheduleInterval) { clearInterval(otScanScheduleInterval); otScanScheduleInterval = null; }
+  if (otScanScheduleInterval) {
+    clearInterval(otScanScheduleInterval);
+    otScanScheduleInterval = null;
+  }
 }
 
 // ─── Drift Detection Job ──────────────────────────────────────────────────────
 
 function startDriftDetectionJob() {
   if (driftDetectionInterval) return;
-  const intervalMs = parseInt(process.env.DRIFT_CHECK_INTERVAL_MS ?? String(15 * 60 * 1000));
-  logger.info(`[Drift Detector] Job scheduled every ${intervalMs / 60000} minutes`);
+  const intervalMs = parseInt(
+    process.env.DRIFT_CHECK_INTERVAL_MS ?? String(15 * 60 * 1000)
+  );
+  logger.info(
+    `[Drift Detector] Job scheduled every ${intervalMs / 60000} minutes`
+  );
   // Run first check after 5 min (let traffic accumulate)
-  setTimeout(() => { void runDriftDetection(); }, 5 * 60 * 1000);
-  driftDetectionInterval = setInterval(() => { void runDriftDetection(); }, intervalMs);
+  setTimeout(
+    () => {
+      void runDriftDetection();
+    },
+    5 * 60 * 1000
+  );
+  driftDetectionInterval = setInterval(() => {
+    void runDriftDetection();
+  }, intervalMs);
 }
 
 function stopDriftDetectionJob() {
-  if (driftDetectionInterval) { clearInterval(driftDetectionInterval); driftDetectionInterval = null; }
+  if (driftDetectionInterval) {
+    clearInterval(driftDetectionInterval);
+    driftDetectionInterval = null;
+  }
 }
 
 // ─── Feature Store Materialization Job ───────────────────────────────────────
@@ -754,15 +1102,26 @@ function startFeatureMaterializeJob() {
   if (featureMaterializeInterval) return;
   logger.info("[Feature Store] Materialization job scheduled every 5 minutes");
   // Materialize immediately, then every 5 min
-  setTimeout(() => { void materializeFeatures("ot_network_features"); }, 2 * 60 * 1000);
-  featureMaterializeInterval = setInterval(() => {
-    void materializeFeatures("ot_network_features");
-    void materializeFeatures("temporal_features");
-  }, 5 * 60 * 1000);
+  setTimeout(
+    () => {
+      void materializeFeatures("ot_network_features");
+    },
+    2 * 60 * 1000
+  );
+  featureMaterializeInterval = setInterval(
+    () => {
+      void materializeFeatures("ot_network_features");
+      void materializeFeatures("temporal_features");
+    },
+    5 * 60 * 1000
+  );
 }
 
 function stopFeatureMaterializeJob() {
-  if (featureMaterializeInterval) { clearInterval(featureMaterializeInterval); featureMaterializeInterval = null; }
+  if (featureMaterializeInterval) {
+    clearInterval(featureMaterializeInterval);
+    featureMaterializeInterval = null;
+  }
 }
 
 /**
@@ -784,26 +1143,58 @@ export function initializeScheduledJobs() {
   startFeatureStoreCacheCleanup();
   // Ensemble scoring — batch evaluate unscored traffic every 10 min
   void ensureEnsembleColumns();
-  ensembleInterval = setInterval(() => { void runEnsembleOnRecentTraffic(200); }, 10 * 60 * 1000);
-  setTimeout(() => { void runEnsembleOnRecentTraffic(50); }, 30 * 1000);
+  ensembleInterval = setInterval(
+    () => {
+      void runEnsembleOnRecentTraffic(200);
+    },
+    10 * 60 * 1000
+  );
+  setTimeout(() => {
+    void runEnsembleOnRecentTraffic(50);
+  }, 30 * 1000);
   // Digital twin — evaluate process model every 5 min (if DIGITAL_TWIN_ENABLED=1)
   if (process.env.DIGITAL_TWIN_ENABLED === "1") {
-    digitalTwinInterval = setInterval(() => { void runDemoTwinEvaluation(); }, 5 * 60 * 1000);
-    setTimeout(() => { void runDemoTwinEvaluation(); }, 60 * 1000);
+    digitalTwinInterval = setInterval(
+      () => {
+        void runDemoTwinEvaluation();
+      },
+      5 * 60 * 1000
+    );
+    setTimeout(() => {
+      void runDemoTwinEvaluation();
+    }, 60 * 1000);
     logger.info("[Digital Twin] Evaluation job scheduled every 5 minutes");
   }
   // Live data adapters (MQTT/OPC-UA) — enabled only if LIVE_DATA_ENABLED=1
   void startLiveDataAdapters();
   // Seed topology + run initial AI scan after short delay (DB needs to be ready)
-  setTimeout(() => { void seedTopologyNodes(); }, 3000);
-  setTimeout(() => { void runInitialAiScan(); }, 8000);
+  setTimeout(() => {
+    void seedTopologyNodes();
+  }, 3000);
+  setTimeout(() => {
+    void runInitialAiScan();
+  }, 8000);
   // Memory Extractor Job (Every 15 mins)
-  setInterval(() => { void extractPatternsInBackground(); }, 15 * 60 * 1000);
+  setInterval(
+    () => {
+      void extractPatternsInBackground();
+    },
+    15 * 60 * 1000
+  );
   // ICS Raw Data Sync — fetch real OT/ICS advisories from CISA, NVD, CIRCL
   // First sync at startup (after 10s), then every 6 hours
-  setTimeout(() => { void syncIcsRawData(true); }, 10_000);
-  icsDataSyncInterval = setInterval(() => { void syncIcsRawData(); }, 6 * 60 * 60 * 1000);
-  logger.info("[ICS Fetcher] Scheduled real OT/ICS data sync (6h interval, startup in 10s)");
+  setTimeout(() => {
+    void syncIcsRawData(true);
+  }, 10_000);
+  icsDataSyncInterval = setInterval(
+    () => {
+      void syncIcsRawData();
+    },
+    6 * 60 * 60 * 1000
+  );
+  logger.info(
+    "[ICS Fetcher] Scheduled real OT/ICS data sync (6h interval, startup in 10s)"
+  );
 
   logger.info("[Scheduled Jobs] All scheduled jobs initialized");
 }
@@ -825,9 +1216,18 @@ export function cleanupScheduledJobs() {
   stopDriftDetectionJob();
   stopFeatureMaterializeJob();
   stopFeatureStoreCacheCleanup();
-  if (ensembleInterval) { clearInterval(ensembleInterval); ensembleInterval = null; }
-  if (digitalTwinInterval) { clearInterval(digitalTwinInterval); digitalTwinInterval = null; }
-  if (icsDataSyncInterval) { clearInterval(icsDataSyncInterval); icsDataSyncInterval = null; }
+  if (ensembleInterval) {
+    clearInterval(ensembleInterval);
+    ensembleInterval = null;
+  }
+  if (digitalTwinInterval) {
+    clearInterval(digitalTwinInterval);
+    digitalTwinInterval = null;
+  }
+  if (icsDataSyncInterval) {
+    clearInterval(icsDataSyncInterval);
+    icsDataSyncInterval = null;
+  }
   void stopLiveDataAdapters();
   logger.info("[Scheduled Jobs] All scheduled jobs cleaned up");
 }

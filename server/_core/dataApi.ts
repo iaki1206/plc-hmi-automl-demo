@@ -26,9 +26,14 @@ export async function callDataApi(
   }
 
   // Build the full URL by appending the service path to the base URL
-  const baseUrl = ENV.forgeApiUrl.endsWith("/") ? ENV.forgeApiUrl : `${ENV.forgeApiUrl}/`;
+  const baseUrl = ENV.forgeApiUrl.endsWith("/")
+    ? ENV.forgeApiUrl
+    : `${ENV.forgeApiUrl}/`;
   validateForgeApiBaseUrl(baseUrl);
-  const fullUrl = new URL("webdevtoken.v1.WebDevService/CallApi", baseUrl).toString();
+  const fullUrl = new URL(
+    "webdevtoken.v1.WebDevService/CallApi",
+    baseUrl
+  ).toString();
 
   const response = await fetch(fullUrl, {
     method: "POST",
@@ -90,7 +95,11 @@ function validateForgeApiBaseUrl(baseUrl: string) {
     throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
   }
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local")
+  ) {
     throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
   }
   if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
@@ -106,7 +115,7 @@ function isPrivateOrLoopbackIp(ip: string) {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (ipv4) {
     const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if ([a, b].some(n => Number.isNaN(n) || n < 0 || n > 255)) return true;
     if (a === 10) return true;
     if (a === 127) return true;
     if (a === 0) return true;

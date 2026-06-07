@@ -20,20 +20,36 @@ describe("pdfReportService.generateForensicReportPDF", () => {
           pcapHash: "abc123",
         })),
         getIncidentLogs: vi.fn(async () => [
-          { timestamp: new Date("2026-01-01T10:01:00.000Z"), logType: "info", message: "Detected anomaly" },
-          { timestamp: new Date("2026-01-01T10:02:00.000Z"), logType: "warning", message: "Suspicious traffic pattern" },
+          {
+            timestamp: new Date("2026-01-01T10:01:00.000Z"),
+            logType: "info",
+            message: "Detected anomaly",
+          },
+          {
+            timestamp: new Date("2026-01-01T10:02:00.000Z"),
+            logType: "warning",
+            message: "Suspicious traffic pattern",
+          },
         ]),
       };
     });
 
     const { generateForensicReportPDF } = await import("./pdfReportService");
-    const out = await generateForensicReportPDF({ incidentId: 42, confusionMatrixPngDataUrl: null });
+    const out = await generateForensicReportPDF({
+      incidentId: 42,
+      confusionMatrixPngDataUrl: null,
+    });
 
     expect(out.fileName).toMatch(/forensic-report-INC0042\.pdf$/);
     expect(out.bytes).toBeInstanceOf(Uint8Array);
     expect(out.bytes.length).toBeGreaterThan(500);
 
-    const header = String.fromCharCode(out.bytes[0]!, out.bytes[1]!, out.bytes[2]!, out.bytes[3]!);
+    const header = String.fromCharCode(
+      out.bytes[0]!,
+      out.bytes[1]!,
+      out.bytes[2]!,
+      out.bytes[3]!
+    );
     expect(header).toBe("%PDF");
   });
 
@@ -47,8 +63,11 @@ describe("pdfReportService.generateForensicReportPDF", () => {
     });
 
     const { generateForensicReportPDF } = await import("./pdfReportService");
-    await expect(generateForensicReportPDF({ incidentId: 999, confusionMatrixPngDataUrl: null })).rejects.toThrow(
-      "Incident not found"
-    );
+    await expect(
+      generateForensicReportPDF({
+        incidentId: 999,
+        confusionMatrixPngDataUrl: null,
+      })
+    ).rejects.toThrow("Incident not found");
   });
 });

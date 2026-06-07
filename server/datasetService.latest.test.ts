@@ -6,7 +6,7 @@ vi.mock("./db", () => {
   };
 });
 
-vi.mock("drizzle-orm", async (importOriginal) => {
+vi.mock("drizzle-orm", async importOriginal => {
   const mod = await importOriginal<any>();
   return {
     ...mod,
@@ -20,7 +20,7 @@ import { getDb } from "./db";
 function createDbMock(returnRows: any[]) {
   const chain: any = {};
   chain.from = vi.fn(() => chain);
-  chain.orderBy = vi.fn((arg) => {
+  chain.orderBy = vi.fn(arg => {
     chain._orderByArg = arg;
     return chain;
   });
@@ -66,7 +66,12 @@ describe("server/datasetService latest ordering", () => {
 
     expect(chain.orderBy).toHaveBeenCalledTimes(1);
     expect(chain._orderByArg).toHaveProperty("__desc");
-    expect(latest).toEqual({ features: [[1, 2], [3, 4]], labels: [0, 1] });
+    expect(latest).toEqual({
+      features: [
+        [1, 2],
+        [3, 4],
+      ],
+      labels: [0, 1],
+    });
   });
 });
-

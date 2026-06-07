@@ -43,7 +43,11 @@ export interface LiveDataPoint {
   rawPayload?: string;
 }
 
-export type AdapterStatus = "disconnected" | "connecting" | "connected" | "error";
+export type AdapterStatus =
+  | "disconnected"
+  | "connecting"
+  | "connected"
+  | "error";
 
 interface AdapterStats {
   messagesReceived: number;
@@ -97,13 +101,14 @@ function parseMqttPayload(topic: string, payload: Buffer): LiveDataPoint[] {
     // Sparkplug B format: { timestamp, metrics: [{name, value, ...}] }
     if (Array.isArray(json.metrics)) {
       for (const m of json.metrics) {
-        const val = typeof m.floatValue !== "undefined"
-          ? m.floatValue
-          : typeof m.doubleValue !== "undefined"
-          ? m.doubleValue
-          : typeof m.intValue !== "undefined"
-          ? m.intValue
-          : undefined;
+        const val =
+          typeof m.floatValue !== "undefined"
+            ? m.floatValue
+            : typeof m.doubleValue !== "undefined"
+              ? m.doubleValue
+              : typeof m.intValue !== "undefined"
+                ? m.intValue
+                : undefined;
 
         points.push({
           timestamp: m.timestamp ? new Date(m.timestamp) : now,
@@ -120,7 +125,10 @@ function parseMqttPayload(topic: string, payload: Buffer): LiveDataPoint[] {
           rawPayload: JSON.stringify(m),
         });
       }
-    } else if (typeof json.value !== "undefined" || typeof json.tag !== "undefined") {
+    } else if (
+      typeof json.value !== "undefined" ||
+      typeof json.tag !== "undefined"
+    ) {
       // Generic JSON format
       points.push({
         timestamp: json.timestamp ? new Date(json.timestamp) : now,
@@ -131,7 +139,8 @@ function parseMqttPayload(topic: string, payload: Buffer): LiveDataPoint[] {
         protocol: "MQTT",
         functionCode: "Publish",
         tag: String(json.tag ?? topic),
-        value: typeof json.value === "number" ? json.value : parseFloat(json.value),
+        value:
+          typeof json.value === "number" ? json.value : parseFloat(json.value),
         quality: json.quality ?? "Good",
         packetSize: payload.length,
         rawPayload: raw,
@@ -171,7 +180,7 @@ function extractIpFromTopic(topic: string): string | null {
   // spBv1.0/groupId/DDATA/edgeNodeId → try to extract node IP from DB lookup
   // Fallback: return null and let caller supply default
   const parts = topic.split("/");
-  const ipLike = parts.find((p) => /^\d+\.\d+\.\d+\.\d+$/.test(p));
+  const ipLike = parts.find(p => /^\d+\.\d+\.\d+\.\d+$/.test(p));
   return ipLike ?? null;
 }
 
@@ -192,13 +201,17 @@ async function persistDataPoint(point: LiveDataPoint) {
     mqttStats.messagesIngested++;
   } catch (err: any) {
     mqttStats.errorsCount++;
-    logger.warn("[MQTT Adapter] Failed to persist data point", { message: err?.message });
+    logger.warn("[MQTT Adapter] Failed to persist data point", {
+      message: err?.message,
+    });
   }
 }
 
 export async function startMqttAdapter(): Promise<void> {
   if (process.env.LIVE_DATA_ENABLED !== "1") {
-    logger.info("[MQTT Adapter] Disabled (LIVE_DATA_ENABLED != 1). Using synthetic data generator.");
+    logger.info(
+      "[MQTT Adapter] Disabled (LIVE_DATA_ENABLED != 1). Using synthetic data generator."
+    );
     return;
   }
 
@@ -213,11 +226,17 @@ export async function startMqttAdapter(): Promise<void> {
   try {
     mqtt = await import("mqtt");
   } catch {
-    logger.error("[MQTT Adapter] 'mqtt' package not installed. Run: pnpm add mqtt");
+    logger.error(
+      "[MQTT Adapter] 'mqtt' package not installed. Run: pnpm add mqtt"
+    );
     return;
   }
 
-  const topics = (process.env.MQTT_TOPICS ?? "spBv1.0/#,ot/sensors/#,plc/data/#").split(",").map((t) => t.trim());
+  const topics = (
+    process.env.MQTT_TOPICS ?? "spBv1.0/#,ot/sensors/#,plc/data/#"
+  )
+    .split(",")
+    .map(t => t.trim());
   const clientId = process.env.MQTT_CLIENT_ID ?? `sentinelguard-${process.pid}`;
 
   const connectOptions: Record<string, any> = {
@@ -227,8 +246,10 @@ export async function startMqttAdapter(): Promise<void> {
     connectTimeout: 10_000,
   };
 
-  if (process.env.MQTT_USERNAME) connectOptions.username = process.env.MQTT_USERNAME;
-  if (process.env.MQTT_PASSWORD) connectOptions.password = process.env.MQTT_PASSWORD;
+  if (process.env.MQTT_USERNAME)
+    connectOptions.username = process.env.MQTT_USERNAME;
+  if (process.env.MQTT_PASSWORD)
+    connectOptions.password = process.env.MQTT_PASSWORD;
 
   if (process.env.MQTT_TLS_CA_PATH) {
     const fs = await import("fs");
@@ -238,10 +259,15 @@ export async function startMqttAdapter(): Promise<void> {
 
   const scheduleReconnect = () => {
     if (mqttReconnectTimer) return;
-    const delay = Math.min(1000 * 2 ** mqttReconnectAttempts, MQTT_MAX_RECONNECT_DELAY_MS);
+    const delay = Math.min(
+      1000 * 2 ** mqttReconnectAttempts,
+      MQTT_MAX_RECONNECT_DELAY_MS
+    );
     mqttReconnectAttempts++;
     mqttStats.status = "disconnected";
-    logger.info(`[MQTT Adapter] Reconnecting in ${delay / 1000}s (attempt ${mqttReconnectAttempts})`);
+    logger.info(
+      `[MQTT Adapter] Reconnecting in ${delay / 1000}s (attempt ${mqttReconnectAttempts})`
+    );
     mqttReconnectTimer = setTimeout(() => {
       mqttReconnectTimer = null;
       void startMqttAdapter();
@@ -249,7 +275,9 @@ export async function startMqttAdapter(): Promise<void> {
   };
 
   mqttStats.status = "connecting";
-  logger.info(`[MQTT Adapter] Connecting to ${brokerUrl} | topics: ${topics.join(", ")}`);
+  logger.info(
+    `[MQTT Adapter] Connecting to ${brokerUrl} | topics: ${topics.join(", ")}`
+  );
 
   mqttClient = mqtt.connect(brokerUrl, connectOptions);
 
@@ -259,10 +287,19 @@ export async function startMqttAdapter(): Promise<void> {
     mqttStats.connectedSince = new Date();
     logger.info(`[MQTT Adapter] Connected to ${brokerUrl}`);
     mqttClient.subscribe(topics, { qos: 1 }, (err: any) => {
-      if (err) logger.error("[MQTT Adapter] Subscribe failed", { message: err?.message });
+      if (err)
+        logger.error("[MQTT Adapter] Subscribe failed", {
+          message: err?.message,
+        });
       else logger.info(`[MQTT Adapter] Subscribed to ${topics.length} topics`);
     });
-    broadcastProgress({ type: "progress", datasetId: -1, progress: 100, message: "MQTT adapter connected", status: "complete" });
+    broadcastProgress({
+      type: "progress",
+      datasetId: -1,
+      progress: 100,
+      message: "MQTT adapter connected",
+      status: "complete",
+    });
   });
 
   mqttClient.on("message", (topic: string, payload: Buffer) => {
@@ -294,9 +331,16 @@ export async function startMqttAdapter(): Promise<void> {
 }
 
 export function stopMqttAdapter(): void {
-  if (mqttReconnectTimer) { clearTimeout(mqttReconnectTimer); mqttReconnectTimer = null; }
+  if (mqttReconnectTimer) {
+    clearTimeout(mqttReconnectTimer);
+    mqttReconnectTimer = null;
+  }
   if (mqttClient) {
-    try { mqttClient.end(true); } catch { /* ignore */ }
+    try {
+      mqttClient.end(true);
+    } catch {
+      /* ignore */
+    }
     mqttClient = null;
   }
   mqttStats.status = "disconnected";
@@ -327,7 +371,9 @@ export async function startOpcuaAdapter(): Promise<void> {
 
   const endpointUrl = process.env.OPCUA_ENDPOINT_URL;
   if (!endpointUrl) {
-    logger.info("[OPC-UA Adapter] OPCUA_ENDPOINT_URL not set. Adapter not started.");
+    logger.info(
+      "[OPC-UA Adapter] OPCUA_ENDPOINT_URL not set. Adapter not started."
+    );
     return;
   }
 
@@ -335,13 +381,15 @@ export async function startOpcuaAdapter(): Promise<void> {
   try {
     opcua = await import("node-opcua");
   } catch {
-    logger.error("[OPC-UA Adapter] 'node-opcua' package not installed. Run: pnpm add node-opcua");
+    logger.error(
+      "[OPC-UA Adapter] 'node-opcua' package not installed. Run: pnpm add node-opcua"
+    );
     return;
   }
 
   const nodeIds = (process.env.OPCUA_NODE_IDS ?? "ns=2;i=2,ns=2;i=3,ns=2;i=4")
     .split(",")
-    .map((n) => n.trim());
+    .map(n => n.trim());
 
   try {
     opcuaStats.status = "connecting";
@@ -360,7 +408,9 @@ export async function startOpcuaAdapter(): Promise<void> {
     opcuaSession = await opcuaClient.createSession();
     opcuaStats.status = "connected";
     opcuaStats.connectedSince = new Date();
-    logger.info(`[OPC-UA Adapter] Session established. Monitoring ${nodeIds.length} nodes.`);
+    logger.info(
+      `[OPC-UA Adapter] Session established. Monitoring ${nodeIds.length} nodes.`
+    );
 
     opcuaSubscription = await opcuaSession.createSubscription2({
       requestedPublishingInterval: 1000,
@@ -390,8 +440,15 @@ export async function startOpcuaAdapter(): Promise<void> {
           protocol: "OPC-UA",
           functionCode: "NodeChange",
           tag: nodeId,
-          value: typeof dataValue.value?.value === "number" ? dataValue.value.value : undefined,
-          quality: dataValue.statusCode?.isGood() ? "Good" : dataValue.statusCode?.isUncertain() ? "Uncertain" : "Bad",
+          value:
+            typeof dataValue.value?.value === "number"
+              ? dataValue.value.value
+              : undefined,
+          quality: dataValue.statusCode?.isGood()
+            ? "Good"
+            : dataValue.statusCode?.isUncertain()
+              ? "Uncertain"
+              : "Bad",
           packetSize: 64,
         };
 
@@ -403,19 +460,32 @@ export async function startOpcuaAdapter(): Promise<void> {
   } catch (err: any) {
     opcuaStats.status = "error";
     opcuaStats.errorsCount++;
-    logger.error("[OPC-UA Adapter] Failed to connect", { message: err?.message });
+    logger.error("[OPC-UA Adapter] Failed to connect", {
+      message: err?.message,
+    });
   }
 }
 
 export async function stopOpcuaAdapter(): Promise<void> {
   try {
-    if (opcuaSubscription) { await opcuaSubscription.terminate(); opcuaSubscription = null; }
-    if (opcuaSession) { await opcuaSession.close(); opcuaSession = null; }
-    if (opcuaClient) { await opcuaClient.disconnect(); opcuaClient = null; }
+    if (opcuaSubscription) {
+      await opcuaSubscription.terminate();
+      opcuaSubscription = null;
+    }
+    if (opcuaSession) {
+      await opcuaSession.close();
+      opcuaSession = null;
+    }
+    if (opcuaClient) {
+      await opcuaClient.disconnect();
+      opcuaClient = null;
+    }
     opcuaStats.status = "disconnected";
     logger.info("[OPC-UA Adapter] Stopped");
   } catch (err: any) {
-    logger.warn("[OPC-UA Adapter] Error during stop", { message: err?.message });
+    logger.warn("[OPC-UA Adapter] Error during stop", {
+      message: err?.message,
+    });
   }
 }
 

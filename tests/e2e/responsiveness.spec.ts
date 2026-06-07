@@ -2,25 +2,34 @@ import { test, expect, devices } from "@playwright/test";
 
 test.describe("Responsive Layout & Touch Targets E2E tests", () => {
   // 1. Tablet Landscape test
-  test("Tablet Landscape (iPad Pro 11) layout and screenshots", async ({ page }) => {
+  test("Tablet Landscape (iPad Pro 11) layout and screenshots", async ({
+    page,
+  }) => {
     // Set viewport to iPad Pro 11 landscape (1194 x 834)
     await page.setViewportSize({ width: 1194, height: 834 });
-    
+
     // Auto-login programmatically
     await page.goto("/login");
     await page.evaluate(async () => {
       const res = await fetch("/api/trpc/auth.verifyCode", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: { email: "operator@neoflame.tech", code: "000000" } })
+        body: JSON.stringify({
+          json: { email: "operator@neoflame.tech", code: "000000" },
+        }),
       });
       if (!res.ok) {
-        throw new Error(`Auth verifyCode failed with status ${res.status}: ${await res.text()}`);
+        throw new Error(
+          `Auth verifyCode failed with status ${res.status}: ${await res.text()}`
+        );
       }
     });
 
     await page.goto("/");
-    await page.waitForSelector("text=Initializing Module...", { state: "detached", timeout: 30000 });
+    await page.waitForSelector("text=Initializing Module...", {
+      state: "detached",
+      timeout: 30000,
+    });
     await page.waitForTimeout(2000); // Wait for animations & WebSockets to settle
 
     // Check dashboard header
@@ -33,25 +42,34 @@ test.describe("Responsive Layout & Touch Targets E2E tests", () => {
   });
 
   // 2. Mobile Portrait test
-  test("Mobile Portrait (iPhone 12) burger menu, stacked layout, and screenshots", async ({ page }) => {
+  test("Mobile Portrait (iPhone 12) burger menu, stacked layout, and screenshots", async ({
+    page,
+  }) => {
     // Set viewport to iPhone 12 (390 x 844)
     await page.setViewportSize({ width: 390, height: 844 });
-    
+
     // Auto-login programmatically
     await page.goto("/login");
     await page.evaluate(async () => {
       const res = await fetch("/api/trpc/auth.verifyCode", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: { email: "operator@neoflame.tech", code: "000000" } })
+        body: JSON.stringify({
+          json: { email: "operator@neoflame.tech", code: "000000" },
+        }),
       });
       if (!res.ok) {
-        throw new Error(`Auth verifyCode failed with status ${res.status}: ${await res.text()}`);
+        throw new Error(
+          `Auth verifyCode failed with status ${res.status}: ${await res.text()}`
+        );
       }
     });
 
     await page.goto("/");
-    await page.waitForSelector("text=Initializing Module...", { state: "detached", timeout: 30000 });
+    await page.waitForSelector("text=Initializing Module...", {
+      state: "detached",
+      timeout: 30000,
+    });
     await page.waitForTimeout(2000);
 
     // Verify burger menu button is visible (lg:hidden class matches viewport under 1024px)
@@ -79,7 +97,9 @@ test.describe("Responsive Layout & Touch Targets E2E tests", () => {
       const card2Box = await cards.nth(1).boundingBox();
       if (card1Box && card2Box) {
         // Since they are stacked vertically, the y position of card 2 must be greater than card 1 y + height
-        expect(card2Box.y).toBeGreaterThanOrEqual(card1Box.y + card1Box.height - 10);
+        expect(card2Box.y).toBeGreaterThanOrEqual(
+          card1Box.y + card1Box.height - 10
+        );
       }
     }
 

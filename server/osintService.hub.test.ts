@@ -5,7 +5,9 @@ describe("fetchThreatIntelFromHub", () => {
     vi.resetModules();
 
     const fetchSpy = vi.fn(async (input: any, init?: any) => {
-      expect(String(input)).toBe("https://hub.example.com/api/osint/threat-intel");
+      expect(String(input)).toBe(
+        "https://hub.example.com/api/osint/threat-intel"
+      );
       expect(init?.headers?.authorization).toBe("Bearer test-key");
       return new Response(
         JSON.stringify({
@@ -51,10 +53,15 @@ describe("fetchThreatIntelFromHub", () => {
         return new Response("nope", { status: 404 });
       }
       if (url.endsWith("/api/osint/feed")) {
-        return new Response(JSON.stringify([{ title: "X", description: "Y", publishedAt: 1_777_000_000_000 }]), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify([
+            { title: "X", description: "Y", publishedAt: 1_777_000_000_000 },
+          ]),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }
+        );
       }
       return new Response("nope", { status: 404 });
     });
@@ -62,7 +69,9 @@ describe("fetchThreatIntelFromHub", () => {
     globalThis.fetch = fetchSpy;
 
     const { fetchThreatIntelFromHub } = await import("./osintService");
-    const result = await fetchThreatIntelFromHub({ baseUrl: "https://hub.example.com" });
+    const result = await fetchThreatIntelFromHub({
+      baseUrl: "https://hub.example.com",
+    });
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(result).toHaveLength(1);
@@ -70,4 +79,3 @@ describe("fetchThreatIntelFromHub", () => {
     expect(result[0].description).toBe("Y");
   });
 });
-

@@ -1,7 +1,9 @@
 # HermesAgent — Quick Deploy
+
 # Instalare în 1 comandă pe orice mașină Linux
 
 ## Fără Docker (direct pe mașină)
+
 ```bash
 pip3 install requests pymodbus
 export HERMES_SERVER=http://192.168.1.200   # IP-ul HermesFlame
@@ -12,6 +14,7 @@ python3 neoagent.py
 ```
 
 ## Cu Docker (recomandat)
+
 ```bash
 docker run -d \
   --name neoagent \
@@ -25,6 +28,7 @@ docker run -d \
 ```
 
 ## Ca serviciu systemd (permanent pe Linux)
+
 ```bash
 # /etc/systemd/system/neoagent.service
 [Unit]
@@ -44,11 +48,13 @@ WantedBy=multi-user.target
 ```
 
 ## Cu Modbus polling activ
+
 ```bash
 export MODBUS_TARGETS='[{"host":"192.168.1.10","unit":1,"registers":[0,1,2,3,4]},{"host":"192.168.1.11","unit":1,"registers":[0,1,2]}]'
 ```
 
 ## Hardware minim
+
 - Raspberry Pi 4 (4GB RAM) — ~50€
-- Mini PC Intel N100 — ~120€  
+- Mini PC Intel N100 — ~120€
 - Container Docker pe orice mașină Linux existentă

@@ -30,7 +30,8 @@ const DEFAULT_THRESHOLDS: InsertThresholdSetting[] = [
     enabled: true,
     generateAlert: true,
     alertPriority: "Critical",
-    description: "High entropy in Modbus payloads often indicates injected malware or encrypted command channels",
+    description:
+      "High entropy in Modbus payloads often indicates injected malware or encrypted command channels",
   },
   {
     moduleType: "Protocol",
@@ -52,8 +53,9 @@ const DEFAULT_THRESHOLDS: InsertThresholdSetting[] = [
     enabled: true,
     generateAlert: true,
     alertPriority: "Critical",
-    description: "Detects DoS attempts or high-frequency polling on EtherNet/IP",
-  }
+    description:
+      "Detects DoS attempts or high-frequency polling on EtherNet/IP",
+  },
 ];
 
 let thresholdsSeeded = false;
@@ -85,9 +87,10 @@ export async function checkProtocolThresholds(records: any[]) {
 
   // Helper to extract protocol names to match feature names
   const matchThreshold = (protocol: string, featureSubstring: string) => {
-    return activeThresholds.find(t => 
-      t.featureName.toLowerCase().includes(protocol.toLowerCase()) && 
-      t.featureName.toLowerCase().includes(featureSubstring.toLowerCase())
+    return activeThresholds.find(
+      t =>
+        t.featureName.toLowerCase().includes(protocol.toLowerCase()) &&
+        t.featureName.toLowerCase().includes(featureSubstring.toLowerCase())
     );
   };
 
@@ -113,7 +116,10 @@ export async function checkProtocolThresholds(records: any[]) {
             sourceIp: record.srcIp,
             targetIp: record.dstIp,
           });
-        } else if (t.warningThreshold && normalizedEntropy >= t.warningThreshold) {
+        } else if (
+          t.warningThreshold &&
+          normalizedEntropy >= t.warningThreshold
+        ) {
           incidentsToCreate.push({
             title: `Warning: Elevated Modbus Entropy`,
             description: `Modbus TCP payload entropy reached ${normalizedEntropy.toFixed(2)}, exceeding the warning threshold of ${t.warningThreshold}.`,
@@ -175,7 +181,11 @@ export async function checkProtocolThresholds(records: any[]) {
       const t = matchThreshold(protocol, "Inter-Arrival Time");
       if (t) {
         // For IAT, lower is worse (closer to 0 ms)
-        if (t.criticalThreshold && record.iatMean <= t.criticalThreshold && record.iatMean > 0) {
+        if (
+          t.criticalThreshold &&
+          record.iatMean <= t.criticalThreshold &&
+          record.iatMean > 0
+        ) {
           incidentsToCreate.push({
             title: `Critical: ${protocol} Rapid Polling`,
             description: `Mean Inter-Arrival Time of ${record.iatMean.toFixed(2)}ms fell below critical threshold of ${t.criticalThreshold}ms. Possible DoS or brute-force scanning.`,
@@ -193,10 +203,16 @@ export async function checkProtocolThresholds(records: any[]) {
   }
 
   // Deduplicate incidents slightly to prevent DB flooding if a batch triggers thousands
-  const uniqueIncidents = Array.from(new Map(incidentsToCreate.map(i => [i.title + i.sourceIp + i.targetIp, i])).values());
+  const uniqueIncidents = Array.from(
+    new Map(
+      incidentsToCreate.map(i => [i.title + i.sourceIp + i.targetIp, i])
+    ).values()
+  );
 
   if (uniqueIncidents.length > 0) {
-    logger.info(`[AlertService] Generating ${uniqueIncidents.length} protocol-specific incidents...`);
+    logger.info(
+      `[AlertService] Generating ${uniqueIncidents.length} protocol-specific incidents...`
+    );
     for (const inc of uniqueIncidents) {
       await db.createIncident(inc);
     }

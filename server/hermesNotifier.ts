@@ -16,9 +16,8 @@ import * as db from "./db";
 import { ENV } from "./_core/env";
 import type { Request, Response, NextFunction } from "express";
 
-
-const BOT_TOKEN  = process.env.HERMES_TELEGRAM_BOT_TOKEN  ?? "";
-const CHAT_ID    = process.env.HERMES_TELEGRAM_CHAT_ID    ?? "";
+const BOT_TOKEN = process.env.HERMES_TELEGRAM_BOT_TOKEN ?? "";
+const CHAT_ID = process.env.HERMES_TELEGRAM_CHAT_ID ?? "";
 const TELEGRAM_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
 
 // Deduplication: do not send the same title more than once every 30 minutes
@@ -46,7 +45,9 @@ function markSent(key: string) {
  */
 export async function sendToNeo(text: string): Promise<boolean> {
   if (!BOT_TOKEN || !CHAT_ID) {
-    logger.debug("[HermesNotifier] Telegram not configured (set HERMES_TELEGRAM_BOT_TOKEN + HERMES_TELEGRAM_CHAT_ID)");
+    logger.debug(
+      "[HermesNotifier] Telegram not configured (set HERMES_TELEGRAM_BOT_TOKEN + HERMES_TELEGRAM_CHAT_ID)"
+    );
     return false;
   }
 
@@ -60,9 +61,11 @@ export async function sendToNeo(text: string): Promise<boolean> {
         parse_mode: "HTML",
       }),
     });
-    const data = await res.json() as any;
+    const data = (await res.json()) as any;
     if (!data.ok) {
-      logger.warn("[HermesNotifier] Telegram API error", { description: data.description });
+      logger.warn("[HermesNotifier] Telegram API error", {
+        description: data.description,
+      });
       return false;
     }
     return true;
@@ -98,9 +101,10 @@ export async function notifyHermesAboutIncident(incident: {
   const dstStr = targetIp ? `\nDst: <code>${targetIp}</code>` : "";
   const typeStr = type ? `\nType: ${type}` : "";
 
-  const msg = `${emoji} <b>Hermes Alert — ${severity}</b>\n\n` +
-              `<b>${title}</b>${srcStr}${dstStr}${typeStr}\n\n` +
-              `<i>${new Date().toLocaleTimeString("en-GB")}</i>`;
+  const msg =
+    `${emoji} <b>Hermes Alert — ${severity}</b>\n\n` +
+    `<b>${title}</b>${srcStr}${dstStr}${typeStr}\n\n` +
+    `<i>${new Date().toLocaleTimeString("en-GB")}</i>`;
 
   await sendToNeo(msg);
   logger.info(`[HermesNotifier] Sent ${severity} incident to Hermes: ${title}`);
@@ -109,15 +113,20 @@ export async function notifyHermesAboutIncident(incident: {
 /**
  * Notifies Hermes about a newly discovered device in the network.
  */
-export async function notifyHermesNewDevice(ip: string, mac: string, probeId: string): Promise<void> {
+export async function notifyHermesNewDevice(
+  ip: string,
+  mac: string,
+  probeId: string
+): Promise<void> {
   const deduKey = `new_device|${ip}`;
   if (isRecent(deduKey)) return;
   markSent(deduKey);
 
-  const msg = `🔍 <b>New OT Device Detected</b>\n\n` +
-              `IP: <code>${ip}</code>\nMAC: <code>${mac}</code>\n` +
-              `Probe: ${probeId}\n\n` +
-              `<i>Auto-added to Asset Inventory for review.</i>`;
+  const msg =
+    `🔍 <b>New OT Device Detected</b>\n\n` +
+    `IP: <code>${ip}</code>\nMAC: <code>${mac}</code>\n` +
+    `Probe: ${probeId}\n\n` +
+    `<i>Auto-added to Asset Inventory for review.</i>`;
 
   await sendToNeo(msg);
   logger.info(`[HermesNotifier] Sent new device alert to Hermes: ${ip}`);
@@ -126,18 +135,22 @@ export async function notifyHermesNewDevice(ip: string, mac: string, probeId: st
 /**
  * Notifies Hermes about an OT network topology change (discovery scan diff).
  */
-export async function notifyHermesScanDiff(added: string[], removed: string[]): Promise<void> {
+export async function notifyHermesScanDiff(
+  added: string[],
+  removed: string[]
+): Promise<void> {
   if (added.length === 0 && removed.length === 0) return;
 
   const deduKey = `scan_diff|${added.join(",")}|${removed.join(",")}`;
   if (isRecent(deduKey)) return;
   markSent(deduKey);
 
-  const addedStr  = added.length  ? `\n➕ New: ${added.join(", ")}`   : "";
+  const addedStr = added.length ? `\n➕ New: ${added.join(", ")}` : "";
   const removedStr = removed.length ? `\n➖ Gone: ${removed.join(", ")}` : "";
 
-  const msg = `📡 <b>OT Network Diff</b>${addedStr}${removedStr}\n\n` +
-              `<i>Investigate unauthorized topology changes.</i>`;
+  const msg =
+    `📡 <b>OT Network Diff</b>${addedStr}${removedStr}\n\n` +
+    `<i>Investigate unauthorized topology changes.</i>`;
 
   await sendToNeo(msg);
 }
@@ -149,17 +162,21 @@ export async function notifyHermesScanDiff(added: string[], removed: string[]): 
 export async function pushNewIncidentsToNeo(): Promise<void> {
   try {
     const incidents = await db.getAllIncidents();
-    const recentCritical = incidents.filter((i: any) =>
-      ["Critical", "High"].includes(i.severity) &&
-      i.status === "Open" &&
-      i.detectedAt && (Date.now() - new Date(i.detectedAt).getTime()) < 6 * 60 * 1000 // last 6 min
+    const recentCritical = incidents.filter(
+      (i: any) =>
+        ["Critical", "High"].includes(i.severity) &&
+        i.status === "Open" &&
+        i.detectedAt &&
+        Date.now() - new Date(i.detectedAt).getTime() < 6 * 60 * 1000 // last 6 min
     );
 
     for (const inc of recentCritical) {
       await notifyHermesAboutIncident(inc);
     }
   } catch (e: any) {
-    logger.debug("[HermesNotifier] pushNewIncidentsToNeo error", { message: e?.message });
+    logger.debug("[HermesNotifier] pushNewIncidentsToNeo error", {
+      message: e?.message,
+    });
   }
 }
 
@@ -178,21 +195,43 @@ const VISITOR_DEDUP_MS = 10 * 60 * 1000; // 10 minutes per IP
 
 // Paths to ignore (internal noise / static assets / bots)
 const IGNORED_PATHS = [
-  "/health", "/metrics", "/favicon.ico", "/robots.txt",
-  "/api/hermes/status",                     // own monitoring bot
+  "/health",
+  "/metrics",
+  "/favicon.ico",
+  "/robots.txt",
+  "/api/hermes/status", // own monitoring bot
 ];
 const IGNORED_PATH_PREFIXES = [
-  "/assets/", "/@", "/node_modules/",
-  "/__vite", "/vite", "/.well-known",
+  "/assets/",
+  "/@",
+  "/node_modules/",
+  "/__vite",
+  "/vite",
+  "/.well-known",
 ];
 
 // Known bot User-Agents (lowercase match)
 const BOT_UA_PATTERNS = [
-  "googlebot", "bingbot", "slurp", "duckduckbot", "baiduspider",
-  "yandexbot", "facebookexternalhit", "twitterbot", "linkedinbot",
-  "whatsapp", "applebot", "semrushbot", "ahrefsbot", "mj12bot",
-  "dotbot", "python-requests", "go-http-client", "curl/", "wget/",
-  "neosentinel-monitor",                  // own monitoring bot
+  "googlebot",
+  "bingbot",
+  "slurp",
+  "duckduckbot",
+  "baiduspider",
+  "yandexbot",
+  "facebookexternalhit",
+  "twitterbot",
+  "linkedinbot",
+  "whatsapp",
+  "applebot",
+  "semrushbot",
+  "ahrefsbot",
+  "mj12bot",
+  "dotbot",
+  "python-requests",
+  "go-http-client",
+  "curl/",
+  "wget/",
+  "neosentinel-monitor", // own monitoring bot
 ];
 
 /** Returns the real visitor IP (supports Nginx/Cloudflare proxy) */
@@ -209,46 +248,65 @@ function getRealIp(req: Request): string {
 /** Returns true if the IP is local/private (no alerts for internal traffic) */
 function isPrivateIp(ip: string): boolean {
   return (
-    ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1" ||
-    ip.startsWith("192.168.") || ip.startsWith("10.") ||
-    ip.startsWith("172.16.") || ip.startsWith("172.17.") ||
-    ip.startsWith("172.18.") || ip.startsWith("172.19.") ||
-    ip.startsWith("172.2")   || ip.startsWith("172.3") ||
+    ip === "127.0.0.1" ||
+    ip === "::1" ||
+    ip === "::ffff:127.0.0.1" ||
+    ip.startsWith("192.168.") ||
+    ip.startsWith("10.") ||
+    ip.startsWith("172.16.") ||
+    ip.startsWith("172.17.") ||
+    ip.startsWith("172.18.") ||
+    ip.startsWith("172.19.") ||
+    ip.startsWith("172.2") ||
+    ip.startsWith("172.3") ||
     ip === "unknown"
   );
 }
 
 /** GeoIP lookup using ip-api.com (free, no API key required) */
 async function geoLookup(ip: string): Promise<{
-  country: string; city: string; isp: string; org: string; lat: number; lon: number;
+  country: string;
+  city: string;
+  isp: string;
+  org: string;
+  lat: number;
+  lon: number;
 }> {
   try {
     const ctrl = new AbortController();
     setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(`http://ip-api.com/json/${ip}?fields=country,city,isp,org,lat,lon,status`, {
-      signal: ctrl.signal,
-    });
-    const data = await res.json() as any;
+    const res = await fetch(
+      `http://ip-api.com/json/${ip}?fields=country,city,isp,org,lat,lon,status`,
+      {
+        signal: ctrl.signal,
+      }
+    );
+    const data = (await res.json()) as any;
     if (data.status === "success") {
       return {
         country: data.country ?? "?",
-        city:    data.city    ?? "?",
-        isp:     data.isp     ?? "?",
-        org:     data.org     ?? "?",
-        lat:     data.lat     ?? 0,
-        lon:     data.lon     ?? 0,
+        city: data.city ?? "?",
+        isp: data.isp ?? "?",
+        org: data.org ?? "?",
+        lat: data.lat ?? 0,
+        lon: data.lon ?? 0,
       };
     }
-  } catch { /* non-critical */ }
+  } catch {
+    /* non-critical */
+  }
   return { country: "?", city: "?", isp: "?", org: "?", lat: 0, lon: 0 };
 }
 
 /** Explains the HTTP request using Ollama (brief, in English) */
 async function explainRequestWithOllama(
-  method: string, path: string, query: string, ua: string
+  method: string,
+  path: string,
+  query: string,
+  ua: string
 ): Promise<string> {
   const ollamaUrl = ENV.ollamaBaseUrl;
-  const model     = ENV.hermesModel;
+  const model = ENV.hermesModel;
 
   const prompt = [
     `A visitor accessed the Hermes ICS Security platform.`,
@@ -271,8 +329,12 @@ async function explainRequestWithOllama(
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: "You are an expert in web and OT/ICS security. Give short, concise answers in English." },
-          { role: "user",   content: prompt },
+          {
+            role: "system",
+            content:
+              "You are an expert in web and OT/ICS security. Give short, concise answers in English.",
+          },
+          { role: "user", content: prompt },
         ],
         stream: false,
       }),
@@ -280,7 +342,7 @@ async function explainRequestWithOllama(
     });
 
     if (!res.ok) return "(Ollama unavailable)";
-    const json = await res.json() as any;
+    const json = (await res.json()) as any;
     const reply = (json?.message?.content ?? "").trim().replace(/\n+/g, " ");
     return reply.slice(0, 300) || "(no explanation)";
   } catch {
@@ -297,14 +359,18 @@ async function explainRequestWithOllama(
  *   import { visitorTrackingMiddleware } from "../hermesNotifier";
  *   app.use(visitorTrackingMiddleware);
  */
-export function visitorTrackingMiddleware(req: Request, res: Response, next: NextFunction): void {
+export function visitorTrackingMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
   next(); // never block the request
 
   // Process async AFTER next() — visitor does not feel any latency
   (async () => {
     try {
       // ── 1. Fast filters ───────────────────────────────────────────────────
-      const path  = req.path ?? "/";
+      const path = req.path ?? "/";
       const method = req.method?.toUpperCase() ?? "GET";
 
       // Ignore system paths
@@ -312,9 +378,14 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
       if (IGNORED_PATH_PREFIXES.some(p => path.startsWith(p))) return;
 
       // Ignore static file extensions
-      if (/\.(js|css|png|jpg|svg|ico|woff2?|ttf|map|json|txt|xml|webp)$/i.test(path)) return;
+      if (
+        /\.(js|css|png|jpg|svg|ico|woff2?|ttf|map|json|txt|xml|webp)$/i.test(
+          path
+        )
+      )
+        return;
 
-      const ua  = String(req.headers["user-agent"] ?? "").toLowerCase();
+      const ua = String(req.headers["user-agent"] ?? "").toLowerCase();
       const uaRaw = String(req.headers["user-agent"] ?? "(unknown)");
 
       // Ignore known bots
@@ -341,18 +412,30 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
 
       // ── 3. GeoIP lookup ───────────────────────────────────────────────────
       const geo = await geoLookup(ip);
-      const locationStr = geo.country !== "?"
-        ? `${geo.city}, ${geo.country} (${geo.isp})`
-        : "Unknown location";
+      const locationStr =
+        geo.country !== "?"
+          ? `${geo.city}, ${geo.country} (${geo.isp})`
+          : "Unknown location";
 
       // ── 4. Explain request with Ollama (async, non-blocking) ─────────────
-      const queryStr = new URLSearchParams(req.query as Record<string, string>).toString();
-      const explanation = await explainRequestWithOllama(method, path, queryStr, uaRaw);
+      const queryStr = new URLSearchParams(
+        req.query as Record<string, string>
+      ).toString();
+      const explanation = await explainRequestWithOllama(
+        method,
+        path,
+        queryStr,
+        uaRaw
+      );
 
       // ── 5. Build and send Telegram alert ───────────────────────────────────
       const visitEmoji = isReturn ? "🔄" : "👁️";
       const methodEmoji: Record<string, string> = {
-        GET: "🔍", POST: "📤", PUT: "✏️", DELETE: "🗑️", PATCH: "🔧"
+        GET: "🔍",
+        POST: "📤",
+        PUT: "✏️",
+        DELETE: "🗑️",
+        PATCH: "🔧",
       };
       const mEmoji = methodEmoji[method] ?? "📡";
 
@@ -375,10 +458,13 @@ export function visitorTrackingMiddleware(req: Request, res: Response, next: Nex
 
       await sendToNeo(msg);
 
-      logger.info(`[HermesNotifier] Visitor alert sent: ${ip} → ${method} ${path} (${geo.country})`);
-
+      logger.info(
+        `[HermesNotifier] Visitor alert sent: ${ip} → ${method} ${path} (${geo.country})`
+      );
     } catch (e: any) {
-      logger.debug("[HermesNotifier] visitorTrackingMiddleware error", { message: e?.message });
+      logger.debug("[HermesNotifier] visitorTrackingMiddleware error", {
+        message: e?.message,
+      });
     }
   })();
 }

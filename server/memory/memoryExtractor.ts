@@ -10,7 +10,7 @@ import { ENV } from "../_core/env";
  */
 export async function extractPatternsInBackground() {
   console.log("[MemoryExtractor] Starting background pattern extraction...");
-  
+
   try {
     const db = await getDb();
     if (!db) {
@@ -19,20 +19,24 @@ export async function extractPatternsInBackground() {
     }
 
     // 1. Fetch recent anomalies from traffic logs (last 50 anomalies)
-    const recentAnomalies = await db.select()
+    const recentAnomalies = await db
+      .select()
       .from(trafficLogs)
       .where(gt(trafficLogs.anomalyScore, 0.7))
       .orderBy(desc(trafficLogs.timestamp))
       .limit(50);
-      
+
     // 2. Fetch recent incidents
-    const recentIncidents = await db.select()
+    const recentIncidents = await db
+      .select()
       .from(incidents)
       .orderBy(desc(incidents.createdAt))
       .limit(5);
 
     if (recentAnomalies.length === 0 && recentIncidents.length === 0) {
-      console.log("[MemoryExtractor] No recent events to extract patterns from.");
+      console.log(
+        "[MemoryExtractor] No recent events to extract patterns from."
+      );
       return;
     }
 
@@ -43,10 +47,10 @@ Extract 1-3 concise, factual patterns or behaviors observed in the data. Do not 
 Format each fact on a new line starting with "FACT:".
 
 Recent Incidents:
-${recentIncidents.map((i: any) => `- ${i.title} (Severity: ${i.severity}): ${i.description}`).join('\n')}
+${recentIncidents.map((i: any) => `- ${i.title} (Severity: ${i.severity}): ${i.description}`).join("\n")}
 
 Recent Anomalies:
-${recentAnomalies.map((a: any) => `- IP ${a.sourceIp} to ${a.destinationIp} Protocol: ${a.protocol} AnomalyScore: ${a.anomalyScore}`).join('\n')}
+${recentAnomalies.map((a: any) => `- IP ${a.sourceIp} to ${a.destinationIp} Protocol: ${a.protocol} AnomalyScore: ${a.anomalyScore}`).join("\n")}
     `;
 
     const response = await fetch(`${ENV.ollamaBaseUrl}/api/generate`, {
@@ -55,8 +59,8 @@ ${recentAnomalies.map((a: any) => `- IP ${a.sourceIp} to ${a.destinationIp} Prot
       body: JSON.stringify({
         model: ENV.hermesModel,
         prompt: prompt,
-        stream: false
-      })
+        stream: false,
+      }),
     });
 
     if (!response.ok) {
@@ -67,27 +71,30 @@ ${recentAnomalies.map((a: any) => `- IP ${a.sourceIp} to ${a.destinationIp} Prot
     const responseText = result.response;
 
     // Parse facts
-    const lines = responseText.split('\n');
+    const lines = responseText.split("\n");
     for (const line of lines) {
       if (line.trim().startsWith("FACT:")) {
         const factText = line.replace("FACT:", "").trim();
-        
+
         // Save to Qdrant
-        const vectorId = await saveMemoryFact(factText, { source: "background_pattern" });
-        
+        const vectorId = await saveMemoryFact(factText, {
+          source: "background_pattern",
+        });
+
         // Save to SQL Database
         await db.insert(hermesFacts).values({
           entityName: "OT Network Pattern",
           factText: factText,
           trustScore: 0.8, // Automated high trust
           sourceType: "traffic_pattern",
-          sourceReference: vectorId || "unknown"
+          sourceReference: vectorId || "unknown",
         });
-        
-        console.log(`[MemoryExtractor] Extracted and saved pattern: ${factText}`);
+
+        console.log(
+          `[MemoryExtractor] Extracted and saved pattern: ${factText}`
+        );
       }
     }
-    
   } catch (err) {
     console.error("[MemoryExtractor] Extraction failed:", err);
   }

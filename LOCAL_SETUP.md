@@ -6,13 +6,13 @@ This guide explains how to clone the repository from GitHub and run **NeoFlame**
 
 ## Prerequisites
 
-| Tool | Minimum version | Download |
-|---|---|---|
-| Git | any | https://git-scm.com |
-| Docker Desktop | 24+ | https://www.docker.com/products/docker-desktop |
-| Node.js *(manual only)* | 22+ | https://nodejs.org |
-| pnpm *(manual only)* | 10+ | `npm install -g pnpm` |
-| MySQL *(manual only)* | 8.0+ | https://dev.mysql.com/downloads/ |
+| Tool                    | Minimum version | Download                                       |
+| ----------------------- | --------------- | ---------------------------------------------- |
+| Git                     | any             | https://git-scm.com                            |
+| Docker Desktop          | 24+             | https://www.docker.com/products/docker-desktop |
+| Node.js _(manual only)_ | 22+             | https://nodejs.org                             |
+| pnpm _(manual only)_    | 10+             | `npm install -g pnpm`                          |
+| MySQL _(manual only)_   | 8.0+            | https://dev.mysql.com/downloads/               |
 
 ---
 
@@ -122,18 +122,18 @@ App runs at **http://localhost:3000**
 
 ## Environment Variables Reference
 
-| Variable | Required | Description |
-|---|---|---|
-| `DATABASE_URL` | **Yes** | MySQL connection string |
-| `JWT_SECRET` | **Yes** | Random secret for session cookies (min 32 chars) |
-| `VITE_APP_ID` | No | NeoFlame OAuth App ID (leave blank = no login required) |
-| `OAUTH_SERVER_URL` | No | NeoFlame OAuth backend URL |
-| `VITE_OAUTH_PORTAL_URL` | No | NeoFlame login portal URL |
-| `OWNER_OPEN_ID` | No | Owner's NeoFlame user ID |
-| `BUILT_IN_FORGE_API_URL` | No | NeoFlame AI API base URL (LLM, storage) |
-| `BUILT_IN_FORGE_API_KEY` | No | NeoFlame AI API key (server-side) |
-| `VITE_FRONTEND_FORGE_API_KEY` | No | NeoFlame AI API key (frontend) |
-| `VITE_FRONTEND_FORGE_API_URL` | No | NeoFlame AI API URL (frontend) |
+| Variable                      | Required | Description                                             |
+| ----------------------------- | -------- | ------------------------------------------------------- |
+| `DATABASE_URL`                | **Yes**  | MySQL connection string                                 |
+| `JWT_SECRET`                  | **Yes**  | Random secret for session cookies (min 32 chars)        |
+| `VITE_APP_ID`                 | No       | NeoFlame OAuth App ID (leave blank = no login required) |
+| `OAUTH_SERVER_URL`            | No       | NeoFlame OAuth backend URL                              |
+| `VITE_OAUTH_PORTAL_URL`       | No       | NeoFlame login portal URL                               |
+| `OWNER_OPEN_ID`               | No       | Owner's NeoFlame user ID                                |
+| `BUILT_IN_FORGE_API_URL`      | No       | NeoFlame AI API base URL (LLM, storage)                 |
+| `BUILT_IN_FORGE_API_KEY`      | No       | NeoFlame AI API key (server-side)                       |
+| `VITE_FRONTEND_FORGE_API_KEY` | No       | NeoFlame AI API key (frontend)                          |
+| `VITE_FRONTEND_FORGE_API_URL` | No       | NeoFlame AI API URL (frontend)                          |
 
 > **Important:** The NeoFlame OAuth and AI API variables are only needed if you want to enable user login and LLM features. The core ICS anomaly detection, VoltRuptor simulation, AutoML pipeline, and all charts work without them.
 
@@ -156,20 +156,24 @@ The following features work fully offline with just a MySQL database:
 ## Troubleshooting
 
 **Port 3000 already in use**
+
 ```bash
 # Find and kill the process using port 3000
 lsof -ti:3000 | xargs kill -9
 ```
 
 **Database connection refused**
+
 - Docker: make sure `docker-compose up` is running and the `db` service is healthy
 - Manual: verify MySQL is running with `mysql -u neoflame -p neoflame`
 
 **`pnpm db:push` fails**
+
 - Check that `DATABASE_URL` in `.env` is correct
 - Make sure the database and user exist (see Step 2 of Option B)
 
 **White screen / app not loading**
+
 - Check the browser console for errors
 - Ensure `NODE_ENV` is set to `development` when running `pnpm dev`
 
@@ -184,4 +188,4 @@ pnpm start          # runs the production server on port 3000
 
 ---
 
-*For questions or issues, open a GitHub Issue at https://github.com/iaki1206/neoflame/issues*
+_For questions or issues, open a GitHub Issue at https://github.com/iaki1206/neoflame/issues_

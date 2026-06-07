@@ -23,18 +23,21 @@ import type { SecurityLevel, OtDeviceClass } from "../otDeviceRegistry";
 
 export interface DeviceCalibration {
   deviceId: string;
-  vendorSlMultiplier: number;      // Factor bazat pe nivelul IEC 62443
-  equipmentNoiseFactor: number;    // Calculat din istoricul Welford (1.0 = echipament stabil)
-  classPenalty: number;            // Safety < PLC < HMI < RTU (toleranță crescătoare)
-  baseF1: number;                  // F1 al modelului LSTM antrenat
-  computedThreshold: number;       // Pragul final calculat
+  vendorSlMultiplier: number; // Factor bazat pe nivelul IEC 62443
+  equipmentNoiseFactor: number; // Calculat din istoricul Welford (1.0 = echipament stabil)
+  classPenalty: number; // Safety < PLC < HMI < RTU (toleranță crescătoare)
+  baseF1: number; // F1 al modelului LSTM antrenat
+  computedThreshold: number; // Pragul final calculat
   computedAt: string;
 }
 
 const calibrationStore = new Map<string, DeviceCalibration>();
 const overridesStore = new Map<string, number>(); // deviceId -> threshold
 
-export function setMemoryOverride(deviceId: string, threshold: number | null): void {
+export function setMemoryOverride(
+  deviceId: string,
+  threshold: number | null
+): void {
   if (threshold === null) {
     overridesStore.delete(deviceId);
   } else {
@@ -46,8 +49,8 @@ export function setMemoryOverride(deviceId: string, threshold: number | null): v
 
 export interface TrainedModelMetrics {
   modelType: "LSTM" | "IsolationForest" | "TimeSeries" | "Signature";
-  f1Score: number;          // 0.0 – 1.0
-  accuracy: number;         // 0.0 – 1.0
+  f1Score: number; // 0.0 – 1.0
+  accuracy: number; // 0.0 – 1.0
   precision?: number;
   recall?: number;
   aucRoc?: number;
@@ -59,19 +62,24 @@ export interface TrainedModelMetrics {
 
 // Registry modele antrenate — actualizat la fiecare run
 const trainedModels: Map<string, TrainedModelMetrics> = new Map([
-  ["LSTM", {
-    modelType: "LSTM",
-    f1Score:   parseFloat(process.env.LSTM_F1_SCORE  ?? "0.937"),
-    accuracy:  parseFloat(process.env.LSTM_ACCURACY  ?? "0.945"),
-    trainedAt: new Date().toISOString(),
-  }],
+  [
+    "LSTM",
+    {
+      modelType: "LSTM",
+      f1Score: parseFloat(process.env.LSTM_F1_SCORE ?? "0.937"),
+      accuracy: parseFloat(process.env.LSTM_ACCURACY ?? "0.945"),
+      trainedAt: new Date().toISOString(),
+    },
+  ],
 ]);
 
 export function registerTrainedModel(metrics: TrainedModelMetrics): void {
   trainedModels.set(metrics.modelType, metrics);
 }
 
-export function getTrainedModel(type: TrainedModelMetrics["modelType"]): TrainedModelMetrics | null {
+export function getTrainedModel(
+  type: TrainedModelMetrics["modelType"]
+): TrainedModelMetrics | null {
   return trainedModels.get(type) ?? null;
 }
 
@@ -82,11 +90,11 @@ export function getTrainedModel(type: TrainedModelMetrics["modelType"]): Trained
  * SL0 = nicio securitate = prag relaxat (detectăm mai multe)
  */
 const SL_MULTIPLIER: Record<SecurityLevel, number> = {
-  SL0: 0.70,   // Echipament fără securitate — prag foarte scăzut (alertă agresivă)
-  SL1: 0.80,   // Protecție de bază
-  SL2: 0.90,   // Standard industrial (cel mai comun)
-  SL3: 0.95,   // High-security
-  SL4: 0.98,   // Critical infrastructure — prag maxim înainte de over-detection
+  SL0: 0.7, // Echipament fără securitate — prag foarte scăzut (alertă agresivă)
+  SL1: 0.8, // Protecție de bază
+  SL2: 0.9, // Standard industrial (cel mai comun)
+  SL3: 0.95, // High-security
+  SL4: 0.98, // Critical infrastructure — prag maxim înainte de over-detection
 };
 
 /**
@@ -95,15 +103,15 @@ const SL_MULTIPLIER: Record<SecurityLevel, number> = {
  * HMI/Historian = toleranță mai mare (mai mult zgomot UI)
  */
 const CLASS_PENALTY: Record<OtDeviceClass, number> = {
-  Safety:     0.60,   // Cel mai strict — falsurile pozitive sunt acceptabile
-  PLC:        0.75,
-  RTU:        0.80,
-  DCS:        0.82,
-  Gateway:    0.88,
-  Switch:     0.90,
-  HMI:        0.93,
-  Historian:  0.95,
-  Unknown:    0.85,
+  Safety: 0.6, // Cel mai strict — falsurile pozitive sunt acceptabile
+  PLC: 0.75,
+  RTU: 0.8,
+  DCS: 0.82,
+  Gateway: 0.88,
+  Switch: 0.9,
+  HMI: 0.93,
+  Historian: 0.95,
+  Unknown: 0.85,
 };
 
 // ─── Noise factor din istoricul Welford ──────────────────────────────────────
@@ -121,11 +129,11 @@ export function computeNoiseFactor(observedStdDev: number): number {
   const REFERENCE_STD = 0.02;
   const ratio = observedStdDev / REFERENCE_STD;
 
-  if (ratio < 0.5)  return 0.85;  // Extrem de stabil → prag mai strict
-  if (ratio < 1.0)  return 1.00;  // Normal stabil
-  if (ratio < 2.0)  return 1.30;  // Ușor zgomotos (echipament uzat / mediu vibrant)
-  if (ratio < 4.0)  return 1.80;  // Zgomotos (toleranță crescută)
-  return 2.50;                     // Foarte zgomotos (mediu industrial sever)
+  if (ratio < 0.5) return 0.85; // Extrem de stabil → prag mai strict
+  if (ratio < 1.0) return 1.0; // Normal stabil
+  if (ratio < 2.0) return 1.3; // Ușor zgomotos (echipament uzat / mediu vibrant)
+  if (ratio < 4.0) return 1.8; // Zgomotos (toleranță crescută)
+  return 2.5; // Foarte zgomotos (mediu industrial sever)
 }
 
 // ─── Calcul prag adaptiv ──────────────────────────────────────────────────────
@@ -134,21 +142,23 @@ export interface ThresholdCalcInput {
   deviceId: string;
   iec62443Level: SecurityLevel;
   deviceClass: OtDeviceClass;
-  observedStdDev?: number;       // Din Welford state al echipamentului
-  firmwareEol?: boolean;          // EoL → prag mai scăzut (mai alert)
+  observedStdDev?: number; // Din Welford state al echipamentului
+  firmwareEol?: boolean; // EoL → prag mai scăzut (mai alert)
   modelOverride?: "LSTM" | "IsolationForest" | "TimeSeries";
 }
 
-export function computeAdaptiveThreshold(input: ThresholdCalcInput): DeviceCalibration {
+export function computeAdaptiveThreshold(
+  input: ThresholdCalcInput
+): DeviceCalibration {
   const lstmMetrics = getTrainedModel(input.modelOverride ?? "LSTM");
   const baseF1 = lstmMetrics?.f1Score ?? 0.937;
 
-  const slMult       = SL_MULTIPLIER[input.iec62443Level] ?? 0.85;
+  const slMult = SL_MULTIPLIER[input.iec62443Level] ?? 0.85;
   const classPenalty = CLASS_PENALTY[input.deviceClass] ?? 0.85;
-  const noiseFactor  = computeNoiseFactor(input.observedStdDev ?? 0.02);
+  const noiseFactor = computeNoiseFactor(input.observedStdDev ?? 0.02);
 
   // Formula principală: threshold = F1 × SL_mult × class_penalty / noise_factor
-  let threshold = baseF1 * slMult * classPenalty / noiseFactor;
+  let threshold = (baseF1 * slMult * classPenalty) / noiseFactor;
 
   // EoL penalty: reducem pragul cu 15% (alertăm mai agresiv)
   if (input.firmwareEol) threshold *= 0.85;
@@ -157,13 +167,13 @@ export function computeAdaptiveThreshold(input: ThresholdCalcInput): DeviceCalib
   threshold = Math.max(0.35, Math.min(0.92, threshold));
 
   const calibration: DeviceCalibration = {
-    deviceId:              input.deviceId,
-    vendorSlMultiplier:    slMult,
-    equipmentNoiseFactor:  noiseFactor,
+    deviceId: input.deviceId,
+    vendorSlMultiplier: slMult,
+    equipmentNoiseFactor: noiseFactor,
     classPenalty,
     baseF1,
-    computedThreshold:     Math.round(threshold * 1000) / 1000,
-    computedAt:            new Date().toISOString(),
+    computedThreshold: Math.round(threshold * 1000) / 1000,
+    computedAt: new Date().toISOString(),
   };
 
   calibrationStore.set(input.deviceId, calibration);
@@ -175,7 +185,7 @@ export function computeAdaptiveThreshold(input: ThresholdCalcInput): DeviceCalib
 export function getThreshold(deviceId: string): number {
   const override = overridesStore.get(deviceId);
   if (override !== undefined) return override;
-  
+
   const cal = calibrationStore.get(deviceId);
   if (cal) return cal.computedThreshold;
   // Fallback la variabila de mediu sau default
@@ -194,13 +204,15 @@ export function getAllCalibrations(): DeviceCalibration[] {
  * Re-calibrează toate dispozitivele configurate.
  * Se apelează: la startup, după training, sau periodic.
  */
-export function recalibrateAll(devices: Array<{
-  deviceId: string;
-  iec62443Level: SecurityLevel;
-  deviceClass: OtDeviceClass;
-  firmwareEol?: boolean;
-  observedStdDev?: number;
-}>): DeviceCalibration[] {
+export function recalibrateAll(
+  devices: Array<{
+    deviceId: string;
+    iec62443Level: SecurityLevel;
+    deviceClass: OtDeviceClass;
+    firmwareEol?: boolean;
+    observedStdDev?: number;
+  }>
+): DeviceCalibration[] {
   return devices.map(d => computeAdaptiveThreshold(d));
 }
 
@@ -210,12 +222,13 @@ export function recalibrateAll(devices: Array<{
 export function explainThreshold(deviceId: string): string {
   const override = overridesStore.get(deviceId);
   const cal = calibrationStore.get(deviceId);
-  
+
   if (override !== undefined) {
     return `Device: ${deviceId}\nManual user override applied.\n─────────────────────────\nActive threshold: ${(override * 100).toFixed(1)}%`;
   }
-  
-  if (!cal) return `Device ${deviceId} not calibrated — using global default ${process.env.ENSEMBLE_THRESHOLD ?? "0.60"}`;
+
+  if (!cal)
+    return `Device ${deviceId} not calibrated — using global default ${process.env.ENSEMBLE_THRESHOLD ?? "0.60"}`;
 
   const lines = [
     `Device: ${deviceId}`,

@@ -19,19 +19,27 @@ const allowDbSeed = process.env.ALLOW_DB_SEED === "1";
 const seedConfirm = process.env.SEED_CONFIRM === "YES";
 
 if (isProd && !demoSeedAllowed) {
-  console.error("❌  Refusing to seed: NODE_ENV=production and DEMO_SEED_ALLOWED is not set to 1.");
-  console.error("    This is a safety guard to prevent accidental production seeding.");
+  console.error(
+    "❌  Refusing to seed: NODE_ENV=production and DEMO_SEED_ALLOWED is not set to 1."
+  );
+  console.error(
+    "    This is a safety guard to prevent accidental production seeding."
+  );
   process.exit(1);
 }
 
 if (!allowDbSeed || !seedConfirm) {
-  console.error("❌  Refusing to seed: set ALLOW_DB_SEED=1 and SEED_CONFIRM=YES to proceed.");
+  console.error(
+    "❌  Refusing to seed: set ALLOW_DB_SEED=1 and SEED_CONFIRM=YES to proceed."
+  );
   process.exit(1);
 }
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
-  console.error("❌  DATABASE_URL is not set. Copy .env.example to .env and fill in the value.");
+  console.error(
+    "❌  DATABASE_URL is not set. Copy .env.example to .env and fill in the value."
+  );
   process.exit(1);
 }
 
@@ -40,8 +48,8 @@ const db = drizzle(connection);
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 const now = new Date();
-const daysAgo = (n) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
-const hoursAgo = (n) => new Date(now.getTime() - n * 60 * 60 * 1000);
+const daysAgo = n => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
+const hoursAgo = n => new Date(now.getTime() - n * 60 * 60 * 1000);
 
 // ── 1. AutoML Training Sessions ───────────────────────────────────────────────
 console.log("🌱  Seeding AutoML training sessions...");
@@ -182,12 +190,24 @@ for (const session of sessions) {
        falsePositiveRate, createdAt, completedAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      session.sessionName, session.moduleType, session.algorithm, session.status,
-      session.learningRate, session.epochs, session.batchSize, session.trainTestSplit,
-      session.totalSamples, session.accuracy, session.precision, session.recall,
-      session.f1Score, session.auc, session.trainingTime,
+      session.sessionName,
+      session.moduleType,
+      session.algorithm,
+      session.status,
+      session.learningRate,
+      session.epochs,
+      session.batchSize,
+      session.trainTestSplit,
+      session.totalSamples,
+      session.accuracy,
+      session.precision,
+      session.recall,
+      session.f1Score,
+      session.auc,
+      session.trainingTime,
       session.falsePositiveRate,
-      session.createdAt, session.completedAt,
+      session.createdAt,
+      session.completedAt,
     ]
   );
 }
@@ -204,7 +224,7 @@ await connection.execute(
     "SWaT Baseline Experiments",
     "Baseline ML experiments trained on the secure water treatment (SWaT) dataset.",
     now,
-    now
+    now,
   ]
 );
 
@@ -270,36 +290,148 @@ for (const session of sessions) {
     );
   }
 }
-console.log(`   ✅  Seeded experiments and runs matching the training sessions`);
+console.log(
+  `   ✅  Seeded experiments and runs matching the training sessions`
+);
 
 // ── 2. VoltRuptor Attack Events ───────────────────────────────────────────────
 console.log("🌱  Seeding VoltRuptor attack events...");
 
 const attackTypes = [
-  "Replay Attack", "Command Injection", "Man-in-the-Middle",
-  "Denial of Service", "False Data Injection", "Covert Channel",
-  "Protocol Fuzzing", "Firmware Tampering"
+  "Replay Attack",
+  "Command Injection",
+  "Man-in-the-Middle",
+  "Denial of Service",
+  "False Data Injection",
+  "Covert Channel",
+  "Protocol Fuzzing",
+  "Firmware Tampering",
 ];
 const riskLevels = ["Critical", "High", "Medium", "Low"];
 const protocols = ["Modbus", "DNP3", "PROFINET", "EtherNet/IP"];
 const targetIps = ["192.168.1.10", "192.168.1.20", "192.168.1.30", "10.0.0.5"];
 
 const events = [
-  { attackType: "Setpoint Tampering",   riskLevel: "Critical", protocol: "Modbus",       targetIp: "192.168.1.10", confidence: 0.97, hoursBack: 168 },
-  { attackType: "Command Injection",    riskLevel: "Critical", protocol: "DNP3",         targetIp: "192.168.1.20", confidence: 0.94, hoursBack: 144 },
-  { attackType: "Replay Attack",        riskLevel: "High",     protocol: "Modbus",       targetIp: "192.168.1.10", confidence: 0.88, hoursBack: 120 },
-  { attackType: "Response Spoofing",    riskLevel: "High",     protocol: "PROFINET",     targetIp: "192.168.1.30", confidence: 0.91, hoursBack: 96  },
-  { attackType: "Emergency Stop Abuse", riskLevel: "Critical", protocol: "DNP3",         targetIp: "10.0.0.5",    confidence: 0.99, hoursBack: 72  },
-  { attackType: "Register Overflow",    riskLevel: "Medium",   protocol: "Modbus",       targetIp: "192.168.1.10", confidence: 0.76, hoursBack: 60  },
-  { attackType: "Timing Attack",        riskLevel: "High",     protocol: "EtherNet/IP",  targetIp: "192.168.1.30", confidence: 0.85, hoursBack: 48  },
-  { attackType: "Voltage Manipulation", riskLevel: "Critical", protocol: "Modbus",       targetIp: "192.168.1.20", confidence: 0.96, hoursBack: 36  },
-  { attackType: "Setpoint Tampering",   riskLevel: "High",     protocol: "DNP3",         targetIp: "10.0.0.5",    confidence: 0.89, hoursBack: 30  },
-  { attackType: "Replay Attack",        riskLevel: "Medium",   protocol: "PROFINET",     targetIp: "192.168.1.30", confidence: 0.72, hoursBack: 24  },
-  { attackType: "Command Injection",    riskLevel: "Critical", protocol: "Modbus",       targetIp: "192.168.1.10", confidence: 0.95, hoursBack: 18  },
-  { attackType: "Register Overflow",    riskLevel: "Low",      protocol: "DNP3",         targetIp: "192.168.1.20", confidence: 0.61, hoursBack: 12  },
-  { attackType: "Response Spoofing",    riskLevel: "High",     protocol: "Modbus",       targetIp: "10.0.0.5",    confidence: 0.87, hoursBack: 8   },
-  { attackType: "Emergency Stop Abuse", riskLevel: "Medium",   protocol: "EtherNet/IP",  targetIp: "192.168.1.30", confidence: 0.78, hoursBack: 4   },
-  { attackType: "Voltage Manipulation", riskLevel: "Critical", protocol: "Modbus",       targetIp: "192.168.1.10", confidence: 0.98, hoursBack: 1   },
+  {
+    attackType: "Setpoint Tampering",
+    riskLevel: "Critical",
+    protocol: "Modbus",
+    targetIp: "192.168.1.10",
+    confidence: 0.97,
+    hoursBack: 168,
+  },
+  {
+    attackType: "Command Injection",
+    riskLevel: "Critical",
+    protocol: "DNP3",
+    targetIp: "192.168.1.20",
+    confidence: 0.94,
+    hoursBack: 144,
+  },
+  {
+    attackType: "Replay Attack",
+    riskLevel: "High",
+    protocol: "Modbus",
+    targetIp: "192.168.1.10",
+    confidence: 0.88,
+    hoursBack: 120,
+  },
+  {
+    attackType: "Response Spoofing",
+    riskLevel: "High",
+    protocol: "PROFINET",
+    targetIp: "192.168.1.30",
+    confidence: 0.91,
+    hoursBack: 96,
+  },
+  {
+    attackType: "Emergency Stop Abuse",
+    riskLevel: "Critical",
+    protocol: "DNP3",
+    targetIp: "10.0.0.5",
+    confidence: 0.99,
+    hoursBack: 72,
+  },
+  {
+    attackType: "Register Overflow",
+    riskLevel: "Medium",
+    protocol: "Modbus",
+    targetIp: "192.168.1.10",
+    confidence: 0.76,
+    hoursBack: 60,
+  },
+  {
+    attackType: "Timing Attack",
+    riskLevel: "High",
+    protocol: "EtherNet/IP",
+    targetIp: "192.168.1.30",
+    confidence: 0.85,
+    hoursBack: 48,
+  },
+  {
+    attackType: "Voltage Manipulation",
+    riskLevel: "Critical",
+    protocol: "Modbus",
+    targetIp: "192.168.1.20",
+    confidence: 0.96,
+    hoursBack: 36,
+  },
+  {
+    attackType: "Setpoint Tampering",
+    riskLevel: "High",
+    protocol: "DNP3",
+    targetIp: "10.0.0.5",
+    confidence: 0.89,
+    hoursBack: 30,
+  },
+  {
+    attackType: "Replay Attack",
+    riskLevel: "Medium",
+    protocol: "PROFINET",
+    targetIp: "192.168.1.30",
+    confidence: 0.72,
+    hoursBack: 24,
+  },
+  {
+    attackType: "Command Injection",
+    riskLevel: "Critical",
+    protocol: "Modbus",
+    targetIp: "192.168.1.10",
+    confidence: 0.95,
+    hoursBack: 18,
+  },
+  {
+    attackType: "Register Overflow",
+    riskLevel: "Low",
+    protocol: "DNP3",
+    targetIp: "192.168.1.20",
+    confidence: 0.61,
+    hoursBack: 12,
+  },
+  {
+    attackType: "Response Spoofing",
+    riskLevel: "High",
+    protocol: "Modbus",
+    targetIp: "10.0.0.5",
+    confidence: 0.87,
+    hoursBack: 8,
+  },
+  {
+    attackType: "Emergency Stop Abuse",
+    riskLevel: "Medium",
+    protocol: "EtherNet/IP",
+    targetIp: "192.168.1.30",
+    confidence: 0.78,
+    hoursBack: 4,
+  },
+  {
+    attackType: "Voltage Manipulation",
+    riskLevel: "Critical",
+    protocol: "Modbus",
+    targetIp: "192.168.1.10",
+    confidence: 0.98,
+    hoursBack: 1,
+  },
 ];
 
 for (const ev of events) {
@@ -311,9 +443,14 @@ for (const ev of events) {
        attackType, riskLevel, confidence, blocked, alertGenerated, createdAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      sessionId, ts, ev.targetIp, ev.protocol,
-      "Write Register", 6,
-      ev.attackType, ev.riskLevel,
+      sessionId,
+      ts,
+      ev.targetIp,
+      ev.protocol,
+      "Write Register",
+      6,
+      ev.attackType,
+      ev.riskLevel,
       ev.confidence,
       ev.riskLevel === "Critical" ? 1 : 0,
       1,
@@ -339,7 +476,7 @@ const assets = [
     protocol: "Modbus TCP",
     location: "Plant Floor 1 - Boiler Room",
     status: "Online",
-    criticality: "Critical"
+    criticality: "Critical",
   },
   {
     name: "Cooling Tower HMI",
@@ -353,7 +490,7 @@ const assets = [
     protocol: "EtherNet/IP",
     location: "Plant Floor 1 - Control Room",
     status: "Online",
-    criticality: "High"
+    criticality: "High",
   },
   {
     name: "Core ICS Switch",
@@ -367,8 +504,8 @@ const assets = [
     protocol: null,
     location: "Server Room Rack 1",
     status: "Online",
-    criticality: "Critical"
-  }
+    criticality: "Critical",
+  },
 ];
 
 for (const asset of assets) {
@@ -377,10 +514,20 @@ for (const asset of assets) {
       (name, type, manufacturer, model, firmwareVersion, ipAddress, macAddress, port, protocol, location, status, criticality, createdAt, updatedAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      asset.name, asset.type, asset.manufacturer, asset.model,
-      asset.firmwareVersion, asset.ipAddress, asset.macAddress,
-      asset.port, asset.protocol, asset.location, asset.status, asset.criticality,
-      now, now
+      asset.name,
+      asset.type,
+      asset.manufacturer,
+      asset.model,
+      asset.firmwareVersion,
+      asset.ipAddress,
+      asset.macAddress,
+      asset.port,
+      asset.protocol,
+      asset.location,
+      asset.status,
+      asset.criticality,
+      now,
+      now,
     ]
   );
 }
@@ -463,10 +610,26 @@ for (const inc of incidentRows) {
 for (const incidentId of insertedIncidentIds) {
   const base = hoursAgo(2);
   const logs = [
-    { ts: new Date(base.getTime() - 15 * 60 * 1000), type: "info", msg: "Incident created by detector pipeline" },
-    { ts: new Date(base.getTime() - 10 * 60 * 1000), type: "warning", msg: "Elevated anomaly score detected in traffic stream" },
-    { ts: new Date(base.getTime() - 5 * 60 * 1000), type: "info", msg: "Evidence artifacts attached (pcap hash, traffic slices)" },
-    { ts: new Date(base.getTime()), type: "success", msg: "Initial triage complete; awaiting analyst review" },
+    {
+      ts: new Date(base.getTime() - 15 * 60 * 1000),
+      type: "info",
+      msg: "Incident created by detector pipeline",
+    },
+    {
+      ts: new Date(base.getTime() - 10 * 60 * 1000),
+      type: "warning",
+      msg: "Elevated anomaly score detected in traffic stream",
+    },
+    {
+      ts: new Date(base.getTime() - 5 * 60 * 1000),
+      type: "info",
+      msg: "Evidence artifacts attached (pcap hash, traffic slices)",
+    },
+    {
+      ts: new Date(base.getTime()),
+      type: "success",
+      msg: "Initial triage complete; awaiting analyst review",
+    },
   ];
 
   for (const l of logs) {
@@ -530,7 +693,11 @@ for (const incidentId of insertedIncidentIds) {
   }
 }
 
-console.log(`   ✅  Inserted ${insertedIncidentIds.length} Incidents (+ timeline + traffic logs)`);
+console.log(
+  `   ✅  Inserted ${insertedIncidentIds.length} Incidents (+ timeline + traffic logs)`
+);
 
 await connection.end();
-console.log("\n🎉  Seed complete! Run the app and all charts will show data immediately.");
+console.log(
+  "\n🎉  Seed complete! Run the app and all charts will show data immediately."
+);

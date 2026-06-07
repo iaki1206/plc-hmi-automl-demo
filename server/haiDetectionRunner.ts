@@ -21,7 +21,7 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) throw new Error("Database not available");
 
-  const rawResult = await drizzleDb.execute(`
+  const rawResult = (await drizzleDb.execute(`
     SELECT sr.timestamp, sr.p1Pressure, sr.p1Temperature, sr.p1FlowRate,
            sr.p2Rpm, sr.p2Vibration, sr.p3Level, sr.p3Flow,
            sr.p4HilLoad, sr.p4StLoad, sr.isAttack, sr.attackP1, sr.attackP2, sr.attackP3
@@ -30,12 +30,29 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
     WHERE ds.fileType = 'test'
     ORDER BY sr.timestamp ASC
     LIMIT 30000
-  `) as any;
+  `)) as any;
 
-  const readings: any[] = Array.isArray(rawResult[0]) ? rawResult[0] : (Array.isArray(rawResult) ? rawResult : []);
-  if (readings.length === 0) throw new Error("No test sensor readings found in database. Please ensure HAI data was imported.");
+  const readings: any[] = Array.isArray(rawResult[0])
+    ? rawResult[0]
+    : Array.isArray(rawResult)
+      ? rawResult
+      : [];
+  if (readings.length === 0)
+    throw new Error(
+      "No test sensor readings found in database. Please ensure HAI data was imported."
+    );
 
-  const CHANNELS = ["p1Pressure", "p1Temperature", "p1FlowRate", "p2Rpm", "p2Vibration", "p3Level", "p3Flow", "p4HilLoad", "p4StLoad"] as const;
+  const CHANNELS = [
+    "p1Pressure",
+    "p1Temperature",
+    "p1FlowRate",
+    "p2Rpm",
+    "p2Vibration",
+    "p3Level",
+    "p3Flow",
+    "p4HilLoad",
+    "p4StLoad",
+  ] as const;
   const WINDOW = 60;
   const STEP = 30;
 
@@ -52,9 +69,10 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
   const globalStats: Record<string, { mean: number; std: number }> = {};
   const globalIqrBounds: Record<string, { lo: number; hi: number }> = {};
   for (const ch of CHANNELS) {
-    const vals = readings.map((r) => Number(r[ch]) || 0);
+    const vals = readings.map(r => Number(r[ch]) || 0);
     const m = vals.reduce((s, v) => s + v, 0) / vals.length;
-    const s = Math.sqrt(vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length) || 1;
+    const s =
+      Math.sqrt(vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length) || 1;
     globalStats[ch] = { mean: m, std: s };
 
     const sortedVals = vals.slice().sort((a, b) => a - b);
@@ -72,7 +90,9 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
     for (const ch of CHANNELS) {
       const vals = win.map((r: any) => Number(r[ch]) || 0);
       const { mean } = stats(vals);
-      const z = Math.abs((mean - globalStats[ch].mean) / (globalStats[ch].std || 1));
+      const z = Math.abs(
+        (mean - globalStats[ch].mean) / (globalStats[ch].std || 1)
+      );
       if (z > maxZ) maxZ = z;
     }
     return 1 / (1 + Math.exp(-(maxZ - 3.0)));
@@ -83,7 +103,9 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
     for (const ch of CHANNELS) {
       const vals = win.map((r: any) => Number(r[ch]) || 0);
       const bounds = globalIqrBounds[ch];
-      const outliers = vals.filter((v: number) => v < bounds.lo || v > bounds.hi).length;
+      const outliers = vals.filter(
+        (v: number) => v < bounds.lo || v > bounds.hi
+      ).length;
       const ratio = outliers / vals.length;
       if (ratio > maxOutlierRatio) maxOutlierRatio = ratio;
     }
@@ -106,7 +128,11 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
     }
 
     if (windowPreview.length < 300) {
-      const groundTruth = window.some((r: any) => r.isAttack === 1 || r.isAttack === true) ? 1 : 0;
+      const groundTruth = window.some(
+        (r: any) => r.isAttack === 1 || r.isAttack === true
+      )
+        ? 1
+        : 0;
       windowPreview.push({
         windowIdx: windowPreview.length,
         timestamp: window[0]?.timestamp,
@@ -123,10 +149,13 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
   let fp = 0;
   let tn = 0;
   let fn = 0;
-  const rowPredictions = rowScoreMax.map((s) => (s >= ENSEMBLE_THRESHOLD ? 1 : 0));
+  const rowPredictions = rowScoreMax.map(s =>
+    s >= ENSEMBLE_THRESHOLD ? 1 : 0
+  );
 
   for (let i = 0; i < readings.length; i++) {
-    const gt = readings[i]?.isAttack === 1 || readings[i]?.isAttack === true ? 1 : 0;
+    const gt =
+      readings[i]?.isAttack === 1 || readings[i]?.isAttack === true ? 1 : 0;
     const pred = rowPredictions[i] ?? 0;
     if (pred === 1 && gt === 1) tp++;
     else if (pred === 1 && gt === 0) fp++;
@@ -138,7 +167,10 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
   const accuracy = total > 0 ? (tp + tn) / total : 0;
   const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
   const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
-  const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+  const f1 =
+    precision + recall > 0
+      ? (2 * precision * recall) / (precision + recall)
+      : 0;
 
   const metrics: DetectionMetrics = {
     tp,
@@ -171,7 +203,7 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
 
   const artifacts = {
     rowPredictions,
-    rowScoresMax: rowScoreMax.map((s) => Number(s.toFixed(4))),
+    rowScoresMax: rowScoreMax.map(s => Number(s.toFixed(4))),
     windowPreview,
   };
 
@@ -191,7 +223,7 @@ export async function runHAIDetection(input: { experimentRunId: number }) {
       recall: metrics.recall,
       f1Score: metrics.f1,
       rocAuc: null,
-      falsePositiveRate: (fp + tn) > 0 ? fp / (fp + tn) : null,
+      falsePositiveRate: fp + tn > 0 ? fp / (fp + tn) : null,
       metricsJson: JSON.stringify(payload),
       artifactsJson: JSON.stringify(artifacts),
     })

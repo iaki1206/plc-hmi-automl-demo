@@ -64,7 +64,10 @@ if (!actualPath) {
 console.log(`📂 Reading CSV from: ${actualPath}`);
 
 const rows = [];
-const rl = createInterface({ input: createReadStream(actualPath), crlfDelay: Infinity });
+const rl = createInterface({
+  input: createReadStream(actualPath),
+  crlfDelay: Infinity,
+});
 let headers = null;
 let lineCount = 0;
 
@@ -75,7 +78,9 @@ for await (const line of rl) {
   }
   const values = line.split(",");
   const row = {};
-  headers.forEach((h, i) => { row[h] = values[i]; });
+  headers.forEach((h, i) => {
+    row[h] = values[i];
+  });
   rows.push(row);
   lineCount++;
 }
@@ -94,8 +99,19 @@ const [datasetResult] = await conn.execute(
   `INSERT INTO hai_datasets 
    (filename, fileType, version, totalRows, normalRows, attackRows, attackCount, startTime, endTime, sensorCount, processes)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ["test1.csv", "test", "21.03", totalRows, normalRows, attackRows, 5, 
-   startTime, endTime, 79, "P1,P2,P3,P4"]
+  [
+    "test1.csv",
+    "test",
+    "21.03",
+    totalRows,
+    normalRows,
+    attackRows,
+    5,
+    startTime,
+    endTime,
+    79,
+    "P1,P2,P3,P4",
+  ]
 );
 const datasetId = datasetResult.insertId;
 console.log(`✅ Inserted dataset metadata (id=${datasetId})`);
@@ -129,17 +145,36 @@ for (let i = 0; i < rows.length; i++) {
 // ─── Insert attack events ─────────────────────────────────────────────────────
 for (let i = 0; i < attackWindows.length; i++) {
   const w = attackWindows[i];
-  const procs = [w.attackP1 && "P1", w.attackP2 && "P2", w.attackP3 && "P3"].filter(Boolean).join("+");
-  const severity = w.durationSeconds > 150 ? "Critical" : w.durationSeconds > 60 ? "High" : "Medium";
-  
+  const procs = [w.attackP1 && "P1", w.attackP2 && "P2", w.attackP3 && "P3"]
+    .filter(Boolean)
+    .join("+");
+  const severity =
+    w.durationSeconds > 150
+      ? "Critical"
+      : w.durationSeconds > 60
+        ? "High"
+        : "Medium";
+
   await conn.execute(
     `INSERT INTO hai_attack_events 
      (datasetId, attackIndex, startTime, endTime, durationSeconds, affectedProcess, attackP1, attackP2, attackP3, severity)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [datasetId, i + 1, w.startTime, w.endTime, w.durationSeconds, procs,
-     w.attackP1, w.attackP2, w.attackP3, severity]
+    [
+      datasetId,
+      i + 1,
+      w.startTime,
+      w.endTime,
+      w.durationSeconds,
+      procs,
+      w.attackP1,
+      w.attackP2,
+      w.attackP3,
+      severity,
+    ]
   );
-  console.log(`✅ Attack ${i + 1}: ${procs} | ${w.startTime} (${w.durationSeconds}s) [${severity}]`);
+  console.log(
+    `✅ Attack ${i + 1}: ${procs} | ${w.startTime} (${w.durationSeconds}s) [${severity}]`
+  );
 }
 
 // ─── Sample sensor readings (every 60th row = 1 per minute) ──────────────────
@@ -173,11 +208,15 @@ for (let i = 0; i < rows.length; i += SAMPLE_EVERY) {
   insertedReadings++;
 }
 
-console.log(`✅ Inserted ${insertedReadings} sensor readings (1-per-minute sample)`);
+console.log(
+  `✅ Inserted ${insertedReadings} sensor readings (1-per-minute sample)`
+);
 
 await conn.end();
 console.log("\n🎉 HAI dataset seeding complete!");
 console.log(`   Dataset ID: ${datasetId}`);
-console.log(`   Total rows: ${totalRows} | Attack rows: ${attackRows} | Normal rows: ${normalRows}`);
+console.log(
+  `   Total rows: ${totalRows} | Attack rows: ${attackRows} | Normal rows: ${normalRows}`
+);
 console.log(`   Attack windows: ${attackWindows.length}`);
 console.log(`   Sensor readings: ${insertedReadings}`);

@@ -26,7 +26,7 @@ export default defineConfig({
     url: "http://localhost:3000",
     env: {
       NODE_ENV: "development",
-      SKIP_VITE_MIDDLEWARE: "0"
+      SKIP_VITE_MIDDLEWARE: "0",
     },
     reuseExistingServer: !process.env.CI,
     timeout: 120000,

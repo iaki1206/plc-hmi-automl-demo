@@ -14,8 +14,9 @@ export function isDemoActive() {
 }
 
 export async function startDemoMode(userId: number) {
-  if (isDemoModeActive) return { success: true, message: "Demo already active" };
-  
+  if (isDemoModeActive)
+    return { success: true, message: "Demo already active" };
+
   isDemoModeActive = true;
   currentIndex = 0;
   demoCreatedIncidentIds = [];
@@ -23,9 +24,24 @@ export async function startDemoMode(userId: number) {
   // 1. Generate 1000 samples of HAI 21.03
   // Contiguous attack windows so that they look like real attack segments
   const attackWindows = [
-    { start: 5, end: 15, target: "P1_B2004", attackName: "Boiler Pressure Spoofing" },
-    { start: 40, end: 55, target: "P1_B2016", attackName: "Feed Water Flow Manipulation" },
-    { start: 85, end: 100, target: "P2_B2003", attackName: "Turbine Speed Overspeed" },
+    {
+      start: 5,
+      end: 15,
+      target: "P1_B2004",
+      attackName: "Boiler Pressure Spoofing",
+    },
+    {
+      start: 40,
+      end: 55,
+      target: "P1_B2016",
+      attackName: "Feed Water Flow Manipulation",
+    },
+    {
+      start: 85,
+      end: 100,
+      target: "P2_B2003",
+      attackName: "Turbine Speed Overspeed",
+    },
   ];
   demoSamples = generateHAISamples(1000, 0.15, true, attackWindows);
 
@@ -44,7 +60,7 @@ export async function startDemoMode(userId: number) {
         ipAddress: "192.168.1.10",
         status: "Online",
         criticality: "Critical",
-        createdBy: userId
+        createdBy: userId,
       });
       await db.createAsset({
         name: "Boiler HMI",
@@ -52,7 +68,7 @@ export async function startDemoMode(userId: number) {
         ipAddress: "192.168.1.15",
         status: "Online",
         criticality: "High",
-        createdBy: userId
+        createdBy: userId,
       });
     } catch (e) {
       logger.error("Error seeding assets for demo:", e);
@@ -71,7 +87,9 @@ export async function startDemoMode(userId: number) {
     try {
       // Replay eBPF traffic
       const isAnomaly = sample.label === 1;
-      const anomalyScore = isAnomaly ? 0.85 + Math.random() * 0.14 : 0.01 + Math.random() * 0.05;
+      const anomalyScore = isAnomaly
+        ? 0.85 + Math.random() * 0.14
+        : 0.01 + Math.random() * 0.05;
 
       await db.createTrafficLog({
         timestamp: new Date(),
@@ -80,7 +98,9 @@ export async function startDemoMode(userId: number) {
         sourcePort: 49152 + Math.floor(Math.random() * 1000),
         destinationPort: 502,
         protocol: "Modbus TCP",
-        functionCode: isAnomaly ? "Write Single Register (06)" : "Read Holding Registers (03)",
+        functionCode: isAnomaly
+          ? "Write Single Register (06)"
+          : "Read Holding Registers (03)",
         registerAddress: isAnomaly ? 40001 : 30002,
         packetSize: isAnomaly ? 1500 : 256,
         isAnomaly,
@@ -88,7 +108,10 @@ export async function startDemoMode(userId: number) {
       });
 
       // 3. Generate 2-3 Hermes incidents on specific attack start points
-      if (isAnomaly && (currentIndex === 6 || currentIndex === 41 || currentIndex === 86)) {
+      if (
+        isAnomaly &&
+        (currentIndex === 6 || currentIndex === 41 || currentIndex === 86)
+      ) {
         const attackName = sample.attackType || "Cyber-Physical Anomaly";
         const incidentResult = await db.createIncident({
           title: `Hermes Autonomous Block: ${attackName} on SWaT`,
@@ -104,7 +127,8 @@ export async function startDemoMode(userId: number) {
           createdBy: userId,
         });
 
-        const incidentId = Number((incidentResult as any)?.[0]?.insertId ?? 0) || null;
+        const incidentId =
+          Number((incidentResult as any)?.[0]?.insertId ?? 0) || null;
         if (incidentId) {
           demoCreatedIncidentIds.push(incidentId);
           await db.createIncidentLog({
@@ -137,25 +161,34 @@ async function clearDemoDb() {
   if (!drizzleDb) return;
   try {
     // Clear all generated traffic logs during demo
-    await drizzleDb.execute(sql`DELETE FROM traffic_logs WHERE sourceIp IN ('192.168.1.99', '192.168.1.100')`);
-    
+    await drizzleDb.execute(
+      sql`DELETE FROM traffic_logs WHERE sourceIp IN ('192.168.1.99', '192.168.1.100')`
+    );
+
     // Clear the incidents created by the demo mode
     if (demoCreatedIncidentIds.length > 0) {
       const ids = demoCreatedIncidentIds.join(",");
-      await drizzleDb.execute(sql`DELETE FROM incident_logs WHERE incidentId IN (${sql.raw(ids)})`);
-      await drizzleDb.execute(sql`DELETE FROM incidents WHERE id IN (${sql.raw(ids)})`);
+      await drizzleDb.execute(
+        sql`DELETE FROM incident_logs WHERE incidentId IN (${sql.raw(ids)})`
+      );
+      await drizzleDb.execute(
+        sql`DELETE FROM incidents WHERE id IN (${sql.raw(ids)})`
+      );
       demoCreatedIncidentIds = [];
     }
 
     // Clear assets created by the demo
-    await drizzleDb.execute(sql`DELETE FROM assets WHERE ipAddress IN ('192.168.1.10', '192.168.1.15')`);
+    await drizzleDb.execute(
+      sql`DELETE FROM assets WHERE ipAddress IN ('192.168.1.10', '192.168.1.15')`
+    );
   } catch (e) {
     logger.error("Error clearing demo database:", e);
   }
 }
 
 export async function stopDemoMode() {
-  if (!isDemoModeActive) return { success: true, message: "Demo already inactive" };
+  if (!isDemoModeActive)
+    return { success: true, message: "Demo already inactive" };
 
   isDemoModeActive = false;
   if (demoInterval) {

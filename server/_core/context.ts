@@ -17,9 +17,11 @@ export async function createContext(
   let user: User | null = null;
 
   try {
-    const cookies = opts.req.headers.cookie ? parseCookieHeader(opts.req.headers.cookie) : {};
+    const cookies = opts.req.headers.cookie
+      ? parseCookieHeader(opts.req.headers.cookie)
+      : {};
     const sessionCookie = cookies[COOKIE_NAME];
-    
+
     if (sessionCookie) {
       const session = await sdk.verifySession(sessionCookie);
       if (session && session.openId) {
@@ -27,13 +29,15 @@ export async function createContext(
         if (dbUser) {
           user = dbUser;
         } else {
-          const dbAvailable = await db.getDb() !== null;
+          const dbAvailable = (await db.getDb()) !== null;
           if (!dbAvailable) {
             user = {
               id: 1,
               openId: session.openId,
               name: session.name || "Local User",
-              email: session.openId.startsWith("email:") ? session.openId.replace("email:", "") : "dev@localhost",
+              email: session.openId.startsWith("email:")
+                ? session.openId.replace("email:", "")
+                : "dev@localhost",
               role: "admin",
               loginMethod: "email",
               lastSignedIn: new Date(),

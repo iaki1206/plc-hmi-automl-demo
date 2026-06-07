@@ -17,12 +17,18 @@ import { ENV } from "./_core/env";
 export const hermesRouter = Router();
 
 // ─── Simple Auth via API Key (Hermes sends X-Hermes-Key header) ─────────────────
-const HERMES_API_KEY = process.env.HERMES_API_KEY ?? "hermes-hermes-secret-key-2026";
+const HERMES_API_KEY =
+  process.env.HERMES_API_KEY ?? "hermes-hermes-secret-key-2026";
 
 function requireHermesKey(req: Request, res: Response): boolean {
   const key = req.headers["x-hermes-key"] ?? req.query.key;
   if (key !== HERMES_API_KEY) {
-    res.status(401).json({ error: "Invalid Hermes API key", hint: "Set X-Hermes-Key header" });
+    res
+      .status(401)
+      .json({
+        error: "Invalid Hermes API key",
+        hint: "Set X-Hermes-Key header",
+      });
     return false;
   }
   return true;
@@ -33,15 +39,26 @@ function requireHermesKey(req: Request, res: Response): boolean {
 hermesRouter.get("/status", async (_req: Request, res: Response) => {
   try {
     const incidents = await db.getAllIncidents();
-    const openIncidents = incidents.filter((i: any) => ["Open","Investigating"].includes(i.status));
-    const criticalCount = openIncidents.filter((i: any) => i.severity === "Critical").length;
-    const highCount = openIncidents.filter((i: any) => i.severity === "High").length;
+    const openIncidents = incidents.filter((i: any) =>
+      ["Open", "Investigating"].includes(i.status)
+    );
+    const criticalCount = openIncidents.filter(
+      (i: any) => i.severity === "Critical"
+    ).length;
+    const highCount = openIncidents.filter(
+      (i: any) => i.severity === "High"
+    ).length;
 
     res.json({
       ok: true,
       timestamp: new Date().toISOString(),
       platform: "Hermes ICS Security",
-      system_status: criticalCount > 0 ? "CRITICAL" : highCount > 0 ? "DEGRADED" : "OPERATIONAL",
+      system_status:
+        criticalCount > 0
+          ? "CRITICAL"
+          : highCount > 0
+            ? "DEGRADED"
+            : "OPERATIONAL",
       open_incidents: openIncidents.length,
       critical: criticalCount,
       high: highCount,
@@ -63,7 +80,7 @@ hermesRouter.get("/alerts", async (req: Request, res: Response) => {
     const since = req.query.since ? new Date(String(req.query.since)) : null;
 
     const active = incidents
-      .filter((i: any) => ["Open","Investigating"].includes(i.status))
+      .filter((i: any) => ["Open", "Investigating"].includes(i.status))
       .filter((i: any) => !since || new Date(i.detectedAt) > since)
       .map((i: any) => ({
         id: i.id,
@@ -122,10 +139,15 @@ hermesRouter.post("/approve/:id", async (req: Request, res: Response) => {
       return;
     }
     const { approved, approved_by, note } = req.body ?? {};
-    
+
     if (approved === true) {
-      await db.updateIncident(id, { status: "Resolved", resolvedAt: new Date() });
-      logger.info(`[Hermes] Incident ${id} APPROVED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
+      await db.updateIncident(id, {
+        status: "Resolved",
+        resolvedAt: new Date(),
+      });
+      logger.info(
+        `[Hermes] Incident ${id} APPROVED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`
+      );
       res.json({
         ok: true,
         action: "approved",
@@ -133,7 +155,9 @@ hermesRouter.post("/approve/:id", async (req: Request, res: Response) => {
         message: `Incident ${id} marked as resolved. Auto-correction authorized.`,
       });
     } else {
-      logger.info(`[Hermes] Incident ${id} REJECTED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`);
+      logger.info(
+        `[Hermes] Incident ${id} REJECTED by ${approved_by ?? "user"}. Note: ${note ?? "-"}`
+      );
       res.json({
         ok: true,
         action: "rejected",
@@ -152,7 +176,17 @@ hermesRouter.post("/approve/:id", async (req: Request, res: Response) => {
 hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
   if (!requireHermesKey(req, res)) return;
   try {
-    const { device, register, value, protocol, quality, timestamp, probeId, arpTable, listeningPorts } = req.body ?? {};
+    const {
+      device,
+      register,
+      value,
+      protocol,
+      quality,
+      timestamp,
+      probeId,
+      arpTable,
+      listeningPorts,
+    } = req.body ?? {};
 
     if (!device || register === undefined || value === undefined) {
       res.status(400).json({
@@ -166,8 +200,8 @@ hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
           protocol: "modbus",
           quality: "good",
           timestamp: new Date().toISOString(),
-          arpTable: [{ip: "192.168.1.10", mac: "aa:bb:cc:dd:ee:ff"}],
-          listeningPorts: [{addr: "0.0.0.0:502", state: "LISTEN"}]
+          arpTable: [{ ip: "192.168.1.10", mac: "aa:bb:cc:dd:ee:ff" }],
+          listeningPorts: [{ addr: "0.0.0.0:502", state: "LISTEN" }],
         },
       });
       return;
@@ -190,7 +224,7 @@ hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
 
     // 2. Sync → Assets: upsert the device into the asset inventory
     try {
-      const existingAssets = await db.getAllAssets?.() ?? [];
+      const existingAssets = (await db.getAllAssets?.()) ?? [];
       const existingAsset = (existingAssets as any[]).find(
         (a: any) => a.name === device || a.ipAddress === device
       );
@@ -207,7 +241,9 @@ hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
         logger.info(`[Hermes OT Ingest] Auto-created Asset: ${device}`);
       }
     } catch (assetErr: any) {
-      logger.warn(`[Hermes OT Ingest] Asset sync failed (non-critical): ${assetErr?.message}`);
+      logger.warn(
+        `[Hermes OT Ingest] Asset sync failed (non-critical): ${assetErr?.message}`
+      );
     }
 
     // 3. Sync → Traffic Logs: each reading becomes a traffic log
@@ -220,13 +256,17 @@ hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
         destinationPort: protocol?.toLowerCase() === "modbus" ? 502 : null,
         protocol: protocol ?? "unknown",
         functionCode: null,
-        registerAddress: register ? parseInt(register.replace(/\D/g, "")) || null : null,
+        registerAddress: register
+          ? parseInt(register.replace(/\D/g, "")) || null
+          : null,
         packetSize: null,
         isAnomaly: false,
         anomalyScore: null,
       });
     } catch (trafficErr: any) {
-      logger.warn(`[Hermes OT Ingest] Traffic log sync failed (non-critical): ${trafficErr?.message}`);
+      logger.warn(
+        `[Hermes OT Ingest] Traffic log sync failed (non-critical): ${trafficErr?.message}`
+      );
     }
 
     // 4. Update topology with devices from the ARP table
@@ -241,8 +281,10 @@ hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
           });
           // Sync ARP entries → Assets
           try {
-            const allAssets = await db.getAllAssets?.() ?? [];
-            const exists = (allAssets as any[]).find((a: any) => a.ipAddress === entry.ip);
+            const allAssets = (await db.getAllAssets?.()) ?? [];
+            const exists = (allAssets as any[]).find(
+              (a: any) => a.ipAddress === entry.ip
+            );
             if (!exists) {
               await db.createAsset?.({
                 name: `Device-${entry.ip}`,
@@ -254,12 +296,16 @@ hermesRouter.post("/ot-ingest", async (req: Request, res: Response) => {
                 notes: `Auto-discovered from ARP table by probe ${probeId ?? "unknown"}`,
               });
             }
-          } catch (_) { /* non-critical */ }
+          } catch (_) {
+            /* non-critical */
+          }
         }
       }
     }
 
-    logger.info(`[Hermes OT Ingest] ${device}/${register} = ${value} (${protocol ?? "?"}) from probe ${probeId ?? device} — synced to Assets+Traffic`);
+    logger.info(
+      `[Hermes OT Ingest] ${device}/${register} = ${value} (${protocol ?? "?"}) from probe ${probeId ?? device} — synced to Assets+Traffic`
+    );
 
     res.json({
       ok: true,
@@ -279,11 +325,14 @@ hermesRouter.get("/baseline/:device", async (req: Request, res: Response) => {
   try {
     const device = decodeURIComponent(req.params.device);
     // Return existing baseline data from the system
-    const baselines = await db.getBaselineMetrics("", new Date(0), new Date()).catch(() => []);
+    const baselines = await db
+      .getBaselineMetrics("", new Date(0), new Date())
+      .catch(() => []);
 
-    const deviceBaselines = (baselines as any[]).filter((b: any) =>
-      b.protocol?.toLowerCase() === device.toLowerCase() ||
-      b.feature?.toLowerCase().includes(device.toLowerCase())
+    const deviceBaselines = (baselines as any[]).filter(
+      (b: any) =>
+        b.protocol?.toLowerCase() === device.toLowerCase() ||
+        b.feature?.toLowerCase().includes(device.toLowerCase())
     );
 
     res.json({
@@ -315,21 +364,29 @@ hermesRouter.get("/topology", async (req: Request, res: Response) => {
 hermesRouter.get("/agents", async (req: Request, res: Response) => {
   if (!requireHermesKey(req, res)) return;
   try {
-    const readings = await db.getOtProbeReadings?.() ?? [];
+    const readings = (await db.getOtProbeReadings?.()) ?? [];
     // Group by probeId
-    const agentMap = new Map<string, { probeId: string; lastSeen: Date; count: number }>();
+    const agentMap = new Map<
+      string,
+      { probeId: string; lastSeen: Date; count: number }
+    >();
     for (const r of readings as any[]) {
       const id = r.probeId ?? r.device ?? "unknown";
       const ts = new Date(r.collectedAt ?? r.createdAt ?? Date.now());
       const existing = agentMap.get(id);
       if (!existing || ts > existing.lastSeen) {
-        agentMap.set(id, { probeId: id, lastSeen: ts, count: (existing?.count ?? 0) + 1 });
+        agentMap.set(id, {
+          probeId: id,
+          lastSeen: ts,
+          count: (existing?.count ?? 0) + 1,
+        });
       } else {
         existing.count++;
       }
     }
-    const agents = Array.from(agentMap.values())
-      .sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime());
+    const agents = Array.from(agentMap.values()).sort(
+      (a, b) => b.lastSeen.getTime() - a.lastSeen.getTime()
+    );
     res.json({ ok: true, count: agents.length, agents });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message });
@@ -339,9 +396,16 @@ hermesRouter.get("/agents", async (req: Request, res: Response) => {
 // ─── GET /probe/hermes-probe.py ────────────────────────────────────────────
 // Serves the probe script for direct download (no auth — public)
 hermesRouter.get("/download/probe", (_req: Request, res: Response) => {
-  const probePath = path.resolve(process.cwd(), "scripts", "neo_neoflame_skill.py");
+  const probePath = path.resolve(
+    process.cwd(),
+    "scripts",
+    "neo_neoflame_skill.py"
+  );
   if (fs.existsSync(probePath)) {
-    res.setHeader("Content-Disposition", "attachment; filename=hermes-probe.py");
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=hermes-probe.py"
+    );
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.sendFile(probePath);
   } else {
@@ -365,13 +429,23 @@ hermesRouter.post("/scan", async (req: Request, res: Response) => {
     res.status(400).json({
       ok: false,
       error: "Required: target (CIDR or IP)",
-      example: { target: "192.168.1.0/24", ports: "102,502,2404,4840,20000,44818,47808", timing: "T2", mode: "full" },
+      example: {
+        target: "192.168.1.0/24",
+        ports: "102,502,2404,4840,20000,44818,47808",
+        timing: "T2",
+        mode: "full",
+      },
     });
     return;
   }
 
   if (!/^[0-9a-zA-Z./,\-]+$/.test(target)) {
-    res.status(400).json({ ok: false, error: "Invalid target — accepted: IP/CIDR/Hostname" });
+    res
+      .status(400)
+      .json({
+        ok: false,
+        error: "Invalid target — accepted: IP/CIDR/Hostname",
+      });
     return;
   }
 
@@ -382,7 +456,11 @@ hermesRouter.post("/scan", async (req: Request, res: Response) => {
     : (process.env.PYTHON_BIN ?? "python3");
 
   // Resolve scanner script path relative to project root
-  const scannerScript = path.resolve(process.cwd(), "neoagent", "ot_scanner.py");
+  const scannerScript = path.resolve(
+    process.cwd(),
+    "neoagent",
+    "ot_scanner.py"
+  );
 
   // Verify scanner script exists
   if (!fs.existsSync(scannerScript)) {
@@ -398,93 +476,141 @@ hermesRouter.post("/scan", async (req: Request, res: Response) => {
   const scanPorts = ports ?? "21,80,102,443,502,2404,4840,20000,44818,47808";
   const scannerArgs: string[] = [
     scannerScript,
-    "--target", target,
-    "--ports", scanPorts,
-    "--delay", "30",   // 30 ms inter-host delay (OT safe)
-    "--timeout", "1500", // 1.5 s per connection
-    "--output", "json",
+    "--target",
+    target,
+    "--ports",
+    scanPorts,
+    "--delay",
+    "30", // 30 ms inter-host delay (OT safe)
+    "--timeout",
+    "1500", // 1.5 s per connection
+    "--output",
+    "json",
   ];
 
-  logger.info(`[OT Scanner] ${pythonBin} ${scannerScript} --target ${target} --ports ${scanPorts.slice(0,40)}`);
+  logger.info(
+    `[OT Scanner] ${pythonBin} ${scannerScript} --target ${target} --ports ${scanPorts.slice(0, 40)}`
+  );
   const t0 = Date.now();
 
   try {
     const jsonOutput = await new Promise<string>((resolve, reject) => {
-      execFile(pythonBin, scannerArgs, { timeout: 15 * 60 * 1000, maxBuffer: 20 * 1024 * 1024 }, (err, stdout, stderr) => {
-        if (err && !stdout) {
-          reject(new Error(`OT Scanner failed: ${err.message}${stderr ? " | " + stderr.slice(0,300) : ""}`));
-        } else {
-          resolve(stdout);
+      execFile(
+        pythonBin,
+        scannerArgs,
+        { timeout: 15 * 60 * 1000, maxBuffer: 20 * 1024 * 1024 },
+        (err, stdout, stderr) => {
+          if (err && !stdout) {
+            reject(
+              new Error(
+                `OT Scanner failed: ${err.message}${stderr ? " | " + stderr.slice(0, 300) : ""}`
+              )
+            );
+          } else {
+            resolve(stdout);
+          }
         }
-      });
+      );
     });
 
     const durationMs = Date.now() - t0;
     // Parse JSON output — fall back gracefully if the agent returns parse errors
     let hosts: any[] = [];
-    try { hosts = JSON.parse(jsonOutput); } catch { hosts = []; }
-    logger.info(`[OT Scanner] ${hosts.length} hosts found in ${(durationMs/1000).toFixed(1)}s`);
+    try {
+      hosts = JSON.parse(jsonOutput);
+    } catch {
+      hosts = [];
+    }
+    logger.info(
+      `[OT Scanner] ${hosts.length} hosts found in ${(durationMs / 1000).toFixed(1)}s`
+    );
 
     let imported = 0;
-    let updated  = 0;
+    let updated = 0;
 
     for (const host of hosts) {
       // 1. OT Topology
-      await db.upsertOtTopologyNode({
-        ipAddress:  host.ip,
-        macAddress: host.mac ?? null,
-        hostname:   host.hostname ?? null,
-        deviceType: classifyDevice(host.ports ?? []),
-        vendor:     host.vendor ?? null,
-        protocol:   (host.ports ?? []).map((p: any) => p.service ?? p.port).join(","),
-        isActive:   true,
-        lastSeen:   new Date(),
-      }).catch(() => {});
+      await db
+        .upsertOtTopologyNode({
+          ipAddress: host.ip,
+          macAddress: host.mac ?? null,
+          hostname: host.hostname ?? null,
+          deviceType: classifyDevice(host.ports ?? []),
+          vendor: host.vendor ?? null,
+          protocol: (host.ports ?? [])
+            .map((p: any) => p.service ?? p.port)
+            .join(","),
+          isActive: true,
+          lastSeen: new Date(),
+        })
+        .catch(() => {});
 
       // 2. Asset Inventory
       try {
-        const allAssets = await db.getAllAssets?.() ?? [];
-        const existing  = (allAssets as any[]).find((a: any) => a.ipAddress === host.ip);
-        const isCritical = (host.ports ?? []).some((p: any) => ["502","102","44818","20000","2404","34962"].includes(String(p.port)));
-        const protocol   = (host.ports ?? []).map((p: any) => p.service ?? p.port).join(",") || "unknown";
+        const allAssets = (await db.getAllAssets?.()) ?? [];
+        const existing = (allAssets as any[]).find(
+          (a: any) => a.ipAddress === host.ip
+        );
+        const isCritical = (host.ports ?? []).some((p: any) =>
+          ["502", "102", "44818", "20000", "2404", "34962"].includes(
+            String(p.port)
+          )
+        );
+        const protocol =
+          (host.ports ?? []).map((p: any) => p.service ?? p.port).join(",") ||
+          "unknown";
         const notes = [
           `OT-Safe discovery scan — ${new Date().toISOString()}`,
           host.osName ? `OS: ${host.osName}` : "",
-          (host.ports ?? []).map((p: any) => p.version ? `${p.service}@${p.version}` : "").filter(Boolean).join(", "),
-          host.protocols?.length ? `Protocols: ${host.protocols.map((pr: any) => pr.name).join(", ")}` : "",
-        ].filter(Boolean).join(" | ");
+          (host.ports ?? [])
+            .map((p: any) => (p.version ? `${p.service}@${p.version}` : ""))
+            .filter(Boolean)
+            .join(", "),
+          host.protocols?.length
+            ? `Protocols: ${host.protocols.map((pr: any) => pr.name).join(", ")}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" | ");
 
         if (existing) {
-          await db.updateAsset?.(existing.id, { status: "Online", lastSeen: new Date(), protocol: protocol || existing.protocol, notes });
+          await db.updateAsset?.(existing.id, {
+            status: "Online",
+            lastSeen: new Date(),
+            protocol: protocol || existing.protocol,
+            notes,
+          });
           updated++;
         } else {
           await db.createAsset?.({
-            name:        host.hostname ?? `Device-${host.ip}`,
-            type:        classifyDevice(host.ports) as any,
-            ipAddress:   host.ip,
-            macAddress:  host.mac ?? undefined,
+            name: host.hostname ?? `Device-${host.ip}`,
+            type: classifyDevice(host.ports) as any,
+            ipAddress: host.ip,
+            macAddress: host.mac ?? undefined,
             manufacturer: host.vendor ?? host.osVendor ?? undefined,
             protocol,
-            status:      "Online",
+            status: "Online",
             criticality: isCritical ? "High" : "Medium",
             notes,
           });
           imported++;
         }
       } catch (e: any) {
-        logger.warn(`[OT Scanner] Asset import failed for ${host.ip}: ${e?.message}`);
+        logger.warn(
+          `[OT Scanner] Asset import failed for ${host.ip}: ${e?.message}`
+        );
       }
     }
 
     res.json({
       ok: true,
-      scan_target:     target,
-      scanner:         "ot_scanner.py",
-      scanner_path:    scannerScript,
-      duration_ms:     durationMs,
-      hosts_found:     hosts.length,
+      scan_target: target,
+      scanner: "ot_scanner.py",
+      scanner_path: scannerScript,
+      duration_ms: durationMs,
+      hosts_found: hosts.length,
       assets_imported: imported,
-      assets_updated:  updated,
+      assets_updated: updated,
       hosts,
     });
   } catch (err: any) {
@@ -510,9 +636,9 @@ function parseNmapXml(xml: string): any[] {
     const ip = ipMatch[1];
 
     // MAC + Vendor (from ARP or -sV)
-    const macMatch    = block.match(/<address addr="([^"]+)" addrtype="mac"/);
+    const macMatch = block.match(/<address addr="([^"]+)" addrtype="mac"/);
     const vendorMatch = block.match(/addrtype="mac"[^>]*vendor="([^"]+)"/);
-    const mac    = macMatch    ? macMatch[1]    : undefined;
+    const mac = macMatch ? macMatch[1] : undefined;
     const vendor = vendorMatch ? vendorMatch[1] : undefined;
 
     // Hostname (PTR or user-supplied)
@@ -520,24 +646,33 @@ function parseNmapXml(xml: string): any[] {
     const hostname = hostnameMatch ? hostnameMatch[1] : undefined;
 
     // OS detection (-O) — grab best match
-    const osNameMatch   = block.match(/<osmatch name="([^"]+)" accuracy="(\d+)"/);
-    const osName        = osNameMatch ? `${osNameMatch[1]} (${osNameMatch[2]}% confidence)` : undefined;
+    const osNameMatch = block.match(/<osmatch name="([^"]+)" accuracy="(\d+)"/);
+    const osName = osNameMatch
+      ? `${osNameMatch[1]} (${osNameMatch[2]}% confidence)`
+      : undefined;
     const osVendorMatch = block.match(/<osclass[^>]*vendor="([^"]+)"/);
-    const osVendor      = osVendorMatch ? osVendorMatch[1] : undefined;
+    const osVendor = osVendorMatch ? osVendorMatch[1] : undefined;
 
     // Ports — with service + version from -sV
     const ports: any[] = [];
-    const portBlockRegex = /<port protocol="([^"]+)" portid="(\d+)">[\s\S]*?<\/port>/g;
+    const portBlockRegex =
+      /<port protocol="([^"]+)" portid="(\d+)">[\s\S]*?<\/port>/g;
     let pb: RegExpExecArray | null;
     while ((pb = portBlockRegex.exec(block)) !== null) {
       const portBlock = pb[0];
       if (!/<state state="open"/.test(portBlock)) continue;
 
-      const svcMatch     = portBlock.match(/<service name="([^"]+)"[^>]*product="([^"]*?)"[^>]*version="([^"]*?)"/);
+      const svcMatch = portBlock.match(
+        /<service name="([^"]+)"[^>]*product="([^"]*?)"[^>]*version="([^"]*?)"/
+      );
       const svcNameMatch = portBlock.match(/<service name="([^"]+)"/);
-      const serviceName  = svcMatch ? svcMatch[1] : (svcNameMatch ? svcNameMatch[1] : knownOtPort(pb[2]));
-      const product      = svcMatch ? svcMatch[2].trim() : undefined;
-      const version      = svcMatch ? svcMatch[3].trim() : undefined;
+      const serviceName = svcMatch
+        ? svcMatch[1]
+        : svcNameMatch
+          ? svcNameMatch[1]
+          : knownOtPort(pb[2]);
+      const product = svcMatch ? svcMatch[2].trim() : undefined;
+      const version = svcMatch ? svcMatch[3].trim() : undefined;
 
       // ICS protocol script output for this port
       const scripts: any[] = [];
@@ -549,25 +684,38 @@ function parseNmapXml(xml: string): any[] {
 
       ports.push({
         protocol: pb[1],
-        port:     pb[2],
-        service:  serviceName,
-        product:  product || undefined,
-        version:  version || undefined,
-        scripts:  scripts.length ? scripts : undefined,
+        port: pb[2],
+        service: serviceName,
+        product: product || undefined,
+        version: version || undefined,
+        scripts: scripts.length ? scripts : undefined,
       });
     }
 
-      // Host-level ICS protocol scripts (e.g. s7-info, bacnet-info run at host level)
+    // Host-level ICS protocol scripts (e.g. s7-info, bacnet-info run at host level)
     const hostScripts: any[] = [];
     const hScriptRegex = /<script id="([^"]+)" output="([^"]*)"/g;
     // Only match host-level scripts block
-    const hostScriptBlock = block.match(/<hostscript>([\s\S]*?)<\/hostscript>/)?.[1] ?? "";
+    const hostScriptBlock =
+      block.match(/<hostscript>([\s\S]*?)<\/hostscript>/)?.[1] ?? "";
     let hs: RegExpExecArray | null;
     while ((hs = hScriptRegex.exec(hostScriptBlock)) !== null) {
-      hostScripts.push({ id: hs[1], output: hs[2].replace(/\\n/g, " ").trim() });
+      hostScripts.push({
+        id: hs[1],
+        output: hs[2].replace(/\\n/g, " ").trim(),
+      });
     }
 
-    hosts.push({ ip, mac, vendor, hostname, osName, osVendor, ports, scripts: hostScripts.length ? hostScripts : undefined });
+    hosts.push({
+      ip,
+      mac,
+      vendor,
+      hostname,
+      osName,
+      osVendor,
+      ports,
+      scripts: hostScripts.length ? hostScripts : undefined,
+    });
   }
   return hosts;
 }
@@ -575,10 +723,20 @@ function parseNmapXml(xml: string): any[] {
 // Known OT port → service name (fallback when -sV is not used)
 function knownOtPort(port: string): string | undefined {
   const map: Record<string, string> = {
-    "21": "ftp", "22": "ssh", "23": "telnet", "80": "http", "443": "https",
-    "102": "s7comm", "502": "modbus", "2404": "iec104",
-    "4840": "opc-ua", "20000": "dnp3", "44818": "ethernet-ip",
-    "47808": "bacnet", "34962": "profinet", "8080": "http-alt",
+    "21": "ftp",
+    "22": "ssh",
+    "23": "telnet",
+    "80": "http",
+    "443": "https",
+    "102": "s7comm",
+    "502": "modbus",
+    "2404": "iec104",
+    "4840": "opc-ua",
+    "20000": "dnp3",
+    "44818": "ethernet-ip",
+    "47808": "bacnet",
+    "34962": "profinet",
+    "8080": "http-alt",
   };
   return map[port];
 }
@@ -588,33 +746,42 @@ function classifyDevice(ports: any[]): string {
   const portList = ports.map((p: any) => String(p.port));
   const services = ports.map((p: any) => (p.service ?? "").toLowerCase());
   const products = ports.map((p: any) => (p.product ?? "").toLowerCase());
-  const allText  = [...services, ...products].join(" ");
+  const allText = [...services, ...products].join(" ");
 
   // OT field devices (highest priority — specific protocols)
-  if (portList.includes("502") || allText.includes("modbus"))        return "PLC";  // Modbus
-  if (portList.includes("102") || allText.includes("s7"))             return "PLC";  // Siemens S7
-  if (portList.includes("44818") || allText.includes("ethernet-ip")) return "PLC";  // Allen Bradley EtherNet/IP
-  if (portList.includes("20000") || allText.includes("dnp3"))        return "RTU";  // DNP3 → RTU
-  if (portList.includes("2404") || allText.includes("iec104"))       return "IED";  // IEC 60870
-  if (portList.includes("4840") || allText.includes("opc"))          return "SCADA"; // OPC-UA
-  if (portList.includes("34962") || allText.includes("profinet"))    return "PLC";  // PROFINET
-  if (portList.includes("47808") || allText.includes("bacnet"))      return "Gateway"; // BACnet
+  if (portList.includes("502") || allText.includes("modbus")) return "PLC"; // Modbus
+  if (portList.includes("102") || allText.includes("s7")) return "PLC"; // Siemens S7
+  if (portList.includes("44818") || allText.includes("ethernet-ip"))
+    return "PLC"; // Allen Bradley EtherNet/IP
+  if (portList.includes("20000") || allText.includes("dnp3")) return "RTU"; // DNP3 → RTU
+  if (portList.includes("2404") || allText.includes("iec104")) return "IED"; // IEC 60870
+  if (portList.includes("4840") || allText.includes("opc")) return "SCADA"; // OPC-UA
+  if (portList.includes("34962") || allText.includes("profinet")) return "PLC"; // PROFINET
+  if (portList.includes("47808") || allText.includes("bacnet"))
+    return "Gateway"; // BACnet
 
   // HMI/SCADA — web-facing control
-  if (portList.includes("80") && (allText.includes("scada") || allText.includes("hmi"))) return "HMI";
+  if (
+    portList.includes("80") &&
+    (allText.includes("scada") || allText.includes("hmi"))
+  )
+    return "HMI";
   if (portList.includes("443") && allText.includes("scada")) return "HMI";
 
   // Vendor fingerprinting via -sV product names
   if (allText.includes("siemens") || allText.includes("simatic")) return "PLC";
-  if (allText.includes("schneider") || allText.includes("modicon")) return "PLC";
-  if (allText.includes("rockwell") || allText.includes("controllogix")) return "PLC";
+  if (allText.includes("schneider") || allText.includes("modicon"))
+    return "PLC";
+  if (allText.includes("rockwell") || allText.includes("controllogix"))
+    return "PLC";
   if (allText.includes("abb")) return "IED";
-  if (allText.includes("honeywell") || allText.includes("yokogawa")) return "SCADA";
+  if (allText.includes("honeywell") || allText.includes("yokogawa"))
+    return "SCADA";
 
   // Network infrastructure
   if (portList.includes("23") && !portList.includes("502")) return "Switch"; // Telnet-only → managed switch
-  if (portList.includes("22") && portList.includes("443"))   return "Router";
-  if (portList.includes("80") || portList.includes("443"))   return "HMI";
+  if (portList.includes("22") && portList.includes("443")) return "Router";
+  if (portList.includes("80") || portList.includes("443")) return "HMI";
   return "Switch";
 }
 
@@ -625,7 +792,7 @@ async function getLiveApplicationContext(): Promise<string> {
     const traffic = await db.getDashboardTrafficMetrics().catch(() => null);
     const incidents = await db.getAllIncidents().catch(() => []);
     const assets = await db.getAllAssets().catch(() => []);
-    
+
     let latestExperimentInfo = "No experiments found.";
     try {
       const { getAllExperiments } = await import("./experimentsService");
@@ -635,13 +802,19 @@ async function getLiveApplicationContext(): Promise<string> {
         latestExperimentInfo = `Latest Run: "${latest.title}" (ID: ${latest.experimentId}, Created: ${new Date(latest.createdAt).toLocaleString()})`;
       }
     } catch (expErr: any) {
-      logger.warn(`[Hermes Ask] Failed to fetch experiments for context: ${expErr.message}`);
+      logger.warn(
+        `[Hermes Ask] Failed to fetch experiments for context: ${expErr.message}`
+      );
     }
 
-    const openIncidents = incidents.filter((i: any) => ["Open", "Investigating"].includes(i.status));
-    const criticalAssets = assets.filter((a: any) => a.criticality === "Critical" || a.criticality === "High");
+    const openIncidents = incidents.filter((i: any) =>
+      ["Open", "Investigating"].includes(i.status)
+    );
+    const criticalAssets = assets.filter(
+      (a: any) => a.criticality === "Critical" || a.criticality === "High"
+    );
 
-    const statsStr = stats 
+    const statsStr = stats
       ? `- Active Alerts/Incidents: ${stats.activeIncidents} (${stats.criticalIncidents} Critical)
 - Assets: ${stats.totalAssets} total (${stats.onlineAssets} online)`
       : "- Dashboard stats: Unavailable";
@@ -653,13 +826,27 @@ async function getLiveApplicationContext(): Promise<string> {
 - Sensor Status: ${traffic.sensorStatus || "UNKNOWN"}`
       : "- Traffic metrics: Unavailable";
 
-    const incidentsStr = openIncidents.length > 0
-      ? openIncidents.slice(0, 5).map((i: any) => `  * [ID: ${i.id}, Severity: ${i.severity}] ${i.title} (${i.status})`).join("\n")
-      : "  * No active/open security incidents.";
+    const incidentsStr =
+      openIncidents.length > 0
+        ? openIncidents
+            .slice(0, 5)
+            .map(
+              (i: any) =>
+                `  * [ID: ${i.id}, Severity: ${i.severity}] ${i.title} (${i.status})`
+            )
+            .join("\n")
+        : "  * No active/open security incidents.";
 
-    const assetsStr = criticalAssets.length > 0
-      ? criticalAssets.slice(0, 5).map((a: any) => `  * ${a.name} (${a.type}, IP: ${a.ipAddress}, Protocol: ${a.protocol || "Unknown"})`).join("\n")
-      : "  * No critical/high-risk assets registered.";
+    const assetsStr =
+      criticalAssets.length > 0
+        ? criticalAssets
+            .slice(0, 5)
+            .map(
+              (a: any) =>
+                `  * ${a.name} (${a.type}, IP: ${a.ipAddress}, Protocol: ${a.protocol || "Unknown"})`
+            )
+            .join("\n")
+        : "  * No critical/high-risk assets registered.";
 
     return `
 === LIVE SYSTEM STATE (REAL-TIME MONITORING) ===
@@ -736,7 +923,9 @@ hermesRouter.post("/ask", async (req: Request, res: Response) => {
 
     if (!ollamaRes.ok) {
       const errText = await ollamaRes.text().catch(() => "");
-      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+      throw new Error(
+        `Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`
+      );
     }
 
     const json: any = await ollamaRes.json();
@@ -747,27 +936,48 @@ hermesRouter.post("/ask", async (req: Request, res: Response) => {
     res.json({ ok: true, response: reply, model, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
-    logger.error(`[Hermes Ask] Ollama error: ${err?.message} — falling back to simulated response`);
-    
+    logger.error(
+      `[Hermes Ask] Ollama error: ${err?.message} — falling back to simulated response`
+    );
+
     // Fallback Simulated Agent
     const p = prompt.toLowerCase();
-    let simulatedReply = "My connection to the primary LLM (Ollama) is currently unavailable (likely due to server RAM/Network constraints). However, I am still monitoring your OT network.\n\nType 'status' to get a live telemetry dump, or ask about 'attacks' or 'automl'.";
-    
+    let simulatedReply =
+      "My connection to the primary LLM (Ollama) is currently unavailable (likely due to server RAM/Network constraints). However, I am still monitoring your OT network.\n\nType 'status' to get a live telemetry dump, or ask about 'attacks' or 'automl'.";
+
     if (p.includes("hello") || p.includes("hi ") || p.includes("salut")) {
-      simulatedReply = "Hello! I am Hermes (running in Simulated Fallback Mode). How can I help you secure your ICS network today?";
-    } else if (p.includes("status") || p.includes("context") || p.includes("state") || p.includes("live")) {
+      simulatedReply =
+        "Hello! I am Hermes (running in Simulated Fallback Mode). How can I help you secure your ICS network today?";
+    } else if (
+      p.includes("status") ||
+      p.includes("context") ||
+      p.includes("state") ||
+      p.includes("live")
+    ) {
       simulatedReply = `Here is the current system state based on my telemetry:\n${liveCtx}\nIs there any specific anomaly you want to investigate?`;
-    } else if (p.includes("attack") || p.includes("alert") || p.includes("incident") || p.includes("anomal")) {
-      simulatedReply = "I continuously monitor the network for anomalies such as Modbus coil injections or DNP3 polling floods. My AI ensemble flags anything above the 60% anomaly threshold. You can see active incidents in the 'Security Incidents' tab.";
-    } else if (p.includes("automl") || p.includes("model") || p.includes("train") || p.includes("dataset")) {
-      simulatedReply = "The AutoML Engine trains Machine Learning models directly on your datasets. You can select a dataset like 'IoT' or 'SWaT' in the Universal Data Library and I will generate the training code dynamically to build the ensemble.";
+    } else if (
+      p.includes("attack") ||
+      p.includes("alert") ||
+      p.includes("incident") ||
+      p.includes("anomal")
+    ) {
+      simulatedReply =
+        "I continuously monitor the network for anomalies such as Modbus coil injections or DNP3 polling floods. My AI ensemble flags anything above the 60% anomaly threshold. You can see active incidents in the 'Security Incidents' tab.";
+    } else if (
+      p.includes("automl") ||
+      p.includes("model") ||
+      p.includes("train") ||
+      p.includes("dataset")
+    ) {
+      simulatedReply =
+        "The AutoML Engine trains Machine Learning models directly on your datasets. You can select a dataset like 'IoT' or 'SWaT' in the Universal Data Library and I will generate the training code dynamically to build the ensemble.";
     }
 
     res.json({
       ok: true,
       response: `[Simulated Mode] ${simulatedReply}`,
       model: "hermes-simulated",
-      durationMs: 0
+      durationMs: 0,
     });
   }
 });
@@ -799,14 +1009,23 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
 
   // Build heuristic from ports before calling LLM (fast fallback)
   const heuristic = classifyDevice(portList.map(p => ({ port: String(p) })));
-  const protocolFromPorts = portList.map(p => {
-    const m: Record<number, string> = {
-      502: "Modbus TCP", 102: "S7comm/PROFINET", 20000: "DNP3",
-      44818: "EtherNet/IP", 4840: "OPC-UA", 2404: "IEC 60870",
-      47808: "BACnet", 34962: "PROFINET",
-    };
-    return m[p];
-  }).filter(Boolean).join(", ") || "Unknown";
+  const protocolFromPorts =
+    portList
+      .map(p => {
+        const m: Record<number, string> = {
+          502: "Modbus TCP",
+          102: "S7comm/PROFINET",
+          20000: "DNP3",
+          44818: "EtherNet/IP",
+          4840: "OPC-UA",
+          2404: "IEC 60870",
+          47808: "BACnet",
+          34962: "PROFINET",
+        };
+        return m[p];
+      })
+      .filter(Boolean)
+      .join(", ") || "Unknown";
 
   const prompt = [
     `Analyse this OT/ICS device and suggest an Asset Inventory entry as JSON.`,
@@ -827,9 +1046,13 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
     `  "category": "Control|Network|Security|Field Device|Safety|Other",`,
     `  "notes": "one-sentence explanation"`,
     `}`,
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  logger.info(`[Hermes Asset Suggest] Asking phi4 for ${ip} (ports: ${portList.join(",")})`);
+  logger.info(
+    `[Hermes Asset Suggest] Asking phi4 for ${ip} (ports: ${portList.join(",")})`
+  );
 
   try {
     const ctrl = new AbortController();
@@ -841,7 +1064,11 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
       body: JSON.stringify({
         model: ENV.hermesModel,
         messages: [
-          { role: "system", content: "You are an OT/ICS security expert. Reply only with valid JSON." },
+          {
+            role: "system",
+            content:
+              "You are an OT/ICS security expert. Reply only with valid JSON.",
+          },
           { role: "user", content: prompt },
         ],
         stream: false,
@@ -858,7 +1085,11 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
       // Extract JSON from the reply (handle markdown code blocks)
       const jsonMatch = raw.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        try { suggestion = JSON.parse(jsonMatch[0]); } catch { /* fall through */ }
+        try {
+          suggestion = JSON.parse(jsonMatch[0]);
+        } catch {
+          /* fall through */
+        }
       }
     }
 
@@ -870,8 +1101,12 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
         manufacturer: vendor ?? null,
         model: null,
         protocol: protocolFromPorts,
-        criticality: portList.some(p => [502, 102, 44818, 20000].includes(p)) ? "High" : "Medium",
-        category: ["PLC","RTU","IED"].includes(heuristic) ? "Control" : "Network",
+        criticality: portList.some(p => [502, 102, 44818, 20000].includes(p))
+          ? "High"
+          : "Medium",
+        category: ["PLC", "RTU", "IED"].includes(heuristic)
+          ? "Control"
+          : "Network",
         notes: `Auto-classified by port analysis (Ollama offline or timed out).`,
       };
     }
@@ -894,7 +1129,9 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
         manufacturer: vendor ?? null,
         model: null,
         protocol: protocolFromPorts,
-        criticality: portList.some(p => [502, 102, 44818, 20000].includes(p)) ? "High" : "Medium",
+        criticality: portList.some(p => [502, 102, 44818, 20000].includes(p))
+          ? "High"
+          : "Medium",
         category: "Control",
         notes: "Auto-classified (Ollama unavailable).",
       },
@@ -909,7 +1146,13 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
 hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
   if (!requireHermesKey(req, res)) return;
 
-  const { modelName, featureDrift, predictionDrift, performanceDrift, overallSeverity } = req.body ?? {};
+  const {
+    modelName,
+    featureDrift,
+    predictionDrift,
+    performanceDrift,
+    overallSeverity,
+  } = req.body ?? {};
 
   if (!overallSeverity) {
     res.status(400).json({
@@ -918,9 +1161,16 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
       example: {
         modelName: "sentinelguard-rf",
         overallSeverity: "severe",
-        featureDrift: [{ feature: "anomaly_score", psi: 0.31, severity: "severe" }],
+        featureDrift: [
+          { feature: "anomaly_score", psi: 0.31, severity: "severe" },
+        ],
         predictionDrift: { ksStatistic: 0.42, pValue: 0.01, drifted: true },
-        performanceDrift: { currentF1: 0.78, baselineF1: 0.86, deltaF1: -0.08, belowThreshold: true },
+        performanceDrift: {
+          currentF1: 0.78,
+          baselineF1: 0.86,
+          deltaF1: -0.08,
+          belowThreshold: true,
+        },
       },
     });
     return;
@@ -946,9 +1196,13 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
     `2. Likely root cause (traffic pattern change, new device, protocol shift, attack campaign)`,
     `3. Recommended action (monitor / retrain / investigate traffic)`,
     `Be direct and technical. Use bullet points. Max 150 words.`,
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  logger.info(`[Hermes Drift Explain] Asking ${ENV.hermesModel} for drift interpretation (severity: ${overallSeverity})`);
+  logger.info(
+    `[Hermes Drift Explain] Asking ${ENV.hermesModel} for drift interpretation (severity: ${overallSeverity})`
+  );
   const t0 = Date.now();
 
   try {
@@ -961,7 +1215,11 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
       body: JSON.stringify({
         model: ENV.hermesModel,
         messages: [
-          { role: "system", content: "You are an expert in MLOps and OT/ICS security. Reply concisely with bullet points." },
+          {
+            role: "system",
+            content:
+              "You are an expert in MLOps and OT/ICS security. Reply concisely with bullet points.",
+          },
           { role: "user", content: prompt },
         ],
         stream: false,
@@ -974,13 +1232,17 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
 
     if (!ollamaRes.ok) {
       const errText = await ollamaRes.text().catch(() => "");
-      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+      throw new Error(
+        `Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`
+      );
     }
 
     const json: any = await ollamaRes.json();
     const explanation = (json?.message?.content ?? "").trim();
 
-    logger.info(`[Hermes Drift Explain] ${ENV.hermesModel} replied in ${durationMs}ms`);
+    logger.info(
+      `[Hermes Drift Explain] ${ENV.hermesModel} replied in ${durationMs}ms`
+    );
     res.json({ ok: true, explanation, model: ENV.hermesModel, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
@@ -999,7 +1261,13 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
 hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
   if (!requireHermesKey(req, res)) return;
 
-  const { algorithm, hyperparameters, metrics, datasetSize, trainingDurationMs } = req.body ?? {};
+  const {
+    algorithm,
+    hyperparameters,
+    metrics,
+    datasetSize,
+    trainingDurationMs,
+  } = req.body ?? {};
 
   if (!metrics) {
     res.status(400).json({
@@ -1008,7 +1276,13 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
       example: {
         algorithm: "Isolation Forest",
         hyperparameters: { contamination: 0.05, n_estimators: 100 },
-        metrics: { f1Score: 0.78, accuracy: 0.99, precision: 0.72, recall: 0.85, auc: 0.91 },
+        metrics: {
+          f1Score: 0.78,
+          accuracy: 0.99,
+          precision: 0.72,
+          recall: 0.85,
+          auc: 0.91,
+        },
         datasetSize: 300000,
         trainingDurationMs: 38000,
       },
@@ -1016,7 +1290,9 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
     return;
   }
 
-  const hyp = hyperparameters ? JSON.stringify(hyperparameters, null, 2) : "(not provided)";
+  const hyp = hyperparameters
+    ? JSON.stringify(hyperparameters, null, 2)
+    : "(not provided)";
   const prompt = [
     `An AutoML session for ICS anomaly detection just completed. Analyze the results and provide actionable recommendations.`,
     ``,
@@ -1040,7 +1316,9 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
     `Be concise. Use bullet points. Technical audience.`,
   ].join("\n");
 
-  logger.info(`[Hermes AutoML Insight] Asking ${ENV.hermesModel} for AutoML interpretation (${algorithm ?? "?"}  F1=${metrics.f1Score})`);
+  logger.info(
+    `[Hermes AutoML Insight] Asking ${ENV.hermesModel} for AutoML interpretation (${algorithm ?? "?"}  F1=${metrics.f1Score})`
+  );
   const t0 = Date.now();
 
   try {
@@ -1053,7 +1331,11 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
       body: JSON.stringify({
         model: ENV.hermesModel,
         messages: [
-          { role: "system", content: "You are an expert in machine learning for industrial anomaly detection (ICS/OT security). Be concise and practical." },
+          {
+            role: "system",
+            content:
+              "You are an expert in machine learning for industrial anomaly detection (ICS/OT security). Be concise and practical.",
+          },
           { role: "user", content: prompt },
         ],
         stream: false,
@@ -1066,13 +1348,17 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
 
     if (!ollamaRes.ok) {
       const errText = await ollamaRes.text().catch(() => "");
-      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+      throw new Error(
+        `Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`
+      );
     }
 
     const json: any = await ollamaRes.json();
     const insight = (json?.message?.content ?? "").trim();
 
-    logger.info(`[Hermes AutoML Insight] ${ENV.hermesModel} replied in ${durationMs}ms`);
+    logger.info(
+      `[Hermes AutoML Insight] ${ENV.hermesModel} replied in ${durationMs}ms`
+    );
     res.json({ ok: true, insight, model: ENV.hermesModel, durationMs });
   } catch (err: any) {
     const isAbort = err?.name === "AbortError";
@@ -1101,8 +1387,20 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
         protocol: "Modbus TCP",
         deviceType: "PLC",
         anomalies: [
-          { sourceIp: "192.168.1.55", destPort: 502, functionCode: 6, anomalyScore: 0.91, packetSize: 1400 },
-          { sourceIp: "192.168.1.55", destPort: 502, functionCode: 6, anomalyScore: 0.87, packetSize: 1380 },
+          {
+            sourceIp: "192.168.1.55",
+            destPort: 502,
+            functionCode: 6,
+            anomalyScore: 0.91,
+            packetSize: 1400,
+          },
+          {
+            sourceIp: "192.168.1.55",
+            destPort: 502,
+            functionCode: 6,
+            anomalyScore: 0.87,
+            packetSize: 1380,
+          },
         ],
       },
     });
@@ -1111,9 +1409,12 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
 
   // Build a concise anomaly summary for the model (max 20 samples)
   const sample = (anomalies as any[]).slice(0, 20);
-  const anomalySummary = sample.map((a: any, i: number) =>
-    `  ${i + 1}. src=${a.sourceIp ?? "?"} dst_port=${a.destPort ?? "?"} fc=${a.functionCode ?? "?"} score=${a.anomalyScore ?? "?"} size=${a.packetSize ?? "?"}B`
-  ).join("\n");
+  const anomalySummary = sample
+    .map(
+      (a: any, i: number) =>
+        `  ${i + 1}. src=${a.sourceIp ?? "?"} dst_port=${a.destPort ?? "?"} fc=${a.functionCode ?? "?"} score=${a.anomalyScore ?? "?"} size=${a.packetSize ?? "?"}B`
+    )
+    .join("\n");
 
   const prompt = [
     `You are an ICS security expert. Analyze these anomalous ${protocol ?? "OT"} traffic samples from a ${deviceType ?? "PLC"} and suggest concrete detection rules.`,
@@ -1129,7 +1430,9 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
     `Be concise. Technical audience (security engineers).`,
   ].join("\n");
 
-  logger.info(`[Hermes Pattern Suggest] Asking ${ENV.hermesModel} for pattern analysis (${anomalies.length} anomalies, ${protocol ?? "?"})`);
+  logger.info(
+    `[Hermes Pattern Suggest] Asking ${ENV.hermesModel} for pattern analysis (${anomalies.length} anomalies, ${protocol ?? "?"})`
+  );
   const t0 = Date.now();
 
   try {
@@ -1142,7 +1445,11 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
       body: JSON.stringify({
         model: ENV.hermesModel,
         messages: [
-          { role: "system", content: "You are an expert in ICS/OT network security, intrusion detection, and protocol analysis (Modbus, DNP3, PROFINET, EtherNet/IP)." },
+          {
+            role: "system",
+            content:
+              "You are an expert in ICS/OT network security, intrusion detection, and protocol analysis (Modbus, DNP3, PROFINET, EtherNet/IP).",
+          },
           { role: "user", content: prompt },
         ],
         stream: false,
@@ -1155,13 +1462,17 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
 
     if (!ollamaRes.ok) {
       const errText = await ollamaRes.text().catch(() => "");
-      throw new Error(`Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`);
+      throw new Error(
+        `Ollama HTTP ${ollamaRes.status}: ${errText.slice(0, 200)}`
+      );
     }
 
     const json: any = await ollamaRes.json();
     const patterns = (json?.message?.content ?? "").trim();
 
-    logger.info(`[Hermes Pattern Suggest] ${ENV.hermesModel} replied in ${durationMs}ms`);
+    logger.info(
+      `[Hermes Pattern Suggest] ${ENV.hermesModel} replied in ${durationMs}ms`
+    );
     res.json({
       ok: true,
       patterns,
@@ -1203,14 +1514,17 @@ hermesRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
 
     const conn = await db.getDb();
     if (!conn) {
-      res.status(503).json({ ok: false, error: "Database connection not available" });
+      res
+        .status(503)
+        .json({ ok: false, error: "Database connection not available" });
       return;
     }
 
     for (const table of tables) {
       try {
-        const r = await (conn as any).execute?.(`DELETE FROM ${table}`) ??
-                  await (conn as any).run?.(`DELETE FROM ${table}`);
+        const r =
+          (await (conn as any).execute?.(`DELETE FROM ${table}`)) ??
+          (await (conn as any).run?.(`DELETE FROM ${table}`));
         results[table] = r?.rowsAffected ?? r?.[0]?.affectedRows ?? 0;
         logger.info(`[Hermes] Cleared ${table}: ${results[table]} rows`);
       } catch (e: any) {
@@ -1221,7 +1535,8 @@ hermesRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
 
     res.json({
       ok: true,
-      message: "Synthetic seed data cleared. Real data (CISA/NVD/MITRE advisories) preserved.",
+      message:
+        "Synthetic seed data cleared. Real data (CISA/NVD/MITRE advisories) preserved.",
       cleared: results,
       next_steps: [
         "Run an OT-Safe Discovery Scan from OT Topology to discover real devices",
@@ -1235,7 +1550,6 @@ hermesRouter.post("/clear-demo-data", async (req: Request, res: Response) => {
   }
 });
 
-
 // Hermes discovers what Hermes can do (skill discovery)
 hermesRouter.get("/capabilities", (_req: Request, res: Response) => {
   res.json({
@@ -1244,28 +1558,106 @@ hermesRouter.get("/capabilities", (_req: Request, res: Response) => {
     ai_model: ENV.hermesModel,
     ai_backend: `${ENV.ollamaBaseUrl} (Ollama)`,
     endpoints: [
-      { method: "GET",  path: "/api/hermes/status",           auth: false, description: "Health check and general status" },
-      { method: "GET",  path: "/api/hermes/alerts",           auth: true,  description: "Active alerts, filtered by ?since=ISO_DATE" },
-      { method: "GET",  path: "/api/hermes/alert/:id",        auth: true,  description: "Specific incident details" },
-      { method: "POST", path: "/api/hermes/approve/:id",      auth: true,  description: "Approve/reject correction" },
-      { method: "POST", path: "/api/hermes/ot-ingest",        auth: true,  description: "Ingest passive OT values" },
-      { method: "GET",  path: "/api/hermes/baseline/:device", auth: true,  description: "ML Baseline per device/protocol" },
-      { method: "POST", path: "/api/hermes/scan",             auth: true,  description: "OT-Safe TCP connect scan → import into Asset Inventory" },
-      { method: "GET",  path: "/api/hermes/topology",         auth: true,  description: "OT map discovered by probes" },
-      { method: "GET",  path: "/api/hermes/download/probe",   auth: false, description: "Download Python probe script" },
-      { method: "POST", path: "/api/hermes/ask",              auth: true,  description: `Chat with Hermes (${ENV.hermesModel}) — ICS security Q&A` },
-      { method: "POST", path: "/api/hermes/asset-suggest",    auth: true,  description: `AI categorisation of a device → Asset Inventory entry (${ENV.hermesModel})` },
-      { method: "POST", path: "/api/hermes/drift-explain",    auth: true,  description: `Narrate a drift report in plain English (${ENV.hermesModel})` },
-      { method: "POST", path: "/api/hermes/automl-insight",   auth: true,  description: `Interpret AutoML metrics + suggest hyperparameter tuning (${ENV.hermesModel})` },
-      { method: "POST", path: "/api/hermes/pattern-suggest",  auth: true,  description: `Analyse anomalous traffic and generate ICS detection rules (${ENV.hermesModel})` },
+      {
+        method: "GET",
+        path: "/api/hermes/status",
+        auth: false,
+        description: "Health check and general status",
+      },
+      {
+        method: "GET",
+        path: "/api/hermes/alerts",
+        auth: true,
+        description: "Active alerts, filtered by ?since=ISO_DATE",
+      },
+      {
+        method: "GET",
+        path: "/api/hermes/alert/:id",
+        auth: true,
+        description: "Specific incident details",
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/approve/:id",
+        auth: true,
+        description: "Approve/reject correction",
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/ot-ingest",
+        auth: true,
+        description: "Ingest passive OT values",
+      },
+      {
+        method: "GET",
+        path: "/api/hermes/baseline/:device",
+        auth: true,
+        description: "ML Baseline per device/protocol",
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/scan",
+        auth: true,
+        description: "OT-Safe TCP connect scan → import into Asset Inventory",
+      },
+      {
+        method: "GET",
+        path: "/api/hermes/topology",
+        auth: true,
+        description: "OT map discovered by probes",
+      },
+      {
+        method: "GET",
+        path: "/api/hermes/download/probe",
+        auth: false,
+        description: "Download Python probe script",
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/ask",
+        auth: true,
+        description: `Chat with Hermes (${ENV.hermesModel}) — ICS security Q&A`,
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/asset-suggest",
+        auth: true,
+        description: `AI categorisation of a device → Asset Inventory entry (${ENV.hermesModel})`,
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/drift-explain",
+        auth: true,
+        description: `Narrate a drift report in plain English (${ENV.hermesModel})`,
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/automl-insight",
+        auth: true,
+        description: `Interpret AutoML metrics + suggest hyperparameter tuning (${ENV.hermesModel})`,
+      },
+      {
+        method: "POST",
+        path: "/api/hermes/pattern-suggest",
+        auth: true,
+        description: `Analyse anomalous traffic and generate ICS detection rules (${ENV.hermesModel})`,
+      },
     ],
     auth: {
       type: "API Key",
       header: "X-Hermes-Key",
       key_env: "HERMES_API_KEY",
-      current_key: process.env.HERMES_API_KEY ? "[SET]" : "hermes-dev-key-change-in-prod",
+      current_key: process.env.HERMES_API_KEY
+        ? "[SET]"
+        : "hermes-dev-key-change-in-prod",
     },
-    protocols_monitored: ["Modbus TCP", "DNP3", "PROFINET", "EtherNet/IP", "OPC-UA"],
+    protocols_monitored: [
+      "Modbus TCP",
+      "DNP3",
+      "PROFINET",
+      "EtherNet/IP",
+      "OPC-UA",
+    ],
     ml_models: ["Isolation Forest", "LSTM Autoencoder", "TRX25-XAI"],
     suggested_poll_interval_ms: 60000,
   });

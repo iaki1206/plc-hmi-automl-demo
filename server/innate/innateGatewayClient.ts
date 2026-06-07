@@ -15,36 +15,40 @@
  */
 
 export interface InnateInputPacket {
-  timestampUs:      number;
-  plcIp:            string;
-  registerAddress:  number;
-  rawValue:         number;
-  functionCode:     number;
-  isWrite:          boolean;
-  blockHash:        string;
-  protocol:         "modbus" | "s7comm" | "dnp3" | "profinet";
+  timestampUs: number;
+  plcIp: string;
+  registerAddress: number;
+  rawValue: number;
+  functionCode: number;
+  isWrite: boolean;
+  blockHash: string;
+  protocol: "modbus" | "s7comm" | "dnp3" | "profinet";
 }
 
 export interface InnateDecision {
-  timestampUs:     number;
-  plcIp:           string;
-  threatDetected:  boolean;
-  threatType:      "integrity_violation" | "dfa_violation" | "incremental_anomaly" | "none";
-  confidence:      number;
-  latencyUs:       number;
-  explanation:     string | null;
-  layer:           "innate";
+  timestampUs: number;
+  plcIp: string;
+  threatDetected: boolean;
+  threatType:
+    | "integrity_violation"
+    | "dfa_violation"
+    | "incremental_anomaly"
+    | "none";
+  confidence: number;
+  latencyUs: number;
+  explanation: string | null;
+  layer: "innate";
 }
 
 /**
  * ⚠️  STUB — Always throws. Innate Layer is not yet implemented.
  */
 export async function callInnateDetect(
-  _packet: InnateInputPacket,
+  _packet: InnateInputPacket
 ): Promise<InnateDecision> {
   throw new Error(
     "[InnateLayer] InnateGatewayClient is not yet implemented. " +
-    "The Innate Layer is a future embedded component and has not been " +
-    "evaluated on HAI 21.03. See innate/README.md."
+      "The Innate Layer is a future embedded component and has not been " +
+      "evaluated on HAI 21.03. See innate/README.md."
   );
 }

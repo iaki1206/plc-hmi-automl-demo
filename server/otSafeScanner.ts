@@ -40,12 +40,12 @@ export type SafeScanMethod =
 export type ScanIntensity = "minimal" | "low" | "medium";
 
 export interface SafeScanConfig {
-  target: string;           // CIDR (192.168.1.0/24) or single IP or range (192.168.1.1-50)
+  target: string; // CIDR (192.168.1.0/24) or single IP or range (192.168.1.1-50)
   method: SafeScanMethod;
-  delayMs: number;          // Inter-packet delay in ms (100 – 2000)
-  maxConcurrent: number;    // Max parallel pings (1 – 5)
+  delayMs: number; // Inter-packet delay in ms (100 – 2000)
+  maxConcurrent: number; // Max parallel pings (1 – 5)
   intensity: ScanIntensity;
-  timeoutMs?: number;       // Per-host timeout (default 1000 ms)
+  timeoutMs?: number; // Per-host timeout (default 1000 ms)
 }
 
 export interface SafeScanDevice {
@@ -72,11 +72,15 @@ export interface SafeScanProgress {
 // ── Utility: CIDR/range expansion ─────────────────────────────────────────────
 
 function ipToInt(ip: string): number {
-  return ip.split(".").reduce((acc, oct) => (acc << 8) + parseInt(oct, 10), 0) >>> 0;
+  return (
+    ip.split(".").reduce((acc, oct) => (acc << 8) + parseInt(oct, 10), 0) >>> 0
+  );
 }
 
 function intToIp(n: number): string {
-  return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+  return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(
+    "."
+  );
 }
 
 export function expandTargets(target: string): string[] {
@@ -105,7 +109,9 @@ export function expandTargets(target: string): string[] {
     if (parts.length === 2) {
       const startIp = parts[0].trim();
       const endPart = parts[1].trim();
-      const endIp = endPart.includes(".") ? endPart : startIp.replace(/\d+$/, endPart);
+      const endIp = endPart.includes(".")
+        ? endPart
+        : startIp.replace(/\d+$/, endPart);
       const start = ipToInt(startIp);
       const end = ipToInt(endIp);
       const hosts: string[] = [];
@@ -144,7 +150,9 @@ export async function pingHost(
     let ttl: number | null = null;
 
     if (IS_WINDOWS) {
-      const rttMatch = stdout.match(/Average\s*=\s*(\d+)ms/i) || stdout.match(/time[<=](\d+)ms/i);
+      const rttMatch =
+        stdout.match(/Average\s*=\s*(\d+)ms/i) ||
+        stdout.match(/time[<=](\d+)ms/i);
       if (rttMatch) rttMs = parseInt(rttMatch[1], 10);
       const ttlMatch = stdout.match(/TTL=(\d+)/i);
       if (ttlMatch) ttl = parseInt(ttlMatch[1], 10);
@@ -186,7 +194,11 @@ export async function readArpTable(filterSubnet?: string): Promise<ArpEntry[]> {
       for (const line of lines) {
         const m = line.match(/(\d+\.\d+\.\d+\.\d+)\s+([\w-]+)\s+(\w+)/);
         if (m && m[2] !== "ff-ff-ff-ff-ff-ff") {
-          entries.push({ ip: m[1], mac: m[2].toUpperCase().replace(/-/g, ":"), type: m[3] });
+          entries.push({
+            ip: m[1],
+            mac: m[2].toUpperCase().replace(/-/g, ":"),
+            type: m[3],
+          });
         }
       }
     } else {
@@ -201,8 +213,12 @@ export async function readArpTable(filterSubnet?: string): Promise<ArpEntry[]> {
     }
 
     if (filterSubnet) {
-      const prefix = filterSubnet.split("/")[0].split(".").slice(0, 3).join(".");
-      return entries.filter((e) => e.ip.startsWith(prefix));
+      const prefix = filterSubnet
+        .split("/")[0]
+        .split(".")
+        .slice(0, 3)
+        .join(".");
+      return entries.filter(e => e.ip.startsWith(prefix));
     }
     return entries;
   } catch {
@@ -266,7 +282,10 @@ export interface TracerouteHop {
   rttMs: number | null;
 }
 
-export async function runTraceroute(target: string, maxHops = 15): Promise<TracerouteHop[]> {
+export async function runTraceroute(
+  target: string,
+  maxHops = 15
+): Promise<TracerouteHop[]> {
   try {
     let cmd: string;
     if (IS_WINDOWS) {
@@ -291,7 +310,9 @@ export async function runTraceroute(target: string, maxHops = 15): Promise<Trace
           });
         }
       } else {
-        const m = line.match(/^\s*(\d+)\s+(?:(\d+\.\d+\.\d+\.\d+)|\*)\s+(?:([\d.]+)\s*ms|\*)/);
+        const m = line.match(
+          /^\s*(\d+)\s+(?:(\d+\.\d+\.\d+\.\d+)|\*)\s+(?:([\d.]+)\s*ms|\*)/
+        );
         if (m) {
           hops.push({
             hop: parseInt(m[1], 10),
@@ -311,7 +332,7 @@ export async function runTraceroute(target: string, maxHops = 15): Promise<Trace
 // ── Sleep helper ───────────────────────────────────────────────────────────────
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 // ── Main: runSafeScan ──────────────────────────────────────────────────────────
@@ -348,9 +369,15 @@ export async function runSafeScan(
   const delay = Math.max(100, Math.min(2000, config.delayMs));
   const maxConcurrent = Math.max(1, Math.min(5, config.maxConcurrent));
 
-  addLog(`OT Safe Scan started — method: ${config.method}, target: ${config.target}`);
-  addLog(`Safety settings: delay=${delay}ms, maxConcurrent=${maxConcurrent}, timeout=${timeoutMs}ms`);
-  addLog(`Platform: ${IS_WINDOWS ? "Windows (PowerShell/CMD)" : "Linux (bash)"}`);
+  addLog(
+    `OT Safe Scan started — method: ${config.method}, target: ${config.target}`
+  );
+  addLog(
+    `Safety settings: delay=${delay}ms, maxConcurrent=${maxConcurrent}, timeout=${timeoutMs}ms`
+  );
+  addLog(
+    `Platform: ${IS_WINDOWS ? "Windows (PowerShell/CMD)" : "Linux (bash)"}`
+  );
 
   // ── ARP Table ──────────────────────────────────────────────────────────────
   if (config.method === "arp_table" || config.method === "combined") {
@@ -371,14 +398,18 @@ export async function runSafeScan(
         method: "arp_table",
         discoveredAt: new Date(),
       });
-      addLog(`  ARP: ${entry.ip} → MAC ${entry.mac}${hostname ? ` (${hostname})` : ""}`);
+      addLog(
+        `  ARP: ${entry.ip} → MAC ${entry.mac}${hostname ? ` (${hostname})` : ""}`
+      );
     }
   }
 
   // ── Ping Sweep ─────────────────────────────────────────────────────────────
   if (config.method === "ping_sweep" || config.method === "combined") {
     const targets = expandTargets(config.target);
-    addLog(`Ping sweep: ${targets.length} hosts in range (ICMP only, no TCP/UDP probes)`);
+    addLog(
+      `Ping sweep: ${targets.length} hosts in range (ICMP only, no TCP/UDP probes)`
+    );
 
     let completed = 0;
     const found = devices.length;
@@ -387,15 +418,16 @@ export async function runSafeScan(
     for (let i = 0; i < targets.length; i += maxConcurrent) {
       const batch = targets.slice(i, i + maxConcurrent);
       const results = await Promise.all(
-        batch.map((ip) => pingHost(ip, timeoutMs).then((r) => ({ ip, ...r })))
+        batch.map(ip => pingHost(ip, timeoutMs).then(r => ({ ip, ...r })))
       );
 
       for (const r of results) {
         completed++;
         if (r.reachable) {
-          const existing = devices.find((d) => d.ip === r.ip);
+          const existing = devices.find(d => d.ip === r.ip);
           if (!existing) {
-            const hostname = config.method === "combined" ? await reverseDns(r.ip) : null;
+            const hostname =
+              config.method === "combined" ? await reverseDns(r.ip) : null;
             devices.push({
               ip: r.ip,
               hostname,
@@ -408,7 +440,9 @@ export async function runSafeScan(
               discoveredAt: new Date(),
             });
           }
-          addLog(`  PING: ${r.ip} → reachable (RTT: ${r.rttMs ?? "?"}ms, TTL: ${r.ttl ?? "?"})`);
+          addLog(
+            `  PING: ${r.ip} → reachable (RTT: ${r.rttMs ?? "?"}ms, TTL: ${r.ttl ?? "?"})`
+          );
         }
       }
 
@@ -426,13 +460,17 @@ export async function runSafeScan(
         await sleep(delay);
       }
     }
-    addLog(`Ping sweep complete: ${devices.filter((d) => d.method === "ping_sweep").length} new hosts found`);
+    addLog(
+      `Ping sweep complete: ${devices.filter(d => d.method === "ping_sweep").length} new hosts found`
+    );
   }
 
   // ── DNS Reverse Lookup ─────────────────────────────────────────────────────
   if (config.method === "dns_reverse") {
     const targets = expandTargets(config.target);
-    addLog(`DNS reverse lookup: ${targets.length} hosts (read-only, no packets to OT devices)`);
+    addLog(
+      `DNS reverse lookup: ${targets.length} hosts (read-only, no packets to OT devices)`
+    );
     for (const ip of targets) {
       const hostname = await reverseDns(ip);
       if (hostname) {
@@ -456,11 +494,13 @@ export async function runSafeScan(
   // ── NetBIOS Query ──────────────────────────────────────────────────────────
   if (config.method === "netbios") {
     const targets = expandTargets(config.target);
-    addLog(`NetBIOS name query: ${targets.length} hosts (UDP 137, single query per host)`);
+    addLog(
+      `NetBIOS name query: ${targets.length} hosts (UDP 137, single query per host)`
+    );
     for (const ip of targets) {
       const name = await netbiosQuery(ip);
       if (name) {
-        const existing = devices.find((d) => d.ip === ip);
+        const existing = devices.find(d => d.ip === ip);
         if (existing) {
           existing.netbiosName = name;
         } else {
@@ -489,7 +529,9 @@ export async function runSafeScan(
     addLog(`Traceroute complete: ${tracerouteHops.length} hops discovered`);
     for (const hop of tracerouteHops) {
       if (hop.ip) {
-        addLog(`  Hop ${hop.hop}: ${hop.ip}${hop.rttMs ? ` (${hop.rttMs}ms)` : " (*)"}`);
+        addLog(
+          `  Hop ${hop.hop}: ${hop.ip}${hop.rttMs ? ` (${hop.rttMs}ms)` : " (*)"}`
+        );
         devices.push({
           ip: hop.ip,
           hostname: hop.hostname,
@@ -506,9 +548,16 @@ export async function runSafeScan(
   }
 
   const finishedAt = new Date();
-  const durationSec = ((finishedAt.getTime() - startedAt.getTime()) / 1000).toFixed(1);
-  addLog(`Scan complete in ${durationSec}s — ${devices.length} devices discovered`);
-  addLog("OT network was NOT disturbed: no TCP SYN, no UDP flood, no banner grabbing.");
+  const durationSec = (
+    (finishedAt.getTime() - startedAt.getTime()) /
+    1000
+  ).toFixed(1);
+  addLog(
+    `Scan complete in ${durationSec}s — ${devices.length} devices discovered`
+  );
+  addLog(
+    "OT network was NOT disturbed: no TCP SYN, no UDP flood, no banner grabbing."
+  );
 
   return {
     devices,
@@ -520,6 +569,6 @@ export async function runSafeScan(
     method: config.method,
     target: config.target,
     totalHosts: expandTargets(config.target).length,
-    reachableHosts: devices.filter((d) => d.reachable).length,
+    reachableHosts: devices.filter(d => d.reachable).length,
   };
 }

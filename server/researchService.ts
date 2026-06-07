@@ -5,7 +5,7 @@ import { logger } from "./logger";
 
 /**
  * Research Service (ClipPaper)
- * 
+ *
  * Manages research notes, clipped snippets, and observations for ICS security analysts.
  * Allows users to "clip" findings into a persistent research notebook.
  */
@@ -26,8 +26,11 @@ export async function getNotes(userId?: number) {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return [];
 
-  let query = drizzleDb.select().from(researchNotes).orderBy(desc(researchNotes.isPinned), desc(researchNotes.createdAt));
-  
+  let query = drizzleDb
+    .select()
+    .from(researchNotes)
+    .orderBy(desc(researchNotes.isPinned), desc(researchNotes.createdAt));
+
   if (userId) {
     // In a real multi-tenant app, we'd filter by userId
     // query = query.where(eq(researchNotes.createdBy, userId));
@@ -48,7 +51,8 @@ export async function togglePin(id: number, isPinned: boolean) {
   const drizzleDb = await db.getDb();
   if (!drizzleDb) return;
 
-  await drizzleDb.update(researchNotes)
+  await drizzleDb
+    .update(researchNotes)
     .set({ isPinned, updatedAt: new Date() })
     .where(eq(researchNotes.id, id));
 }

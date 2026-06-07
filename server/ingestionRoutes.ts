@@ -28,13 +28,20 @@ const upload = multer({
     if ([".pcap", ".pcapng", ".csv", ".json", ".ipynb", ".pdf"].includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error("Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, IPYNB, and PDF are accepted."));
+      cb(
+        new Error(
+          "Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, IPYNB, and PDF are accepted."
+        )
+      );
     }
   },
 });
 
 // ─── Auth middleware ──────────────────────────────────────────────────────────
-async function requireAuth(req: Request, res: Response): Promise<number | null> {
+async function requireAuth(
+  req: Request,
+  res: Response
+): Promise<number | null> {
   if (!ENV.oAuthServerUrl) {
     await upsertUser({
       openId: "local-dev-user",
@@ -51,7 +58,10 @@ async function requireAuth(req: Request, res: Response): Promise<number | null> 
 
   try {
     const user = await sdk.authenticateRequest(req);
-    if (!user) { res.status(401).json({ error: "Not authenticated" }); return null; }
+    if (!user) {
+      res.status(401).json({ error: "Not authenticated" });
+      return null;
+    }
     return user.id;
   } catch {
     res.status(401).json({ error: "Authentication failed" });
@@ -59,21 +69,46 @@ async function requireAuth(req: Request, res: Response): Promise<number | null> 
   }
 }
 
-type IngestionJob = { datasetId: number; buffer: Buffer; fileType: "pcap" | "csv" | "json" | "pdf"; filename: string };
+type IngestionJob = {
+  datasetId: number;
+  buffer: Buffer;
+  fileType: "pcap" | "csv" | "json" | "pdf";
+  filename: string;
+};
 
 const ingestionQueue: IngestionJob[] = [];
 let ingestionActive = 0;
-const INGESTION_CONCURRENCY = Math.max(1, Math.min(4, Number(process.env.INGESTION_CONCURRENCY ?? 1)));
-const INGESTION_MAX_QUEUE = Math.max(10, Number(process.env.INGESTION_MAX_QUEUE ?? 100));
+const INGESTION_CONCURRENCY = Math.max(
+  1,
+  Math.min(4, Number(process.env.INGESTION_CONCURRENCY ?? 1))
+);
+const INGESTION_MAX_QUEUE = Math.max(
+  10,
+  Number(process.env.INGESTION_MAX_QUEUE ?? 100)
+);
 
 function enqueueIngestion(job: IngestionJob) {
   if (ingestionQueue.length >= INGESTION_MAX_QUEUE) {
-    logger.warn("[Ingestion] Queue full, rejecting job", { datasetId: job.datasetId, queued: ingestionQueue.length });
-    broadcastProgress({ type: "error", datasetId: job.datasetId, progress: 0, message: "Ingestion queue is full. Try again later.", status: "error" });
+    logger.warn("[Ingestion] Queue full, rejecting job", {
+      datasetId: job.datasetId,
+      queued: ingestionQueue.length,
+    });
+    broadcastProgress({
+      type: "error",
+      datasetId: job.datasetId,
+      progress: 0,
+      message: "Ingestion queue is full. Try again later.",
+      status: "error",
+    });
     return;
   }
   ingestionQueue.push(job);
-  logger.info("[Ingestion] Job enqueued", { datasetId: job.datasetId, filename: job.filename, queued: ingestionQueue.length, concurrency: INGESTION_CONCURRENCY });
+  logger.info("[Ingestion] Job enqueued", {
+    datasetId: job.datasetId,
+    filename: job.filename,
+    queued: ingestionQueue.length,
+    concurrency: INGESTION_CONCURRENCY,
+  });
   void drainIngestionQueue();
 }
 
@@ -91,12 +126,17 @@ async function drainIngestionQueue() {
 async function runIngestionJob(job: IngestionJob) {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
-    logger.error("[Ingestion] Database unavailable for job", { datasetId: job.datasetId });
+    logger.error("[Ingestion] Database unavailable for job", {
+      datasetId: job.datasetId,
+    });
     return;
   }
 
   const startedAt = Date.now();
-  logger.info("[Ingestion] Job started", { datasetId: job.datasetId, filename: job.filename });
+  logger.info("[Ingestion] Job started", {
+    datasetId: job.datasetId,
+    filename: job.filename,
+  });
   try {
     await parseAndPersistIngestedDataset({
       drizzleDb,
@@ -104,84 +144,132 @@ async function runIngestionJob(job: IngestionJob) {
       buffer: job.buffer,
       fileType: job.fileType,
       filename: job.filename,
-      onProgress: ({ datasetId, progress, message, status, rowsParsed, totalRows }) => {
-        broadcastProgress({ type: "progress", datasetId, progress, message, status, rowsParsed, totalRows });
+      onProgress: ({
+        datasetId,
+        progress,
+        message,
+        status,
+        rowsParsed,
+        totalRows,
+      }) => {
+        broadcastProgress({
+          type: "progress",
+          datasetId,
+          progress,
+          message,
+          status,
+          rowsParsed,
+          totalRows,
+        });
       },
     });
-    logger.info("[Ingestion] Job completed", { datasetId: job.datasetId, filename: job.filename, durationMs: Date.now() - startedAt });
+    logger.info("[Ingestion] Job completed", {
+      datasetId: job.datasetId,
+      filename: job.filename,
+      durationMs: Date.now() - startedAt,
+    });
   } catch (err: any) {
-    logger.error("[Ingestion] Job failed", { datasetId: job.datasetId, filename: job.filename, message: String(err?.message ?? err), durationMs: Date.now() - startedAt });
+    logger.error("[Ingestion] Job failed", {
+      datasetId: job.datasetId,
+      filename: job.filename,
+      message: String(err?.message ?? err),
+      durationMs: Date.now() - startedAt,
+    });
   }
 }
 
 // ─── Route registration ───────────────────────────────────────────────────────
 export function registerIngestionRoutes(app: Express) {
   // POST /api/ingest/upload
-  app.post("/api/ingest/upload", upload.single("file"), async (req: Request, res: Response) => {
-    const userId = await requireAuth(req, res);
-    if (userId === null) return;
+  app.post(
+    "/api/ingest/upload",
+    upload.single("file"),
+    async (req: Request, res: Response) => {
+      const userId = await requireAuth(req, res);
+      if (userId === null) return;
 
-    if (!req.file) {
-      res.status(400).json({ error: "No file provided." });
-      return;
-    }
-
-    const { originalname, buffer, size } = req.file;
-    const ext = path.extname(originalname).toLowerCase().replace(".", "");
-    // .ipynb is a JSON superset — treat as json for parsing purposes
-    const fileType = (ext === "pcapng" ? "pcap" : ext === "ipynb" ? "json" : ext) as "pcap" | "csv" | "json" | "pdf";
-    const fileHash = crypto.createHash("sha256").update(buffer).digest("hex");
-
-    const drizzleDb = await getDb();
-    if (!drizzleDb) {
-      res.status(500).json({ error: "Database unavailable." });
-      return;
-    }
-
-    try {
-      // Upload raw file to S3 for archival
-      let s3Key: string | undefined;
-      let s3Url: string | undefined;
-      try {
-        const suffix = Date.now().toString(36);
-        s3Key = `ingestion/${userId}-${suffix}-${originalname}`;
-        const stored = await storagePut(s3Key, buffer, req.file.mimetype || "application/octet-stream");
-        s3Url = stored.url;
-      } catch (s3Err) {
-        logger.warn("[Ingestion] S3 upload failed, continuing without archival:", s3Err);
+      if (!req.file) {
+        res.status(400).json({ error: "No file provided." });
+        return;
       }
 
-      // Create dataset record
-      const [insertResult] = await drizzleDb.insert(ingestedDatasets).values({
-        filename: originalname,
-        fileType,
-        fileSizeBytes: size,
-        fileHash,
-        s3Key: s3Key ?? null,
-        s3Url: s3Url ?? null,
-        status: "uploading",
-        totalRows: 0,
-        attackRows: 0,
-        normalRows: 0,
-        syncedToTraffic: false,
-        syncedToBaseline: false,
-        syncedToIncidents: false,
-        syncedToAutoml: false,
-        uploadedBy: userId,
-        uploadedAt: new Date(),
-      });
+      const { originalname, buffer, size } = req.file;
+      const ext = path.extname(originalname).toLowerCase().replace(".", "");
+      // .ipynb is a JSON superset — treat as json for parsing purposes
+      const fileType = (
+        ext === "pcapng" ? "pcap" : ext === "ipynb" ? "json" : ext
+      ) as "pcap" | "csv" | "json" | "pdf";
+      const fileHash = crypto.createHash("sha256").update(buffer).digest("hex");
 
-      const datasetId = (insertResult as any).insertId as number;
+      const drizzleDb = await getDb();
+      if (!drizzleDb) {
+        res.status(500).json({ error: "Database unavailable." });
+        return;
+      }
 
-      // Parse in background (non-blocking)
-      setImmediate(() => enqueueIngestion({ datasetId, buffer, fileType, filename: originalname }));
+      try {
+        // Upload raw file to S3 for archival
+        let s3Key: string | undefined;
+        let s3Url: string | undefined;
+        try {
+          const suffix = Date.now().toString(36);
+          s3Key = `ingestion/${userId}-${suffix}-${originalname}`;
+          const stored = await storagePut(
+            s3Key,
+            buffer,
+            req.file.mimetype || "application/octet-stream"
+          );
+          s3Url = stored.url;
+        } catch (s3Err) {
+          logger.warn(
+            "[Ingestion] S3 upload failed, continuing without archival:",
+            s3Err
+          );
+        }
 
-      res.json({ success: true, datasetId, message: `File "${originalname}" uploaded. Parsing in progress...` });
-    } catch (err: any) {
-      logger.error("[Ingestion] Upload error:", err);
-      res.status(500).json({ error: err.message ?? "Upload failed." });
+        // Create dataset record
+        const [insertResult] = await drizzleDb.insert(ingestedDatasets).values({
+          filename: originalname,
+          fileType,
+          fileSizeBytes: size,
+          fileHash,
+          s3Key: s3Key ?? null,
+          s3Url: s3Url ?? null,
+          status: "uploading",
+          totalRows: 0,
+          attackRows: 0,
+          normalRows: 0,
+          syncedToTraffic: false,
+          syncedToBaseline: false,
+          syncedToIncidents: false,
+          syncedToAutoml: false,
+          uploadedBy: userId,
+          uploadedAt: new Date(),
+        });
+
+        const datasetId = (insertResult as any).insertId as number;
+
+        // Parse in background (non-blocking)
+        setImmediate(() =>
+          enqueueIngestion({
+            datasetId,
+            buffer,
+            fileType,
+            filename: originalname,
+          })
+        );
+
+        res.json({
+          success: true,
+          datasetId,
+          message: `File "${originalname}" uploaded. Parsing in progress...`,
+        });
+      } catch (err: any) {
+        logger.error("[Ingestion] Upload error:", err);
+        res.status(500).json({ error: err.message ?? "Upload failed." });
+      }
     }
-  });
+  );
 
   // GET /api/ingest/status/:id
   app.get("/api/ingest/status/:id", async (req: Request, res: Response) => {
@@ -189,13 +277,26 @@ export function registerIngestionRoutes(app: Express) {
     if (userId === null) return;
 
     const id = parseInt(req.params.id);
-    if (isNaN(id)) { res.status(400).json({ error: "Invalid dataset ID." }); return; }
+    if (isNaN(id)) {
+      res.status(400).json({ error: "Invalid dataset ID." });
+      return;
+    }
 
     const drizzleDb = await getDb();
-    if (!drizzleDb) { res.status(500).json({ error: "Database unavailable." }); return; }
+    if (!drizzleDb) {
+      res.status(500).json({ error: "Database unavailable." });
+      return;
+    }
 
-    const rows = await drizzleDb.select().from(ingestedDatasets).where(eq(ingestedDatasets.id, id)).limit(1);
-    if (!rows.length) { res.status(404).json({ error: "Dataset not found." }); return; }
+    const rows = await drizzleDb
+      .select()
+      .from(ingestedDatasets)
+      .where(eq(ingestedDatasets.id, id))
+      .limit(1);
+    if (!rows.length) {
+      res.status(404).json({ error: "Dataset not found." });
+      return;
+    }
     res.json(rows[0]);
   });
 }

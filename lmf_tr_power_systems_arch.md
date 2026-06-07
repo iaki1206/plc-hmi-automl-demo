@@ -2,7 +2,7 @@
 
 Acest document definește specificațiile tehnice și arhitectura de cod în **Rust (embedded, `#![no_std]`)** pentru modulul de securitate co-rezident **LMF-TR**.
 
-Limbajul Rust garantează la nivel de compilare (prin *borrow checker* și *ownership*) absența vulnerabilităților de memorie (data races, buffer overflows), făcându-l ideal pentru securizarea infrastructurilor critice de putere (ex: relee IEC 61850).
+Limbajul Rust garantează la nivel de compilare (prin _borrow checker_ și _ownership_) absența vulnerabilităților de memorie (data races, buffer overflows), făcându-l ideal pentru securizarea infrastructurilor critice de putere (ex: relee IEC 61850).
 
 Mediul de execuție exclude alocările dinamice (`no_alloc`), bazându-se pe structuri alocate static pe stack sau pe BSS.
 
@@ -60,7 +60,7 @@ pub fn inspect_memory_chunk(state: &mut ScanState, regions: &[MemoryRegion]) {
 
     while state.current_region_idx < regions.len() {
         let region = &regions[state.current_region_idx];
-        
+
         // Citim în chunk-uri de 32 de bytes
         let mut chunk_size = 32;
         if state.current_offset + chunk_size > region.size {
@@ -68,7 +68,7 @@ pub fn inspect_memory_chunk(state: &mut ScanState, regions: &[MemoryRegion]) {
         }
 
         let chunk_addr = region.base_addr + state.current_offset;
-        
+
         // Execută logica grea de hashing/CRC
         unsafe { calculate_integrity_chunk(chunk_addr, chunk_size) };
 
@@ -83,7 +83,7 @@ pub fn inspect_memory_chunk(state: &mut ScanState, regions: &[MemoryRegion]) {
         let elapsed = unsafe { hw_get_time_us() } - start_time;
         if elapsed >= LMF_TR_MAX_WCET_US {
             // Predăm controlul înapoi RTOS-ului/buclei principale
-            return; 
+            return;
         }
     }
 
@@ -119,7 +119,7 @@ pub struct TelemetryExport {
 }
 
 impl TelemetryExport {
-    /// Inițializează coada și returnează producătorul. 
+    /// Inițializează coada și returnează producătorul.
     /// Consumatorul va fi dat task-ului de rețea.
     pub unsafe fn init() -> (
         Producer<'static, PowerGridTelemetry, TELEMETRY_BUFFER_SIZE>,
@@ -194,7 +194,7 @@ impl PowerDynamicState {
 
         // Z-score calculation
         let std_dev = sqrtf(self.ewma_variance);
-        
+
         if std_dev > 0.0001 {
             fabsf(new_value - self.ewma_mean) / std_dev
         } else {
@@ -250,7 +250,7 @@ impl LmfTrWatchdog {
         if self.failed_cycles >= self.max_allowed_failures {
             // FAIL-SAFE TRIGGERED
             self.current_state = LmfTrHealthState::Bypassed;
-            
+
             // Logăm critic doar prima dată când se declanșează bypass-ul
             unsafe { hw_log_critical_error("LMF-TR CPU Starvation -> Entering BYPASS mode."); }
         }
@@ -287,10 +287,10 @@ fn rtos_protection_relay_task(
     loop {
         // 1. Citește intrări fizice (Tensiuni, Curenți, PMU)
         read_grid_inputs();
-        
+
         // 2. Protecții critice (Distanță, Diferențială) - PRIORITATE MAXIMĂ
         run_protection_algorithms();
-        
+
         // 3. Ieșiri (Comenzi Breaker)
         update_breaker_outputs();
 
@@ -298,16 +298,16 @@ fn rtos_protection_relay_task(
         if watchdog.current_state == LmfTrHealthState::Active {
             let current_time = unsafe { hw_get_time_us() };
             watchdog.tick(current_time, LMF_TR_MAX_WCET_US);
-            
+
             // Dacă tick-ul nu ne-a oprit, continuăm
             if watchdog.current_state != LmfTrHealthState::Bypassed {
                 // Fragmentare temporală
                 inspect_memory_chunk(&mut scan_state, memory_map);
-                
+
                 // Calcul deviație Smart Grid
                 let current_voltage = get_latest_voltage();
                 let z_score = grid_state.update_grid_deviation(current_voltage, false);
-                
+
                 // Export de date Lock-Free (fără a bloca bucla)
                 TelemetryExport::push_data(&mut producer, PowerGridTelemetry {
                     timestamp_us: unsafe { hw_get_time_us() },
@@ -315,7 +315,7 @@ fn rtos_protection_relay_task(
                     statistical_deviation_zscore: z_score,
                     security_event_code: 0,
                 });
-                
+
                 // Sănătate confirmată
                 watchdog.kick(unsafe { hw_get_time_us() });
             }

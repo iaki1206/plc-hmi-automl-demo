@@ -12,27 +12,32 @@ const execPromise = util.promisify(exec);
 
 // Mapping of dataset names to their default remote URL paths
 const DATASET_URL_MAP: Record<string, string> = {
-  "BATADAL": "Batadal/BATADAL_dataset04.csv", // A generic path, Hermes will adjust if needed
-  "SWaT": "Swat/SWaT_Dataset_Normal_v1.csv",
-  "WADI": "WADI/WADI_14days.csv",
-  "CISS": "CISS/CISS_dataset.csv",
-  "EPIC": "EPIC/EPIC_dataset.csv",
-  "IoT": "IoT/IoT_Network.csv",
-  "Blaq_0": "Blaq_0/Blaq_0.csv"
+  BATADAL: "Batadal/BATADAL_dataset04.csv", // A generic path, Hermes will adjust if needed
+  SWaT: "Swat/SWaT_Dataset_Normal_v1.csv",
+  WADI: "WADI/WADI_14days.csv",
+  CISS: "CISS/CISS_dataset.csv",
+  EPIC: "EPIC/EPIC_dataset.csv",
+  IoT: "IoT/IoT_Network.csv",
+  Blaq_0: "Blaq_0/Blaq_0.csv",
 };
 
 export const automlRouter = router({
   trainDataset: protectedProcedure
-    .input(z.object({
-      datasetName: z.string()
-    }))
+    .input(
+      z.object({
+        datasetName: z.string(),
+      })
+    )
     .mutation(async ({ input }) => {
       const { datasetName } = input;
       const tailscaleIp = "100.103.7.46:8080";
-      const datasetPath = DATASET_URL_MAP[datasetName] || `${datasetName}/${datasetName}.csv`;
+      const datasetPath =
+        DATASET_URL_MAP[datasetName] || `${datasetName}/${datasetName}.csv`;
       const remoteUrl = `http://${tailscaleIp}/Resurse_10GB_Cloud/${datasetPath}`;
 
-      logger.info(`[AutoML] Initiating training for ${datasetName}. Remote URL: ${remoteUrl}`);
+      logger.info(
+        `[AutoML] Initiating training for ${datasetName}. Remote URL: ${remoteUrl}`
+      );
 
       // 1. Ask Hermes to generate the Python script
       const prompt = `You are Hermes, an expert in ICS/OT anomaly detection.
@@ -57,16 +62,19 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
           body: JSON.stringify({
             model: ENV.hermesModel,
             prompt: prompt,
-            stream: false
-          })
+            stream: false,
+          }),
         });
 
         if (!ollamaRes.ok) {
           throw new Error("Ollama generation failed");
         }
-        
+
         const data = await ollamaRes.json();
-        generatedCode = data.response.replace(/```python\n?/g, "").replace(/```\n?/g, "").trim();
+        generatedCode = data.response
+          .replace(/```python\n?/g, "")
+          .replace(/```\n?/g, "")
+          .trim();
         logger.info("[AutoML] Successfully generated Python code via Hermes.");
       } catch (err) {
         logger.error(`[AutoML] Hermes code generation error: ${err}`);
@@ -85,11 +93,11 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
       // 3. Execute the script asynchronously
       // We don't await the full training here to avoid blocking the HTTP request for 10 minutes.
       // We start the process and return immediately.
-      
+
       const child = spawn("python", [scriptPath], {
         cwd: process.cwd(),
         detached: true,
-        stdio: "ignore" // Ignore stdout/err to let it run in background safely
+        stdio: "ignore", // Ignore stdout/err to let it run in background safely
       });
       child.unref();
 
@@ -97,18 +105,26 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
         success: true,
         message: `Agentic training started for ${datasetName}`,
         scriptPath: scriptPath,
-        codePreview: generatedCode.substring(0, 300) + "..."
+        codePreview: generatedCode.substring(0, 300) + "...",
       };
     }),
 
   quantizeEdge: protectedProcedure
-    .input(z.object({
-      modelPath: z.string().optional()
-    }))
+    .input(
+      z.object({
+        modelPath: z.string().optional(),
+      })
+    )
     .mutation(async ({ input }) => {
-      const scriptPath = path.join(process.cwd(), "neoagent", "quantize_model.py");
+      const scriptPath = path.join(
+        process.cwd(),
+        "neoagent",
+        "quantize_model.py"
+      );
       try {
-        const { stdout } = await execPromise(`python ${scriptPath} ${input.modelPath || ""}`);
+        const { stdout } = await execPromise(
+          `python ${scriptPath} ${input.modelPath || ""}`
+        );
         return JSON.parse(stdout.trim());
       } catch (err: any) {
         logger.error("[Edge Quantize] Failed:", err);

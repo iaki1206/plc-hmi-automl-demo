@@ -1,6 +1,6 @@
 # LMF-TR: Serializare și Export OPC UA / MQTT în Rust `no_std`
 
-Acest document detaliază arhitectura consumatorului (Network Task) din modulul LMF-TR. Rolul său este să extragă telemetria din coada Lock-Free `heapless::spsc::Queue` și să o transmită în rețea. 
+Acest document detaliază arhitectura consumatorului (Network Task) din modulul LMF-TR. Rolul său este să extragă telemetria din coada Lock-Free `heapless::spsc::Queue` și să o transmită în rețea.
 
 Într-un mediu `no_std` (fără alocator de memorie - heap), crearea payload-urilor trebuie făcută in-place, folosind buffere statice sau pe stack, prevenind complet fragmentarea memoriei - o cauză principală a crash-urilor în sistemele embedded pe termen lung.
 
@@ -16,7 +16,7 @@ Pentru platforme IoT sau colectoare Cloud, formatul JSON prin MQTT este standard
 use serde::Serialize;
 use serde_json_core::to_slice;
 
-// Definim exact aceeasi structura scoasa din SPSC Queue, 
+// Definim exact aceeasi structura scoasa din SPSC Queue,
 // dar adaugam derivarea macro-ului Serialize
 #[derive(Clone, Copy, Serialize)]
 pub struct PowerGridTelemetry {
@@ -39,7 +39,7 @@ impl MqttExporter {
         match to_slice(telemetry, &mut buffer) {
             Ok(bytes_written) => {
                 let payload = &buffer[..bytes_written];
-                
+
                 // Trimite payload-ul prin MQTT
                 // minimq_client.publish("lmftr/telemetry/device123", payload, QoS::AtMostOnce, ...);
             },
@@ -53,6 +53,7 @@ impl MqttExporter {
 ```
 
 **Avantaje:**
+
 - **Zero-allocation:** Nu se fragmentează memoria SRAM.
 - **Siguranță temporală:** Timpul de serializare este $O(1)$ legat de dimensiunea structurii.
 
@@ -61,7 +62,7 @@ impl MqttExporter {
 ## 2. Export prin OPC UA PubSub (UADP / UDP Binar)
 
 În medii de putere stricte (Substații IEC 61850), MQTT / TCP este considerat prea lent din cauza resend-urilor și a handshake-ului (aprox. 3-way handshake).
-**OPC UA PubSub (UADP)** peste protocolul UDP (User Datagram Protocol) este preferat: modulul doar "aruncă" un pachet binar pe rețea în regim de Broadcast/Multicast (Fire-and-Forget). 
+**OPC UA PubSub (UADP)** peste protocolul UDP (User Datagram Protocol) este preferat: modulul doar "aruncă" un pachet binar pe rețea în regim de Broadcast/Multicast (Fire-and-Forget).
 
 Serializarea binară este trivială în Rust și extrem de rapidă.
 
@@ -83,7 +84,7 @@ impl OpcUaPubSubExporter {
 
         // 1. Scriere UADP Header
         buffer[offset] = UADP_VERSION; offset += 1; // Bit 0-3: Version
-        
+
         // Publisher ID (u16 -> Little Endian)
         buffer[offset..offset+2].copy_from_slice(&UADP_PUBLISHER_ID.to_le_bytes());
         offset += 2;
@@ -116,6 +117,7 @@ impl OpcUaPubSubExporter {
 ```
 
 **Avantaje OPC UA PubSub (UDP):**
+
 - **Overhead minim:** Binar pur (fără tag-uri JSON/XML). Câteva zeci de instrucțiuni de procesor pentru pregătirea pachetului.
 - **Fire-and-Forget:** Nu blochează niciodată așteptând ACK de la server (ca în TCP). Dacă rețeaua e congestionată, pachetul se pierde, dar echipamentul industrial nu este încetinit.
 - **Microsecunde:** Generarea unui astfel de payload în Rust bare-metal durează mai puțin de $1\mu s$.
@@ -141,11 +143,11 @@ pub fn network_export_task(
     // Consumăm absolut toate datele adunate în coadă din ultimul tick
     // Pop() este lock-free O(1)
     while let Some(telemetry) = consumer.dequeue() {
-        
+
         // Decizie de rutare: Cloud vs Local SCADA
         // Exportam spre IT Data Lake / AutoML
         mqtt_exporter.publish_telemetry(&telemetry);
-        
+
         // Exportam spre OT DCS / Sistem SCADA Local
         opcua_exporter.publish_telemetry(&telemetry);
     }
@@ -153,7 +155,9 @@ pub fn network_export_task(
 ```
 
 ## Rezumat de performanță (Cercetare)
+
 Abordarea Rust `no_std` demonstrează pentru lucrarea ta:
+
 1. **Zero Heap Allocation:** Absența garbage collection-ului sau a defragmentării memoriei.
 2. **Deterministic Data Transfer:** Preluarea cu `Consumer::dequeue()` și formatarea se execută într-un număr predictibil de cicluri CPU.
 3. **Izolare:** Căderea rețelei, deconectarea MQTT sau congestia UDP nu pot propaga blocaje (`backpressure`) către `Producer` (care este bucla vitală a controlerului), deoarece singura legătură este bufferul prealocat din care Producerul pur și simplu face `drop` la pachete noi dacă e plin.

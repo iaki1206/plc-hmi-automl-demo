@@ -28,10 +28,13 @@ export function startPlcCollector(): void {
   isRunning = true;
 
   const devices = getConfiguredDevices();
-  logger.info(`[OT Collector] Starting — ${devices.length} device(s) @ ${INTERVAL_MS}ms`, {
-    devices: devices.map(d => `${d.vendor}/${d.deviceClass}:${d.deviceId}`),
-    live: process.env.LIVE_DATA_ENABLED === "1",
-  });
+  logger.info(
+    `[OT Collector] Starting — ${devices.length} device(s) @ ${INTERVAL_MS}ms`,
+    {
+      devices: devices.map(d => `${d.vendor}/${d.deviceClass}:${d.deviceId}`),
+      live: process.env.LIVE_DATA_ENABLED === "1",
+    }
+  );
 
   collectorInterval = setInterval(async () => {
     const tickStart = Date.now();
@@ -42,7 +45,9 @@ export function startPlcCollector(): void {
         broadcastPlcTelemetry(snapshot as any);
 
         // Log evenimentele critice
-        const critical = snapshot.security_events.filter(e => e.level === "CRITICAL");
+        const critical = snapshot.security_events.filter(
+          e => e.level === "CRITICAL"
+        );
         if (critical.length > 0) {
           logger.warn("[OT Collector] Critical security event", {
             deviceId: device.deviceId,
@@ -72,9 +77,14 @@ export function startPlcCollector(): void {
 }
 
 export function stopPlcCollector(): void {
-  if (collectorInterval) { clearInterval(collectorInterval); collectorInterval = null; }
+  if (collectorInterval) {
+    clearInterval(collectorInterval);
+    collectorInterval = null;
+  }
   isRunning = false;
   logger.info("[OT Collector] Stopped");
 }
 
-export function isCollectorRunning(): boolean { return isRunning; }
+export function isCollectorRunning(): boolean {
+  return isRunning;
+}

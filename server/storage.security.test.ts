@@ -13,7 +13,9 @@ describe("storage helpers (security)", () => {
     globalThis.fetch = fetchSpy;
 
     const { storagePut } = await import("./storage");
-    await expect(storagePut("../secrets.txt", "x", "text/plain")).rejects.toThrow(/storage key/i);
+    await expect(
+      storagePut("../secrets.txt", "x", "text/plain")
+    ).rejects.toThrow(/storage key/i);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -36,7 +38,8 @@ describe("storage helpers (security)", () => {
     globalThis.fetch = fetchSpy;
 
     const { storageGet } = await import("./storage");
-    await expect(storageGet("uploads/file.csv")).rejects.toThrow(/external url/i);
+    await expect(storageGet("uploads/file.csv")).rejects.toThrow(
+      /external url/i
+    );
   });
 });
-

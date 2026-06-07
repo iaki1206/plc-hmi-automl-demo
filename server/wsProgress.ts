@@ -16,7 +16,7 @@ import type { OtTelemetrySnapshot } from "./plcS7Service";
 interface ProgressMessage {
   type: "progress" | "status" | "complete" | "error";
   datasetId: number;
-  progress?: number;       // 0-100
+  progress?: number; // 0-100
   message?: string;
   rowsParsed?: number;
   totalRows?: number;
@@ -26,7 +26,7 @@ interface ProgressMessage {
 // Map of datasetId → Set of connected WebSocket clients
 const subscribers = new Map<number, Set<WebSocket>>();
 const dashboardSubscribers = new Set<WebSocket>();
-const plcSubscribers = new Set<WebSocket>();      // LMF-TR telemetrie PLC
+const plcSubscribers = new Set<WebSocket>(); // LMF-TR telemetrie PLC
 
 let wss: WebSocketServer | null = null;
 
@@ -41,7 +41,7 @@ export function initWebSocketServer(httpServer: Server) {
       if (!validPaths.includes(url.pathname)) {
         return;
       }
-      wss!.handleUpgrade(req, socket, head, (ws) => {
+      wss!.handleUpgrade(req, socket, head, ws => {
         wss!.emit("connection", ws, req);
       });
     } catch {
@@ -62,46 +62,79 @@ export function initWebSocketServer(httpServer: Server) {
       dashboardSubscribers.add(ws);
       try {
         ws.send(JSON.stringify({ type: "connected", channel: "dashboard" }));
-      } catch {
-      }
+      } catch {}
       ws.on("close", () => dashboardSubscribers.delete(ws));
-      ws.on("error", () => { /* ignore */ });
+      ws.on("error", () => {
+        /* ignore */
+      });
       return;
     }
 
     // ─── Canal LMF-TR PLC Telemetry ─────────────────────────────────────────
     if (path === "/api/ws/plc") {
       if (plcSubscribers.size >= 100) {
-        try { ws.close(1008, "Too many PLC subscribers"); } catch { /* ignore */ }
+        try {
+          ws.close(1008, "Too many PLC subscribers");
+        } catch {
+          /* ignore */
+        }
         return;
       }
       plcSubscribers.add(ws);
       try {
-        ws.send(JSON.stringify({ type: "connected", channel: "plc", module: "LMF-TR-v2" }));
-      } catch { /* ignore */ }
-      ws.on("message", (raw) => {
+        ws.send(
+          JSON.stringify({
+            type: "connected",
+            channel: "plc",
+            module: "LMF-TR-v2",
+          })
+        );
+      } catch {
+        /* ignore */
+      }
+      ws.on("message", raw => {
         // Canal bidirecțional: acceptă SafetyCommands de la frontend
         try {
           const msg = JSON.parse(toUtf8String(raw));
-          if (msg?.type === "safety_command" && typeof msg.plc_id === "string") {
+          if (
+            msg?.type === "safety_command" &&
+            typeof msg.plc_id === "string"
+          ) {
             // Import dinamic pentru a evita circular dependency
-            import("./plcS7Service").then(({ executeSafetyCommand }) => {
-              const ok = executeSafetyCommand(msg.plc_id, msg.command);
-              try {
-                ws.send(JSON.stringify({ type: "command_ack", plc_id: msg.plc_id, command: msg.command, success: ok }));
-              } catch { /* ignore */ }
-            }).catch(() => { /* ignore */ });
+            import("./plcS7Service")
+              .then(({ executeSafetyCommand }) => {
+                const ok = executeSafetyCommand(msg.plc_id, msg.command);
+                try {
+                  ws.send(
+                    JSON.stringify({
+                      type: "command_ack",
+                      plc_id: msg.plc_id,
+                      command: msg.command,
+                      success: ok,
+                    })
+                  );
+                } catch {
+                  /* ignore */
+                }
+              })
+              .catch(() => {
+                /* ignore */
+              });
           }
-        } catch { /* ignore malformed */ }
+        } catch {
+          /* ignore malformed */
+        }
       });
       ws.on("close", () => plcSubscribers.delete(ws));
-      ws.on("error", () => { /* ignore */ });
+      ws.on("error", () => {
+        /* ignore */
+      });
       return;
     }
 
     let subscribedDatasetId = -1;
 
-    ws.on("message", (raw) => {
+    ws.on("message", raw => {
       try {
         const messageSize = getRawDataSize(raw);
         if (messageSize > 4096) {
@@ -110,9 +143,16 @@ export function initWebSocketServer(httpServer: Server) {
         }
 
         const msg = JSON.parse(toUtf8String(raw));
-        if (msg?.type === "subscribe" && Number.isSafeInteger(msg.datasetId) && msg.datasetId >= 0) {
+        if (
+          msg?.type === "subscribe" &&
+          Number.isSafeInteger(msg.datasetId) &&
+          msg.datasetId >= 0
+        ) {
           const nextDatasetId = msg.datasetId as number;
-          if (subscribedDatasetId >= 0 && subscribedDatasetId !== nextDatasetId) {
+          if (
+            subscribedDatasetId >= 0 &&
+            subscribedDatasetId !== nextDatasetId
+          ) {
             subscribers.get(subscribedDatasetId)?.delete(ws);
             if (subscribers.get(subscribedDatasetId)?.size === 0) {
               subscribers.delete(subscribedDatasetId);
@@ -120,7 +160,8 @@ export function initWebSocketServer(httpServer: Server) {
           }
 
           subscribedDatasetId = nextDatasetId;
-          if (!subscribers.has(subscribedDatasetId)) subscribers.set(subscribedDatasetId, new Set());
+          if (!subscribers.has(subscribedDatasetId))
+            subscribers.set(subscribedDatasetId, new Set());
           const set = subscribers.get(subscribedDatasetId)!;
           if (set.size >= 200) {
             ws.close(1008, "Too many subscribers");
@@ -128,7 +169,12 @@ export function initWebSocketServer(httpServer: Server) {
           }
           set.add(ws);
           // Acknowledge subscription
-          ws.send(JSON.stringify({ type: "subscribed", datasetId: subscribedDatasetId }));
+          ws.send(
+            JSON.stringify({
+              type: "subscribed",
+              datasetId: subscribedDatasetId,
+            })
+          );
         }
       } catch {
         // Ignore malformed messages
@@ -149,7 +195,9 @@ export function initWebSocketServer(httpServer: Server) {
     });
   });
 
-  logger.info("[WS] WebSocket server initialised at /ws/progress, /api/ws, /api/ws/plc");
+  logger.info(
+    "[WS] WebSocket server initialised at /ws/progress, /api/ws, /api/ws/plc"
+  );
 }
 
 function getRawDataSize(raw: unknown): number {
@@ -157,7 +205,10 @@ function getRawDataSize(raw: unknown): number {
   if (Buffer.isBuffer(raw)) return raw.length;
   if (raw instanceof ArrayBuffer) return raw.byteLength;
   if (Array.isArray(raw)) {
-    return raw.reduce((sum: number, chunk: unknown) => sum + getRawDataSize(chunk), 0);
+    return raw.reduce(
+      (sum: number, chunk: unknown) => sum + getRawDataSize(chunk),
+      0
+    );
   }
   return 0;
 }
@@ -167,8 +218,12 @@ function toUtf8String(raw: unknown): string {
   if (Buffer.isBuffer(raw)) return raw.toString("utf8");
   if (raw instanceof ArrayBuffer) return Buffer.from(raw).toString("utf8");
   if (Array.isArray(raw)) {
-    const chunks = raw.map((c) =>
-      Buffer.isBuffer(c) ? c : c instanceof ArrayBuffer ? Buffer.from(c) : Buffer.from(String(c))
+    const chunks = raw.map(c =>
+      Buffer.isBuffer(c)
+        ? c
+        : c instanceof ArrayBuffer
+          ? Buffer.from(c)
+          : Buffer.from(String(c))
     );
     return Buffer.concat(chunks).toString("utf8");
   }
@@ -191,7 +246,10 @@ export function broadcastProgress(msg: ProgressMessage) {
 
 export function broadcastActiveThreats(activeThreats: number) {
   if (dashboardSubscribers.size === 0) return;
-  const payload = JSON.stringify({ type: "activeThreats", activeThreats: Math.max(0, Number(activeThreats) || 0) });
+  const payload = JSON.stringify({
+    type: "activeThreats",
+    activeThreats: Math.max(0, Number(activeThreats) || 0),
+  });
   for (const client of Array.from(dashboardSubscribers)) {
     if (client.readyState === WebSocket.OPEN) {
       client.send(payload);
@@ -230,7 +288,11 @@ export function broadcastPlcTelemetry(snapshot: OtTelemetrySnapshot) {
   const payload = JSON.stringify({ type: "plc_telemetry", data: snapshot });
   for (const client of Array.from(plcSubscribers)) {
     if (client.readyState === WebSocket.OPEN) {
-      try { client.send(payload); } catch { /* ignore */ }
+      try {
+        client.send(payload);
+      } catch {
+        /* ignore */
+      }
     }
   }
 }
@@ -240,7 +302,10 @@ export function broadcastPlcTelemetry(snapshot: OtTelemetrySnapshot) {
  */
 export function getWsSubscriberCounts() {
   return {
-    progress: Array.from(subscribers.values()).reduce((s, set) => s + set.size, 0),
+    progress: Array.from(subscribers.values()).reduce(
+      (s, set) => s + set.size,
+      0
+    ),
     dashboard: dashboardSubscribers.size,
     plc: plcSubscribers.size,
   };

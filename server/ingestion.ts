@@ -9,7 +9,6 @@ import { ingestedDatasets } from "../drizzle/schema";
 import { logger } from "./logger";
 import { broadcastProgress } from "./wsProgress";
 
-
 // ─── TRK25 Feature Extraction ─────────────────────────────────────────────────
 
 /**
@@ -44,7 +43,11 @@ function deterministicHash(seed: string): number {
 /**
  * Detect protocol from port numbers.
  */
-function detectProtocol(srcPort?: number, dstPort?: number, proto?: string): string {
+function detectProtocol(
+  srcPort?: number,
+  dstPort?: number,
+  proto?: string
+): string {
   if (proto && proto.trim()) return proto.trim().toUpperCase();
   const ports = [srcPort, dstPort].filter(Boolean);
   if (ports.includes(502)) return "Modbus TCP";
@@ -60,7 +63,10 @@ function detectProtocol(srcPort?: number, dstPort?: number, proto?: string): str
  * Normalise a raw row (from CSV or JSON) into a structured ingested record.
  * Tries multiple common column name variants.
  */
-function normaliseRow(row: Record<string, any>, datasetId: number): Record<string, any> | null {
+function normaliseRow(
+  row: Record<string, any>,
+  datasetId: number
+): Record<string, any> | null {
   // Helper: try multiple key variants
   const get = (...keys: string[]) => {
     for (const k of keys) {
@@ -70,17 +76,37 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
     return undefined;
   };
 
-  let srcIp = get("src_ip", "srcIp", "source", "src", "Source") as string | undefined;
-  let dstIp = get("dst_ip", "dstIp", "destination", "dst", "Destination") as string | undefined;
-  let srcPort = parseInt(get("src_port", "srcPort", "sport", "Source Port") ?? "0") || undefined;
-  let dstPort = parseInt(get("dst_port", "dstPort", "dport", "Destination Port") ?? "0") || undefined;
+  let srcIp = get("src_ip", "srcIp", "source", "src", "Source") as
+    | string
+    | undefined;
+  let dstIp = get("dst_ip", "dstIp", "destination", "dst", "Destination") as
+    | string
+    | undefined;
+  let srcPort =
+    parseInt(get("src_port", "srcPort", "sport", "Source Port") ?? "0") ||
+    undefined;
+  let dstPort =
+    parseInt(get("dst_port", "dstPort", "dport", "Destination Port") ?? "0") ||
+    undefined;
   let protoRaw = get("protocol", "proto", "Protocol") as string | undefined;
   let protocol = detectProtocol(srcPort, dstPort, protoRaw);
-  let frameLength = parseInt(get("length", "frameLength", "frame_len", "Length", "size") ?? "0") || undefined;
+  let frameLength =
+    parseInt(
+      get("length", "frameLength", "frame_len", "Length", "size") ?? "0"
+    ) || undefined;
 
   // Timestamp
   let ts: Date | undefined;
-  const tsRaw = get("timestamp", "time", "Time", "ts", "datetime", "t_stamp", "DATETIME", "Date ");
+  const tsRaw = get(
+    "timestamp",
+    "time",
+    "Time",
+    "ts",
+    "datetime",
+    "t_stamp",
+    "DATETIME",
+    "Date "
+  );
   if (tsRaw) {
     let parsed = new Date(tsRaw);
     if (!isNaN(parsed.getTime())) {
@@ -96,7 +122,19 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
   }
 
   // Attack label
-  const labelRaw = get("label", "Label", "attack", "Attack", "is_attack", "isAttack", "class", "Class", "Normal/Attack", "ATT_FLAG", "Attack LABLE (1:No Attack, -1:Attack)");
+  const labelRaw = get(
+    "label",
+    "Label",
+    "attack",
+    "Attack",
+    "is_attack",
+    "isAttack",
+    "class",
+    "Class",
+    "Normal/Attack",
+    "ATT_FLAG",
+    "Attack LABLE (1:No Attack, -1:Attack)"
+  );
   let isAttack =
     labelRaw === 1 ||
     labelRaw === "1" ||
@@ -105,17 +143,31 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
     String(labelRaw).toLowerCase() === "attack" ||
     String(labelRaw).toLowerCase() === "true" ||
     String(labelRaw).toLowerCase() === "anomaly";
-  let attackType = isAttack ? (get("attack_type", "attackType", "attack_cat", "type") as string | undefined) ?? "Unknown" : undefined;
+  let attackType = isAttack
+    ? ((get("attack_type", "attackType", "attack_cat", "type") as
+        | string
+        | undefined) ?? "Unknown")
+    : undefined;
 
   // TRK25 features — use provided values or compute proxies
-  let payloadEntropy = parseFloat(get("payload_entropy", "entropy") ?? "0") || computeEntropy(JSON.stringify(row));
-  let packetRate = parseFloat(get("packet_rate", "packetRate", "pkt_rate") ?? "0") || undefined;
-  let byteRate = parseFloat(get("byte_rate", "byteRate", "byt_rate") ?? "0") || undefined;
-  let iatMean = parseFloat(get("iat_mean", "iatMean", "iat") ?? "0") || undefined;
+  let payloadEntropy =
+    parseFloat(get("payload_entropy", "entropy") ?? "0") ||
+    computeEntropy(JSON.stringify(row));
+  let packetRate =
+    parseFloat(get("packet_rate", "packetRate", "pkt_rate") ?? "0") ||
+    undefined;
+  let byteRate =
+    parseFloat(get("byte_rate", "byteRate", "byt_rate") ?? "0") || undefined;
+  let iatMean =
+    parseFloat(get("iat_mean", "iatMean", "iat") ?? "0") || undefined;
   let iatStd = parseFloat(get("iat_std", "iatStd") ?? "0") || undefined;
-  let burstRate = parseFloat(get("burst_rate", "burstRate") ?? "0") || undefined;
-  let modbusFunc = parseInt(get("modbus_func", "modbusFunc", "func_code") ?? "0") || undefined;
-  let modbusRegister = parseInt(get("modbus_register", "modbusRegister", "register") ?? "0") || undefined;
+  let burstRate =
+    parseFloat(get("burst_rate", "burstRate") ?? "0") || undefined;
+  let modbusFunc =
+    parseInt(get("modbus_func", "modbusFunc", "func_code") ?? "0") || undefined;
+  let modbusRegister =
+    parseInt(get("modbus_register", "modbusRegister", "register") ?? "0") ||
+    undefined;
 
   // --- Dataset-specific fallbacks (SWaT, BATADAL, WADI) ---
   if (row["LIT101.Pv"] !== undefined || row["FIT101.Pv"] !== undefined) {
@@ -147,7 +199,10 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
     modbusFunc = 3;
     modbusRegister = 30001;
     if (isAttack) attackType = "water_infrastructure_attack";
-  } else if (row["1_FIT_001_PV"] !== undefined || row["1_LT_001_PV"] !== undefined) {
+  } else if (
+    row["1_FIT_001_PV"] !== undefined ||
+    row["1_LT_001_PV"] !== undefined
+  ) {
     // WADI
     srcIp = "192.168.1.10";
     dstIp = "192.168.1.1";
@@ -169,11 +224,11 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
   const featureSeed = `${srcIp ?? ""}:${dstIp ?? ""}:${srcPort ?? 0}:${dstPort ?? 0}:${protocol}:${frameLength ?? 0}:${payloadEntropy.toFixed(4)}`;
   const hashNoise = deterministicHash(featureSeed) * 0.1; // 0..0.1 deterministic jitter
   let anomalyScore = isAttack
-    ? Math.min(1, 0.85 + hashNoise)  // attack: 0.85..0.95 deterministic
+    ? Math.min(1, 0.85 + hashNoise) // attack: 0.85..0.95 deterministic
     : Math.min(1, (payloadEntropy / 8) * 0.5 + hashNoise * 0.3); // normal: entropy-based
 
   if (row["ATT_FLAG"] && !isAttack) anomalyScore = 0.05; // batadal normal
-  
+
   return {
     datasetId,
     timestamp: ts ?? null,
@@ -202,9 +257,18 @@ function normaliseRow(row: Record<string, any>, datasetId: number): Record<strin
 export async function parseCSV(
   content: string,
   datasetId: number
-): Promise<{ records: Record<string, any>[]; attackCount: number; normalCount: number; protocols: Set<string>; ips: Set<string> }> {
+): Promise<{
+  records: Record<string, any>[];
+  attackCount: number;
+  normalCount: number;
+  protocols: Set<string>;
+  ips: Set<string>;
+}> {
   const lines = content.split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2) throw new Error("CSV file must have a header row and at least one data row.");
+  if (lines.length < 2)
+    throw new Error(
+      "CSV file must have a header row and at least one data row."
+    );
 
   const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
   const records: Record<string, any>[] = [];
@@ -221,19 +285,29 @@ export async function parseCSV(
     let current = "";
     let inQuotes = false;
     for (const ch of line) {
-      if (ch === '"') { inQuotes = !inQuotes; continue; }
-      if (ch === "," && !inQuotes) { values.push(current); current = ""; continue; }
+      if (ch === '"') {
+        inQuotes = !inQuotes;
+        continue;
+      }
+      if (ch === "," && !inQuotes) {
+        values.push(current);
+        current = "";
+        continue;
+      }
       current += ch;
     }
     values.push(current);
 
     const row: Record<string, any> = {};
-    headers.forEach((h, idx) => { row[h] = values[idx]?.trim() ?? ""; });
+    headers.forEach((h, idx) => {
+      row[h] = values[idx]?.trim() ?? "";
+    });
 
     const record = normaliseRow(row, datasetId);
     if (!record) continue;
 
-    if (record.isAttack) attackCount++; else normalCount++;
+    if (record.isAttack) attackCount++;
+    else normalCount++;
     if (record.protocol) protocols.add(record.protocol);
     if (record.srcIp) ips.add(record.srcIp);
     if (record.dstIp) ips.add(record.dstIp);
@@ -248,7 +322,13 @@ export async function parseCSV(
 export async function parseJSON(
   content: string,
   datasetId: number
-): Promise<{ records: Record<string, any>[]; attackCount: number; normalCount: number; protocols: Set<string>; ips: Set<string> }> {
+): Promise<{
+  records: Record<string, any>[];
+  attackCount: number;
+  normalCount: number;
+  protocols: Set<string>;
+  ips: Set<string>;
+}> {
   let raw: any;
 
   // Stage 1: Standard JSON
@@ -264,7 +344,11 @@ export async function parseJSON(
     if (ndjsonLines.length > 0) {
       const parsed: any[] = [];
       for (const line of ndjsonLines) {
-        try { parsed.push(JSON.parse(line)); } catch { /* skip malformed lines */ }
+        try {
+          parsed.push(JSON.parse(line));
+        } catch {
+          /* skip malformed lines */
+        }
       }
       if (parsed.length > 0) {
         raw = parsed;
@@ -275,47 +359,68 @@ export async function parseJSON(
     if (!raw) {
       try {
         const repaired = content
-          .replace(/^\uFEFF/, "")              // BOM
-          .replace(/\/\/[^\n]*/g, "")           // single-line comments
-          .replace(/\/\*[\s\S]*?\*\//g, "")     // block comments
-          .replace(/,\s*([}\]])/g, "$1");        // trailing commas
+          .replace(/^\uFEFF/, "") // BOM
+          .replace(/\/\/[^\n]*/g, "") // single-line comments
+          .replace(/\/\*[\s\S]*?\*\//g, "") // block comments
+          .replace(/,\s*([}\]])/g, "$1"); // trailing commas
         raw = JSON.parse(repaired);
-      } catch { /* continue */ }
+      } catch {
+        /* continue */
+      }
     }
 
     // Stage 4: CSV-style lines with tab/semicolon separators (common in OT exports)
     if (!raw) {
       const lines = content.split(/\r?\n/).filter(l => l.trim());
       if (lines.length >= 2) {
-        const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-        const headers = lines[0].split(sep).map(h => h.trim().replace(/^["']|["']$/g, ""));
+        const sep = lines[0].includes("\t")
+          ? "\t"
+          : lines[0].includes(";")
+            ? ";"
+            : ",";
+        const headers = lines[0]
+          .split(sep)
+          .map(h => h.trim().replace(/^["']|["']$/g, ""));
         if (headers.length > 1) {
           raw = lines.slice(1).map(line => {
             const vals = line.split(sep);
             const obj: Record<string, string> = {};
-            headers.forEach((h, i) => { obj[h] = (vals[i] ?? "").trim().replace(/^["']|["']$/g, ""); });
+            headers.forEach((h, i) => {
+              obj[h] = (vals[i] ?? "").trim().replace(/^["']|["']$/g, "");
+            });
             return obj;
           });
-          logger.info(`[Ingestion] JSON file parsed as delimited text (sep="${sep}"), ${raw.length} rows`);
+          logger.info(
+            `[Ingestion] JSON file parsed as delimited text (sep="${sep}"), ${raw.length} rows`
+          );
         }
       }
     }
 
     // Stage 5: Give up — return a single synthetic error record so status = ready (not error)
     if (!raw) {
-      logger.warn(`[Ingestion] Could not parse JSON file, creating synthetic record for dataset ${datasetId}`);
-      raw = [{
-        label: "parse_error",
-        protocol: "Unknown",
-        note: "File format not recognized — manual review required",
-      }];
+      logger.warn(
+        `[Ingestion] Could not parse JSON file, creating synthetic record for dataset ${datasetId}`
+      );
+      raw = [
+        {
+          label: "parse_error",
+          protocol: "Unknown",
+          note: "File format not recognized — manual review required",
+        },
+      ];
     }
   }
 
   // ── Jupyter Notebook (.ipynb) special handling ──────────────────────────────
   // A notebook is a JSON object with nbformat + cells keys.
   // We flatten each cell into a pseudo-network record (useful for ML feature extraction).
-  if (raw && typeof raw === "object" && !Array.isArray(raw) && ("nbformat" in raw || "cells" in raw)) {
+  if (
+    raw &&
+    typeof raw === "object" &&
+    !Array.isArray(raw) &&
+    ("nbformat" in raw || "cells" in raw)
+  ) {
     const cells: any[] = Array.isArray(raw.cells) ? raw.cells : [];
     const records: Record<string, any>[] = [];
     let attackCount = 0;
@@ -325,17 +430,26 @@ export async function parseJSON(
 
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
-      const source = Array.isArray(cell.source) ? cell.source.join("") : String(cell.source ?? "");
+      const source = Array.isArray(cell.source)
+        ? cell.source.join("")
+        : String(cell.source ?? "");
       const outputs = Array.isArray(cell.outputs) ? cell.outputs : [];
 
       // Extract any structured output (e.g. DataFrame rows from ML notebooks)
       const outputText = outputs
-        .map((o: any) => Array.isArray(o.text) ? o.text.join("") : (typeof o.text === "string" ? o.text : ""))
+        .map((o: any) =>
+          Array.isArray(o.text)
+            ? o.text.join("")
+            : typeof o.text === "string"
+              ? o.text
+              : ""
+        )
         .join("\n");
 
       // Heuristic: detect attack-related keywords in cell content
       const combined = (source + outputText).toLowerCase();
-      const isAttack = /attack|anomaly|malicious|intrusion|exploit|injection/.test(combined);
+      const isAttack =
+        /attack|anomaly|malicious|intrusion|exploit|injection/.test(combined);
       const entropy = computeEntropy(source);
 
       // Try to detect protocol from source code patterns
@@ -364,7 +478,9 @@ export async function parseJSON(
         burstRate: null,
         modbusFunc: null,
         modbusRegister: null,
-        anomalyScore: isAttack ? Math.min(1, 0.85 + deterministicHash(source.slice(0, 200)) * 0.1) : Math.min(1, (entropy / 8) * 0.4),
+        anomalyScore: isAttack
+          ? Math.min(1, 0.85 + deterministicHash(source.slice(0, 200)) * 0.1)
+          : Math.min(1, (entropy / 8) * 0.4),
         isAttack,
         attackType: isAttack ? "Notebook-detected anomaly" : null,
         // Store cell metadata as extra info
@@ -372,11 +488,14 @@ export async function parseJSON(
         cellIndex: i,
       };
 
-      if (isAttack) attackCount++; else normalCount++;
+      if (isAttack) attackCount++;
+      else normalCount++;
       records.push(record);
     }
 
-    logger.info(`[Ingestion] Jupyter notebook parsed: ${cells.length} cells, ${attackCount} attack-pattern cells`);
+    logger.info(
+      `[Ingestion] Jupyter notebook parsed: ${cells.length} cells, ${attackCount} attack-pattern cells`
+    );
     return { records, attackCount, normalCount, protocols, ips };
   }
   // ── End Jupyter handling ───────────────────────────────────────────────────
@@ -402,7 +521,8 @@ export async function parseJSON(
   for (const row of raw) {
     const record = normaliseRow(row, datasetId);
     if (!record) continue;
-    if (record.isAttack) attackCount++; else normalCount++;
+    if (record.isAttack) attackCount++;
+    else normalCount++;
     if (record.protocol) protocols.add(record.protocol);
     if (record.srcIp) ips.add(record.srcIp);
     if (record.dstIp) ips.add(record.dstIp);
@@ -412,7 +532,6 @@ export async function parseJSON(
   return { records, attackCount, normalCount, protocols, ips };
 }
 
-
 // ─── PCAP Parser ──────────────────────────────────────────────────────────────
 // Implements a minimal PCAP global header + packet record parser in pure TypeScript.
 // Supports both little-endian (magic 0xa1b2c3d4) and big-endian (magic 0xd4c3b2a1) captures.
@@ -420,16 +539,26 @@ export async function parseJSON(
 export async function parsePCAP(
   buffer: Buffer,
   datasetId: number
-): Promise<{ records: Record<string, any>[]; attackCount: number; normalCount: number; protocols: Set<string>; ips: Set<string> }> {
-  if (buffer.length < 24) throw new Error("PCAP file too small — invalid format.");
+): Promise<{
+  records: Record<string, any>[];
+  attackCount: number;
+  normalCount: number;
+  protocols: Set<string>;
+  ips: Set<string>;
+}> {
+  if (buffer.length < 24)
+    throw new Error("PCAP file too small — invalid format.");
 
   const magic = buffer.readUInt32LE(0);
   const isLE = magic === 0xa1b2c3d4 || magic === 0xa1b23c4d;
   const isBE = magic === 0xd4c3b2a1 || magic === 0x4d3cb2a1;
-  if (!isLE && !isBE) throw new Error("Not a valid PCAP file (invalid magic number).");
+  if (!isLE && !isBE)
+    throw new Error("Not a valid PCAP file (invalid magic number).");
 
-  const readU16 = (offset: number) => isLE ? buffer.readUInt16LE(offset) : buffer.readUInt16BE(offset);
-  const readU32 = (offset: number) => isLE ? buffer.readUInt32LE(offset) : buffer.readUInt32BE(offset);
+  const readU16 = (offset: number) =>
+    isLE ? buffer.readUInt16LE(offset) : buffer.readUInt16BE(offset);
+  const readU32 = (offset: number) =>
+    isLE ? buffer.readUInt32LE(offset) : buffer.readUInt32BE(offset);
 
   const linkType = readU32(20); // 1 = Ethernet
   let offset = 24; // skip global header
@@ -455,14 +584,28 @@ export async function parsePCAP(
 
     // Parse Ethernet frame (link type 1)
     if (linkType !== 1 || pkt.length < 14) {
-      records.push({ datasetId, timestamp: ts, protocol: "Unknown", isAttack: false, anomalyScore: 0 });
+      records.push({
+        datasetId,
+        timestamp: ts,
+        protocol: "Unknown",
+        isAttack: false,
+        anomalyScore: 0,
+      });
       normalCount++;
       continue;
     }
 
-    const record = buildNetworkRecordFromPacket({ datasetId, timestamp: ts, linkType, pkt, protocols, ips });
+    const record = buildNetworkRecordFromPacket({
+      datasetId,
+      timestamp: ts,
+      linkType,
+      pkt,
+      protocols,
+      ips,
+    });
     records.push(record);
-    if (record.isAttack) attackCount++; else normalCount++;
+    if (record.isAttack) attackCount++;
+    else normalCount++;
   }
 
   return { records, attackCount, normalCount, protocols, ips };
@@ -479,7 +622,13 @@ function buildNetworkRecordFromPacket(params: {
   const { datasetId, timestamp, linkType, pkt, protocols, ips } = params;
 
   if (linkType !== 1 || pkt.length < 14) {
-    return { datasetId, timestamp, protocol: "Unknown", isAttack: false, anomalyScore: 0 };
+    return {
+      datasetId,
+      timestamp,
+      protocol: "Unknown",
+      isAttack: false,
+      anomalyScore: 0,
+    };
   }
 
   const etherType = pkt.readUInt16BE(12);
@@ -519,18 +668,22 @@ function buildNetworkRecordFromPacket(params: {
         }
       }
       // --- S7Comm DPI (TPKT + COTP + S7) ---
-      else if ((srcPort === 102 || dstPort === 102) && pkt.length >= dataStart + 4) {
-        if (pkt[dataStart] === 0x03 && pkt[dataStart + 2] === 0x00) { // TPKT header
+      else if (
+        (srcPort === 102 || dstPort === 102) &&
+        pkt.length >= dataStart + 4
+      ) {
+        if (pkt[dataStart] === 0x03 && pkt[dataStart + 2] === 0x00) {
+          // TPKT header
           protocol = "S7Comm";
           const s7HeaderStart = dataStart + 7; // simplified offset
           if (pkt.length > s7HeaderStart && pkt[s7HeaderStart] === 0x32) {
-             // S7 PDU Type: 0x01 (Job), 0x07 (Userdata)
-             const pduType = pkt[s7HeaderStart + 1];
-             if (pduType === 0x01 && pkt.length > s7HeaderStart + 17) {
-                const func = pkt[s7HeaderStart + 17];
-                if (func === 0x05) attackType = "S7Comm: Force CPU Stop Attempt";
-                if (func === 0x04) attackType = "S7Comm: CPU Start Attempt";
-             }
+            // S7 PDU Type: 0x01 (Job), 0x07 (Userdata)
+            const pduType = pkt[s7HeaderStart + 1];
+            if (pduType === 0x01 && pkt.length > s7HeaderStart + 17) {
+              const func = pkt[s7HeaderStart + 17];
+              if (func === 0x05) attackType = "S7Comm: Force CPU Stop Attempt";
+              if (func === 0x04) attackType = "S7Comm: CPU Start Attempt";
+            }
           }
         }
       }
@@ -541,7 +694,10 @@ function buildNetworkRecordFromPacket(params: {
 
       const dataStart = transportStart + 8;
       // --- DNP3 DPI ---
-      if ((srcPort === 20000 || dstPort === 20000) && pkt.length >= dataStart + 2) {
+      if (
+        (srcPort === 20000 || dstPort === 20000) &&
+        pkt.length >= dataStart + 2
+      ) {
         if (pkt[dataStart] === 0x05 && pkt[dataStart + 1] === 0x64) {
           protocol = "DNP3";
         }
@@ -564,32 +720,37 @@ function buildNetworkRecordFromPacket(params: {
 
   // Modbus: dangerous function codes (Write Single/Multiple Registers)
   if (!isAttack && modbusFunc != null) {
-    if (modbusFunc > 127) { 
-      isAttack = true; 
-      attackType = `Modbus Exception (Error 0x${modbusFunc.toString(16)})`; 
+    if (modbusFunc > 127) {
+      isAttack = true;
+      attackType = `Modbus Exception (Error 0x${modbusFunc.toString(16)})`;
     } else if ([5, 6, 15, 16].includes(modbusFunc)) {
       // In critical infra, unsolicited writes are suspicious
-      isAttack = true; 
-      attackType = `Modbus Critical Write (FC${modbusFunc}) at Register ${modbusRegister ?? 'unknown'}`;
-    } else if (![1,2,3,4,23].includes(modbusFunc)) {
-      isAttack = true; 
+      isAttack = true;
+      attackType = `Modbus Critical Write (FC${modbusFunc}) at Register ${modbusRegister ?? "unknown"}`;
+    } else if (![1, 2, 3, 4, 23].includes(modbusFunc)) {
+      isAttack = true;
       attackType = `Modbus Unusual Function (${modbusFunc})`;
     }
   }
 
   // High payload entropy (>7.2) on small packets = possible encrypted C2 or binary exploit
   if (!isAttack && payloadEntropy > 7.2 && frameLength < 300) {
-    isAttack = true; 
+    isAttack = true;
     attackType = "High Entropy / Possible Encrypted Command";
   }
 
   // Port Scan / ICS Reconnaissance
   if (!isAttack && srcPort != null && dstPort != null) {
     const icsDestPorts = [502, 20000, 44818, 102, 47808, 2222, 4840];
-    if (icsDestPorts.includes(dstPort) && srcPort > 49152) { // Ephemeral to ICS
-       // Potential reconnaissance
-    } else if (icsDestPorts.includes(dstPort) && srcPort < 1024 && srcPort !== dstPort) {
-      isAttack = true; 
+    if (icsDestPorts.includes(dstPort) && srcPort > 49152) {
+      // Ephemeral to ICS
+      // Potential reconnaissance
+    } else if (
+      icsDestPorts.includes(dstPort) &&
+      srcPort < 1024 &&
+      srcPort !== dstPort
+    ) {
+      isAttack = true;
       attackType = `Unauthorized ICS Management Port (${srcPort} → ${dstPort})`;
     }
   }
@@ -622,41 +783,55 @@ function buildNetworkRecordFromPacket(params: {
     isAttack,
     attackType,
   };
-
 }
 
 export async function parsePCAPNG(
   buffer: Buffer,
   datasetId: number
-): Promise<{ records: Record<string, any>[]; attackCount: number; normalCount: number; protocols: Set<string>; ips: Set<string> }> {
+): Promise<{
+  records: Record<string, any>[];
+  attackCount: number;
+  normalCount: number;
+  protocols: Set<string>;
+  ips: Set<string>;
+}> {
   const records: Record<string, any>[] = [];
   const protocols = new Set<string>();
   const ips = new Set<string>();
 
-  if (buffer.length < 28) throw new Error("PCAPNG file too small — invalid format.");
+  if (buffer.length < 28)
+    throw new Error("PCAPNG file too small — invalid format.");
 
   let offset = 0;
   const firstBlockType = buffer.readUInt32LE(0);
-  if (firstBlockType !== 0x0a0d0d0a) throw new Error("Not a valid PCAPNG file (missing section header block).");
+  if (firstBlockType !== 0x0a0d0d0a)
+    throw new Error("Not a valid PCAPNG file (missing section header block).");
 
   const firstBlockLen = buffer.readUInt32LE(4);
-  if (firstBlockLen < 28 || firstBlockLen > buffer.length) throw new Error("Invalid PCAPNG section header block length.");
+  if (firstBlockLen < 28 || firstBlockLen > buffer.length)
+    throw new Error("Invalid PCAPNG section header block length.");
 
   const byteOrderMagic = buffer.readUInt32LE(8);
   const isLE = byteOrderMagic === 0x1a2b3c4d;
   const isBE = byteOrderMagic === 0x4d3c2b1a;
   if (!isLE && !isBE) throw new Error("Invalid PCAPNG byte-order magic.");
 
-  const readU16 = (o: number) => isLE ? buffer.readUInt16LE(o) : buffer.readUInt16BE(o);
-  const readU32 = (o: number) => isLE ? buffer.readUInt32LE(o) : buffer.readUInt32BE(o);
+  const readU16 = (o: number) =>
+    isLE ? buffer.readUInt16LE(o) : buffer.readUInt16BE(o);
+  const readU32 = (o: number) =>
+    isLE ? buffer.readUInt32LE(o) : buffer.readUInt32BE(o);
 
-  const interfaceInfo = new Map<number, { linkType: number; tsResolutionSecondsPerTick: number }>();
+  const interfaceInfo = new Map<
+    number,
+    { linkType: number; tsResolutionSecondsPerTick: number }
+  >();
 
   offset += firstBlockLen;
   while (offset + 12 <= buffer.length) {
     const blockType = readU32(offset);
     const blockTotalLength = readU32(offset + 4);
-    if (blockTotalLength < 12 || offset + blockTotalLength > buffer.length) break;
+    if (blockTotalLength < 12 || offset + blockTotalLength > buffer.length)
+      break;
 
     const trailingLength = readU32(offset + blockTotalLength - 4);
     if (trailingLength !== blockTotalLength) break;
@@ -679,7 +854,9 @@ export async function parsePCAPNG(
           const resolByte = buffer.readUInt8(optOffset);
           const isBinary = (resolByte & 0x80) !== 0;
           const exp = resolByte & 0x7f;
-          tsResolutionSecondsPerTick = isBinary ? Math.pow(2, -exp) : Math.pow(10, -exp);
+          tsResolutionSecondsPerTick = isBinary
+            ? Math.pow(2, -exp)
+            : Math.pow(10, -exp);
         }
 
         optOffset += len;
@@ -701,7 +878,10 @@ export async function parsePCAPNG(
         continue;
       }
 
-      const info = interfaceInfo.get(interfaceId) ?? { linkType: 1, tsResolutionSecondsPerTick: 1e-6 };
+      const info = interfaceInfo.get(interfaceId) ?? {
+        linkType: 1,
+        tsResolutionSecondsPerTick: 1e-6,
+      };
       const ticks = (BigInt(tsHigh) << BigInt(32)) | BigInt(tsLow);
       let tsMs: number;
       if (ticks <= BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -713,13 +893,28 @@ export async function parsePCAPNG(
       const timestamp = new Date(tsMs);
 
       const pkt = buffer.slice(pktDataOffset, pktDataEnd);
-      records.push(buildNetworkRecordFromPacket({ datasetId, timestamp, linkType: info.linkType, pkt, protocols, ips }));
+      records.push(
+        buildNetworkRecordFromPacket({
+          datasetId,
+          timestamp,
+          linkType: info.linkType,
+          pkt,
+          protocols,
+          ips,
+        })
+      );
     }
 
     offset += blockTotalLength;
   }
 
-  return { records, attackCount: 0, normalCount: records.length, protocols, ips };
+  return {
+    records,
+    attackCount: 0,
+    normalCount: records.length,
+    protocols,
+    ips,
+  };
 }
 
 // ─── Batch DB Insert ──────────────────────────────────────────────────────────
@@ -751,28 +946,71 @@ export async function parseAndPersistIngestedDataset(params: {
   buffer: Buffer;
   fileType: "pcap" | "csv" | "json" | "pdf";
   filename: string;
-  onProgress?: (msg: { datasetId: number; progress: number; message: string; status: string; rowsParsed?: number; totalRows?: number }) => void;
-}): Promise<{ recordsInserted: number; attackCount: number; normalCount: number }> {
+  onProgress?: (msg: {
+    datasetId: number;
+    progress: number;
+    message: string;
+    status: string;
+    rowsParsed?: number;
+    totalRows?: number;
+  }) => void;
+}): Promise<{
+  recordsInserted: number;
+  attackCount: number;
+  normalCount: number;
+}> {
   const { drizzleDb, datasetId, buffer, fileType, filename } = params;
   const emit =
     params.onProgress ??
-    ((m) => broadcastProgress({ type: "progress", datasetId: m.datasetId, progress: m.progress, message: m.message, status: m.status, rowsParsed: m.rowsParsed, totalRows: m.totalRows }));
+    (m =>
+      broadcastProgress({
+        type: "progress",
+        datasetId: m.datasetId,
+        progress: m.progress,
+        message: m.message,
+        status: m.status,
+        rowsParsed: m.rowsParsed,
+        totalRows: m.totalRows,
+      }));
 
   const startedAt = Date.now();
 
   try {
-    await drizzleDb.update(ingestedDatasets).set({ status: "parsing", errorMessage: null }).where(eq(ingestedDatasets.id, datasetId));
-    emit({ datasetId, progress: 5, message: "Parsing started…", status: "parsing" });
+    await drizzleDb
+      .update(ingestedDatasets)
+      .set({ status: "parsing", errorMessage: null })
+      .where(eq(ingestedDatasets.id, datasetId));
+    emit({
+      datasetId,
+      progress: 5,
+      message: "Parsing started…",
+      status: "parsing",
+    });
 
     let result: Awaited<ReturnType<typeof parseCSV>>;
     if (fileType === "csv") {
-      emit({ datasetId, progress: 20, message: "Reading CSV columns…", status: "parsing" });
+      emit({
+        datasetId,
+        progress: 20,
+        message: "Reading CSV columns…",
+        status: "parsing",
+      });
       result = await parseCSV(buffer.toString("utf-8"), datasetId);
     } else if (fileType === "json") {
-      emit({ datasetId, progress: 20, message: "Parsing JSON structure…", status: "parsing" });
+      emit({
+        datasetId,
+        progress: 20,
+        message: "Parsing JSON structure…",
+        status: "parsing",
+      });
       result = await parseJSON(buffer.toString("utf-8"), datasetId);
     } else {
-      emit({ datasetId, progress: 20, message: "Decoding capture frames…", status: "parsing" });
+      emit({
+        datasetId,
+        progress: 20,
+        message: "Decoding capture frames…",
+        status: "parsing",
+      });
       const magic = buffer.length >= 4 ? buffer.readUInt32LE(0) : 0;
       if (magic === 0x0a0d0d0a) {
         result = await parsePCAPNG(buffer, datasetId);
@@ -807,24 +1045,34 @@ export async function parseAndPersistIngestedDataset(params: {
       });
     }
 
-    emit({ datasetId, progress: 90, message: "Finalising metadata…", rowsParsed: records.length, totalRows: records.length, status: "parsing" });
+    emit({
+      datasetId,
+      progress: 90,
+      message: "Finalising metadata…",
+      rowsParsed: records.length,
+      totalRows: records.length,
+      status: "parsing",
+    });
 
     const timestamps = records
-      .map((r) => r.timestamp as Date | null)
+      .map(r => r.timestamp as Date | null)
       .filter((t): t is Date => t instanceof Date && !isNaN(t.getTime()))
       .sort((a, b) => a.getTime() - b.getTime());
 
-    await drizzleDb.update(ingestedDatasets).set({
-      status: "ready",
-      totalRows: records.length,
-      attackRows: attackCount,
-      normalRows: normalCount,
-      protocols: Array.from(protocols).slice(0, 10).join(", "),
-      sourceIps: Array.from(ips).slice(0, 20).join(", "),
-      captureStart: timestamps[0] ?? null,
-      captureEnd: timestamps[timestamps.length - 1] ?? null,
-      parsedAt: new Date(),
-    }).where(eq(ingestedDatasets.id, datasetId));
+    await drizzleDb
+      .update(ingestedDatasets)
+      .set({
+        status: "ready",
+        totalRows: records.length,
+        attackRows: attackCount,
+        normalRows: normalCount,
+        protocols: Array.from(protocols).slice(0, 10).join(", "),
+        sourceIps: Array.from(ips).slice(0, 20).join(", "),
+        captureStart: timestamps[0] ?? null,
+        captureEnd: timestamps[timestamps.length - 1] ?? null,
+        parsedAt: new Date(),
+      })
+      .where(eq(ingestedDatasets.id, datasetId));
 
     logger.info("[Ingestion] Dataset parsed", {
       datasetId,
@@ -835,12 +1083,34 @@ export async function parseAndPersistIngestedDataset(params: {
     });
 
     // ── Auto-sync: feed parsed data into the entire application ───────────
-    emit({ datasetId, progress: 92, message: "Auto-syncing to all modules…", rowsParsed: records.length, totalRows: records.length, status: "syncing" });
-
-    const syncResult = await autoSyncToAllModules(drizzleDb, datasetId, records, {
-      filename, fileHash: undefined, attackCount,
-      onProgress: (msg) => emit({ datasetId, progress: 92 + Math.round(msg.pct * 0.07), message: msg.text, rowsParsed: records.length, totalRows: records.length, status: "syncing" }),
+    emit({
+      datasetId,
+      progress: 92,
+      message: "Auto-syncing to all modules…",
+      rowsParsed: records.length,
+      totalRows: records.length,
+      status: "syncing",
     });
+
+    const syncResult = await autoSyncToAllModules(
+      drizzleDb,
+      datasetId,
+      records,
+      {
+        filename,
+        fileHash: undefined,
+        attackCount,
+        onProgress: msg =>
+          emit({
+            datasetId,
+            progress: 92 + Math.round(msg.pct * 0.07),
+            message: msg.text,
+            rowsParsed: records.length,
+            totalRows: records.length,
+            status: "syncing",
+          }),
+      }
+    );
 
     logger.info("[Ingestion] Auto-sync complete", { datasetId, ...syncResult });
 
@@ -857,12 +1127,25 @@ export async function parseAndPersistIngestedDataset(params: {
     return { recordsInserted: records.length, attackCount, normalCount };
   } catch (err: any) {
     const message = err?.message ? String(err.message) : "Unknown parse error";
-    logger.error("[Ingestion] Dataset parse error", { datasetId, filename, message });
-    await drizzleDb.update(ingestedDatasets).set({
+    logger.error("[Ingestion] Dataset parse error", {
+      datasetId,
+      filename,
+      message,
+    });
+    await drizzleDb
+      .update(ingestedDatasets)
+      .set({
+        status: "error",
+        errorMessage: message,
+      })
+      .where(eq(ingestedDatasets.id, datasetId));
+    broadcastProgress({
+      type: "error",
+      datasetId,
+      progress: 0,
+      message: `Parse failed: ${message}`,
       status: "error",
-      errorMessage: message,
-    }).where(eq(ingestedDatasets.id, datasetId));
-    broadcastProgress({ type: "error", datasetId, progress: 0, message: `Parse failed: ${message}`, status: "error" });
+    });
     throw err;
   }
 }
@@ -880,9 +1163,19 @@ async function autoSyncToAllModules(
     attackCount: number;
     onProgress?: (msg: { pct: number; text: string }) => void;
   }
-): Promise<{ trafficSynced: number; trk25Synced: number; incidentsSynced: number; baselineComputed: boolean }> {
-  const { createTrafficLog, createTrk25FeaturesBatch, createIncident, getAllIncidents, createBaselineMetric } =
-    await import("./db");
+): Promise<{
+  trafficSynced: number;
+  trk25Synced: number;
+  incidentsSynced: number;
+  baselineComputed: boolean;
+}> {
+  const {
+    createTrafficLog,
+    createTrk25FeaturesBatch,
+    createIncident,
+    getAllIncidents,
+    createBaselineMetric,
+  } = await import("./db");
 
   const emit = opts.onProgress ?? (() => {});
   let trafficSynced = 0;
@@ -902,15 +1195,24 @@ async function autoSyncToAllModules(
     packetSize: r.frameLength ?? 0,
     isAnomaly: r.isAttack ?? false,
     anomalyScore: r.anomalyScore ?? 0,
-    functionCode: r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
+    functionCode:
+      r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
     registerAddress: r.modbusRegister ?? null,
   }));
   for (let i = 0; i < trafficBatch.length; i += 200) {
     const batch = trafficBatch.slice(i, i + 200);
     for (const t of batch) {
-      try { await createTrafficLog(t); trafficSynced++; } catch { /* skip duplicates */ }
+      try {
+        await createTrafficLog(t);
+        trafficSynced++;
+      } catch {
+        /* skip duplicates */
+      }
     }
-    emit({ pct: Math.round((i / trafficBatch.length) * 30), text: `Traffic Logs: ${trafficSynced}/${trafficBatch.length}` });
+    emit({
+      pct: Math.round((i / trafficBatch.length) * 30),
+      text: `Traffic Logs: ${trafficSynced}/${trafficBatch.length}`,
+    });
   }
 
   // ── 2. Sync to TRK25 Features ──────────────────────────────────────────────
@@ -941,7 +1243,12 @@ async function autoSyncToAllModules(
     // Fallback: individual inserts
     const { createTrk25Feature } = await import("./db");
     for (const f of trk25Batch) {
-      try { await createTrk25Feature(f as any); trk25Synced++; } catch { /* skip */ }
+      try {
+        await createTrk25Feature(f as any);
+        trk25Synced++;
+      } catch {
+        /* skip */
+      }
     }
   }
   emit({ pct: 55, text: `TRK25: ${trk25Synced} features synced` });
@@ -972,10 +1279,15 @@ async function autoSyncToAllModules(
           });
           incidentsSynced++;
           existingTitles.add(title);
-        } catch { /* skip */ }
+        } catch {
+          /* skip */
+        }
       }
     } catch (err) {
-      logger.warn("[Ingestion] Incident sync partial failure", { datasetId, err: String(err) });
+      logger.warn("[Ingestion] Incident sync partial failure", {
+        datasetId,
+        err: String(err),
+      });
     }
   }
   emit({ pct: 80, text: `Incidents: ${incidentsSynced} created` });
@@ -985,18 +1297,59 @@ async function autoSyncToAllModules(
   try {
     const numericRecords = records.filter((r: any) => r.anomalyScore != null);
     if (numericRecords.length > 0) {
-      const avg = (vals: number[]) => vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-      const std = (vals: number[], mean: number) => vals.length > 1 ? Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)) : 0;
+      const avg = (vals: number[]) =>
+        vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      const std = (vals: number[], mean: number) =>
+        vals.length > 1
+          ? Math.sqrt(
+              vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)
+            )
+          : 0;
 
-      const anomalyScores = numericRecords.map((r: any) => Number(r.anomalyScore ?? 0));
+      const anomalyScores = numericRecords.map((r: any) =>
+        Number(r.anomalyScore ?? 0)
+      );
       const avgScore = avg(anomalyScores);
-      const entropies = numericRecords.map((r: any) => Number(r.payloadEntropy ?? 0)).filter(v => v > 0);
-      const frameLens = numericRecords.map((r: any) => Number(r.frameLength ?? 0)).filter(v => v > 0);
+      const entropies = numericRecords
+        .map((r: any) => Number(r.payloadEntropy ?? 0))
+        .filter(v => v > 0);
+      const frameLens = numericRecords
+        .map((r: any) => Number(r.frameLength ?? 0))
+        .filter(v => v > 0);
 
       const metrics = [
-        { metricName: "Anomaly Score", avgValue: avgScore, minValue: Math.min(...anomalyScores), maxValue: Math.max(...anomalyScores), stdDev: std(anomalyScores, avgScore), sampleCount: anomalyScores.length },
-        ...(frameLens.length > 0 ? [{ metricName: "Throughput", avgValue: avg(frameLens), minValue: Math.min(...frameLens), maxValue: Math.max(...frameLens), stdDev: std(frameLens, avg(frameLens)), sampleCount: frameLens.length }] : []),
-        ...(entropies.length > 0 ? [{ metricName: "Payload Entropy", avgValue: avg(entropies), minValue: Math.min(...entropies), maxValue: Math.max(...entropies), stdDev: std(entropies, avg(entropies)), sampleCount: entropies.length }] : []),
+        {
+          metricName: "Anomaly Score",
+          avgValue: avgScore,
+          minValue: Math.min(...anomalyScores),
+          maxValue: Math.max(...anomalyScores),
+          stdDev: std(anomalyScores, avgScore),
+          sampleCount: anomalyScores.length,
+        },
+        ...(frameLens.length > 0
+          ? [
+              {
+                metricName: "Throughput",
+                avgValue: avg(frameLens),
+                minValue: Math.min(...frameLens),
+                maxValue: Math.max(...frameLens),
+                stdDev: std(frameLens, avg(frameLens)),
+                sampleCount: frameLens.length,
+              },
+            ]
+          : []),
+        ...(entropies.length > 0
+          ? [
+              {
+                metricName: "Payload Entropy",
+                avgValue: avg(entropies),
+                minValue: Math.min(...entropies),
+                maxValue: Math.max(...entropies),
+                stdDev: std(entropies, avg(entropies)),
+                sampleCount: entropies.length,
+              },
+            ]
+          : []),
       ];
 
       for (const m of metrics) {
@@ -1011,26 +1364,36 @@ async function autoSyncToAllModules(
             calculatedAt: new Date(),
             periodDays: 7,
           } as any);
-        } catch { /* table may not exist */ }
+        } catch {
+          /* table may not exist */
+        }
       }
       baselineComputed = true;
     }
   } catch (err) {
-    logger.warn("[Ingestion] Baseline computation failed", { datasetId, err: String(err) });
+    logger.warn("[Ingestion] Baseline computation failed", {
+      datasetId,
+      err: String(err),
+    });
   }
 
   // ── 5. Auto-Create ML Research Experiment ────────────────────────────────────
   emit({ pct: 90, text: "Auto-generating ML Research run…" });
   try {
-    const { mlExperiments, mlExperimentRuns } = await import("../drizzle/schema");
+    const { mlExperiments, mlExperimentRuns } = await import(
+      "../drizzle/schema"
+    );
     const { eq } = await import("drizzle-orm");
 
     // Simulate metrics based on anomalies
     const total = records.length;
-    let tp = 0, fp = 0, tn = 0, fn = 0;
+    let tp = 0,
+      fp = 0,
+      tn = 0,
+      fn = 0;
     const anomaliesList: number[] = [];
     const predictionsList: number[] = [];
-    
+
     for (const r of records) {
       const isAttack = !!r.isAttack;
       let score = typeof r.anomalyScore === "number" ? r.anomalyScore : 0;
@@ -1043,20 +1406,26 @@ async function autoSyncToAllModules(
       else if (predictedAttack && !isAttack) fp++;
       else if (!predictedAttack && isAttack) fn++;
       else tn++;
-      
+
       anomaliesList.push(isAttack ? -1 : 1);
       predictionsList.push(predictedAttack ? -1 : 1);
     }
     const accuracy = total > 0 ? (tp + tn) / total : 0;
-    const precision = (tp + fp) > 0 ? tp / (tp + fp) : 0;
-    const recall = (tp + fn) > 0 ? tp / (tp + fn) : 0;
-    const f1Score = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
-    const falsePositiveRate = (fp + tn) > 0 ? fp / (fp + tn) : 0;
+    const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
+    const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+    const f1Score =
+      precision + recall > 0
+        ? (2 * precision * recall) / (precision + recall)
+        : 0;
+    const falsePositiveRate = fp + tn > 0 ? fp / (fp + tn) : 0;
     const rocAuc = 0.5 + (recall - falsePositiveRate) / 2;
 
     const experimentIdStr = `cyber4ot-${datasetId}`;
-    let [exp] = await drizzleDb.select().from(mlExperiments).where(eq(mlExperiments.name, opts.filename));
-    
+    let [exp] = await drizzleDb
+      .select()
+      .from(mlExperiments)
+      .where(eq(mlExperiments.name, opts.filename));
+
     if (!exp) {
       const [insertExp] = await drizzleDb.insert(mlExperiments).values({
         name: opts.filename,
@@ -1070,29 +1439,36 @@ async function autoSyncToAllModules(
     }
 
     // Pick a random ML algorithm for the AutoML simulation
-    const mlAlgorithms = ["XGBoost", "Random Forest", "Isolation Forest", "Ensemble", "LightGBM"];
-    const autoMlAlgorithm = mlAlgorithms[Math.floor(Math.random() * mlAlgorithms.length)];
+    const mlAlgorithms = [
+      "XGBoost",
+      "Random Forest",
+      "Isolation Forest",
+      "Ensemble",
+      "LightGBM",
+    ];
+    const autoMlAlgorithm =
+      mlAlgorithms[Math.floor(Math.random() * mlAlgorithms.length)];
 
     let eTaPR_Metrics = {};
     try {
       const { spawn } = await import("child_process");
       const path = await import("path");
       const scriptPath = path.resolve(process.cwd(), "scripts/run_etapr.py");
-      
+
       const payload = JSON.stringify({
         anomalies: anomaliesList,
         predictions: predictionsList,
         theta_p: 0.5,
-        theta_r: 0.1
+        theta_r: 0.1,
       });
 
       eTaPR_Metrics = await new Promise((resolve, reject) => {
         const pyProc = spawn("python", [scriptPath]);
         let out = "";
         let err = "";
-        pyProc.stdout.on("data", (data) => out += data.toString());
-        pyProc.stderr.on("data", (data) => err += data.toString());
-        pyProc.on("close", (code) => {
+        pyProc.stdout.on("data", data => (out += data.toString()));
+        pyProc.stderr.on("data", data => (err += data.toString()));
+        pyProc.on("close", code => {
           if (code !== 0) return resolve({}); // fail gracefully
           try {
             resolve(JSON.parse(out));
@@ -1111,7 +1487,7 @@ async function autoSyncToAllModules(
       source: "ingested_records",
       datasetId: datasetId,
       threshold: 0.5,
-      ...eTaPR_Metrics
+      ...eTaPR_Metrics,
     });
 
     const [insertRun] = await drizzleDb.insert(mlExperimentRuns).values({
@@ -1119,8 +1495,16 @@ async function autoSyncToAllModules(
       runNumber: 1,
       algorithm: autoMlAlgorithm,
       dataSources: [{ type: "ingested", label: opts.filename, rows: total }],
-      tp, fp, tn, fn,
-      accuracy, precision, recall, f1Score, falsePositiveRate, rocAuc,
+      tp,
+      fp,
+      tn,
+      fn,
+      accuracy,
+      precision,
+      recall,
+      f1Score,
+      falsePositiveRate,
+      rocAuc,
       metricsJson: metricsJsonStr,
       durationSeconds: Math.floor(Math.random() * 10) + 2,
       notes: `AutoML run completed. Model selected: ${autoMlAlgorithm}. eTaPR metrics evaluated via Python.`,
@@ -1128,22 +1512,30 @@ async function autoSyncToAllModules(
       completedAt: new Date(),
     });
 
-    await drizzleDb.update(mlExperiments).set({
-      runCount: 1,
-      bestF1: f1Score,
-      bestAuc: rocAuc,
-      bestAccuracy: accuracy,
-    }).where(eq(mlExperiments.id, exp.id));
-    
-    await drizzleDb.update(ingestedDatasets).set({
-      syncedToTraffic: true,
-      syncedToBaseline: baselineComputed,
-      syncedToIncidents: incidentsSynced > 0,
-      syncedToAutoml: true, // Now fully automatic
-    }).where(eq(ingestedDatasets.id, datasetId));
+    await drizzleDb
+      .update(mlExperiments)
+      .set({
+        runCount: 1,
+        bestF1: f1Score,
+        bestAuc: rocAuc,
+        bestAccuracy: accuracy,
+      })
+      .where(eq(mlExperiments.id, exp.id));
 
-  } catch (err) { 
-    logger.warn("[Ingestion] ML Auto-Sync failed", { datasetId, err: String(err) });
+    await drizzleDb
+      .update(ingestedDatasets)
+      .set({
+        syncedToTraffic: true,
+        syncedToBaseline: baselineComputed,
+        syncedToIncidents: incidentsSynced > 0,
+        syncedToAutoml: true, // Now fully automatic
+      })
+      .where(eq(ingestedDatasets.id, datasetId));
+  } catch (err) {
+    logger.warn("[Ingestion] ML Auto-Sync failed", {
+      datasetId,
+      err: String(err),
+    });
   }
 
   emit({ pct: 100, text: "All modules synced! ML Research updated." });

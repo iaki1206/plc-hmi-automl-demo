@@ -27,7 +27,7 @@ export interface HumanFeedback {
   analystName?: string;
   label: FeedbackLabel;
   status: FeedbackStatus;
-  confidence: number;        // 0-1 how confident the analyst is
+  confidence: number; // 0-1 how confident the analyst is
   notes?: string;
   createdAt: Date;
   reviewedAt?: Date;
@@ -47,7 +47,7 @@ export interface AnalystStats {
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 const FEEDBACK_TABLE = "human_labels";
-const RETRAIN_QUEUE  = "retrain_queue";
+const RETRAIN_QUEUE = "retrain_queue";
 
 async function ensureSchema() {
   const db = await getDb();
@@ -88,7 +88,10 @@ async function ensureSchema() {
 
 let schemaReady = false;
 async function ready() {
-  if (!schemaReady) { await ensureSchema(); schemaReady = true; }
+  if (!schemaReady) {
+    await ensureSchema();
+    schemaReady = true;
+  }
 }
 
 // ─── Submit feedback ──────────────────────────────────────────────────────────
@@ -101,7 +104,11 @@ export async function submitFeedback(input: {
 }): Promise<HumanFeedback> {
   await ready();
   const db = await getDb();
-  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+  if (!db)
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "DB unavailable",
+    });
 
   const requireApproval = process.env.FEEDBACK_REQUIRE_APPROVAL !== "0";
   const autoApprove = !requireApproval;
@@ -136,12 +143,16 @@ export async function submitFeedback(input: {
     autoApproved: autoApprove,
   });
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
     WHERE traffic_log_id = ${input.trafficLogId} AND analyst_id = ${input.analystId}
     LIMIT 1
-  `) as any;
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  `)) as any;
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rowToFeedback(rows[0]);
 }
 
@@ -153,7 +164,11 @@ export async function reviewFeedback(
 ): Promise<void> {
   await ready();
   const db = await getDb();
-  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+  if (!db)
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "DB unavailable",
+    });
 
   const status: FeedbackStatus = approve ? "approved" : "rejected";
 
@@ -164,11 +179,11 @@ export async function reviewFeedback(
   `);
 
   if (approve) {
-    const r = await db.execute(sql`
+    const r = (await db.execute(sql`
       SELECT traffic_log_id, label, analyst_id FROM ${sql.raw(FEEDBACK_TABLE)}
       WHERE id = ${feedbackId} AND label IN ('false_positive','true_positive')
-    `) as any;
-    const rows: any[] = Array.isArray(r[0]) ? r[0] : (Array.isArray(r) ? r : []);
+    `)) as any;
+    const rows: any[] = Array.isArray(r[0]) ? r[0] : Array.isArray(r) ? r : [];
     if (rows[0]) {
       await db.execute(sql`
         INSERT IGNORE INTO ${sql.raw(RETRAIN_QUEUE)}
@@ -179,26 +194,40 @@ export async function reviewFeedback(
     }
   }
 
-  logger.info("[Human Feedback] Review complete", { feedbackId, reviewerId, approved: approve });
+  logger.info("[Human Feedback] Review complete", {
+    feedbackId,
+    reviewerId,
+    approved: approve,
+  });
 }
 
 // ─── Get labeled training data (for retraining pipeline) ─────────────────────
 export async function getLabeledTrainingData(
   sinceRunId?: string,
   limit = 500
-): Promise<{ trafficLogId: number; label: "false_positive" | "true_positive"; analystId: number | null }[]> {
+): Promise<
+  {
+    trafficLogId: number;
+    label: "false_positive" | "true_positive";
+    analystId: number | null;
+  }[]
+> {
   await ready();
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT traffic_log_id, label, analyst_id FROM ${sql.raw(RETRAIN_QUEUE)}
     WHERE used_in_run_id IS NULL
     ORDER BY approved_at ASC
     LIMIT ${limit}
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows.map(r => ({
     trafficLogId: Number(r.traffic_log_id),
     label: r.label as "false_positive" | "true_positive",
@@ -217,12 +246,14 @@ export async function markTrainingDataUsed(runId: string): Promise<void> {
 }
 
 // ─── Analyst stats ────────────────────────────────────────────────────────────
-export async function getAnalystStats(analystId?: number): Promise<AnalystStats[]> {
+export async function getAnalystStats(
+  analystId?: number
+): Promise<AnalystStats[]> {
   await ready();
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT
       analyst_id,
       COUNT(*) as total,
@@ -236,33 +267,44 @@ export async function getAnalystStats(analystId?: number): Promise<AnalystStats[
     GROUP BY analyst_id
     ORDER BY approved DESC
     LIMIT 50
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows.map(r => ({
-    analystId:          Number(r.analyst_id),
-    totalLabels:        Number(r.total),
-    approved:           Number(r.approved),
-    rejected:           Number(r.rejected),
-    accuracyRate:       Number(r.total) > 0 ? Number(r.approved) / Number(r.total) : 0,
+    analystId: Number(r.analyst_id),
+    totalLabels: Number(r.total),
+    approved: Number(r.approved),
+    rejected: Number(r.rejected),
+    accuracyRate:
+      Number(r.total) > 0 ? Number(r.approved) / Number(r.total) : 0,
     falsePositiveLabels: Number(r.fp_count),
-    truePositiveLabels:  Number(r.tp_count),
-    lastLabelAt:        r.last_label ? new Date(r.last_label) : undefined,
+    truePositiveLabels: Number(r.tp_count),
+    lastLabelAt: r.last_label ? new Date(r.last_label) : undefined,
   }));
 }
 
-export async function getFeedbackForLog(trafficLogId: number): Promise<HumanFeedback[]> {
+export async function getFeedbackForLog(
+  trafficLogId: number
+): Promise<HumanFeedback[]> {
   await ready();
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
     WHERE traffic_log_id = ${trafficLogId}
     ORDER BY created_at DESC
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows.map(rowToFeedback);
 }
 
@@ -271,12 +313,16 @@ export async function getPendingFeedback(limit = 50): Promise<HumanFeedback[]> {
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
     WHERE status = 'pending' ORDER BY created_at DESC LIMIT ${limit}
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return rows.map(rowToFeedback);
 }
 
@@ -285,25 +331,29 @@ export async function getRetrainingQueueSize(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT COUNT(*) as n FROM ${sql.raw(RETRAIN_QUEUE)} WHERE used_in_run_id IS NULL
-  `) as any;
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  `)) as any;
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return Number(rows[0]?.n ?? 0);
 }
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 function rowToFeedback(r: any): HumanFeedback {
   return {
-    id:           Number(r.id),
+    id: Number(r.id),
     trafficLogId: Number(r.traffic_log_id),
-    analystId:    Number(r.analyst_id),
-    label:        r.label as FeedbackLabel,
-    status:       r.status as FeedbackStatus,
-    confidence:   Number(r.confidence ?? 0.8),
-    notes:        r.notes ? String(r.notes) : undefined,
-    createdAt:    new Date(r.created_at),
-    reviewedAt:   r.reviewed_at ? new Date(r.reviewed_at) : undefined,
-    reviewedBy:   r.reviewed_by ? Number(r.reviewed_by) : undefined,
+    analystId: Number(r.analyst_id),
+    label: r.label as FeedbackLabel,
+    status: r.status as FeedbackStatus,
+    confidence: Number(r.confidence ?? 0.8),
+    notes: r.notes ? String(r.notes) : undefined,
+    createdAt: new Date(r.created_at),
+    reviewedAt: r.reviewed_at ? new Date(r.reviewed_at) : undefined,
+    reviewedBy: r.reviewed_by ? Number(r.reviewed_by) : undefined,
   };
 }

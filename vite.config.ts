@@ -55,7 +55,7 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
   const logPath = path.join(LOG_DIR, `${source}.log`);
 
   // Format entries with timestamps
-  const lines = entries.map((entry) => {
+  const lines = entries.map(entry => {
     const ts = new Date().toISOString();
     return `[${ts}] ${JSON.stringify(entry)}`;
   });
@@ -129,7 +129,7 @@ function vitePluginNeoFlameDebugCollector(): Plugin {
         }
 
         let body = "";
-        req.on("data", (chunk) => {
+        req.on("data", chunk => {
           body += chunk.toString();
         });
 
@@ -156,11 +156,19 @@ function vitePluginOpenApi(): Plugin {
       // Serve OpenAPI JSON spec at /api/openapi.json
       server.middlewares.use("/api/openapi.json", async (_req, res) => {
         try {
-          let spec = { openapi: "3.0.3", info: { title: "SentinelGuard API", version: "2.0.0" }, paths: {} };
-          res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+          let spec = {
+            openapi: "3.0.3",
+            info: { title: "SentinelGuard API", version: "2.0.0" },
+            paths: {},
+          };
+          res.writeHead(200, {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+          });
           res.end(JSON.stringify(spec, null, 2));
         } catch {
-          res.writeHead(500); res.end("{}");
+          res.writeHead(500);
+          res.end("{}");
         }
       });
 
@@ -243,7 +251,11 @@ export default defineConfig(async ({ command }) => {
       ],
       proxy: {
         // Forward all API & WebSocket calls to the Express backend
-        "/api": { target: "http://localhost:3000", changeOrigin: true, ws: true },
+        "/api": {
+          target: "http://localhost:3000",
+          changeOrigin: true,
+          ws: true,
+        },
         "/health": { target: "http://localhost:3000", changeOrigin: true },
         "/metrics": { target: "http://localhost:3000", changeOrigin: true },
         "/ws": { target: "ws://localhost:3000", changeOrigin: true, ws: true },

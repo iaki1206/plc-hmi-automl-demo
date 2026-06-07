@@ -1,6 +1,7 @@
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "hermes-platform",
-  cookieSecret: process.env.JWT_SECRET || "hermes-fallback-secret-for-jwt-signing-32-chars",
+  cookieSecret:
+    process.env.JWT_SECRET || "hermes-fallback-secret-for-jwt-signing-32-chars",
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
@@ -12,11 +13,13 @@ export const ENV = {
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   demoSeedAllowed: process.env.DEMO_SEED_ALLOWED === "1",
-  host: process.env.HOST ?? (process.env.NODE_ENV === "production" ? "0.0.0.0" : "localhost"),
+  host:
+    process.env.HOST ??
+    (process.env.NODE_ENV === "production" ? "0.0.0.0" : "localhost"),
   preferredPort: Number(process.env.PORT ?? 3000),
   corsAllowlist: (process.env.CORS_ALLOWLIST ?? "")
     .split(",")
-    .map((s) => s.trim())
+    .map(s => s.trim())
     .filter(Boolean),
   trustProxy: (() => {
     const raw = process.env.TRUST_PROXY;
@@ -29,5 +32,8 @@ export const ENV = {
   // drift narration, AutoML insights, pattern suggestion). ~5 GB RAM.
   // Override: HERMES_MODEL=qwen2.5-coder:7b (structured output only, ~4.5 GB RAM)
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
-  hermesModel: process.env.HERMES_MODEL ?? process.env.OLLAMA_MODEL ?? "qwen2.5-coder:1.5b",
+  hermesModel:
+    process.env.HERMES_MODEL ??
+    process.env.OLLAMA_MODEL ??
+    "qwen2.5-coder:1.5b",
 };

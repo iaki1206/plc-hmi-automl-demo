@@ -1,7 +1,7 @@
 // Preconfigured storage helpers for Hermes WebDev templates
 // Uses the Biz-provided storage proxy (Authorization: Bearer <token>)
 
-import { ENV } from './_core/env';
+import { ENV } from "./_core/env";
 
 type StorageConfig = { baseUrl: string; apiKey: string };
 
@@ -98,7 +98,9 @@ export async function storagePut(
   return { key, url };
 }
 
-export async function storageGet(relKey: string): Promise<{ key: string; url: string; }> {
+export async function storageGet(
+  relKey: string
+): Promise<{ key: string; url: string }> {
   const { baseUrl, apiKey } = getStorageConfig();
   const key = normalizeKey(relKey);
   return {
@@ -113,7 +115,11 @@ function validateForgeApiBaseUrl(baseUrl: string) {
     throw new Error("BUILT_IN_FORGE_API_URL must be https in production");
   }
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local")
+  ) {
     throw new Error("BUILT_IN_FORGE_API_URL must not point to localhost");
   }
   if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
@@ -124,8 +130,10 @@ function validateForgeApiBaseUrl(baseUrl: string) {
 function validateStorageKey(key: string) {
   if (!key) throw new Error("Invalid storage key");
   if (key.length > 512) throw new Error("Invalid storage key");
-  if (key.startsWith("/") || key.includes("..")) throw new Error("Invalid storage key");
-  if (!/^[A-Za-z0-9][A-Za-z0-9/_\-.]*$/.test(key)) throw new Error("Invalid storage key");
+  if (key.startsWith("/") || key.includes(".."))
+    throw new Error("Invalid storage key");
+  if (!/^[A-Za-z0-9][A-Za-z0-9/_\-.]*$/.test(key))
+    throw new Error("Invalid storage key");
 }
 
 function validateExternalUrl(value: string) {
@@ -134,12 +142,17 @@ function validateExternalUrl(value: string) {
   if (raw.length > 2048) throw new Error("Invalid external URL");
   const url = new URL(raw);
   const protocol = url.protocol.toLowerCase();
-  if (protocol !== "http:" && protocol !== "https:") throw new Error("Invalid external URL");
+  if (protocol !== "http:" && protocol !== "https:")
+    throw new Error("Invalid external URL");
   if (process.env.NODE_ENV === "production" && protocol !== "https:") {
     throw new Error("Invalid external URL");
   }
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local")
+  ) {
     throw new Error("Invalid external URL");
   }
   if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
@@ -155,7 +168,7 @@ function isPrivateOrLoopbackIp(ip: string) {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (ipv4) {
     const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if ([a, b].some(n => Number.isNaN(n) || n < 0 || n > 255)) return true;
     if (a === 10) return true;
     if (a === 127) return true;
     if (a === 0) return true;

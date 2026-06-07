@@ -14,9 +14,7 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 
 const buildEndpointUrl = (baseUrl: string): string => {
-  const normalizedBase = baseUrl.endsWith("/")
-    ? baseUrl
-    : `${baseUrl}/`;
+  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   return new URL(
     "webdevtoken.v1.WebDevService/SendNotification",
     normalizedBase
@@ -117,14 +115,27 @@ export async function notifyOwner(
 function validateForgeApiBaseUrl(baseUrl: string) {
   const url = new URL(baseUrl);
   if (ENV.isProduction && url.protocol !== "https:") {
-    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Notification service URL must use https in production." });
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service URL must use https in production.",
+    });
   }
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
-    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Notification service URL must not point to localhost." });
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local")
+  ) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service URL must not point to localhost.",
+    });
   }
   if (isIpLiteral(host) && isPrivateOrLoopbackIp(host)) {
-    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Notification service URL must not point to a private IP." });
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service URL must not point to a private IP.",
+    });
   }
 }
 
@@ -136,7 +147,7 @@ function isPrivateOrLoopbackIp(ip: string) {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (ipv4) {
     const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if ([a, b].some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if ([a, b].some(n => Number.isNaN(n) || n < 0 || n > 255)) return true;
     if (a === 10) return true;
     if (a === 127) return true;
     if (a === 0) return true;

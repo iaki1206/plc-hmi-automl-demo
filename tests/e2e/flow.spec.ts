@@ -1,23 +1,32 @@
 import { test, expect } from "@playwright/test";
 
-test("Cyber-Physical Protection Centre navigation flow E2E test", async ({ page }) => {
+test("Cyber-Physical Protection Centre navigation flow E2E test", async ({
+  page,
+}) => {
   // Auto-login programmatically
   await page.goto("/login");
   await page.evaluate(async () => {
     const res = await fetch("/api/trpc/auth.verifyCode", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ json: { email: "operator@neoflame.tech", code: "000000" } })
+      body: JSON.stringify({
+        json: { email: "operator@neoflame.tech", code: "000000" },
+      }),
     });
     if (!res.ok) {
-      throw new Error(`Auth verifyCode failed with status ${res.status}: ${await res.text()}`);
+      throw new Error(
+        `Auth verifyCode failed with status ${res.status}: ${await res.text()}`
+      );
     }
   });
 
   // 1. Visit the Homepage
   await page.goto("/");
-  await page.waitForSelector("text=Initializing Module...", { state: "detached", timeout: 30000 });
-  
+  await page.waitForSelector("text=Initializing Module...", {
+    state: "detached",
+    timeout: 30000,
+  });
+
   // Verify dashboard header is present
   const header = page.locator("h1");
   await expect(header).toContainText("Cyber-Physical Protection Centre");

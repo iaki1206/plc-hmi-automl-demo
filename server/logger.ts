@@ -16,14 +16,19 @@ export const logger = winston.createLogger({
   level: process.env.NODE_ENV === "production" ? "info" : "debug",
   format: combine(
     timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
-    process.env.NODE_ENV === "production" ? json() : combine(colorize(), devFormat)
+    process.env.NODE_ENV === "production"
+      ? json()
+      : combine(colorize(), devFormat)
   ),
   transports: [
     new winston.transports.Console(),
     // In production, we could also log to files or a logging service
     ...(process.env.NODE_ENV === "production"
       ? [
-          new winston.transports.File({ filename: "logs/error.log", level: "error" }),
+          new winston.transports.File({
+            filename: "logs/error.log",
+            level: "error",
+          }),
           new winston.transports.File({ filename: "logs/combined.log" }),
         ]
       : []),
@@ -31,6 +36,10 @@ export const logger = winston.createLogger({
 });
 
 // Helper for logging ICS specific events
-export const logICSEvent = (type: string, message: string, metadata: any = {}) => {
+export const logICSEvent = (
+  type: string,
+  message: string,
+  metadata: any = {}
+) => {
   logger.info(`[ICS-${type}] ${message}`, { ...metadata, category: "ICS" });
 };

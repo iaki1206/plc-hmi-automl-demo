@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildModelTrainingAutoCompleteUpdate, classifyIngestedDatasetRecovery } from "./scheduledJobs";
+import {
+  buildModelTrainingAutoCompleteUpdate,
+  classifyIngestedDatasetRecovery,
+} from "./scheduledJobs";
 
 describe("server/scheduledJobs task recovery helpers", () => {
   it("classifies stale ingestion without s3Key as fail", () => {
@@ -52,4 +55,3 @@ describe("server/scheduledJobs task recovery helpers", () => {
     expect(update.accuracy).toBe(0);
   });
 });
-

@@ -44,8 +44,8 @@ export interface MfaEnrollment {
 }
 
 export interface TotpSetupResult {
-  secret: string;       // base32 secret (show to user once)
-  otpauthUrl: string;   // for QR code generation
+  secret: string; // base32 secret (show to user once)
+  otpauthUrl: string; // for QR code generation
   backupCodes: string[]; // 10 one-time backup codes
 }
 
@@ -57,9 +57,9 @@ export interface MfaChallengeResult {
 
 // ─── Schema bootstrap ─────────────────────────────────────────────────────────
 
-const MFA_TABLE     = "mfa_enrollments";
+const MFA_TABLE = "mfa_enrollments";
 const MFA_CHG_TABLE = "mfa_challenges";
-const BACKUP_TABLE  = "mfa_backup_codes";
+const BACKUP_TABLE = "mfa_backup_codes";
 
 async function ensureMfaSchema() {
   const db = await getDb();
@@ -118,13 +118,18 @@ function getMfaEncryptionKey(): Buffer {
     return Buffer.from(keyHex, "hex");
   }
   // Derive key from JWT_SECRET if no dedicated key provided
-  const secret = process.env.JWT_SECRET ?? "default-insecure-dev-key-change-in-prod";
+  const secret =
+    process.env.JWT_SECRET ?? "default-insecure-dev-key-change-in-prod";
   return crypto.createHash("sha256").update(secret).digest();
 }
 
-function encryptSecret(plaintext: string): { enc: Buffer; iv: Buffer; tag: Buffer } {
+function encryptSecret(plaintext: string): {
+  enc: Buffer;
+  iv: Buffer;
+  tag: Buffer;
+} {
   const key = getMfaEncryptionKey();
-  const iv  = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
   const enc = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
@@ -132,7 +137,7 @@ function encryptSecret(plaintext: string): { enc: Buffer; iv: Buffer; tag: Buffe
 }
 
 function decryptSecret(enc: Buffer, iv: Buffer, tag: Buffer): string {
-  const key     = getMfaEncryptionKey();
+  const key = getMfaEncryptionKey();
   const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
   decipher.setAuthTag(tag);
   return decipher.update(enc) + decipher.final("utf8");
@@ -181,10 +186,11 @@ function generateTotp(secret: string, timeStep?: number): string {
   const key = base32Decode(secret);
   const hmac = crypto.createHmac("sha1", key).update(counterBuf).digest();
   const offset = hmac[hmac.length - 1] & 0xf;
-  const code = ((hmac[offset] & 0x7f) << 24) |
-               ((hmac[offset + 1] & 0xff) << 16) |
-               ((hmac[offset + 2] & 0xff) << 8) |
-                (hmac[offset + 3] & 0xff);
+  const code =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
   return String(code % 1_000_000).padStart(6, "0");
 }
 
@@ -205,14 +211,18 @@ function verifyTotp(secret: string, token: string): boolean {
  * Generate TOTP setup data for a user.
  * Call on MFA enrollment — show secret + QR code to user ONCE.
  */
-export async function setupTotp(userId: number, userEmail: string, deviceName?: string): Promise<TotpSetupResult> {
+export async function setupTotp(
+  userId: number,
+  userEmail: string,
+  deviceName?: string
+): Promise<TotpSetupResult> {
   await ensureMfaSchema();
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
 
-  const secret      = generateBase32Secret();
-  const issuer      = process.env.MFA_TOTP_ISSUER ?? "SentinelGuard";
-  const otpauthUrl  = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(userEmail)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
+  const secret = generateBase32Secret();
+  const issuer = process.env.MFA_TOTP_ISSUER ?? "SentinelGuard";
+  const otpauthUrl = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(userEmail)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 
   // Generate 10 backup codes
   const backupCodes = Array.from({ length: 10 }, () =>
@@ -249,18 +259,25 @@ export async function setupTotp(userId: number, userEmail: string, deviceName?: 
 /**
  * Verify a TOTP code submitted by user.
  */
-export async function verifyTotpCode(userId: number, token: string): Promise<boolean> {
+export async function verifyTotpCode(
+  userId: number,
+  token: string
+): Promise<boolean> {
   await ensureMfaSchema();
   const db = await getDb();
   if (!db) return false;
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT secret_enc, secret_iv, secret_tag FROM ${sql.raw(MFA_TABLE)}
     WHERE user_id = ${userId} AND method = 'totp' AND is_active = 1
     LIMIT 1
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   if (!rows[0]) return false;
 
   const secret = decryptSecret(
@@ -288,19 +305,27 @@ export async function verifyTotpCode(userId: number, token: string): Promise<boo
  * Verify YubiKey OTP via Yubico validation API.
  * Requires YUBIKEY_CLIENT_ID + YUBIKEY_SECRET_KEY env vars.
  */
-export async function verifyYubikeyOtp(userId: number, otp: string): Promise<boolean> {
+export async function verifyYubikeyOtp(
+  userId: number,
+  otp: string
+): Promise<boolean> {
   await ensureMfaSchema();
 
-  const clientId  = process.env.YUBIKEY_CLIENT_ID;
+  const clientId = process.env.YUBIKEY_CLIENT_ID;
   const secretKey = process.env.YUBIKEY_SECRET_KEY;
 
   if (!clientId || !secretKey) {
-    logger.warn("[MFA] YubiKey validation requires YUBIKEY_CLIENT_ID + YUBIKEY_SECRET_KEY");
+    logger.warn(
+      "[MFA] YubiKey validation requires YUBIKEY_CLIENT_ID + YUBIKEY_SECRET_KEY"
+    );
     return false;
   }
 
   if (!otp || otp.length < 32 || otp.length > 48) {
-    logger.warn("[MFA] Invalid YubiKey OTP length", { userId, length: otp.length });
+    logger.warn("[MFA] Invalid YubiKey OTP length", {
+      userId,
+      length: otp.length,
+    });
     return false;
   }
 
@@ -310,15 +335,22 @@ export async function verifyYubikeyOtp(userId: number, otp: string): Promise<boo
   const db = await getDb();
   if (!db) return false;
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT id FROM ${sql.raw(MFA_TABLE)}
     WHERE user_id = ${userId} AND method = 'yubikey'
       AND yubikey_id = ${yubikeyId} AND is_active = 1
     LIMIT 1
-  `) as any;
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  `)) as any;
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   if (!rows[0]) {
-    logger.warn("[MFA] YubiKey device not registered for user", { userId, yubikeyId });
+    logger.warn("[MFA] YubiKey device not registered for user", {
+      userId,
+      yubikeyId,
+    });
     return false;
   }
 
@@ -354,9 +386,14 @@ export async function verifyYubikeyOtp(userId: number, otp: string): Promise<boo
  * Register a YubiKey device for a user.
  * User must provide a valid OTP from the device to register it.
  */
-export async function registerYubikey(userId: number, otp: string, deviceName?: string): Promise<void> {
+export async function registerYubikey(
+  userId: number,
+  otp: string,
+  deviceName?: string
+): Promise<void> {
   await ensureMfaSchema();
-  if (!otp || otp.length < 32) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid OTP" });
+  if (!otp || otp.length < 32)
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid OTP" });
 
   const yubikeyId = otp.slice(0, 12);
   const valid = await verifyYubikeyOtp(userId, otp);
@@ -385,20 +422,30 @@ export async function registerYubikey(userId: number, otp: string, deviceName?: 
 /**
  * Verify a backup code (one-time use).
  */
-export async function verifyBackupCode(userId: number, code: string): Promise<boolean> {
+export async function verifyBackupCode(
+  userId: number,
+  code: string
+): Promise<boolean> {
   await ensureMfaSchema();
   const db = await getDb();
   if (!db) return false;
 
-  const hash = crypto.createHash("sha256").update(code.toUpperCase().trim()).digest("hex");
+  const hash = crypto
+    .createHash("sha256")
+    .update(code.toUpperCase().trim())
+    .digest("hex");
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT id FROM ${sql.raw(BACKUP_TABLE)}
     WHERE user_id = ${userId} AND code_hash = ${hash} AND used = 0
     LIMIT 1
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   if (!rows[0]) {
     logger.warn("[MFA] Invalid or already-used backup code", { userId });
     return false;
@@ -435,7 +482,10 @@ export async function verifyMfa(
       verified = await verifyBackupCode(userId, token);
       break;
     default:
-      throw new TRPCError({ code: "BAD_REQUEST", message: `Unknown MFA method: ${method}` });
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `Unknown MFA method: ${method}`,
+      });
   }
 
   return { verified, method, userId };
@@ -449,12 +499,16 @@ export async function hasMfaEnrolled(userId: number): Promise<boolean> {
   const db = await getDb();
   if (!db) return false;
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT COUNT(*) as cnt FROM ${sql.raw(MFA_TABLE)}
     WHERE user_id = ${userId} AND is_active = 1
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
   return Number(rows[0]?.cnt ?? 0) > 0;
 }
 
@@ -463,42 +517,54 @@ export async function hasMfaEnrolled(userId: number): Promise<boolean> {
  * Controlled via MFA_REQUIRED_ROLES env var (default: all roles).
  */
 export function isMfaRequiredForRole(role: string): boolean {
-  const required = (process.env.MFA_REQUIRED_ROLES ?? "operator,analyst,security_engineer,admin")
-    .split(",").map((r) => r.trim().toLowerCase());
+  const required = (
+    process.env.MFA_REQUIRED_ROLES ?? "operator,analyst,security_engineer,admin"
+  )
+    .split(",")
+    .map(r => r.trim().toLowerCase());
   return required.includes(role.toLowerCase()) || required.includes("all");
 }
 
 /**
  * Get MFA enrollments for a user.
  */
-export async function getMfaEnrollments(userId: number): Promise<MfaEnrollment[]> {
+export async function getMfaEnrollments(
+  userId: number
+): Promise<MfaEnrollment[]> {
   await ensureMfaSchema();
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.execute(sql`
+  const result = (await db.execute(sql`
     SELECT id, user_id, method, device_name, is_active, enrolled_at, last_used_at
     FROM ${sql.raw(MFA_TABLE)}
     WHERE user_id = ${userId}
     ORDER BY enrolled_at DESC
-  `) as any;
+  `)) as any;
 
-  const rows: any[] = Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);
-  return rows.map((r) => ({
-    id:          Number(r.id),
-    userId:      Number(r.user_id),
-    method:      r.method as MfaMethod,
-    enrolledAt:  new Date(r.enrolled_at),
-    lastUsedAt:  r.last_used_at ? new Date(r.last_used_at) : null,
-    isActive:    !!r.is_active,
-    deviceName:  r.device_name ? String(r.device_name) : undefined,
+  const rows: any[] = Array.isArray(result[0])
+    ? result[0]
+    : Array.isArray(result)
+      ? result
+      : [];
+  return rows.map(r => ({
+    id: Number(r.id),
+    userId: Number(r.user_id),
+    method: r.method as MfaMethod,
+    enrolledAt: new Date(r.enrolled_at),
+    lastUsedAt: r.last_used_at ? new Date(r.last_used_at) : null,
+    isActive: !!r.is_active,
+    deviceName: r.device_name ? String(r.device_name) : undefined,
   }));
 }
 
 /**
  * Revoke a specific MFA enrollment.
  */
-export async function revokeMfaEnrollment(userId: number, enrollmentId: number): Promise<void> {
+export async function revokeMfaEnrollment(
+  userId: number,
+  enrollmentId: number
+): Promise<void> {
   await ensureMfaSchema();
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");

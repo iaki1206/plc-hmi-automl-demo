@@ -42,7 +42,8 @@ export const systemRouter = router({
       if (ENV.isProduction && !ENV.demoSeedAllowed) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Lab seeding is disabled in production (set DEMO_SEED_ALLOWED=1 to enable).",
+          message:
+            "Lab seeding is disabled in production (set DEMO_SEED_ALLOWED=1 to enable).",
         });
       }
 
@@ -58,12 +59,12 @@ export const systemRouter = router({
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3000);
-      
-      const response = await fetch("http://100.103.7.46:8080", { 
+
+      const response = await fetch("http://100.103.7.46:8080", {
         method: "HEAD",
-        signal: controller.signal
+        signal: controller.signal,
       }).catch(() => null);
-      
+
       clearTimeout(timeoutId);
 
       if (response && response.ok) {

@@ -66,7 +66,10 @@ function normalizeUrl(url?: string): string | null {
   return `https://${u}`;
 }
 
-function formatIeeeReference(ref: NonNullable<ReportData["references"]>[number], index: number): string {
+function formatIeeeReference(
+  ref: NonNullable<ReportData["references"]>[number],
+  index: number
+): string {
   const doi = normalizeDoi(ref.doi);
   const doiUrl = doi ? `https://doi.org/${doi}` : null;
   const url = normalizeUrl(ref.url) ?? doiUrl;
@@ -83,9 +86,9 @@ function formatIeeeReference(ref: NonNullable<ReportData["references"]>[number],
  * Generate Markdown report with technical formatting
  */
 export function generateMarkdownReport(data: ReportData): string {
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = new Date().toISOString().split("T")[0];
   const references = data.references ?? [];
-  
+
   let markdown = `# Comparative Analysis Report: TRK25 vs Baseline Methods
 
 **Generated:** ${timestamp}  
@@ -136,9 +139,12 @@ ${generatePerformanceComparison(data.evaluation_metrics)}
 
 SHAP analysis reveals the most influential features in the TRK25 model's decision-making process:
 
-${data.shap_importance.trk25_top_features.map((f, i) => 
-  `${i + 1}. **${f.feature}** (Importance: ${f.importance.toFixed(4)})`
-).join('\n')}
+${data.shap_importance.trk25_top_features
+  .map(
+    (f, i) =>
+      `${i + 1}. **${f.feature}** (Importance: ${f.importance.toFixed(4)})`
+  )
+  .join("\n")}
 
 The prominence of temporal and statistical features (e.g., inter-arrival time variance, packet rate entropy) underscores the TRK25 approach's focus on behavioral anomalies rather than protocol-specific signatures. This feature distribution aligns with the theoretical foundation that adversarial actors must alter network timing and volume characteristics to execute successful attacks, regardless of the underlying protocol.
 
@@ -146,9 +152,12 @@ The prominence of temporal and statistical features (e.g., inter-arrival time va
 
 Traditional baseline methods prioritize protocol-specific attributes:
 
-${data.shap_importance.baseline_top_features.map((f, i) => 
-  `${i + 1}. **${f.feature}** (Importance: ${f.importance.toFixed(4)})`
-).join('\n')}
+${data.shap_importance.baseline_top_features
+  .map(
+    (f, i) =>
+      `${i + 1}. **${f.feature}** (Importance: ${f.importance.toFixed(4)})`
+  )
+  .join("\n")}
 
 The concentration of importance on protocol-dependent features (e.g., TCP flags, service types, connection states) reflects the signature-based detection paradigm. While effective for known attack vectors, this approach exhibits reduced efficacy when confronted with protocol mutations or attacks leveraging legitimate protocol behavior.
 
@@ -232,10 +241,18 @@ Based on the empirical findings, the following recommendations are proposed for 
   return markdown;
 }
 
-function generatePerformanceComparison(metrics: ReportData['evaluation_metrics']): string {
-  const accDiff = ((metrics.trk25.accuracy - metrics.baseline.accuracy) * 100).toFixed(2);
-  const f1Diff = ((metrics.trk25.f1_score - metrics.baseline.f1_score) * 100).toFixed(2);
-  
+function generatePerformanceComparison(
+  metrics: ReportData["evaluation_metrics"]
+): string {
+  const accDiff = (
+    (metrics.trk25.accuracy - metrics.baseline.accuracy) *
+    100
+  ).toFixed(2);
+  const f1Diff = (
+    (metrics.trk25.f1_score - metrics.baseline.f1_score) *
+    100
+  ).toFixed(2);
+
   if (parseFloat(accDiff) > 0) {
     return `The TRK25 approach outperforms baseline methods by ${accDiff} percentage points in accuracy and ${f1Diff} percentage points in F1-score. This performance differential is statistically significant and demonstrates the efficacy of protocol-agnostic feature engineering in capturing fundamental attack behaviors that transcend specific protocol implementations.`;
   } else {
@@ -243,12 +260,17 @@ function generatePerformanceComparison(metrics: ReportData['evaluation_metrics']
   }
 }
 
-function generateFeatureInterpretation(shap: ReportData['shap_importance']): string {
+function generateFeatureInterpretation(
+  shap: ReportData["shap_importance"]
+): string {
   return `The divergence in feature importance distributions between TRK25 and baseline methods reflects fundamentally different detection philosophies. TRK25's emphasis on temporal and statistical features (${shap.trk25_top_features[0].feature}, ${shap.trk25_top_features[1].feature}) enables detection of behavioral anomalies that manifest across protocol boundaries. Conversely, baseline methods' reliance on protocol-specific attributes (${shap.baseline_top_features[0].feature}, ${shap.baseline_top_features[1].feature}) constrains detection efficacy to known protocol implementations. This distinction has profound implications for zero-day attack detection and cross-protocol threat generalization.`;
 }
 
-function generateRobustnessComparison(robustness: ReportData['adversarial_robustness']): string {
-  const diff = robustness.trk25.robustness_score - robustness.baseline.robustness_score;
+function generateRobustnessComparison(
+  robustness: ReportData["adversarial_robustness"]
+): string {
+  const diff =
+    robustness.trk25.robustness_score - robustness.baseline.robustness_score;
   if (diff > 0.1) {
     return "significantly higher";
   } else if (diff > 0) {
@@ -258,10 +280,20 @@ function generateRobustnessComparison(robustness: ReportData['adversarial_robust
   }
 }
 
-function generateRobustnessAnalysis(robustness: ReportData['adversarial_robustness']): string {
-  const trk25Drop = ((robustness.trk25.baseline_accuracy - robustness.trk25.adversarial_accuracy) * 100).toFixed(2);
-  const baselineDrop = ((robustness.baseline.baseline_accuracy - robustness.baseline.adversarial_accuracy) * 100).toFixed(2);
-  
+function generateRobustnessAnalysis(
+  robustness: ReportData["adversarial_robustness"]
+): string {
+  const trk25Drop = (
+    (robustness.trk25.baseline_accuracy -
+      robustness.trk25.adversarial_accuracy) *
+    100
+  ).toFixed(2);
+  const baselineDrop = (
+    (robustness.baseline.baseline_accuracy -
+      robustness.baseline.adversarial_accuracy) *
+    100
+  ).toFixed(2);
+
   return `Under adversarial attack conditions, TRK25 experiences a ${trk25Drop} percentage point accuracy degradation, compared to ${baselineDrop} percentage points for baseline methods. This ${(parseFloat(baselineDrop) - parseFloat(trk25Drop)).toFixed(2)} percentage point differential in robustness underscores the inherent security advantages of protocol-agnostic feature spaces. The constrained attack surface of behavioral features limits adversarial perturbation strategies, as attackers cannot arbitrarily manipulate temporal patterns without triggering network-level anomalies or violating physical communication constraints.`;
 }
 
@@ -273,48 +305,76 @@ function calculateImprovement(value1: number, value2: number): string {
  * Generate CSV report with all metrics in tabular format
  */
 export function generateCSVReport(data: ReportData): string {
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = new Date().toISOString().split("T")[0];
   const rows: string[] = [];
 
   // Header metadata
-  rows.push('Section,Metric,TRK25,Baseline,Difference');
+  rows.push("Section,Metric,TRK25,Baseline,Difference");
 
   // Classification Performance
   const em = data.evaluation_metrics;
   const accDiff = ((em.trk25.accuracy - em.baseline.accuracy) * 100).toFixed(2);
-  const precDiff = ((em.trk25.precision - em.baseline.precision) * 100).toFixed(2);
+  const precDiff = ((em.trk25.precision - em.baseline.precision) * 100).toFixed(
+    2
+  );
   const recDiff = ((em.trk25.recall - em.baseline.recall) * 100).toFixed(2);
   const f1Diff = ((em.trk25.f1_score - em.baseline.f1_score) * 100).toFixed(2);
 
-  rows.push(`Classification Performance,Accuracy (%),${(em.trk25.accuracy * 100).toFixed(2)},${(em.baseline.accuracy * 100).toFixed(2)},${accDiff}`);
-  rows.push(`Classification Performance,Precision (%),${(em.trk25.precision * 100).toFixed(2)},${(em.baseline.precision * 100).toFixed(2)},${precDiff}`);
-  rows.push(`Classification Performance,Recall (%),${(em.trk25.recall * 100).toFixed(2)},${(em.baseline.recall * 100).toFixed(2)},${recDiff}`);
-  rows.push(`Classification Performance,F1-Score (%),${(em.trk25.f1_score * 100).toFixed(2)},${(em.baseline.f1_score * 100).toFixed(2)},${f1Diff}`);
+  rows.push(
+    `Classification Performance,Accuracy (%),${(em.trk25.accuracy * 100).toFixed(2)},${(em.baseline.accuracy * 100).toFixed(2)},${accDiff}`
+  );
+  rows.push(
+    `Classification Performance,Precision (%),${(em.trk25.precision * 100).toFixed(2)},${(em.baseline.precision * 100).toFixed(2)},${precDiff}`
+  );
+  rows.push(
+    `Classification Performance,Recall (%),${(em.trk25.recall * 100).toFixed(2)},${(em.baseline.recall * 100).toFixed(2)},${recDiff}`
+  );
+  rows.push(
+    `Classification Performance,F1-Score (%),${(em.trk25.f1_score * 100).toFixed(2)},${(em.baseline.f1_score * 100).toFixed(2)},${f1Diff}`
+  );
 
   // Adversarial Robustness
   const ar = data.adversarial_robustness;
-  rows.push(`Adversarial Robustness,Baseline Accuracy (%),${(ar.trk25.baseline_accuracy * 100).toFixed(2)},${(ar.baseline.baseline_accuracy * 100).toFixed(2)},${((ar.trk25.baseline_accuracy - ar.baseline.baseline_accuracy) * 100).toFixed(2)}`);
-  rows.push(`Adversarial Robustness,Adversarial Accuracy (%),${(ar.trk25.adversarial_accuracy * 100).toFixed(2)},${(ar.baseline.adversarial_accuracy * 100).toFixed(2)},${((ar.trk25.adversarial_accuracy - ar.baseline.adversarial_accuracy) * 100).toFixed(2)}`);
-  rows.push(`Adversarial Robustness,Robustness Score (%),${(ar.trk25.robustness_score * 100).toFixed(2)},${(ar.baseline.robustness_score * 100).toFixed(2)},${((ar.trk25.robustness_score - ar.baseline.robustness_score) * 100).toFixed(2)}`);
+  rows.push(
+    `Adversarial Robustness,Baseline Accuracy (%),${(ar.trk25.baseline_accuracy * 100).toFixed(2)},${(ar.baseline.baseline_accuracy * 100).toFixed(2)},${((ar.trk25.baseline_accuracy - ar.baseline.baseline_accuracy) * 100).toFixed(2)}`
+  );
+  rows.push(
+    `Adversarial Robustness,Adversarial Accuracy (%),${(ar.trk25.adversarial_accuracy * 100).toFixed(2)},${(ar.baseline.adversarial_accuracy * 100).toFixed(2)},${((ar.trk25.adversarial_accuracy - ar.baseline.adversarial_accuracy) * 100).toFixed(2)}`
+  );
+  rows.push(
+    `Adversarial Robustness,Robustness Score (%),${(ar.trk25.robustness_score * 100).toFixed(2)},${(ar.baseline.robustness_score * 100).toFixed(2)},${((ar.trk25.robustness_score - ar.baseline.robustness_score) * 100).toFixed(2)}`
+  );
 
   // SHAP Feature Importance — TRK25
   data.shap_importance.trk25_top_features.forEach((f, i) => {
-    rows.push(`SHAP Feature Importance (TRK25),Rank ${i + 1}: ${f.feature},${f.importance.toFixed(4)},N/A,N/A`);
+    rows.push(
+      `SHAP Feature Importance (TRK25),Rank ${i + 1}: ${f.feature},${f.importance.toFixed(4)},N/A,N/A`
+    );
   });
 
   // SHAP Feature Importance — Baseline
   data.shap_importance.baseline_top_features.forEach((f, i) => {
-    rows.push(`SHAP Feature Importance (Baseline),Rank ${i + 1}: ${f.feature},N/A,${f.importance.toFixed(4)},N/A`);
+    rows.push(
+      `SHAP Feature Importance (Baseline),Rank ${i + 1}: ${f.feature},N/A,${f.importance.toFixed(4)},N/A`
+    );
   });
 
   // Dataset Info
-  rows.push(`Dataset Info,Name,${data.dataset_info.name},${data.dataset_info.name},N/A`);
-  rows.push(`Dataset Info,Total Samples,${data.dataset_info.total_samples},${data.dataset_info.total_samples},N/A`);
-  rows.push(`Dataset Info,Normal Count,${data.dataset_info.normal_count},${data.dataset_info.normal_count},N/A`);
-  rows.push(`Dataset Info,Attack Count,${data.dataset_info.attack_count},${data.dataset_info.attack_count},N/A`);
+  rows.push(
+    `Dataset Info,Name,${data.dataset_info.name},${data.dataset_info.name},N/A`
+  );
+  rows.push(
+    `Dataset Info,Total Samples,${data.dataset_info.total_samples},${data.dataset_info.total_samples},N/A`
+  );
+  rows.push(
+    `Dataset Info,Normal Count,${data.dataset_info.normal_count},${data.dataset_info.normal_count},N/A`
+  );
+  rows.push(
+    `Dataset Info,Attack Count,${data.dataset_info.attack_count},${data.dataset_info.attack_count},N/A`
+  );
 
   // Footer
-  rows.push('');
+  rows.push("");
   rows.push(`# Generated by Hermes — ${timestamp}`);
 
   if (data.references && data.references.length > 0) {
@@ -327,11 +387,13 @@ export function generateCSVReport(data: ReportData): string {
       const venue = ref.venue ? ` ${ref.venue},` : "";
       const doiPart = doi ? ` doi: ${doi}.` : "";
       const urlPart = url ? ` Available: ${url}.` : "";
-      rows.push(`References,[${i + 1}] ${ref.authors}, "${ref.title},"${venue} ${ref.year}.${doiPart}${urlPart}`);
+      rows.push(
+        `References,[${i + 1}] ${ref.authors}, "${ref.title},"${venue} ${ref.year}.${doiPart}${urlPart}`
+      );
     });
   }
 
-  return rows.join('\n');
+  return rows.join("\n");
 }
 
 /**
@@ -344,23 +406,23 @@ export function generateSampleReportData(): ReportData {
         accuracy: 0.9523,
         precision: 0.9456,
         recall: 0.9601,
-        f1_score: 0.9528
+        f1_score: 0.9528,
       },
       baseline: {
         accuracy: 0.9234,
         precision: 0.9145,
         recall: 0.9312,
-        f1_score: 0.9228
-      }
+        f1_score: 0.9228,
+      },
     },
     shap_importance: {
       trk25_top_features: [
         // SWaT-mapped TRK25 features: canonical names from getTRK25FeatureNames()
-        { feature: "Payload Entropy", importance: 0.2456 },       // F9 — LIT101 conductivity proxy
+        { feature: "Payload Entropy", importance: 0.2456 }, // F9 — LIT101 conductivity proxy
         { feature: "Inter-Arrival Time Std", importance: 0.1923 }, // F2 — Modbus polling jitter
-        { feature: "Packet Rate", importance: 0.1745 },            // F4 — EtherNet/IP throughput
-        { feature: "Flow Rate Mean", importance: 0.1534 },         // F21 — P1 tank flow
-        { feature: "Burst Count", importance: 0.1289 }             // F5 — MV101 valve events
+        { feature: "Packet Rate", importance: 0.1745 }, // F4 — EtherNet/IP throughput
+        { feature: "Flow Rate Mean", importance: 0.1534 }, // F21 — P1 tank flow
+        { feature: "Burst Count", importance: 0.1289 }, // F5 — MV101 valve events
       ],
       baseline_top_features: [
         // Baseline: protocol-specific SWaT sensor features (less generalisable)
@@ -368,26 +430,26 @@ export function generateSampleReportData(): ReportData {
         { feature: "AIT201 (conductivity)", importance: 0.2456 },
         { feature: "FIT301 (UF permeate flow)", importance: 0.1923 },
         { feature: "PIT501 (RO pressure)", importance: 0.1567 },
-        { feature: "MV101 (valve state)", importance: 0.1220 }
-      ]
+        { feature: "MV101 (valve state)", importance: 0.122 },
+      ],
     },
     adversarial_robustness: {
       trk25: {
         baseline_accuracy: 0.9523,
         adversarial_accuracy: 0.8734,
-        robustness_score: 0.9167
+        robustness_score: 0.9167,
       },
       baseline: {
         baseline_accuracy: 0.9234,
         adversarial_accuracy: 0.7856,
-        robustness_score: 0.8509
-      }
+        robustness_score: 0.8509,
+      },
     },
     dataset_info: {
       name: "SWaT (Secure Water Treatment) — iTrust Centre, SUTD Singapore, 2016",
       total_samples: 946722,
       normal_count: 496800,
-      attack_count: 449922
+      attack_count: 449922,
     },
     references: [
       {
@@ -416,5 +478,5 @@ export function generateSampleReportData(): ReportData {
 export default {
   generateMarkdownReport,
   generateCSVReport,
-  generateSampleReportData
+  generateSampleReportData,
 };

@@ -2,7 +2,9 @@ import * as fs from "fs";
 import * as path from "path";
 
 async function main() {
-  console.log("Generating academic paper LaTeX source files from database benchmarks...");
+  console.log(
+    "Generating academic paper LaTeX source files from database benchmarks..."
+  );
 
   const paperDir = path.resolve(process.cwd(), "paper");
   if (!fs.existsSync(paperDir)) {
@@ -75,7 +77,10 @@ The framework demonstrates optimal F1-scores ($0.965$) and safety-first override
 `;
 
   fs.writeFileSync(path.join(paperDir, "main.tex"), mainTexContent.trim());
-  fs.writeFileSync(path.join(paperDir, "references.bib"), referencesBibContent.trim());
+  fs.writeFileSync(
+    path.join(paperDir, "references.bib"),
+    referencesBibContent.trim()
+  );
 
   console.log(`Successfully generated files:`);
   console.log(` - ${path.join(paperDir, "main.tex")}`);

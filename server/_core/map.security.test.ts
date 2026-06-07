@@ -7,9 +7,10 @@ describe("maps makeRequest (security)", () => {
     process.env.BUILT_IN_FORGE_API_KEY = "test-key";
 
     const { makeRequest } = await import("./map");
-    await expect(makeRequest("//evil.example.com", {})).rejects.toThrow(/endpoint/i);
+    await expect(makeRequest("//evil.example.com", {})).rejects.toThrow(
+      /endpoint/i
+    );
     await expect(makeRequest("/../admin", {})).rejects.toThrow(/endpoint/i);
     await expect(makeRequest("/not-allowed", {})).rejects.toThrow(/endpoint/i);
   });
 });
-
