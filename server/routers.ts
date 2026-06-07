@@ -157,20 +157,20 @@ export const appRouter = router({
           if (!stored) {
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Niciun cod gÄƒsit pentru acest email. SolicitÄƒ un cod nou.",
+              message: "No code found for this email. Request a new code.",
             });
           }
           if (stored.expires < Date.now()) {
             otpStore.delete(`audit_otp_${input.email}`);
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Codul a expirat (10 minute). SolicitÄƒ un cod nou.",
+              message: "The code has expired (10 minutes). Request a new code.",
             });
           }
           if (stored.code !== input.otp.trim()) {
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Cod incorect. VerificÄƒ emailul È™i Ã®ncearcÄƒ din nou.",
+              message: "Incorrect code. Check your email and try again.",
             });
           }
         }
@@ -187,7 +187,7 @@ export const appRouter = router({
         if (!isPinMatch && !isPasswordMatch) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "Codul PIN unic sau parola de acces este incorectÄƒ.",
+            message: "The unique PIN code or password is incorrect.",
           });
         }
 

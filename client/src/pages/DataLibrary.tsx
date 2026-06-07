@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
-// Datele mockate extrase din scanarea folderului tau Resurse
+// Mock data extracted from scanning your Resources folder
 const MOCK_DATASETS = [
   { name: "BATADAL", size: "4.47 MB", type: "Water Distribution", status: "Ready" },
   { name: "Blaq_0", size: "104.09 MB", type: "ICS Anomalies", status: "Ready" },
