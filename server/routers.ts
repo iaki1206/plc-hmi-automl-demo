@@ -35,6 +35,7 @@ import { provenanceRouter } from "./provenanceRouter";
 import { settingsRouter } from "./settingsRouter";
 import { hermesRouter } from "./hermesRouter";
 import { hermesMemoryRouter } from "./hermesMemoryRouter";
+import { automlRouter } from "./automlRouter";
 import { startDemoMode, stopDemoMode, isDemoActive } from "./demoMode";
 
 
@@ -58,6 +59,7 @@ export const appRouter = router({
   mlExperiments: experimentsRouter,
   mlProvenance: provenanceRouter,
   otSettings: settingsRouter,
+  automl: automlRouter,
   audit: router({
     list: protectedProcedure
       .input(z.object({

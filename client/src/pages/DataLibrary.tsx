@@ -20,8 +20,22 @@ export default function DataLibrary() {
   const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(undefined, {
     refetchInterval: 10000 // verificam din 10 in 10 secunde
   });
+  
+  const trainMutation = trpc.automl.trainDataset.useMutation();
+  const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
 
   const localNodeStatus = isLoading ? "checking" : (nodeData?.status || "offline");
+
+  const handleTrain = async (datasetName: string) => {
+    try {
+      setTrainingDataset(datasetName);
+      await trainMutation.mutateAsync({ datasetName });
+      // The mutation returns immediately while Python runs in the background.
+    } catch (err) {
+      console.error("Failed to start training", err);
+      setTrainingDataset(null);
+    }
+  };
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl">
@@ -82,8 +96,19 @@ export default function DataLibrary() {
                       <Badge variant="outline" className={ds.status === 'Ready' ? 'border-green-500 text-green-500' : 'border-amber-500 text-amber-500'}>
                         {ds.status}
                       </Badge>
-                      <Button size="sm" variant="secondary" className="gap-2">
-                        <Play className="w-4 h-4" /> Train
+                      <Button 
+                        size="sm" 
+                        variant="secondary" 
+                        className="gap-2"
+                        onClick={() => handleTrain(ds.name)}
+                        disabled={trainingDataset !== null || localNodeStatus !== "online"}
+                      >
+                        {trainingDataset === ds.name ? (
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Play className="w-4 h-4" />
+                        )}
+                        {trainingDataset === ds.name ? "Hermes Coding..." : "Train"}
                       </Button>
                     </div>
                   </div>
@@ -105,8 +130,19 @@ export default function DataLibrary() {
               <p className="text-sm">Hermes will automatically parse the datasets and write the Python training code for Random Forest & Isolation Forest ensembles.</p>
               
               <div className="p-4 rounded-lg bg-black/40 border border-white/10 font-mono text-xs text-green-400">
-                <p>{'>'} Waiting for dataset selection...</p>
-                <p className="animate-pulse">{'_'}</p>
+                {trainingDataset ? (
+                  <>
+                    <p>{`> [Hermes] Generating Python script for ${trainingDataset}...`}</p>
+                    <p>{`> Connecting to Tailscale (100.103.7.46:8080) for data streaming...`}</p>
+                    <p>{`> Initializing IsolationForest ensemble...`}</p>
+                    <p className="animate-pulse">{`> Compiling..._`}</p>
+                  </>
+                ) : (
+                  <>
+                    <p>{'>'} Waiting for dataset selection...</p>
+                    <p className="animate-pulse">{'_'}</p>
+                  </>
+                )}
               </div>
 
               <Button className="w-full gap-2 mt-4" size="lg">
