@@ -3,6 +3,7 @@
 ## Key Findings from Established Research
 
 ### ICS-Defender AutoML Framework (2024)
+
 - Combines advanced feature engineering with AutoML
 - Includes preprocessing, feature selection, feature transformation
 - Automatic model utilization, training and aggregation
@@ -10,9 +11,11 @@
 - Uses ensemble of multiple trained models
 
 ### Network Traffic Features for ICS Anomaly Detection
+
 Based on research from VTT Technical Research Centre of Finland:
 
 **25 Key Features for TRK25 Module:**
+
 1. Source IP address
 2. Destination IP address
 3. Source port
@@ -40,9 +43,11 @@ Based on research from VTT Technical Research Centre of Finland:
 25. Protocol anomaly score
 
 ### VoltRuptor Module - Power/Control Attack Detection
+
 Based on research on SCADA/PLC attacks:
 
 **Attack Categories:**
+
 1. Unauthorized Access - Illegal register read/write
 2. DoS Attack - Traffic flooding, resource exhaustion
 3. MITM Attack - Command injection, response manipulation
@@ -52,6 +57,7 @@ Based on research on SCADA/PLC attacks:
 7. Power Disruption - Emergency stop abuse
 
 **Detection Features:**
+
 - Command frequency analysis
 - Setpoint change velocity
 - Register access patterns
@@ -60,7 +66,9 @@ Based on research on SCADA/PLC attacks:
 - Control loop deviation
 
 ### ML Algorithms for ICS Anomaly Detection
+
 Recommended algorithms based on research:
+
 1. Random Forest - Best for multi-class classification
 2. One-Class SVM - Unsupervised anomaly detection
 3. Isolation Forest - Outlier detection
@@ -68,6 +76,7 @@ Recommended algorithms based on research:
 5. Autoencoders - Reconstruction-based anomaly detection
 
 ### Feature Engineering Pipeline
+
 1. Data Preprocessing
    - Missing value handling
    - Normalization/Standardization
@@ -84,6 +93,7 @@ Recommended algorithms based on research:
    - Time-based aggregations
 
 ### Evaluation Metrics
+
 - Accuracy
 - Precision
 - Recall

@@ -21,8 +21,8 @@ import { useEffect, useState, useRef, useCallback } from "react";
 export interface PlcDbBlock {
   db_number: number;
   name: string;
-  memory_integrity_score: number;    // 0.0 – 1.0
-  statistical_deviation: number;     // σ față de baseline
+  memory_integrity_score: number; // 0.0 – 1.0
+  statistical_deviation: number; // σ față de baseline
   z_score: number;
   checksum_valid: boolean;
   checksum_crc32: number;
@@ -63,15 +63,21 @@ export type SafetyCommandType =
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
-const MAX_HISTORY = 60;   // Număr maxim de snapshot-uri păstrate per PLC
+const MAX_HISTORY = 60; // Număr maxim de snapshot-uri păstrate per PLC
 
 export function usePlcTelemetry() {
   // Ultimul snapshot per PLC-ID
-  const [latestByPlc, setLatestByPlc] = useState<Record<string, PlcTelemetry>>({});
+  const [latestByPlc, setLatestByPlc] = useState<Record<string, PlcTelemetry>>(
+    {}
+  );
   // Istoric snapshot-uri (toate PLC-urile, max MAX_HISTORY)
   const [history, setHistory] = useState<PlcTelemetry[]>([]);
   const [connected, setConnected] = useState(false);
-  const [lastCommandAck, setLastCommandAck] = useState<{ plc_id: string; command: string; success: boolean } | null>(null);
+  const [lastCommandAck, setLastCommandAck] = useState<{
+    plc_id: string;
+    command: string;
+    success: boolean;
+  } | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const stoppedRef = useRef(false);
@@ -93,7 +99,7 @@ export function usePlcTelemetry() {
         attemptRef.current = 0;
       };
 
-      ws.onmessage = (ev) => {
+      ws.onmessage = ev => {
         try {
           const msg = JSON.parse(String(ev.data));
 
@@ -103,7 +109,9 @@ export function usePlcTelemetry() {
             setLatestByPlc(prev => ({ ...prev, [snap.plc_id]: snap }));
             setHistory(prev => {
               const next = [...prev, snap];
-              return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+              return next.length > MAX_HISTORY
+                ? next.slice(next.length - MAX_HISTORY)
+                : next;
             });
           }
 
@@ -114,26 +122,37 @@ export function usePlcTelemetry() {
               success: msg.success,
             });
           }
-        } catch { /* ignore malformed */ }
+        } catch {
+          /* ignore malformed */
+        }
       };
 
       ws.onclose = () => {
         setConnected(false);
         wsRef.current = null;
         if (!stoppedRef.current) {
-          const delay = Math.min(500 * Math.pow(2, Math.min(attemptRef.current, 6)), 30000);
+          const delay = Math.min(
+            500 * Math.pow(2, Math.min(attemptRef.current, 6)),
+            30000
+          );
           attemptRef.current += 1;
           reconnectTimerRef.current = window.setTimeout(connect, delay);
         }
       };
 
       ws.onerror = () => {
-        try { ws.close(); } catch { /* ignore */ }
+        try {
+          ws.close();
+        } catch {
+          /* ignore */
+        }
       };
-
     } catch {
       if (!stoppedRef.current) {
-        const delay = Math.min(500 * Math.pow(2, Math.min(attemptRef.current, 6)), 30000);
+        const delay = Math.min(
+          500 * Math.pow(2, Math.min(attemptRef.current, 6)),
+          30000
+        );
         attemptRef.current += 1;
         reconnectTimerRef.current = window.setTimeout(connect, delay);
       }
@@ -150,33 +169,49 @@ export function usePlcTelemetry() {
         window.clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
-      try { wsRef.current?.close(); } catch { /* ignore */ }
+      try {
+        wsRef.current?.close();
+      } catch {
+        /* ignore */
+      }
       wsRef.current = null;
     };
   }, [connect]);
 
   // Funcție pentru trimiterea de comenzi de siguranță la server
-  const sendSafetyCommand = useCallback((
-    plcId: string,
-    command: SafetyCommandType,
-    params?: Record<string, number>
-  ) => {
-    const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-      console.warn("[LMF-TR] Cannot send command — WebSocket not connected");
-      return false;
-    }
-    try {
-      ws.send(JSON.stringify({ type: "safety_command", plc_id: plcId, command, params }));
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
+  const sendSafetyCommand = useCallback(
+    (
+      plcId: string,
+      command: SafetyCommandType,
+      params?: Record<string, number>
+    ) => {
+      const ws = wsRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        console.warn("[LMF-TR] Cannot send command — WebSocket not connected");
+        return false;
+      }
+      try {
+        ws.send(
+          JSON.stringify({
+            type: "safety_command",
+            plc_id: plcId,
+            command,
+            params,
+          })
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    []
+  );
 
   // Calculează cel mai mare scor de integritate global (cel mai slab DB din toate PLC-urile)
   const globalMinIntegrity = Object.values(latestByPlc).reduce((min, snap) => {
-    const lowestDb = Math.min(...snap.db_blocks.map(db => db.memory_integrity_score));
+    const lowestDb = Math.min(
+      ...snap.db_blocks.map(db => db.memory_integrity_score)
+    );
     return Math.min(min, lowestDb);
   }, 1.0);
 
@@ -191,13 +226,13 @@ export function usePlcTelemetry() {
   );
 
   return {
-    latestByPlc,               // { "S7-1500-01": PlcTelemetry, ... }
-    history,                   // Array cu ultimele MAX_HISTORY snapshot-uri
-    connected,                 // boolean — conexiune WS activă
-    globalMinIntegrity,        // 0.0 – 1.0 — cel mai slab scor de integritate
-    activeCriticalEvents,      // Array<PlcSecurityEvent> — alerte active
-    isCalibrating,             // boolean — cel puțin un PLC în calibrare
-    lastCommandAck,            // Ultimul răspuns la o comandă SafetyCmd
-    sendSafetyCommand,         // (plcId, command, params?) => boolean
+    latestByPlc, // { "S7-1500-01": PlcTelemetry, ... }
+    history, // Array cu ultimele MAX_HISTORY snapshot-uri
+    connected, // boolean — conexiune WS activă
+    globalMinIntegrity, // 0.0 – 1.0 — cel mai slab scor de integritate
+    activeCriticalEvents, // Array<PlcSecurityEvent> — alerte active
+    isCalibrating, // boolean — cel puțin un PLC în calibrare
+    lastCommandAck, // Ultimul răspuns la o comandă SafetyCmd
+    sendSafetyCommand, // (plcId, command, params?) => boolean
   };
 }

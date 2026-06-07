@@ -99,9 +99,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   if (!cssText) return null;
 
-  return (
-    <style>{cssText}</style>
-  );
+  return <style>{cssText}</style>;
 };
 
 function sanitizeChartId(value: string) {
@@ -123,10 +121,18 @@ function sanitizeCssColor(value: unknown): string | null {
   if (/^#[0-9a-fA-F]{3,4}$/.test(v)) return v;
   if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(v)) return v;
   if (/^var\(--[a-zA-Z0-9_-]{1,64}\)$/.test(v)) return v;
-  if (/^rgba?\(\s*([0-9]{1,3}\s*,\s*){2}[0-9]{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/.test(v)) {
+  if (
+    /^rgba?\(\s*([0-9]{1,3}\s*,\s*){2}[0-9]{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/.test(
+      v
+    )
+  ) {
     return v;
   }
-  if (/^hsla?\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/.test(v)) {
+  if (
+    /^hsla?\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/.test(
+      v
+    )
+  ) {
     return v;
   }
   return null;

@@ -1,11 +1,25 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import {
-  ShieldAlert, AlertTriangle, Target, Zap, Eye, Download,
-  ChevronDown, ChevronUp, Filter, Info
+  ShieldAlert,
+  AlertTriangle,
+  Target,
+  Zap,
+  Eye,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  Filter,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -39,9 +53,10 @@ const SUBPROCESS_LABELS: Record<string, string> = {
 
 const TACTIC_COLORS: Record<string, string> = {
   "Inhibit Response Function": "bg-red-500/10 text-red-300 border-red-500/20",
-  "Impair Process Control": "bg-orange-500/10 text-orange-300 border-orange-500/20",
-  "Evasion": "bg-purple-500/10 text-purple-300 border-purple-500/20",
-  "Impact": "bg-rose-500/10 text-rose-300 border-rose-500/20",
+  "Impair Process Control":
+    "bg-orange-500/10 text-orange-300 border-orange-500/20",
+  Evasion: "bg-purple-500/10 text-purple-300 border-purple-500/20",
+  Impact: "bg-rose-500/10 text-rose-300 border-rose-500/20",
 };
 
 export default function AttackTaxonomy() {
@@ -53,31 +68,58 @@ export default function AttackTaxonomy() {
   const { data: taxonomy, isLoading } = trpc.swat.attackTaxonomy.useQuery();
 
   const allCategories = taxonomy
-    ? Array.from(new Set(taxonomy.map((a) => a.category)))
+    ? Array.from(new Set(taxonomy.map(a => a.category)))
     : [];
 
-  const filtered = (taxonomy ?? []).filter((a) => {
+  const filtered = (taxonomy ?? []).filter(a => {
     if (filterSeverity !== "All" && a.severity !== filterSeverity) return false;
-    if (filterSubprocess !== "All" && a.subprocess !== filterSubprocess) return false;
+    if (filterSubprocess !== "All" && a.subprocess !== filterSubprocess)
+      return false;
     if (filterCategory !== "All" && a.category !== filterCategory) return false;
     return true;
   });
 
-  const criticalCount = (taxonomy ?? []).filter((a) => a.severity === "Critical").length;
-  const highCount = (taxonomy ?? []).filter((a) => a.severity === "High").length;
+  const criticalCount = (taxonomy ?? []).filter(
+    a => a.severity === "Critical"
+  ).length;
+  const highCount = (taxonomy ?? []).filter(a => a.severity === "High").length;
   const uniqueTactics = taxonomy
-    ? Array.from(new Set(taxonomy.map((a) => a.mitreTactic))).length
+    ? Array.from(new Set(taxonomy.map(a => a.mitreTactic))).length
     : 0;
 
   const handleExportCSV = () => {
     if (!taxonomy) return;
-    const headers = ["ID", "Name", "Category", "Subprocess", "Target", "Duration", "Severity", "MITRE ID", "MITRE Tactic", "MITRE Technique", "Impact", "Detection Feature", "Description"];
-    const rows = taxonomy.map((a) => [
-      a.id, a.name, a.category, a.subprocess, a.target, a.duration, a.severity,
-      a.mitreId, a.mitreTactic, a.mitreTechnique, a.impact, a.detectionFeature,
+    const headers = [
+      "ID",
+      "Name",
+      "Category",
+      "Subprocess",
+      "Target",
+      "Duration",
+      "Severity",
+      "MITRE ID",
+      "MITRE Tactic",
+      "MITRE Technique",
+      "Impact",
+      "Detection Feature",
+      "Description",
+    ];
+    const rows = taxonomy.map(a => [
+      a.id,
+      a.name,
+      a.category,
+      a.subprocess,
+      a.target,
+      a.duration,
+      a.severity,
+      a.mitreId,
+      a.mitreTactic,
+      a.mitreTechnique,
+      a.impact,
+      a.detectionFeature,
       `"${a.description.replace(/"/g, '""')}"`,
     ]);
-    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -85,7 +127,9 @@ export default function AttackTaxonomy() {
     a.download = `swat-attack-taxonomy-mitre-ics-${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Attack Taxonomy Exported", { description: `${taxonomy.length} attacks exported as CSV` });
+    toast.success("Attack Taxonomy Exported", {
+      description: `${taxonomy.length} attacks exported as CSV`,
+    });
   };
 
   return (
@@ -97,14 +141,20 @@ export default function AttackTaxonomy() {
             SWaT Attack Taxonomy
           </h1>
           <p className="text-muted-foreground mt-1">
-            MITRE ATT&CK for ICS mapping of all 36 SWaT dataset attack scenarios with TRK25 detection coverage
+            MITRE ATT&CK for ICS mapping of all 36 SWaT dataset attack scenarios
+            with TRK25 detection coverage
           </p>
         </div>
         <div className="flex gap-2">
           <Badge className="bg-red-500/20 text-red-400 border border-red-500/30 text-sm px-3 py-1">
             MITRE ATT&CK ICS v14
           </Badge>
-          <Button onClick={handleExportCSV} variant="outline" size="sm" className="gap-2">
+          <Button
+            onClick={handleExportCSV}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+          >
             <Download className="h-4 w-4" />
             Export CSV
           </Button>
@@ -117,11 +167,15 @@ export default function AttackTaxonomy() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Attacks</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Total Attacks
+                </p>
                 <h3 className="text-2xl font-bold font-display text-foreground mt-1">
-                  {isLoading ? "—" : taxonomy?.length ?? 0}
+                  {isLoading ? "—" : (taxonomy?.length ?? 0)}
                 </h3>
-                <p className="text-xs text-muted-foreground mt-1">Documented scenarios</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Documented scenarios
+                </p>
               </div>
               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
                 <ShieldAlert className="h-5 w-5 text-primary" />
@@ -134,11 +188,15 @@ export default function AttackTaxonomy() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Critical Severity</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Critical Severity
+                </p>
                 <h3 className="text-2xl font-bold font-display text-red-500 mt-1">
                   {isLoading ? "—" : criticalCount}
                 </h3>
-                <p className="text-xs text-muted-foreground mt-1">Immediate physical impact</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Immediate physical impact
+                </p>
               </div>
               <div className="h-10 w-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
                 <AlertTriangle className="h-5 w-5 text-red-500" />
@@ -151,11 +209,15 @@ export default function AttackTaxonomy() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">High Severity</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  High Severity
+                </p>
                 <h3 className="text-2xl font-bold font-display text-orange-500 mt-1">
                   {isLoading ? "—" : highCount}
                 </h3>
-                <p className="text-xs text-muted-foreground mt-1">Process disruption</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Process disruption
+                </p>
               </div>
               <div className="h-10 w-10 rounded-full bg-orange-500/10 flex items-center justify-center border border-orange-500/20">
                 <Zap className="h-5 w-5 text-orange-500" />
@@ -168,11 +230,15 @@ export default function AttackTaxonomy() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">MITRE Tactics</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  MITRE Tactics
+                </p>
                 <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">
                   {isLoading ? "—" : uniqueTactics}
                 </h3>
-                <p className="text-xs text-muted-foreground mt-1">ATT&CK ICS tactics</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  ATT&CK ICS tactics
+                </p>
               </div>
               <div className="h-10 w-10 rounded-full bg-purple-500/10 flex items-center justify-center border border-purple-500/20">
                 <Target className="h-5 w-5 text-purple-500" />
@@ -198,9 +264,10 @@ export default function AttackTaxonomy() {
                 Inhibit Response Function
               </h4>
               <p className="text-muted-foreground text-xs">
-                Attacks that prevent safety systems from responding to abnormal process states.
-                Includes T0832 (Manipulation of Control) and T0814 (Denial of Control).
-                Directly relevant to Hermes safety interlock bypass scenarios.
+                Attacks that prevent safety systems from responding to abnormal
+                process states. Includes T0832 (Manipulation of Control) and
+                T0814 (Denial of Control). Directly relevant to Hermes safety
+                interlock bypass scenarios.
               </p>
             </div>
             <div className="space-y-2">
@@ -209,9 +276,10 @@ export default function AttackTaxonomy() {
                 Impair Process Control
               </h4>
               <p className="text-muted-foreground text-xs">
-                Attacks that manipulate control logic or inject unauthorised commands via
-                industrial protocols (Modbus TCP, EtherNet/IP). Maps to T0855 (Unauthorized
-                Command Message) — a core threat to Modbus-based control systems.
+                Attacks that manipulate control logic or inject unauthorised
+                commands via industrial protocols (Modbus TCP, EtherNet/IP).
+                Maps to T0855 (Unauthorized Command Message) — a core threat to
+                Modbus-based control systems.
               </p>
             </div>
             <div className="space-y-2">
@@ -220,9 +288,10 @@ export default function AttackTaxonomy() {
                 Evasion
               </h4>
               <p className="text-muted-foreground text-xs">
-                Attacks designed to bypass detection systems, including replay attacks (T0859)
-                and spoofed reporting messages (T0856). Directly motivates the adversarial
-                robustness evaluation through FGSM/PGD adversarial testing.
+                Attacks designed to bypass detection systems, including replay
+                attacks (T0859) and spoofed reporting messages (T0856). Directly
+                motivates the adversarial robustness evaluation through FGSM/PGD
+                adversarial testing.
               </p>
             </div>
           </div>
@@ -235,7 +304,7 @@ export default function AttackTaxonomy() {
         <span className="text-sm text-muted-foreground">Filter:</span>
 
         <div className="flex gap-1 flex-wrap">
-          {(["All", "Critical", "High", "Medium"] as const).map((s) => (
+          {(["All", "Critical", "High", "Medium"] as const).map(s => (
             <button
               key={s}
               onClick={() => setFilterSeverity(s)}
@@ -251,7 +320,7 @@ export default function AttackTaxonomy() {
         </div>
 
         <div className="flex gap-1 flex-wrap">
-          {(["All", "P1", "P2", "P3", "P4", "P5", "P6"]).map((sp) => (
+          {["All", "P1", "P2", "P3", "P4", "P5", "P6"].map(sp => (
             <button
               key={sp}
               onClick={() => setFilterSubprocess(sp)}
@@ -267,7 +336,7 @@ export default function AttackTaxonomy() {
         </div>
 
         <div className="flex gap-1 flex-wrap">
-          {(["All", ...allCategories]).map((cat) => (
+          {["All", ...allCategories].map(cat => (
             <button
               key={cat}
               onClick={() => setFilterCategory(cat)}
@@ -294,24 +363,32 @@ export default function AttackTaxonomy() {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((attack) => (
+          {filtered.map(attack => (
             <Card
               key={attack.id}
               className={`bg-card/50 backdrop-blur-sm border-border/50 cursor-pointer transition-all duration-200 hover:border-primary/30 ${
                 expandedId === attack.id ? "border-primary/40" : ""
               }`}
-              onClick={() => setExpandedId(expandedId === attack.id ? null : attack.id)}
+              onClick={() =>
+                setExpandedId(expandedId === attack.id ? null : attack.id)
+              }
             >
               <CardContent className="p-4">
                 {/* Collapsed Row */}
                 <div className="flex items-center gap-3 flex-wrap">
-                  <span className="font-mono text-xs text-muted-foreground w-8">{attack.id}</span>
+                  <span className="font-mono text-xs text-muted-foreground w-8">
+                    {attack.id}
+                  </span>
 
-                  <Badge className={`text-xs border ${SEVERITY_COLORS[attack.severity as Severity] ?? ""}`}>
+                  <Badge
+                    className={`text-xs border ${SEVERITY_COLORS[attack.severity as Severity] ?? ""}`}
+                  >
                     {attack.severity}
                   </Badge>
 
-                  <Badge className={`text-xs border ${SUBPROCESS_COLORS[attack.subprocess] ?? ""}`}>
+                  <Badge
+                    className={`text-xs border ${SUBPROCESS_COLORS[attack.subprocess] ?? ""}`}
+                  >
                     {attack.subprocess}
                   </Badge>
 
@@ -319,22 +396,32 @@ export default function AttackTaxonomy() {
                     {attack.name}
                   </span>
 
-                  <Badge variant="outline" className="text-xs text-muted-foreground hidden md:flex">
+                  <Badge
+                    variant="outline"
+                    className="text-xs text-muted-foreground hidden md:flex"
+                  >
                     {attack.category}
                   </Badge>
 
-                  <Badge className={`text-xs border hidden md:flex ${TACTIC_COLORS[attack.mitreTactic] ?? "bg-muted/20 text-muted-foreground border-border"}`}>
+                  <Badge
+                    className={`text-xs border hidden md:flex ${TACTIC_COLORS[attack.mitreTactic] ?? "bg-muted/20 text-muted-foreground border-border"}`}
+                  >
                     {attack.mitreId}
                   </Badge>
 
                   {/* TRK25 feature IDs preview — shown on large screens */}
                   {(attack as any).trk25Features && (
                     <div className="hidden xl:flex gap-1">
-                      {((attack as any).trk25Features as string[]).slice(0, 2).map((fid: string) => (
-                        <Badge key={fid} className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono px-1 py-0">
-                          {fid}
-                        </Badge>
-                      ))}
+                      {((attack as any).trk25Features as string[])
+                        .slice(0, 2)
+                        .map((fid: string) => (
+                          <Badge
+                            key={fid}
+                            className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono px-1 py-0"
+                          >
+                            {fid}
+                          </Badge>
+                        ))}
                     </div>
                   )}
 
@@ -342,10 +429,11 @@ export default function AttackTaxonomy() {
                     {attack.duration}
                   </span>
 
-                  {expandedId === attack.id
-                    ? <ChevronUp className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                    : <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                  }
+                  {expandedId === attack.id ? (
+                    <ChevronUp className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  )}
                 </div>
 
                 {/* Expanded Detail */}
@@ -354,27 +442,46 @@ export default function AttackTaxonomy() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-3">
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Description</p>
-                          <p className="text-sm text-foreground">{attack.description}</p>
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                            Description
+                          </p>
+                          <p className="text-sm text-foreground">
+                            {attack.description}
+                          </p>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Physical Impact</p>
-                          <p className="text-sm text-red-400">{attack.impact}</p>
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                            Physical Impact
+                          </p>
+                          <p className="text-sm text-red-400">
+                            {attack.impact}
+                          </p>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Target Sensor/Actuator</p>
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                            Target Sensor/Actuator
+                          </p>
                           <div className="flex gap-2 flex-wrap">
-                            {attack.target.split("+").map((t) => (
-                              <Badge key={t} variant="outline" className="font-mono text-xs text-primary border-primary/30">
+                            {attack.target.split("+").map(t => (
+                              <Badge
+                                key={t}
+                                variant="outline"
+                                className="font-mono text-xs text-primary border-primary/30"
+                              >
                                 {t}
                               </Badge>
                             ))}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Subprocess</p>
-                          <Badge className={`text-xs border ${SUBPROCESS_COLORS[attack.subprocess] ?? ""}`}>
-                            {SUBPROCESS_LABELS[attack.subprocess] ?? attack.subprocess}
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                            Subprocess
+                          </p>
+                          <Badge
+                            className={`text-xs border ${SUBPROCESS_COLORS[attack.subprocess] ?? ""}`}
+                          >
+                            {SUBPROCESS_LABELS[attack.subprocess] ??
+                              attack.subprocess}
                           </Badge>
                         </div>
                       </div>
@@ -387,16 +494,24 @@ export default function AttackTaxonomy() {
                           </p>
                           <div className="grid grid-cols-2 gap-2 text-xs">
                             <div>
-                              <p className="text-muted-foreground">Technique ID</p>
-                              <p className="font-mono font-bold text-purple-400">{attack.mitreId}</p>
+                              <p className="text-muted-foreground">
+                                Technique ID
+                              </p>
+                              <p className="font-mono font-bold text-purple-400">
+                                {attack.mitreId}
+                              </p>
                             </div>
                             <div>
                               <p className="text-muted-foreground">Tactic</p>
-                              <p className="font-semibold text-foreground">{attack.mitreTactic}</p>
+                              <p className="font-semibold text-foreground">
+                                {attack.mitreTactic}
+                              </p>
                             </div>
                             <div className="col-span-2">
                               <p className="text-muted-foreground">Technique</p>
-                              <p className="font-semibold text-foreground">{attack.mitreTechnique}</p>
+                              <p className="font-semibold text-foreground">
+                                {attack.mitreTechnique}
+                              </p>
                             </div>
                           </div>
                           <a
@@ -404,7 +519,7 @@ export default function AttackTaxonomy() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-xs text-primary hover:underline flex items-center gap-1"
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={e => e.stopPropagation()}
                           >
                             <Eye className="h-3 w-3" />
                             View on MITRE ATT&CK
@@ -419,32 +534,47 @@ export default function AttackTaxonomy() {
                           {/* Feature ID badges from trk25Features array */}
                           {(attack as any).trk25Features && (
                             <div className="flex flex-wrap gap-1 mb-1">
-                              {((attack as any).trk25Features as string[]).map((fid: string) => (
-                                <Badge key={fid} className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono px-1.5 py-0">
-                                  {fid}
-                                </Badge>
-                              ))}
+                              {((attack as any).trk25Features as string[]).map(
+                                (fid: string) => (
+                                  <Badge
+                                    key={fid}
+                                    className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono px-1.5 py-0"
+                                  >
+                                    {fid}
+                                  </Badge>
+                                )
+                              )}
                             </div>
                           )}
-                          <p className="text-xs text-foreground leading-relaxed">{attack.detectionFeature}</p>
+                          <p className="text-xs text-foreground leading-relaxed">
+                            {attack.detectionFeature}
+                          </p>
                           <p className="text-xs text-muted-foreground">
-                            These TRK25 protocol-agnostic features detect this attack without protocol-specific
-                            signatures, demonstrating cross-protocol generalisation capability.
+                            These TRK25 protocol-agnostic features detect this
+                            attack without protocol-specific signatures,
+                            demonstrating cross-protocol generalisation
+                            capability.
                           </p>
                         </div>
 
                         <div className="flex gap-2 text-xs">
                           <div className="flex-1 p-2 rounded bg-muted/30 border border-border">
                             <p className="text-muted-foreground">Duration</p>
-                            <p className="font-semibold text-foreground">{attack.duration}</p>
+                            <p className="font-semibold text-foreground">
+                              {attack.duration}
+                            </p>
                           </div>
                           <div className="flex-1 p-2 rounded bg-muted/30 border border-border">
                             <p className="text-muted-foreground">Category</p>
-                            <p className="font-semibold text-foreground">{attack.category}</p>
+                            <p className="font-semibold text-foreground">
+                              {attack.category}
+                            </p>
                           </div>
                           <div className="flex-1 p-2 rounded bg-muted/30 border border-border">
                             <p className="text-muted-foreground">Severity</p>
-                            <p className={`font-semibold ${attack.severity === "Critical" ? "text-red-400" : "text-orange-400"}`}>
+                            <p
+                              className={`font-semibold ${attack.severity === "Critical" ? "text-red-400" : "text-orange-400"}`}
+                            >
                               {attack.severity}
                             </p>
                           </div>
@@ -459,12 +589,10 @@ export default function AttackTaxonomy() {
         </div>
       )}
 
-
       {/* TRK25 Coverage Heatmap */}
       {taxonomy && taxonomy.length > 0 && (
         <TRK25CoverageHeatmap taxonomy={taxonomy} />
       )}
-
     </div>
   );
 }
@@ -512,7 +640,11 @@ const TRK25_LABELS: Record<string, string> = {
 
 const ALL_FEATURE_IDS = Object.keys(TRK25_LABELS); // F1..F25
 
-function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: string; trk25Features?: string[] }> }) {
+function TRK25CoverageHeatmap({
+  taxonomy,
+}: {
+  taxonomy: Array<{ subprocess: string; trk25Features?: string[] }>;
+}) {
   // Build matrix: subprocess → featureId → count
   const matrix: Record<string, Record<string, number>> = {};
   for (const sp of SUBPROCESSES) {
@@ -522,20 +654,24 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
   for (const attack of taxonomy) {
     const sp = attack.subprocess;
     if (!SUBPROCESSES.includes(sp)) continue;
-    for (const fid of (attack.trk25Features ?? [])) {
+    for (const fid of attack.trk25Features ?? []) {
       if (matrix[sp][fid] !== undefined) matrix[sp][fid]++;
     }
   }
 
   // Max count for colour scaling
-  const maxCount = Math.max(1, ...SUBPROCESSES.flatMap(sp => ALL_FEATURE_IDS.map(fid => matrix[sp][fid])));
+  const maxCount = Math.max(
+    1,
+    ...SUBPROCESSES.flatMap(sp => ALL_FEATURE_IDS.map(fid => matrix[sp][fid]))
+  );
 
   // Colour intensity based on count
   const cellColor = (count: number) => {
     if (count === 0) return "bg-muted/20 text-muted-foreground/30";
     const intensity = count / maxCount;
     if (intensity >= 0.8) return "bg-emerald-500/80 text-white font-bold";
-    if (intensity >= 0.5) return "bg-emerald-500/50 text-emerald-200 font-semibold";
+    if (intensity >= 0.5)
+      return "bg-emerald-500/50 text-emerald-200 font-semibold";
     if (intensity >= 0.25) return "bg-emerald-500/30 text-emerald-300";
     return "bg-emerald-500/15 text-emerald-400/70";
   };
@@ -543,10 +679,15 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
   // Feature coverage totals (how many attacks each feature covers across all subprocesses)
   const featureTotals: Record<string, number> = {};
   for (const fid of ALL_FEATURE_IDS) {
-    featureTotals[fid] = SUBPROCESSES.reduce((sum, sp) => sum + matrix[sp][fid], 0);
+    featureTotals[fid] = SUBPROCESSES.reduce(
+      (sum, sp) => sum + matrix[sp][fid],
+      0
+    );
   }
   // Sort features by total coverage descending
-  const sortedFeatures = [...ALL_FEATURE_IDS].sort((a, b) => featureTotals[b] - featureTotals[a]);
+  const sortedFeatures = [...ALL_FEATURE_IDS].sort(
+    (a, b) => featureTotals[b] - featureTotals[a]
+  );
 
   return (
     <Card className="bg-card/50 backdrop-blur-sm border-border/50">
@@ -556,8 +697,9 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
           TRK25 Feature Coverage Heatmap — P1–P6 × All 25 Features
         </CardTitle>
         <CardDescription>
-          Number of SWaT attacks per subprocess detected by each TRK25 feature. Darker green = more attacks covered.
-          Features sorted by total cross-subprocess coverage (left = highest).
+          Number of SWaT attacks per subprocess detected by each TRK25 feature.
+          Darker green = more attacks covered. Features sorted by total
+          cross-subprocess coverage (left = highest).
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -565,27 +707,51 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr>
-                <th className="text-left py-2 pr-3 text-muted-foreground font-medium w-32 sticky left-0 bg-card/80 backdrop-blur-sm z-10">Subprocess</th>
+                <th className="text-left py-2 pr-3 text-muted-foreground font-medium w-32 sticky left-0 bg-card/80 backdrop-blur-sm z-10">
+                  Subprocess
+                </th>
                 {sortedFeatures.map(fid => (
-                  <th key={fid} className="text-center pb-2 px-0.5" style={{ minWidth: 36 }}>
+                  <th
+                    key={fid}
+                    className="text-center pb-2 px-0.5"
+                    style={{ minWidth: 36 }}
+                  >
                     <div className="flex flex-col items-center gap-0.5">
-                      <span className="font-mono text-primary font-bold">{fid}</span>
-                      <span className="text-muted-foreground/70 font-normal" style={{ fontSize: 9, writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 56, lineHeight: 1 }}>
+                      <span className="font-mono text-primary font-bold">
+                        {fid}
+                      </span>
+                      <span
+                        className="text-muted-foreground/70 font-normal"
+                        style={{
+                          fontSize: 9,
+                          writingMode: "vertical-rl",
+                          transform: "rotate(180deg)",
+                          height: 56,
+                          lineHeight: 1,
+                        }}
+                      >
                         {TRK25_LABELS[fid]}
                       </span>
                     </div>
                   </th>
                 ))}
-                <th className="text-center py-2 px-2 text-muted-foreground font-medium">Total</th>
+                <th className="text-center py-2 px-2 text-muted-foreground font-medium">
+                  Total
+                </th>
               </tr>
             </thead>
             <tbody>
               {SUBPROCESSES.map(sp => {
-                const rowTotal = ALL_FEATURE_IDS.reduce((sum, fid) => sum + matrix[sp][fid], 0);
+                const rowTotal = ALL_FEATURE_IDS.reduce(
+                  (sum, fid) => sum + matrix[sp][fid],
+                  0
+                );
                 return (
                   <tr key={sp} className="border-t border-border/30">
                     <td className="py-1.5 pr-3 sticky left-0 bg-card/80 backdrop-blur-sm z-10">
-                      <Badge className={`text-xs border ${SUBPROCESS_COLORS[sp] ?? ""} w-full justify-center`}>
+                      <Badge
+                        className={`text-xs border ${SUBPROCESS_COLORS[sp] ?? ""} w-full justify-center`}
+                      >
                         {SUBPROCESS_NAMES[sp]}
                       </Badge>
                     </td>
@@ -596,7 +762,7 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
                           <div
                             className={`rounded text-center mx-auto flex items-center justify-center font-mono ${cellColor(count)}`}
                             style={{ width: 28, height: 24, fontSize: 10 }}
-                            title={`${sp} × ${fid} (${TRK25_LABELS[fid]}): ${count} attack${count !== 1 ? 's' : ''}`}
+                            title={`${sp} × ${fid} (${TRK25_LABELS[fid]}): ${count} attack${count !== 1 ? "s" : ""}`}
                           >
                             {count > 0 ? count : ""}
                           </div>
@@ -604,21 +770,29 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
                       );
                     })}
                     <td className="text-center px-2 py-1">
-                      <span className="font-bold text-foreground">{rowTotal}</span>
+                      <span className="font-bold text-foreground">
+                        {rowTotal}
+                      </span>
                     </td>
                   </tr>
                 );
               })}
               {/* Footer: feature totals */}
               <tr className="border-t-2 border-border/60">
-                <td className="py-1.5 pr-3 sticky left-0 bg-card/80 backdrop-blur-sm z-10 text-muted-foreground font-semibold">Coverage</td>
+                <td className="py-1.5 pr-3 sticky left-0 bg-card/80 backdrop-blur-sm z-10 text-muted-foreground font-semibold">
+                  Coverage
+                </td>
                 {sortedFeatures.map(fid => (
                   <td key={fid} className="text-center px-0.5 py-1">
-                    <span className="font-bold text-primary text-xs">{featureTotals[fid]}</span>
+                    <span className="font-bold text-primary text-xs">
+                      {featureTotals[fid]}
+                    </span>
                   </td>
                 ))}
                 <td className="text-center px-2 py-1">
-                  <span className="font-bold text-primary">{taxonomy.length}</span>
+                  <span className="font-bold text-primary">
+                    {taxonomy.length}
+                  </span>
                 </td>
               </tr>
             </tbody>
@@ -627,7 +801,9 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
 
         {/* Legend */}
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">Coverage intensity:</span>
+          <span className="font-medium text-foreground">
+            Coverage intensity:
+          </span>
           <div className="flex items-center gap-1">
             <div className="w-5 h-5 rounded bg-muted/20 border border-border/30" />
             <span>0 attacks</span>
@@ -648,7 +824,10 @@ function TRK25CoverageHeatmap({ taxonomy }: { taxonomy: Array<{ subprocess: stri
             <div className="w-5 h-5 rounded bg-emerald-500/80" />
             <span>5+ attacks</span>
           </div>
-          <span className="ml-auto text-muted-foreground/60">Hover cells for details · {taxonomy.length} attacks · 25 TRK25 features · 6 subprocesses</span>
+          <span className="ml-auto text-muted-foreground/60">
+            Hover cells for details · {taxonomy.length} attacks · 25 TRK25
+            features · 6 subprocesses
+          </span>
         </div>
       </CardContent>
     </Card>

@@ -8,9 +8,15 @@ interface OperationModeContextType {
   setMode: (mode: OperationMode) => void;
 }
 
-const OperationModeContext = createContext<OperationModeContextType | undefined>(undefined);
+const OperationModeContext = createContext<
+  OperationModeContextType | undefined
+>(undefined);
 
-export function OperationModeProvider({ children }: { children: React.ReactNode }) {
+export function OperationModeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [location, navigate] = useLocation();
   const [mode, setModeState] = useState<OperationMode>("live");
 
@@ -41,7 +47,9 @@ export function OperationModeProvider({ children }: { children: React.ReactNode 
 export function useOperationMode() {
   const context = useContext(OperationModeContext);
   if (!context) {
-    throw new Error("useOperationMode must be used within an OperationModeProvider");
+    throw new Error(
+      "useOperationMode must be used within an OperationModeProvider"
+    );
   }
   return context;
 }

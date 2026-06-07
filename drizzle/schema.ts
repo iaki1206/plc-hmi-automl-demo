@@ -1,4 +1,17 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, float, bigint, json, uniqueIndex, index } from "drizzle-orm/mysql-core";
+import {
+  int,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+  boolean,
+  float,
+  bigint,
+  json,
+  uniqueIndex,
+  index,
+} from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -48,13 +61,16 @@ export const auditTrail = mysqlTable("audit_trail", {
 /**
  * Device-level Threshold Overrides for Ensemble Engine
  */
-export const deviceThresholdOverrides = mysqlTable("device_threshold_overrides", {
-  deviceId: varchar("deviceId", { length: 64 }).primaryKey(), // e.g. "S7-1500-01"
-  threshold: float("threshold").notNull(), // 0.0 - 1.0
-  reason: text("reason"),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  updatedBy: int("updatedBy").references(() => users.id),
-});
+export const deviceThresholdOverrides = mysqlTable(
+  "device_threshold_overrides",
+  {
+    deviceId: varchar("deviceId", { length: 64 }).primaryKey(), // e.g. "S7-1500-01"
+    threshold: float("threshold").notNull(), // 0.0 - 1.0
+    reason: text("reason"),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+    updatedBy: int("updatedBy").references(() => users.id),
+  }
+);
 
 /**
  * Asset Inventory - Tracks all OT/ICS devices in the network
@@ -62,7 +78,17 @@ export const deviceThresholdOverrides = mysqlTable("device_threshold_overrides",
 export const assets = mysqlTable("assets", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
-  type: mysqlEnum("type", ["PLC", "HMI", "SCADA", "RTU", "IED", "Switch", "Router", "Firewall", "Gateway"]).notNull(),
+  type: mysqlEnum("type", [
+    "PLC",
+    "HMI",
+    "SCADA",
+    "RTU",
+    "IED",
+    "Switch",
+    "Router",
+    "Firewall",
+    "Gateway",
+  ]).notNull(),
   manufacturer: varchar("manufacturer", { length: 255 }),
   model: varchar("model", { length: 255 }),
   firmwareVersion: varchar("firmwareVersion", { length: 100 }),
@@ -72,9 +98,13 @@ export const assets = mysqlTable("assets", {
   protocol: varchar("protocol", { length: 50 }), // Modbus TCP, PROFINET, EtherNet/IP, etc.
   location: varchar("location", { length: 255 }),
   securityZone: varchar("securityZone", { length: 100 }), // IEC 62443 Zone
-  conduit: varchar("conduit", { length: 100 }),      // IEC 62443 Conduit
-  status: mysqlEnum("status", ["Online", "Offline", "Maintenance", "Unknown"]).default("Unknown").notNull(),
-  criticality: mysqlEnum("criticality", ["Low", "Medium", "High", "Critical"]).default("Medium").notNull(),
+  conduit: varchar("conduit", { length: 100 }), // IEC 62443 Conduit
+  status: mysqlEnum("status", ["Online", "Offline", "Maintenance", "Unknown"])
+    .default("Unknown")
+    .notNull(),
+  criticality: mysqlEnum("criticality", ["Low", "Medium", "High", "Critical"])
+    .default("Medium")
+    .notNull(),
   lastSeen: timestamp("lastSeen"),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -100,10 +130,23 @@ export const incidents = mysqlTable("incidents", {
     "Configuration Error",
     "Anomaly",
     "Policy Violation",
-    "Other"
+    "Other",
   ]).notNull(),
-  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical"]).notNull(),
-  status: mysqlEnum("status", ["Open", "Investigating", "Mitigated", "Resolved", "False Positive"]).default("Open").notNull(),
+  severity: mysqlEnum("severity", [
+    "Low",
+    "Medium",
+    "High",
+    "Critical",
+  ]).notNull(),
+  status: mysqlEnum("status", [
+    "Open",
+    "Investigating",
+    "Mitigated",
+    "Resolved",
+    "False Positive",
+  ])
+    .default("Open")
+    .notNull(),
   sourceIp: varchar("sourceIp", { length: 45 }),
   targetIp: varchar("targetIp", { length: 45 }),
   targetAssetId: int("targetAssetId").references(() => assets.id),
@@ -130,9 +173,16 @@ export type InsertIncident = typeof incidents.$inferInsert;
  */
 export const incidentLogs = mysqlTable("incident_logs", {
   id: int("id").autoincrement().primaryKey(),
-  incidentId: int("incidentId").notNull().references(() => incidents.id, { onDelete: "cascade" }),
+  incidentId: int("incidentId")
+    .notNull()
+    .references(() => incidents.id, { onDelete: "cascade" }),
   timestamp: timestamp("timestamp").notNull(),
-  logType: mysqlEnum("logType", ["info", "warning", "error", "success"]).notNull(),
+  logType: mysqlEnum("logType", [
+    "info",
+    "warning",
+    "error",
+    "success",
+  ]).notNull(),
   message: text("message").notNull(),
   userId: int("userId").references(() => users.id), // Who performed the action
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -150,7 +200,15 @@ export const threatIntelligence = mysqlTable("threat_intelligence", {
   title: varchar("title", { length: 500 }).notNull(),
   description: text("description").notNull(),
   cveId: varchar("cveId", { length: 50 }),
-  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical", "Unknown"]).default("Unknown").notNull(),
+  severity: mysqlEnum("severity", [
+    "Low",
+    "Medium",
+    "High",
+    "Critical",
+    "Unknown",
+  ])
+    .default("Unknown")
+    .notNull(),
   publishedAt: timestamp("publishedAt").notNull(),
   url: varchar("url", { length: 500 }),
   isRead: boolean("isRead").default(false).notNull(),
@@ -163,26 +221,40 @@ export type InsertThreatIntelligence = typeof threatIntelligence.$inferInsert;
 /**
  * Network Traffic Logs - Stores packet capture data for forensics
  */
-export const trafficLogs = mysqlTable("traffic_logs", {
-  id: int("id").autoincrement().primaryKey(),
-  timestamp: timestamp("timestamp").notNull(),
-  sourceIp: varchar("sourceIp", { length: 45 }).notNull(),
-  destinationIp: varchar("destinationIp", { length: 45 }).notNull(),
-  sourcePort: int("sourcePort"),
-  destinationPort: int("destinationPort"),
-  protocol: varchar("protocol", { length: 50 }).notNull(),
-  functionCode: varchar("functionCode", { length: 100 }), // ICS function code name
-  registerAddress: int("registerAddress"),
-  packetSize: int("packetSize"),
-  isAnomaly: boolean("isAnomaly").default(false).notNull(),
-  anomalyScore: float("anomalyScore"),
-  relatedIncidentId: int("relatedIncidentId").references(() => incidents.id),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-}, (t) => ({
-  idx_traffic_timestamp: uniqueIndex("traffic_logs_timestamp_idx").on(t.timestamp, t.id),
-  idx_traffic_ips: index("traffic_logs_ips_idx").on(t.sourceIp, t.destinationIp, t.timestamp),
-  idx_traffic_anomaly: index("traffic_logs_anomaly_idx").on(t.isAnomaly, t.timestamp),
-}));
+export const trafficLogs = mysqlTable(
+  "traffic_logs",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    timestamp: timestamp("timestamp").notNull(),
+    sourceIp: varchar("sourceIp", { length: 45 }).notNull(),
+    destinationIp: varchar("destinationIp", { length: 45 }).notNull(),
+    sourcePort: int("sourcePort"),
+    destinationPort: int("destinationPort"),
+    protocol: varchar("protocol", { length: 50 }).notNull(),
+    functionCode: varchar("functionCode", { length: 100 }), // ICS function code name
+    registerAddress: int("registerAddress"),
+    packetSize: int("packetSize"),
+    isAnomaly: boolean("isAnomaly").default(false).notNull(),
+    anomalyScore: float("anomalyScore"),
+    relatedIncidentId: int("relatedIncidentId").references(() => incidents.id),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    idx_traffic_timestamp: uniqueIndex("traffic_logs_timestamp_idx").on(
+      t.timestamp,
+      t.id
+    ),
+    idx_traffic_ips: index("traffic_logs_ips_idx").on(
+      t.sourceIp,
+      t.destinationIp,
+      t.timestamp
+    ),
+    idx_traffic_anomaly: index("traffic_logs_anomaly_idx").on(
+      t.isAnomaly,
+      t.timestamp
+    ),
+  })
+);
 
 export type TrafficLog = typeof trafficLogs.$inferSelect;
 export type InsertTrafficLog = typeof trafficLogs.$inferInsert;
@@ -228,47 +300,54 @@ export type InsertSystemConfig = typeof systemConfig.$inferInsert;
  * TRK25 Module - Traffic Recognition & Tracking with 25 key features
  * Stores extracted features from network traffic for ML analysis
  */
-export const trk25Features = mysqlTable("trk25_features", {
-  id: int("id").autoincrement().primaryKey(),
-  sessionId: varchar("sessionId", { length: 64 }).notNull(),
-  timestamp: timestamp("timestamp").notNull(),
-  // Network Layer Features (1-10)
-  srcIp: varchar("srcIp", { length: 45 }).notNull(),
-  dstIp: varchar("dstIp", { length: 45 }).notNull(),
-  srcPort: int("srcPort"),
-  dstPort: int("dstPort"),
-  protocol: varchar("protocol", { length: 20 }).notNull(),
-  packetLength: int("packetLength").notNull(),
-  ttl: int("ttl"),
-  tcpFlags: varchar("tcpFlags", { length: 20 }),
-  windowSize: int("windowSize"),
-  seqDelta: bigint("seqDelta", { mode: "number" }),
-  // Flow Features (11-18)
-  ackDelta: bigint("ackDelta", { mode: "number" }),
-  interArrivalTime: float("interArrivalTime"),
-  packetRate: float("packetRate"),
-  byteRate: float("byteRate"),
-  connectionDuration: float("connectionDuration"),
-  payloadEntropy: float("payloadEntropy"),
-  functionCode: int("functionCode"),
-  registerAddress: int("registerAddress"),
-  // Statistical Features (19-25)
-  registerValue: int("registerValue"),
-  requestResponseRatio: float("requestResponseRatio"),
-  uniqueDestinations: int("uniqueDestinations"),
-  uniqueSources: int("uniqueSources"),
-  multicastRatio: float("multicastRatio"),
-  broadcastRatio: float("broadcastRatio"),
-  anomalyScore: float("anomalyScore"),
-  // Classification
-  isAnomaly: boolean("isAnomaly").default(false).notNull(),
-  anomalyType: varchar("anomalyType", { length: 100 }),
-  confidence: float("confidence"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-}, (t) => ({
-  idx_trk25_time: uniqueIndex("trk25_time_idx").on(t.timestamp, t.id),
-  idx_trk25_session: uniqueIndex("trk25_session_idx").on(t.sessionId, t.timestamp),
-}));
+export const trk25Features = mysqlTable(
+  "trk25_features",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    sessionId: varchar("sessionId", { length: 64 }).notNull(),
+    timestamp: timestamp("timestamp").notNull(),
+    // Network Layer Features (1-10)
+    srcIp: varchar("srcIp", { length: 45 }).notNull(),
+    dstIp: varchar("dstIp", { length: 45 }).notNull(),
+    srcPort: int("srcPort"),
+    dstPort: int("dstPort"),
+    protocol: varchar("protocol", { length: 20 }).notNull(),
+    packetLength: int("packetLength").notNull(),
+    ttl: int("ttl"),
+    tcpFlags: varchar("tcpFlags", { length: 20 }),
+    windowSize: int("windowSize"),
+    seqDelta: bigint("seqDelta", { mode: "number" }),
+    // Flow Features (11-18)
+    ackDelta: bigint("ackDelta", { mode: "number" }),
+    interArrivalTime: float("interArrivalTime"),
+    packetRate: float("packetRate"),
+    byteRate: float("byteRate"),
+    connectionDuration: float("connectionDuration"),
+    payloadEntropy: float("payloadEntropy"),
+    functionCode: int("functionCode"),
+    registerAddress: int("registerAddress"),
+    // Statistical Features (19-25)
+    registerValue: int("registerValue"),
+    requestResponseRatio: float("requestResponseRatio"),
+    uniqueDestinations: int("uniqueDestinations"),
+    uniqueSources: int("uniqueSources"),
+    multicastRatio: float("multicastRatio"),
+    broadcastRatio: float("broadcastRatio"),
+    anomalyScore: float("anomalyScore"),
+    // Classification
+    isAnomaly: boolean("isAnomaly").default(false).notNull(),
+    anomalyType: varchar("anomalyType", { length: 100 }),
+    confidence: float("confidence"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    idx_trk25_time: uniqueIndex("trk25_time_idx").on(t.timestamp, t.id),
+    idx_trk25_session: uniqueIndex("trk25_session_idx").on(
+      t.sessionId,
+      t.timestamp
+    ),
+  })
+);
 
 export type Trk25Feature = typeof trk25Features.$inferSelect;
 export type InsertTrk25Feature = typeof trk25Features.$inferInsert;
@@ -295,7 +374,7 @@ export const voltRuptorEvents = mysqlTable("voltruptor_events", {
     "Diagnostic",
     "Emergency Stop",
     "Restart",
-    "Unknown"
+    "Unknown",
   ]).notNull(),
   functionCode: int("functionCode"),
   registerAddress: int("registerAddress"),
@@ -312,9 +391,13 @@ export const voltRuptorEvents = mysqlTable("voltruptor_events", {
     "Register Overflow",
     "Timing Attack",
     "Replay Attack",
-    "None"
-  ]).default("None").notNull(),
-  riskLevel: mysqlEnum("riskLevel", ["Low", "Medium", "High", "Critical"]).default("Low").notNull(),
+    "None",
+  ])
+    .default("None")
+    .notNull(),
+  riskLevel: mysqlEnum("riskLevel", ["Low", "Medium", "High", "Critical"])
+    .default("Low")
+    .notNull(),
   confidence: float("confidence"),
   // Response
   blocked: boolean("blocked").default(false).notNull(),
@@ -332,7 +415,11 @@ export type InsertVoltRuptorEvent = typeof voltRuptorEvents.$inferInsert;
 export const automlSessions = mysqlTable("automl_sessions", {
   id: int("id").autoincrement().primaryKey(),
   sessionName: varchar("sessionName", { length: 255 }).notNull(),
-  moduleType: mysqlEnum("moduleType", ["TRK25", "VoltRuptor", "Combined"]).notNull(),
+  moduleType: mysqlEnum("moduleType", [
+    "TRK25",
+    "VoltRuptor",
+    "Combined",
+  ]).notNull(),
   algorithm: mysqlEnum("algorithm", [
     "Random Forest",
     "Isolation Forest",
@@ -340,10 +427,21 @@ export const automlSessions = mysqlTable("automl_sessions", {
     "XGBoost",
     "LSTM",
     "Autoencoder",
-    "Ensemble"
+    "Ensemble",
   ]).notNull(),
-  status: mysqlEnum("status", ["Initializing", "Collecting", "Training", "Validating", "Completed", "Failed"]).default("Initializing").notNull(),
-  dataOrigin: mysqlEnum("dataOrigin", ["lab", "live"]).default("live").notNull(),
+  status: mysqlEnum("status", [
+    "Initializing",
+    "Collecting",
+    "Training",
+    "Validating",
+    "Completed",
+    "Failed",
+  ])
+    .default("Initializing")
+    .notNull(),
+  dataOrigin: mysqlEnum("dataOrigin", ["lab", "live"])
+    .default("live")
+    .notNull(),
   experimentId: varchar("experimentId", { length: 96 }),
   runId: varchar("runId", { length: 96 }),
   runName: varchar("runName", { length: 255 }),
@@ -403,10 +501,14 @@ export type InsertExperiment = typeof experiments.$inferInsert;
 
 export const experimentRuns = mysqlTable("experiment_runs", {
   id: int("id").autoincrement().primaryKey(),
-  experimentDbId: int("experimentDbId").notNull().references(() => experiments.id, { onDelete: "cascade" }),
+  experimentDbId: int("experimentDbId")
+    .notNull()
+    .references(() => experiments.id, { onDelete: "cascade" }),
   sourceType: varchar("sourceType", { length: 50 }).notNull(),
   automlSessionId: int("automlSessionId").references(() => automlSessions.id),
-  ingestedDatasetId: int("ingestedDatasetId").references(() => ingestedDatasets.id),
+  ingestedDatasetId: int("ingestedDatasetId").references(
+    () => ingestedDatasets.id
+  ),
   runId: varchar("runId", { length: 96 }),
   runName: varchar("runName", { length: 255 }),
   moduleType: mysqlEnum("moduleType", ["TRK25", "VoltRuptor", "Combined"]),
@@ -462,17 +564,30 @@ export type InsertBaselineMetric = typeof baselineMetrics.$inferInsert;
  */
 export const thresholdSettings = mysqlTable("threshold_settings", {
   id: int("id").autoincrement().primaryKey(),
-  moduleType: mysqlEnum("moduleType", ["TRK25", "VoltRuptor", "Protocol"]).notNull(),
+  moduleType: mysqlEnum("moduleType", [
+    "TRK25",
+    "VoltRuptor",
+    "Protocol",
+  ]).notNull(),
   featureName: varchar("featureName", { length: 255 }).notNull(), // e.g., "Payload Entropy", "Voltage Manipulation"
   // Threshold Values
   warningThreshold: float("warningThreshold"),
   criticalThreshold: float("criticalThreshold"),
   // Sensitivity Configuration
-  sensitivity: mysqlEnum("sensitivity", ["Low", "Medium", "High", "Custom"]).default("Medium").notNull(),
+  sensitivity: mysqlEnum("sensitivity", ["Low", "Medium", "High", "Custom"])
+    .default("Medium")
+    .notNull(),
   enabled: boolean("enabled").default(true).notNull(),
   // Alert Configuration
   generateAlert: boolean("generateAlert").default(true).notNull(),
-  alertPriority: mysqlEnum("alertPriority", ["Low", "Medium", "High", "Critical"]).default("Medium").notNull(),
+  alertPriority: mysqlEnum("alertPriority", [
+    "Low",
+    "Medium",
+    "High",
+    "Critical",
+  ])
+    .default("Medium")
+    .notNull(),
   // Metadata
   description: text("description"),
   lastModifiedBy: int("lastModifiedBy").references(() => users.id),
@@ -483,26 +598,32 @@ export const thresholdSettings = mysqlTable("threshold_settings", {
 export type ThresholdSetting = typeof thresholdSettings.$inferSelect;
 export type InsertThresholdSetting = typeof thresholdSettings.$inferInsert;
 
-export const purgePolicies = mysqlTable("purge_policies", {
-  id: int("id").autoincrement().primaryKey(),
-  datasetType: mysqlEnum("datasetType", [
-    "traffic_logs",
-    "incident_logs",
-    "ingested_records",
-    "automl_sessions",
-    "experiment_runs",
-  ]).notNull(),
-  datasetId: int("datasetId").default(0).notNull(),
-  enabled: boolean("enabled").default(true).notNull(),
-  retentionDays: int("retentionDays").default(30).notNull(),
-  maxRecordsEnabled: boolean("maxRecordsEnabled").default(false).notNull(),
-  maxRecords: int("maxRecords").default(0).notNull(),
-  updatedBy: int("updatedBy").references(() => users.id),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-}, (t) => ({
-  datasetTypeDatasetIdUnique: uniqueIndex("purge_policies_datasetType_datasetId_unique").on(t.datasetType, t.datasetId),
-}));
+export const purgePolicies = mysqlTable(
+  "purge_policies",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    datasetType: mysqlEnum("datasetType", [
+      "traffic_logs",
+      "incident_logs",
+      "ingested_records",
+      "automl_sessions",
+      "experiment_runs",
+    ]).notNull(),
+    datasetId: int("datasetId").default(0).notNull(),
+    enabled: boolean("enabled").default(true).notNull(),
+    retentionDays: int("retentionDays").default(30).notNull(),
+    maxRecordsEnabled: boolean("maxRecordsEnabled").default(false).notNull(),
+    maxRecords: int("maxRecords").default(0).notNull(),
+    updatedBy: int("updatedBy").references(() => users.id),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  t => ({
+    datasetTypeDatasetIdUnique: uniqueIndex(
+      "purge_policies_datasetType_datasetId_unique"
+    ).on(t.datasetType, t.datasetId),
+  })
+);
 
 export type PurgePolicy = typeof purgePolicies.$inferSelect;
 export type InsertPurgePolicy = typeof purgePolicies.$inferInsert;
@@ -542,7 +663,9 @@ export const haiDatasets = mysqlTable("hai_datasets", {
   startTime: timestamp("startTime"),
   endTime: timestamp("endTime"),
   sensorCount: int("sensorCount").default(79).notNull(),
-  processes: varchar("processes", { length: 100 }).default("P1,P2,P3,P4").notNull(),
+  processes: varchar("processes", { length: 100 })
+    .default("P1,P2,P3,P4")
+    .notNull(),
   uploadedAt: timestamp("uploadedAt").defaultNow().notNull(),
   uploadedBy: int("uploadedBy").references(() => users.id),
 });
@@ -555,7 +678,9 @@ export type InsertHaiDataset = typeof haiDatasets.$inferInsert;
  */
 export const haiAttackEvents = mysqlTable("hai_attack_events", {
   id: int("id").autoincrement().primaryKey(),
-  datasetId: int("datasetId").notNull().references(() => haiDatasets.id, { onDelete: "cascade" }),
+  datasetId: int("datasetId")
+    .notNull()
+    .references(() => haiDatasets.id, { onDelete: "cascade" }),
   attackIndex: int("attackIndex").notNull(), // 1-based attack number within file
   startTime: timestamp("startTime").notNull(),
   endTime: timestamp("endTime").notNull(),
@@ -564,7 +689,9 @@ export const haiAttackEvents = mysqlTable("hai_attack_events", {
   attackP1: boolean("attackP1").default(false).notNull(),
   attackP2: boolean("attackP2").default(false).notNull(),
   attackP3: boolean("attackP3").default(false).notNull(),
-  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical"]).default("High").notNull(),
+  severity: mysqlEnum("severity", ["Low", "Medium", "High", "Critical"])
+    .default("High")
+    .notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
@@ -576,18 +703,20 @@ export type InsertHaiAttackEvent = typeof haiAttackEvents.$inferInsert;
  */
 export const haiSensorReadings = mysqlTable("hai_sensor_readings", {
   id: int("id").autoincrement().primaryKey(),
-  datasetId: int("datasetId").notNull().references(() => haiDatasets.id, { onDelete: "cascade" }),
+  datasetId: int("datasetId")
+    .notNull()
+    .references(() => haiDatasets.id, { onDelete: "cascade" }),
   timestamp: timestamp("timestamp").notNull(),
   // Key sensors from each process
-  p1Pressure: float("p1Pressure"),   // P1_PIT01 - Boiler pressure
+  p1Pressure: float("p1Pressure"), // P1_PIT01 - Boiler pressure
   p1Temperature: float("p1Temperature"), // P1_TIT01 - Boiler temperature
-  p1FlowRate: float("p1FlowRate"),   // P1_FT01 - Boiler flow
-  p2Rpm: float("p2Rpm"),             // P2_CO_rpm - Turbine RPM
+  p1FlowRate: float("p1FlowRate"), // P1_FT01 - Boiler flow
+  p2Rpm: float("p2Rpm"), // P2_CO_rpm - Turbine RPM
   p2Vibration: float("p2Vibration"), // P2_VT01 - Turbine vibration
-  p3Level: float("p3Level"),         // P3_LIT01 - Water level
-  p3Flow: float("p3Flow"),           // P3_FIT01 - Water flow
-  p4HilLoad: float("p4HilLoad"),     // P4_HT_LD - HIL load
-  p4StLoad: float("p4StLoad"),       // P4_ST_LD - Steam turbine load
+  p3Level: float("p3Level"), // P3_LIT01 - Water level
+  p3Flow: float("p3Flow"), // P3_FIT01 - Water flow
+  p4HilLoad: float("p4HilLoad"), // P4_HT_LD - HIL load
+  p4StLoad: float("p4StLoad"), // P4_ST_LD - Steam turbine load
   // Attack labels
   isAttack: boolean("isAttack").default(false).notNull(),
   attackP1: boolean("attackP1").default(false).notNull(),
@@ -609,14 +738,22 @@ export const ingestedDatasets = mysqlTable("ingested_datasets", {
   fileType: mysqlEnum("fileType", ["pcap", "csv", "json", "pdf"]).notNull(),
   fileSizeBytes: int("fileSizeBytes").notNull(),
   fileHash: varchar("fileHash", { length: 128 }),
-  s3Key: varchar("s3Key", { length: 512 }),          // S3 storage key for the raw file
-  s3Url: varchar("s3Url", { length: 1024 }),          // Public URL
-  status: mysqlEnum("status", ["uploading", "parsing", "ready", "training", "error"]).default("uploading").notNull(),
+  s3Key: varchar("s3Key", { length: 512 }), // S3 storage key for the raw file
+  s3Url: varchar("s3Url", { length: 1024 }), // Public URL
+  status: mysqlEnum("status", [
+    "uploading",
+    "parsing",
+    "ready",
+    "training",
+    "error",
+  ])
+    .default("uploading")
+    .notNull(),
   errorMessage: text("errorMessage"),
   totalRows: int("totalRows").default(0).notNull(),
   attackRows: int("attackRows").default(0).notNull(),
   normalRows: int("normalRows").default(0).notNull(),
-  protocols: varchar("protocols", { length: 512 }),   // comma-separated list
+  protocols: varchar("protocols", { length: 512 }), // comma-separated list
   sourceIps: varchar("sourceIps", { length: 1024 }),
   destIps: varchar("destIps", { length: 1024 }),
   captureStart: timestamp("captureStart"),
@@ -641,7 +778,13 @@ export const researchNotes = mysqlTable("research_notes", {
   id: int("id").autoincrement().primaryKey(),
   title: varchar("title", { length: 255 }).notNull(),
   content: text("content").notNull(),
-  sourceType: mysqlEnum("sourceType", ["log", "alert", "analysis", "manual", "attack"]).notNull(),
+  sourceType: mysqlEnum("sourceType", [
+    "log",
+    "alert",
+    "analysis",
+    "manual",
+    "attack",
+  ]).notNull(),
   sourceId: varchar("sourceId", { length: 255 }), // Reference ID to the original source
   metadata: json("metadata"), // Additional context (e.g., raw log data, protocol info)
   tags: varchar("tags", { length: 512 }), // Comma-separated tags
@@ -661,7 +804,9 @@ export type InsertResearchNote = typeof researchNotes.$inferInsert;
  */
 export const ingestedRecords = mysqlTable("ingested_records", {
   id: int("id").autoincrement().primaryKey(),
-  datasetId: int("datasetId").notNull().references(() => ingestedDatasets.id, { onDelete: "cascade" }),
+  datasetId: int("datasetId")
+    .notNull()
+    .references(() => ingestedDatasets.id, { onDelete: "cascade" }),
   // Packet metadata
   timestamp: timestamp("timestamp"),
   srcIp: varchar("srcIp", { length: 45 }),
@@ -674,10 +819,10 @@ export const ingestedRecords = mysqlTable("ingested_records", {
   payloadEntropy: float("payloadEntropy"),
   packetRate: float("packetRate"),
   byteRate: float("byteRate"),
-  iatMean: float("iatMean"),           // inter-arrival time mean
-  iatStd: float("iatStd"),             // inter-arrival time std dev
+  iatMean: float("iatMean"), // inter-arrival time mean
+  iatStd: float("iatStd"), // inter-arrival time std dev
   burstRate: float("burstRate"),
-  modbusFunc: int("modbusFunc"),       // Modbus function code (if applicable)
+  modbusFunc: int("modbusFunc"), // Modbus function code (if applicable)
   modbusRegister: int("modbusRegister"),
   anomalyScore: float("anomalyScore"),
   // Ground-truth label (if present in source file)
@@ -715,26 +860,33 @@ export type InsertTrainingProvenance = typeof trainingProvenance.$inferInsert;
 /**
  * OT Probe Readings - Telemetrie de la micro-agentii inoculati in reteaua OT
  */
-export const otProbeReadings = mysqlTable("ot_probe_readings", {
-  id: int("id").autoincrement().primaryKey(),
-  probeId: varchar("probeId", { length: 128 }).notNull(),
-  probeVersion: varchar("probeVersion", { length: 32 }),
-  device: varchar("device", { length: 255 }).notNull(),
-  register: varchar("register", { length: 64 }),
-  value: float("value"),
-  protocol: varchar("protocol", { length: 50 }),
-  quality: varchar("quality", { length: 32 }),
-  arpTable: json("arpTable"),
-  listeningPorts: json("listeningPorts"),
-  localAnomalyFlag: boolean("localAnomalyFlag").default(false).notNull(),
-  localAnomalyScore: float("localAnomalyScore"),
-  collectedAt: timestamp("collectedAt").notNull(),
-  receivedAt: timestamp("receivedAt").defaultNow().notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-}, (t) => ({
-  idx_probe_time: uniqueIndex("ot_probe_time_idx").on(t.collectedAt, t.id),
-  idx_probe_device: uniqueIndex("ot_probe_device_idx").on(t.device, t.collectedAt),
-}));
+export const otProbeReadings = mysqlTable(
+  "ot_probe_readings",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    probeId: varchar("probeId", { length: 128 }).notNull(),
+    probeVersion: varchar("probeVersion", { length: 32 }),
+    device: varchar("device", { length: 255 }).notNull(),
+    register: varchar("register", { length: 64 }),
+    value: float("value"),
+    protocol: varchar("protocol", { length: 50 }),
+    quality: varchar("quality", { length: 32 }),
+    arpTable: json("arpTable"),
+    listeningPorts: json("listeningPorts"),
+    localAnomalyFlag: boolean("localAnomalyFlag").default(false).notNull(),
+    localAnomalyScore: float("localAnomalyScore"),
+    collectedAt: timestamp("collectedAt").notNull(),
+    receivedAt: timestamp("receivedAt").defaultNow().notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    idx_probe_time: uniqueIndex("ot_probe_time_idx").on(t.collectedAt, t.id),
+    idx_probe_device: uniqueIndex("ot_probe_device_idx").on(
+      t.device,
+      t.collectedAt
+    ),
+  })
+);
 export type OtProbeReading = typeof otProbeReadings.$inferSelect;
 export type InsertOtProbeReading = typeof otProbeReadings.$inferInsert;
 
@@ -766,17 +918,24 @@ export type InsertOtTopologyNode = typeof otTopologyNodes.$inferInsert;
 /**
  * Compliance Reports - Stores periodic compliance assessments (IEC 62443, NIS2, etc.)
  */
-export const complianceReports = mysqlTable("compliance_reports", {
-  id: int("id").autoincrement().primaryKey(),
-  standard: varchar("standard", { length: 50 }).notNull(), // IEC62443, NIS2, NIST_CSF
-  overallScore: int("overallScore").notNull(),
-  tier: varchar("tier", { length: 50 }),
-  controlsJson: text("controlsJson"), // Detailed results of individual checks
-  summary: text("summary"),
-  generatedAt: timestamp("generatedAt").defaultNow().notNull(),
-}, (t) => ({
-  idx_standard_ts: uniqueIndex("compliance_standard_ts_idx").on(t.standard, t.generatedAt),
-}));
+export const complianceReports = mysqlTable(
+  "compliance_reports",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    standard: varchar("standard", { length: 50 }).notNull(), // IEC62443, NIS2, NIST_CSF
+    overallScore: int("overallScore").notNull(),
+    tier: varchar("tier", { length: 50 }),
+    controlsJson: text("controlsJson"), // Detailed results of individual checks
+    summary: text("summary"),
+    generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idx_standard_ts: uniqueIndex("compliance_standard_ts_idx").on(
+      t.standard,
+      t.generatedAt
+    ),
+  })
+);
 
 export type ComplianceReport = typeof complianceReports.$inferSelect;
 export type InsertComplianceReport = typeof complianceReports.$inferInsert;
@@ -786,9 +945,11 @@ export type InsertComplianceReport = typeof complianceReports.$inferInsert;
 
 export const scanSessions = mysqlTable("scan_sessions", {
   id: int("id").primaryKey().autoincrement(),
-  cidr: varchar("cidr", { length: 64 }).notNull(),          // e.g. "192.168.1.0/24"
+  cidr: varchar("cidr", { length: 64 }).notNull(), // e.g. "192.168.1.0/24"
   portProfile: varchar("portProfile", { length: 32 }).notNull(), // "OT" | "IT" | "Full"
-  status: mysqlEnum("status", ["running", "completed", "failed"]).default("running").notNull(),
+  status: mysqlEnum("status", ["running", "completed", "failed"])
+    .default("running")
+    .notNull(),
   deviceCount: int("deviceCount").default(0).notNull(),
   startedAt: timestamp("startedAt").defaultNow().notNull(),
   finishedAt: timestamp("finishedAt"),
@@ -798,20 +959,24 @@ export const scanSessions = mysqlTable("scan_sessions", {
 
 export const scannedDevices = mysqlTable("scanned_devices", {
   id: int("id").primaryKey().autoincrement(),
-  scanSessionId: int("scanSessionId").notNull().references(() => scanSessions.id),
+  scanSessionId: int("scanSessionId")
+    .notNull()
+    .references(() => scanSessions.id),
   ipAddress: varchar("ipAddress", { length: 45 }).notNull(),
   macAddress: varchar("macAddress", { length: 17 }),
   hostname: varchar("hostname", { length: 255 }),
   osName: varchar("osName", { length: 255 }),
-  osAccuracy: int("osAccuracy"),                             // 0-100%
-  vendor: varchar("vendor", { length: 255 }),                // from MAC OUI
-  firmware: varchar("firmware", { length: 255 }),            // from banner grab
-  openPorts: json("openPorts"),                              // [{port, protocol, service, version}]
-  deviceType: varchar("deviceType", { length: 64 }),         // PLC, HMI, Switch, etc. (inferred)
-  zone: mysqlEnum("zone", ["IT", "OT", "DMZ", "Unknown"]).default("Unknown").notNull(),
+  osAccuracy: int("osAccuracy"), // 0-100%
+  vendor: varchar("vendor", { length: 255 }), // from MAC OUI
+  firmware: varchar("firmware", { length: 255 }), // from banner grab
+  openPorts: json("openPorts"), // [{port, protocol, service, version}]
+  deviceType: varchar("deviceType", { length: 64 }), // PLC, HMI, Switch, etc. (inferred)
+  zone: mysqlEnum("zone", ["IT", "OT", "DMZ", "Unknown"])
+    .default("Unknown")
+    .notNull(),
   firstSeen: timestamp("firstSeen").defaultNow().notNull(),
   lastSeen: timestamp("lastSeen").defaultNow().notNull(),
-  seenCount: int("seenCount").default(1).notNull(),          // how many scans this device appeared in
+  seenCount: int("seenCount").default(1).notNull(), // how many scans this device appeared in
   notes: text("notes"),
 });
 
@@ -833,7 +998,9 @@ export const safeScanSessions = mysqlTable("safe_scan_sessions", {
 
 export const safeScanDevices = mysqlTable("safe_scan_devices", {
   id: int("id").primaryKey().autoincrement(),
-  sessionId: int("sessionId").notNull().references(() => safeScanSessions.id),
+  sessionId: int("sessionId")
+    .notNull()
+    .references(() => safeScanSessions.id),
   ip: varchar("ip", { length: 45 }).notNull(),
   hostname: varchar("hostname", { length: 255 }),
   mac: varchar("mac", { length: 17 }),
@@ -842,11 +1009,12 @@ export const safeScanDevices = mysqlTable("safe_scan_devices", {
   netbiosName: varchar("netbiosName", { length: 64 }),
   ttl: int("ttl"),
   method: varchar("method", { length: 32 }).notNull(),
-  riskScore: mysqlEnum("riskScore", ["Low", "Medium", "High", "Critical"]).default("Low").notNull(),
+  riskScore: mysqlEnum("riskScore", ["Low", "Medium", "High", "Critical"])
+    .default("Low")
+    .notNull(),
   riskReason: text("riskReason"),
   discoveredAt: timestamp("discoveredAt").defaultNow().notNull(),
 });
-
 
 // ==================== ML EXPERIMENTS (NEW) ====================
 export const mlExperiments = mysqlTable("ml_experiments", {
@@ -856,7 +1024,9 @@ export const mlExperiments = mysqlTable("ml_experiments", {
   datasetTag: varchar("datasetTag", { length: 128 }),
   notes: text("notes"),
   configSnapshot: json("configSnapshot"),
-  status: mysqlEnum("status", ["active", "completed", "archived"]).default("active").notNull(),
+  status: mysqlEnum("status", ["active", "completed", "archived"])
+    .default("active")
+    .notNull(),
   runCount: int("runCount").default(0).notNull(),
   bestF1: float("bestF1"),
   bestAuc: float("bestAuc"),
@@ -871,7 +1041,9 @@ export type InsertMlExperiment = typeof mlExperiments.$inferInsert;
 
 export const mlExperimentRuns = mysqlTable("ml_experiment_runs", {
   id: int("id").autoincrement().primaryKey(),
-  experimentId: int("experimentId").notNull().references(() => mlExperiments.id, { onDelete: "cascade" }),
+  experimentId: int("experimentId")
+    .notNull()
+    .references(() => mlExperiments.id, { onDelete: "cascade" }),
   runNumber: int("runNumber").notNull(),
   algorithm: varchar("algorithm", { length: 128 }).notNull(),
   hyperparams: json("hyperparams"),
@@ -890,7 +1062,9 @@ export const mlExperimentRuns = mysqlTable("ml_experiment_runs", {
   featureImportance: json("featureImportance"),
   notes: text("notes"),
   sessionId: int("sessionId"),
-  status: mysqlEnum("status", ["running", "completed", "failed"]).default("running").notNull(),
+  status: mysqlEnum("status", ["running", "completed", "failed"])
+    .default("running")
+    .notNull(),
   startedAt: timestamp("startedAt").defaultNow().notNull(),
   completedAt: timestamp("completedAt"),
 });
@@ -906,7 +1080,10 @@ export const hermesSessions = mysqlTable("hermes_sessions", {
   summary: text("summary"),
   messageCount: int("messageCount").default(0).notNull(),
   startedAt: timestamp("startedAt").defaultNow().notNull(),
-  lastUpdatedAt: timestamp("lastUpdatedAt").defaultNow().onUpdateNow().notNull(),
+  lastUpdatedAt: timestamp("lastUpdatedAt")
+    .defaultNow()
+    .onUpdateNow()
+    .notNull(),
 });
 
 export type HermesSession = typeof hermesSessions.$inferSelect;
@@ -925,4 +1102,3 @@ export const hermesFacts = mysqlTable("hermes_facts", {
 
 export type HermesFact = typeof hermesFacts.$inferSelect;
 export type InsertHermesFact = typeof hermesFacts.$inferInsert;
-

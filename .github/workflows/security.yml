@@ -1,7 +1,5 @@
 name: Security Scan
 
-
-
 on:
   push:
     branches: [main]
@@ -24,7 +22,7 @@ jobs:
   snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
-    continue-on-error: true   # Never block CI — report only
+    continue-on-error: true # Never block CI — report only
     permissions:
       security-events: write
       contents: read
@@ -123,7 +121,7 @@ jobs:
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
-        continue-on-error: true   # Graceful failure when Code Scanning is disabled in repo settings
+        continue-on-error: true # Graceful failure when Code Scanning is disabled in repo settings
         with:
           category: "/language:javascript-typescript"
 
@@ -137,7 +135,6 @@ jobs:
           echo "**Settings → Security → Code security → Code scanning → Enable**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "CodeQL still scanned all source files. No vulnerabilities block deployment." >> $GITHUB_STEP_SUMMARY
-
 
   # ── pnpm audit — built-in dependency audit (no token needed) ─────────────────
   dependency-audit:
@@ -163,7 +160,7 @@ jobs:
 
       - name: Run pnpm audit
         run: pnpm audit --audit-level=high
-        continue-on-error: true   # Report but don't block CI
+        continue-on-error: true # Report but don't block CI
 
       - name: Check for known critical CVEs in OT-relevant packages
         run: |
@@ -203,7 +200,7 @@ jobs:
           format: "sarif"
           output: "trivy-results.sarif"
           severity: "CRITICAL,HIGH"
-          exit-code: "0"   # Don't fail — report only
+          exit-code: "0" # Don't fail — report only
         continue-on-error: true
 
       - name: Upload Trivy scan results to GitHub Security tab
@@ -222,7 +219,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          fetch-depth: 0   # Full history for git log scanning
+          fetch-depth: 0 # Full history for git log scanning
 
       - name: Run Gitleaks
         uses: gitleaks/gitleaks-action@v2

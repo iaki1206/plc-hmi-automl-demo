@@ -1,25 +1,25 @@
-import { OperationModeID } from './operationMode';
+import { OperationModeID } from "./operationMode";
 
 export interface SystemState {
   uptime: string;
   integrity: number;
-  status: 'standby' | 'stable' | 'degraded';
+  status: "standby" | "stable" | "degraded";
 }
 
 export const SYSTEM_DATA: Record<OperationModeID, SystemState> = {
   live: {
-    uptime: '0d 00h 00m',
+    uptime: "0d 00h 00m",
     integrity: 0,
-    status: 'standby'
+    status: "standby",
   },
   hai: {
-    uptime: '7d 14h 32m',
+    uptime: "7d 14h 32m",
     integrity: 94,
-    status: 'stable'
+    status: "stable",
   },
   swat: {
-    uptime: '14d 02h 15m',
+    uptime: "14d 02h 15m",
     integrity: 89,
-    status: 'stable'
-  }
+    status: "stable",
+  },
 };

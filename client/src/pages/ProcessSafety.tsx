@@ -1,10 +1,40 @@
 import { useState, useEffect } from "react";
-import { Shield, AlertTriangle, Activity, Database, ArrowRight, Zap, Search, PowerOff } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Shield,
+  AlertTriangle,
+  Activity,
+  Database,
+  ArrowRight,
+  Zap,
+  Search,
+  PowerOff,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -27,9 +57,42 @@ interface OtTelemetrySnapshot {
 }
 
 const INITIAL_HAZOP = [
-  { id: "NODE-05", process: "Reactor R-101", deviation: "High Temperature", cyberTrigger: "DB1 Integrity Drop", consequence: "Runaway Reaction", safeguard: "SIS-101 (Safety System)", severity: "Critical", thresholdZ: 2.0, regionId: "DB1", active: false },
-  { id: "NODE-12", process: "Cooling Water System", deviation: "Low Flow", cyberTrigger: "HR0 Setpoint Tampering", consequence: "Overheating", safeguard: "Backup Pump P-203", severity: "High", thresholdZ: 1.5, regionId: "HR0", active: false },
-  { id: "NODE-18", process: "Gas Separation", deviation: "High Pressure", cyberTrigger: "N7:0 Logic Override", consequence: "Vessel Rupture", safeguard: "Pressure Relief PSV", severity: "Critical", thresholdZ: 2.5, regionId: "N7:0", active: false }
+  {
+    id: "NODE-05",
+    process: "Reactor R-101",
+    deviation: "High Temperature",
+    cyberTrigger: "DB1 Integrity Drop",
+    consequence: "Runaway Reaction",
+    safeguard: "SIS-101 (Safety System)",
+    severity: "Critical",
+    thresholdZ: 2.0,
+    regionId: "DB1",
+    active: false,
+  },
+  {
+    id: "NODE-12",
+    process: "Cooling Water System",
+    deviation: "Low Flow",
+    cyberTrigger: "HR0 Setpoint Tampering",
+    consequence: "Overheating",
+    safeguard: "Backup Pump P-203",
+    severity: "High",
+    thresholdZ: 1.5,
+    regionId: "HR0",
+    active: false,
+  },
+  {
+    id: "NODE-18",
+    process: "Gas Separation",
+    deviation: "High Pressure",
+    cyberTrigger: "N7:0 Logic Override",
+    consequence: "Vessel Rupture",
+    safeguard: "Pressure Relief PSV",
+    severity: "Critical",
+    thresholdZ: 2.5,
+    regionId: "N7:0",
+    active: false,
+  },
 ];
 
 export default function ProcessSafety() {
@@ -37,7 +100,9 @@ export default function ProcessSafety() {
   const [telemetry, setTelemetry] = useState<OtTelemetrySnapshot | null>(null);
   const [wsClient, setWsClient] = useState<WebSocket | null>(null);
   const [hazopNodes, setHazopNodes] = useState(INITIAL_HAZOP);
-  const [chartData, setChartData] = useState<{ time: string; cyberRisk: number; safetyRisk: number; combined: number }[]>([]);
+  const [chartData, setChartData] = useState<
+    { time: string; cyberRisk: number; safetyRisk: number; combined: number }[]
+  >([]);
 
   useEffect(() => {
     // Initialize default chart data
@@ -45,14 +110,16 @@ export default function ProcessSafety() {
       time: `-${20 - i}s`,
       cyberRisk: 10,
       safetyRisk: 5,
-      combined: 15
+      combined: 15,
     }));
     setChartData(initialChart);
 
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${protocol}://${window.location.host}/api/ws/plc`);
-    
-    ws.onmessage = (event) => {
+    const ws = new WebSocket(
+      `${protocol}://${window.location.host}/api/ws/plc`
+    );
+
+    ws.onmessage = event => {
       try {
         const msg = JSON.parse(event.data);
         if (msg.type === "plc_telemetry" && msg.data) {
@@ -60,29 +127,44 @@ export default function ProcessSafety() {
           setTelemetry(snap);
 
           // Calculate synthetic risks based on memory integrity
-          const minIntegrity = Math.min(...snap.memory_regions.map(r => r.memory_integrity_score));
+          const minIntegrity = Math.min(
+            ...snap.memory_regions.map(r => r.memory_integrity_score)
+          );
           const maxZ = Math.max(...snap.memory_regions.map(r => r.z_score), 0);
-          
+
           const cyberRisk = Math.max(0, (1 - minIntegrity) * 100);
           const safetyRisk = Math.min(100, maxZ * 15);
           const combined = Math.min(100, cyberRisk * 0.6 + safetyRisk * 0.4);
 
           setChartData(prev => {
-            const next = [...prev.slice(1), {
-              time: new Date().toLocaleTimeString([], { second: "2-digit" }),
-              cyberRisk,
-              safetyRisk,
-              combined
-            }];
+            const next = [
+              ...prev.slice(1),
+              {
+                time: new Date().toLocaleTimeString([], { second: "2-digit" }),
+                cyberRisk,
+                safetyRisk,
+                combined,
+              },
+            ];
             return next;
           });
 
           // Update HAZOP Nodes activity
-          setHazopNodes(prev => prev.map(node => {
-            const region = snap.memory_regions.find(r => r.region_id === node.regionId || r.region_id === "DB1" || r.region_id === "HR0" || r.region_id === "N7:0");
-            const active = region ? region.z_score > node.thresholdZ || !region.checksum_valid : false;
-            return { ...node, active };
-          }));
+          setHazopNodes(prev =>
+            prev.map(node => {
+              const region = snap.memory_regions.find(
+                r =>
+                  r.region_id === node.regionId ||
+                  r.region_id === "DB1" ||
+                  r.region_id === "HR0" ||
+                  r.region_id === "N7:0"
+              );
+              const active = region
+                ? region.z_score > node.thresholdZ || !region.checksum_valid
+                : false;
+              return { ...node, active };
+            })
+          );
         }
       } catch (err) {
         console.error("Failed to parse PLC telemetry", err);
@@ -95,11 +177,13 @@ export default function ProcessSafety() {
 
   const handleEmergencyHalt = () => {
     if (!telemetry?.device_id || !wsClient) return;
-    wsClient.send(JSON.stringify({
-      type: "safety_command",
-      plc_id: telemetry.device_id,
-      command: "FORCE_SAFE_MODE"
-    }));
+    wsClient.send(
+      JSON.stringify({
+        type: "safety_command",
+        plc_id: telemetry.device_id,
+        command: "FORCE_SAFE_MODE",
+      })
+    );
     toast.error("EMERGENCY HALT INITIATED", {
       description: `Safety Instrumented System override sent to ${telemetry.device_id}.`,
     });
@@ -107,11 +191,13 @@ export default function ProcessSafety() {
 
   const handleResume = () => {
     if (!telemetry?.device_id || !wsClient) return;
-    wsClient.send(JSON.stringify({
-      type: "safety_command",
-      plc_id: telemetry.device_id,
-      command: "RESUME_NORMAL"
-    }));
+    wsClient.send(
+      JSON.stringify({
+        type: "safety_command",
+        plc_id: telemetry.device_id,
+        command: "RESUME_NORMAL",
+      })
+    );
     toast.success("Normal Operations Resumed", {
       description: `Safe mode deactivated for ${telemetry.device_id}.`,
     });
@@ -124,7 +210,7 @@ export default function ProcessSafety() {
   const baseSpeed = 1500;
   const baseFlow = 500;
   const basePower = 45;
-  
+
   let currentTemp = baseTemp;
   let currentSpeed = baseSpeed;
   let currentFlow = baseFlow;
@@ -132,8 +218,9 @@ export default function ProcessSafety() {
 
   if (telemetry) {
     const mainRegion = telemetry.memory_regions[0];
-    const secRegion = telemetry.memory_regions[1] || telemetry.memory_regions[0];
-    
+    const secRegion =
+      telemetry.memory_regions[1] || telemetry.memory_regions[0];
+
     if (mainRegion) {
       currentTemp = baseTemp + (1 - mainRegion.memory_integrity_score) * 200;
       currentSpeed = baseSpeed + (1 - mainRegion.memory_integrity_score) * 1200;
@@ -148,12 +235,19 @@ export default function ProcessSafety() {
     <div className="p-6 space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Process-Aware Security</h1>
-          <p className="text-muted-foreground mt-1">First-in-class integration of HAZOP/LOPA safety engineering with live ICS cybersecurity telemetry.</p>
+          <h1 className="text-3xl font-display font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
+            Process-Aware Security
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            First-in-class integration of HAZOP/LOPA safety engineering with
+            live ICS cybersecurity telemetry.
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge className={`px-4 py-1.5 text-xs font-mono tracking-widest uppercase border ${isSafeMode ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
-            <Database className="w-3 h-3 mr-2 inline" /> 
+          <Badge
+            className={`px-4 py-1.5 text-xs font-mono tracking-widest uppercase border ${isSafeMode ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"}`}
+          >
+            <Database className="w-3 h-3 mr-2 inline" />
             {isSafeMode ? "SIS OVERRIDE ACTIVE" : "IEC 61511 Compliant"}
           </Badge>
         </div>
@@ -171,54 +265,115 @@ export default function ProcessSafety() {
             <div>
               <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
                 <span className="text-muted-foreground">Temperature</span>
-                <span className={currentTemp > 100 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentTemp.toFixed(1)} °C</span>
+                <span
+                  className={
+                    currentTemp > 100
+                      ? "text-rose-500 font-bold"
+                      : "text-emerald-500"
+                  }
+                >
+                  {currentTemp.toFixed(1)} °C
+                </span>
               </div>
               <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
-                <div className={`h-full ${currentTemp > 100 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentTemp / 150) * 100)}%` }} />
+                <div
+                  className={`h-full ${currentTemp > 100 ? "bg-rose-500" : "bg-emerald-500"}`}
+                  style={{
+                    width: `${Math.min(100, (currentTemp / 150) * 100)}%`,
+                  }}
+                />
               </div>
             </div>
             <div>
               <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
                 <span className="text-muted-foreground">Pump Speed</span>
-                <span className={currentSpeed > 1800 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentSpeed.toFixed(0)} RPM</span>
+                <span
+                  className={
+                    currentSpeed > 1800
+                      ? "text-rose-500 font-bold"
+                      : "text-emerald-500"
+                  }
+                >
+                  {currentSpeed.toFixed(0)} RPM
+                </span>
               </div>
               <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
-                <div className={`h-full ${currentSpeed > 1800 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentSpeed / 2500) * 100)}%` }} />
+                <div
+                  className={`h-full ${currentSpeed > 1800 ? "bg-rose-500" : "bg-emerald-500"}`}
+                  style={{
+                    width: `${Math.min(100, (currentSpeed / 2500) * 100)}%`,
+                  }}
+                />
               </div>
             </div>
             <div>
               <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
                 <span className="text-muted-foreground">Flow Rate</span>
-                <span className={currentFlow < 200 ? "text-rose-500 font-bold" : "text-emerald-500"}>{currentFlow.toFixed(1)} m³/h</span>
+                <span
+                  className={
+                    currentFlow < 200
+                      ? "text-rose-500 font-bold"
+                      : "text-emerald-500"
+                  }
+                >
+                  {currentFlow.toFixed(1)} m³/h
+                </span>
               </div>
               <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
-                <div className={`h-full ${currentFlow < 200 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentFlow / 600) * 100)}%` }} />
+                <div
+                  className={`h-full ${currentFlow < 200 ? "bg-rose-500" : "bg-emerald-500"}`}
+                  style={{
+                    width: `${Math.min(100, (currentFlow / 600) * 100)}%`,
+                  }}
+                />
               </div>
             </div>
             <div>
               <div className="flex justify-between text-[10px] mb-1 uppercase tracking-wider">
                 <span className="text-muted-foreground">Power Cons.</span>
-                <span className={currentPower > 60 ? "text-amber-500 font-bold" : "text-emerald-500"}>{currentPower.toFixed(1)} kW</span>
+                <span
+                  className={
+                    currentPower > 60
+                      ? "text-amber-500 font-bold"
+                      : "text-emerald-500"
+                  }
+                >
+                  {currentPower.toFixed(1)} kW
+                </span>
               </div>
               <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
-                <div className={`h-full ${currentPower > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (currentPower / 100) * 100)}%` }} />
+                <div
+                  className={`h-full ${currentPower > 60 ? "bg-amber-500" : "bg-emerald-500"}`}
+                  style={{
+                    width: `${Math.min(100, (currentPower / 100) * 100)}%`,
+                  }}
+                />
               </div>
             </div>
           </CardContent>
         </Card>
-        
-        <Card className={`bg-card/50 backdrop-blur transition-colors ${activeHazopCount > 0 ? 'border-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.2)]' : 'border-emerald-500/20'}`}>
+
+        <Card
+          className={`bg-card/50 backdrop-blur transition-colors ${activeHazopCount > 0 ? "border-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.2)]" : "border-emerald-500/20"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <AlertTriangle className={`w-4 h-4 ${activeHazopCount > 0 ? 'text-rose-500 animate-pulse' : 'text-emerald-400'}`} />
+              <AlertTriangle
+                className={`w-4 h-4 ${activeHazopCount > 0 ? "text-rose-500 animate-pulse" : "text-emerald-400"}`}
+              />
               Active SIF Risks
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={`text-4xl font-bold font-mono ${activeHazopCount > 0 ? 'text-rose-500' : 'text-emerald-400'}`}>
+            <div
+              className={`text-4xl font-bold font-mono ${activeHazopCount > 0 ? "text-rose-500" : "text-emerald-400"}`}
+            >
               {activeHazopCount}
             </div>
-            <p className="text-xs text-muted-foreground mt-2">Cyber-anomalies currently mapped to Safety Instrumented Functions (SIF).</p>
+            <p className="text-xs text-muted-foreground mt-2">
+              Cyber-anomalies currently mapped to Safety Instrumented Functions
+              (SIF).
+            </p>
           </CardContent>
         </Card>
 
@@ -230,15 +385,17 @@ export default function ProcessSafety() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 pt-2">
-            <Button 
-              variant={isSafeMode ? "outline" : "destructive"} 
+            <Button
+              variant={isSafeMode ? "outline" : "destructive"}
               className="w-full font-bold flex gap-2"
               onClick={isSafeMode ? handleResume : handleEmergencyHalt}
             >
               <PowerOff className="w-4 h-4" />
               {isSafeMode ? "RESUME NORMAL" : "EMERGENCY HALT"}
             </Button>
-            <p className="text-[10px] text-muted-foreground text-center">Injects Safety Interlock command directly into PLC via WS.</p>
+            <p className="text-[10px] text-muted-foreground text-center">
+              Injects Safety Interlock command directly into PLC via WS.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -246,28 +403,79 @@ export default function ProcessSafety() {
       <Card className="bg-card/50 backdrop-blur border-primary/20">
         <CardHeader>
           <CardTitle>Cyber-Physical Risk Correlation</CardTitle>
-          <CardDescription>Real-time fusion of network anomaly scores with physical process volatility.</CardDescription>
+          <CardDescription>
+            Real-time fusion of network anomaly scores with physical process
+            volatility.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart
+                data={chartData}
+                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              >
                 <defs>
-                  <linearGradient id="colorCombined" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
+                  <linearGradient
+                    id="colorCombined"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorCyber" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '8px' }} />
-                <Area type="monotone" dataKey="combined" stroke="#f43f5e" strokeWidth={2} fillOpacity={1} fill="url(#colorCombined)" name="Combined Safety-Cyber Risk" isAnimationActive={false} />
-                <Area type="monotone" dataKey="cyberRisk" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorCyber)" name="Network Cyber Risk" isAnimationActive={false} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.05)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="time"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    borderColor: "#1e293b",
+                    borderRadius: "8px",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="combined"
+                  stroke="#f43f5e"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#colorCombined)"
+                  name="Combined Safety-Cyber Risk"
+                  isAnimationActive={false}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="cyberRisk"
+                  stroke="#3b82f6"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#colorCyber)"
+                  name="Network Cyber Risk"
+                  isAnimationActive={false}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -279,11 +487,19 @@ export default function ProcessSafety() {
           <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
             <div>
               <CardTitle>HAZOP-to-Cyber Correlation Matrix</CardTitle>
-              <CardDescription>Live cyber alerts contextualized against physical safety consequences.</CardDescription>
+              <CardDescription>
+                Live cyber alerts contextualized against physical safety
+                consequences.
+              </CardDescription>
             </div>
             <div className="relative w-full md:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search nodes..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9 bg-black/20 border-white/10" />
+              <Input
+                placeholder="Search nodes..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="pl-9 bg-black/20 border-white/10"
+              />
             </div>
           </div>
         </CardHeader>
@@ -300,34 +516,63 @@ export default function ProcessSafety() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {hazopNodes.filter(n => n.process.toLowerCase().includes(searchTerm.toLowerCase())).map((node) => (
-                  <TableRow key={node.id} className={`border-white/5 transition-colors ${node.active ? 'bg-rose-500/10' : ''}`}>
-                    <TableCell className="font-mono text-xs flex flex-col gap-1">
-                      {node.id}
-                      {node.active && <Badge variant="destructive" className="w-fit text-[10px] animate-pulse">ALARM</Badge>}
-                    </TableCell>
-                    <TableCell>
-                      <div className={`font-medium ${node.active ? 'text-rose-400' : ''}`}>{node.process}</div>
-                      <div className="text-xs text-muted-foreground">{node.deviation}</div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={`border-indigo-500/30 ${node.active ? 'bg-rose-500/20 text-rose-400' : 'bg-indigo-500/10 text-indigo-400'}`}>
-                        {node.cyberTrigger}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                        <span className={`text-sm font-medium ${node.active ? 'text-rose-500 font-bold' : 'text-rose-400'}`}>{node.consequence}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded w-fit ${node.active ? 'text-amber-400 bg-amber-400/20' : 'text-emerald-400 bg-emerald-400/10'}`}>
-                        <Shield className="w-3 h-3" /> {node.safeguard}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {hazopNodes
+                  .filter(n =>
+                    n.process.toLowerCase().includes(searchTerm.toLowerCase())
+                  )
+                  .map(node => (
+                    <TableRow
+                      key={node.id}
+                      className={`border-white/5 transition-colors ${node.active ? "bg-rose-500/10" : ""}`}
+                    >
+                      <TableCell className="font-mono text-xs flex flex-col gap-1">
+                        {node.id}
+                        {node.active && (
+                          <Badge
+                            variant="destructive"
+                            className="w-fit text-[10px] animate-pulse"
+                          >
+                            ALARM
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div
+                          className={`font-medium ${node.active ? "text-rose-400" : ""}`}
+                        >
+                          {node.process}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {node.deviation}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={`border-indigo-500/30 ${node.active ? "bg-rose-500/20 text-rose-400" : "bg-indigo-500/10 text-indigo-400"}`}
+                        >
+                          {node.cyberTrigger}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                          <span
+                            className={`text-sm font-medium ${node.active ? "text-rose-500 font-bold" : "text-rose-400"}`}
+                          >
+                            {node.consequence}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div
+                          className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded w-fit ${node.active ? "text-amber-400 bg-amber-400/20" : "text-emerald-400 bg-emerald-400/10"}`}
+                        >
+                          <Shield className="w-3 h-3" /> {node.safeguard}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
               </TableBody>
             </Table>
           </div>

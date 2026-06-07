@@ -1,13 +1,36 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { 
-  FileText, ShieldCheck, Lock, Clock, Search, 
-  Filter, Download, Database, CheckCircle2, 
-  AlertTriangle, Fingerprint, Activity, Terminal, Trash2,
-  Mail, KeyRound, ArrowRight, RotateCcw, Eye, EyeOff, Send
+import {
+  FileText,
+  ShieldCheck,
+  Lock,
+  Clock,
+  Search,
+  Filter,
+  Download,
+  Database,
+  CheckCircle2,
+  AlertTriangle,
+  Fingerprint,
+  Activity,
+  Terminal,
+  Trash2,
+  Mail,
+  KeyRound,
+  ArrowRight,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  Send,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,25 +63,27 @@ const AuditTrail: React.FC = () => {
       setAuthError("");
       toast.success(`Code sent to ${email}. Check your inbox (and spam).`);
       if (data?.devCode) {
-        toast.info(`[DEV MODE Tracker] Code: ${data.devCode}`, { duration: 15000 });
+        toast.info(`[DEV MODE Tracker] Code: ${data.devCode}`, {
+          duration: 15000,
+        });
       }
     },
-    onError: (err) => {
+    onError: err => {
       setAuthError(err.message);
-    }
+    },
   });
 
   const verifyOtpMutation = trpc.audit.verifyAuditOtp.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       sessionStorage.setItem("audit_authenticated", "true");
       sessionStorage.setItem("audit_email", data.email);
       sessionStorage.setItem("audit_token", data.sessionToken);
       setIsAuthenticated(true);
       toast.success("Access authorized. Welcome to the Audit Trail.");
     },
-    onError: (err) => {
+    onError: err => {
       setAuthError(err.message);
-    }
+    },
   });
 
   // Countdown timer for resend
@@ -90,7 +115,10 @@ const AuditTrail: React.FC = () => {
   };
 
   const handleOtpPaste = (e: React.ClipboardEvent) => {
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
     if (pasted.length === 6) {
       setOtp(pasted.split(""));
       e.preventDefault();
@@ -133,7 +161,7 @@ const AuditTrail: React.FC = () => {
     onSuccess: () => {
       utils.audit.list.invalidate();
       utils.audit.verifyChain.invalidate();
-    }
+    },
   });
 
   const auditLogs = useMemo(() => {
@@ -144,9 +172,9 @@ const AuditTrail: React.FC = () => {
       ts: new Date(e.timestamp),
       user: e.userEmail || "System",
       action: e.action,
-      category: e.eventType.split('.')[0].toUpperCase(),
+      category: e.eventType.split(".")[0].toUpperCase(),
       hash: e.hashChain.substring(0, 4) + "..." + e.hashChain.substring(60),
-      severity: e.severity.toUpperCase()
+      severity: e.severity.toUpperCase(),
     }));
   }, [data]);
 
@@ -176,19 +204,25 @@ const AuditTrail: React.FC = () => {
   };
 
   const filteredLogs = auditLogs.filter((log: any) => {
-    const matchesSearch = log.action.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          log.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          log.user.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFilter = activeFilter === "ALL" || log.category === activeFilter;
+    const matchesSearch =
+      log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      log.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      log.user.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFilter =
+      activeFilter === "ALL" || log.category === activeFilter;
     return matchesSearch && matchesFilter;
   });
 
   const getSeverityColor = (sev: string) => {
-    switch(sev) {
-      case "HIGH": return "text-rose-500 bg-rose-500/10 border-rose-500/20";
-      case "MEDIUM": return "text-amber-500 bg-amber-500/10 border-amber-500/20";
-      case "LOW": return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
-      default: return "text-slate-500 bg-slate-500/10 border-slate-500/20";
+    switch (sev) {
+      case "HIGH":
+        return "text-rose-500 bg-rose-500/10 border-rose-500/20";
+      case "MEDIUM":
+        return "text-amber-500 bg-amber-500/10 border-amber-500/20";
+      case "LOW":
+        return "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
+      default:
+        return "text-slate-500 bg-slate-500/10 border-slate-500/20";
     }
   };
 
@@ -200,18 +234,27 @@ const AuditTrail: React.FC = () => {
         <div className="absolute top-1/3 left-1/4 w-[300px] h-[300px] bg-purple-500/8 rounded-full blur-[100px] pointer-events-none" />
 
         <div className="w-full max-w-md space-y-4 relative z-10">
-
           {/* Step indicator */}
           <div className="flex items-center justify-center gap-3 mb-2">
-            <div className={`flex items-center gap-1.5 text-[11px] font-mono font-bold transition-colors ${step === "email" ? "text-indigo-400" : "text-emerald-400"}`}>
-              <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "email" ? "border-indigo-400 bg-indigo-400/10" : "border-emerald-400 bg-emerald-400/10"}`}>
+            <div
+              className={`flex items-center gap-1.5 text-[11px] font-mono font-bold transition-colors ${step === "email" ? "text-indigo-400" : "text-emerald-400"}`}
+            >
+              <div
+                className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "email" ? "border-indigo-400 bg-indigo-400/10" : "border-emerald-400 bg-emerald-400/10"}`}
+              >
                 {step === "email" ? "1" : <CheckCircle2 className="w-3 h-3" />}
               </div>
               Email
             </div>
-            <div className={`w-8 h-px transition-colors ${step === "otp" ? "bg-indigo-400" : "bg-slate-800"}`} />
-            <div className={`flex items-center gap-1.5 text-[11px] font-mono font-bold transition-colors ${step === "otp" ? "text-indigo-400" : "text-slate-600"}`}>
-              <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "otp" ? "border-indigo-400 bg-indigo-400/10" : "border-slate-700 bg-slate-900"}`}>
+            <div
+              className={`w-8 h-px transition-colors ${step === "otp" ? "bg-indigo-400" : "bg-slate-800"}`}
+            />
+            <div
+              className={`flex items-center gap-1.5 text-[11px] font-mono font-bold transition-colors ${step === "otp" ? "text-indigo-400" : "text-slate-600"}`}
+            >
+              <div
+                className={`h-6 w-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all ${step === "otp" ? "border-indigo-400 bg-indigo-400/10" : "border-slate-700 bg-slate-900"}`}
+              >
                 2
               </div>
               Verification
@@ -232,7 +275,8 @@ const AuditTrail: React.FC = () => {
                     Immutable Audit Trail
                   </CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-2 px-2 leading-relaxed">
-                    Restricted access. Enter your email — you will receive a 6-digit verification code. Access is logged.
+                    Restricted access. Enter your email — you will receive a
+                    6-digit verification code. Access is logged.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="px-8 pb-8">
@@ -245,7 +289,10 @@ const AuditTrail: React.FC = () => {
                         required
                         autoFocus
                         value={email}
-                        onChange={e => { setEmail(e.target.value); setAuthError(""); }}
+                        onChange={e => {
+                          setEmail(e.target.value);
+                          setAuthError("");
+                        }}
                         className="h-11 pl-10 bg-black/40 border-white/10 text-white placeholder-slate-600 focus-visible:ring-indigo-500"
                       />
                     </div>
@@ -267,11 +314,14 @@ const AuditTrail: React.FC = () => {
                       ) : (
                         <Send className="w-4 h-4" />
                       )}
-                      {requestOtpMutation.isPending ? "Sending..." : "Send code"}
+                      {requestOtpMutation.isPending
+                        ? "Sending..."
+                        : "Send code"}
                     </Button>
 
                     <p className="text-center text-[10px] text-slate-600 leading-relaxed">
-                      📌 Your email is recorded as an access tracker. Code expires in 10 minutes.
+                      📌 Your email is recorded as an access tracker. Code
+                      expires in 10 minutes.
                     </p>
                   </form>
                 </CardContent>
@@ -289,21 +339,29 @@ const AuditTrail: React.FC = () => {
                     2-Step Verification
                   </CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-1.5 leading-relaxed">
-                    Code sent to <span className="text-indigo-400 font-mono">{email}</span>
-                    <br />Enter code + unique access PIN.
+                    Code sent to{" "}
+                    <span className="text-indigo-400 font-mono">{email}</span>
+                    <br />
+                    Enter code + unique access PIN.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="px-8 pb-8">
                   <form onSubmit={handleVerifyOtp} className="space-y-5">
-
                     {/* OTP digit boxes */}
                     <div className="space-y-2">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold text-center">OTP Code (6 digits)</p>
-                      <div className="flex gap-2 justify-center" onPaste={handleOtpPaste}>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold text-center">
+                        OTP Code (6 digits)
+                      </p>
+                      <div
+                        className="flex gap-2 justify-center"
+                        onPaste={handleOtpPaste}
+                      >
                         {otp.map((digit, idx) => (
                           <input
                             key={idx}
-                            ref={el => { otpRefs.current[idx] = el; }}
+                            ref={el => {
+                              otpRefs.current[idx] = el;
+                            }}
                             type="text"
                             inputMode="numeric"
                             maxLength={1}
@@ -323,7 +381,9 @@ const AuditTrail: React.FC = () => {
                     {user?.auditPin && (
                       <div className="p-3 bg-indigo-500/5 border border-indigo-500/20 rounded-lg flex items-center justify-between text-xs text-slate-400">
                         <div className="space-y-0.5">
-                          <span className="font-bold text-[9px] text-indigo-400 uppercase tracking-wider block">PIN-ul tău unic de audit</span>
+                          <span className="font-bold text-[9px] text-indigo-400 uppercase tracking-wider block">
+                            PIN-ul tău unic de audit
+                          </span>
                           <span className="font-mono text-sm tracking-wider font-semibold text-indigo-300">
                             {showPin ? user.auditPin : "••••••"}
                           </span>
@@ -342,14 +402,19 @@ const AuditTrail: React.FC = () => {
 
                     {/* Password/PIN field */}
                     <div className="space-y-1.5">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Access PIN</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">
+                        Access PIN
+                      </p>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                         <Input
                           type={showPassword ? "text" : "password"}
                           placeholder="Enter your 6-digit PIN..."
                           value={password}
-                          onChange={e => { setPassword(e.target.value); setAuthError(""); }}
+                          onChange={e => {
+                            setPassword(e.target.value);
+                            setAuthError("");
+                          }}
                           className="h-11 pl-10 pr-10 bg-black/40 border-white/10 text-white placeholder-slate-600 tracking-widest focus-visible:ring-indigo-500"
                         />
                         <button
@@ -357,7 +422,11 @@ const AuditTrail: React.FC = () => {
                           onClick={() => setShowPassword(v => !v)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                         >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showPassword ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -371,7 +440,11 @@ const AuditTrail: React.FC = () => {
 
                     <Button
                       type="submit"
-                      disabled={verifyOtpMutation.isPending || otp.join("").length !== 6 || !password}
+                      disabled={
+                        verifyOtpMutation.isPending ||
+                        otp.join("").length !== 6 ||
+                        !password
+                      }
                       className="w-full h-11 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold tracking-wider uppercase text-xs rounded-lg transition-all shadow-[0_0_20px_rgba(99,102,241,0.2)] gap-2"
                     >
                       {verifyOtpMutation.isPending ? (
@@ -379,17 +452,24 @@ const AuditTrail: React.FC = () => {
                       ) : (
                         <ShieldCheck className="w-4 h-4" />
                       )}
-                      {verifyOtpMutation.isPending ? "Verifying..." : "Authenticate session"}
+                      {verifyOtpMutation.isPending
+                        ? "Verifying..."
+                        : "Authenticate session"}
                     </Button>
 
                     {/* Resend + back */}
                     <div className="flex items-center justify-between text-[11px]">
                       <button
                         type="button"
-                        onClick={() => { setStep("email"); setOtp(["","","","","",""]); setAuthError(""); }}
+                        onClick={() => {
+                          setStep("email");
+                          setOtp(["", "", "", "", "", ""]);
+                          setAuthError("");
+                        }}
                         className="text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1"
                       >
-                        <ArrowRight className="w-3 h-3 rotate-180" /> Change email
+                        <ArrowRight className="w-3 h-3 rotate-180" /> Change
+                        email
                       </button>
                       <button
                         type="button"
@@ -398,7 +478,9 @@ const AuditTrail: React.FC = () => {
                         className={`flex items-center gap-1 transition-colors ${countdown > 0 ? "text-slate-600 cursor-not-allowed" : "text-indigo-400 hover:text-indigo-300"}`}
                       >
                         <RotateCcw className="w-3 h-3" />
-                        {countdown > 0 ? `Resend in ${countdown}s` : "Resend code"}
+                        {countdown > 0
+                          ? `Resend in ${countdown}s`
+                          : "Resend code"}
                       </button>
                     </div>
                   </form>
@@ -420,7 +502,10 @@ const AuditTrail: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/5 pb-8">
         <div className="space-y-2">
-          <Badge variant="outline" className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 px-3 py-1 font-mono uppercase tracking-widest text-[10px]">
+          <Badge
+            variant="outline"
+            className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 px-3 py-1 font-mono uppercase tracking-widest text-[10px]"
+          >
             IEC 62443-4-2 COMPLIANT
           </Badge>
           <h1 className="text-4xl font-display font-bold text-white tracking-tight flex items-center gap-4">
@@ -428,13 +513,14 @@ const AuditTrail: React.FC = () => {
             Immutable Audit Trail
           </h1>
           <p className="text-slate-400 max-w-2xl">
-            Cryptographically linked log chain ensuring absolute integrity of evidence and operational actions. 
-            All entries are WORM (Write Once, Read Many) compliant.
+            Cryptographically linked log chain ensuring absolute integrity of
+            evidence and operational actions. All entries are WORM (Write Once,
+            Read Many) compliant.
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             className="border-white/10 hover:bg-white/5 text-xs font-bold uppercase tracking-wider h-11 px-6"
             onClick={handleExport}
             disabled={exportMutation.isPending}
@@ -452,19 +538,50 @@ const AuditTrail: React.FC = () => {
       {/* Top Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
-          { label: "Chain Integrity", value: integrity?.valid ? "Verified" : (integrity ? "Violated" : "Checking..."), icon: Lock, color: integrity?.valid ? "text-emerald-400" : "text-rose-400" },
-          { label: "Total Entries", value: data?.total?.toLocaleString() || "...", icon: Database, color: "text-indigo-400" },
-          { label: "Storage Duration", value: "365 Days", icon: Clock, color: "text-amber-400" },
-          { label: "Last Signature", value: "Verified", icon: Fingerprint, color: "text-emerald-400" },
-        ].map((stat) => (
-          <Card key={stat.label} className="bg-slate-900/40 border-white/5 backdrop-blur-xl">
+          {
+            label: "Chain Integrity",
+            value: integrity?.valid
+              ? "Verified"
+              : integrity
+                ? "Violated"
+                : "Checking...",
+            icon: Lock,
+            color: integrity?.valid ? "text-emerald-400" : "text-rose-400",
+          },
+          {
+            label: "Total Entries",
+            value: data?.total?.toLocaleString() || "...",
+            icon: Database,
+            color: "text-indigo-400",
+          },
+          {
+            label: "Storage Duration",
+            value: "365 Days",
+            icon: Clock,
+            color: "text-amber-400",
+          },
+          {
+            label: "Last Signature",
+            value: "Verified",
+            icon: Fingerprint,
+            color: "text-emerald-400",
+          },
+        ].map(stat => (
+          <Card
+            key={stat.label}
+            className="bg-slate-900/40 border-white/5 backdrop-blur-xl"
+          >
             <CardContent className="p-4 flex items-center gap-4">
               <div className="h-10 w-10 rounded-lg bg-white/5 flex items-center justify-center">
                 <stat.icon className={`w-5 h-5 ${stat.color}`} />
               </div>
               <div>
-                <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">{stat.label}</p>
-                <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
+                <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">
+                  {stat.label}
+                </p>
+                <p className={`text-xl font-bold ${stat.color}`}>
+                  {stat.value}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -480,17 +597,18 @@ const AuditTrail: React.FC = () => {
               Event Stream
             </CardTitle>
             <CardDescription className="text-xs">
-              Every action is signed with the system private key and linked to the previous block.
+              Every action is signed with the system private key and linked to
+              the previous block.
             </CardDescription>
           </div>
           <div className="flex items-center gap-4">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-              <Input 
-                placeholder="Search events..." 
+              <Input
+                placeholder="Search events..."
                 className="pl-10 h-10 w-64 bg-black/40 border-white/10 text-xs focus-visible:ring-indigo-500"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={e => setSearchQuery(e.target.value)}
               />
             </div>
             <div className="flex gap-1 p-1 bg-black/40 rounded-lg border border-white/10">
@@ -499,7 +617,9 @@ const AuditTrail: React.FC = () => {
                   key={f}
                   onClick={() => setActiveFilter(f)}
                   className={`px-3 py-1.5 text-[10px] font-bold rounded-md transition-all ${
-                    activeFilter === f ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'
+                    activeFilter === f
+                      ? "bg-indigo-500 text-white shadow-lg"
+                      : "text-slate-500 hover:text-slate-300"
                   }`}
                 >
                   {f}
@@ -524,11 +644,18 @@ const AuditTrail: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {filteredLogs.map((log: any) => (
-                  <tr key={log.id} className="hover:bg-white/[0.03] transition-colors group">
+                  <tr
+                    key={log.id}
+                    className="hover:bg-white/[0.03] transition-colors group"
+                  >
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
-                        <span className="text-xs text-white font-medium">{format(log.ts, "MMM dd, yyyy")}</span>
-                        <span className="text-[10px] text-slate-500 font-mono">{format(log.ts, "HH:mm:ss.SSS")}</span>
+                        <span className="text-xs text-white font-medium">
+                          {format(log.ts, "MMM dd, yyyy")}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-mono">
+                          {format(log.ts, "HH:mm:ss.SSS")}
+                        </span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -541,12 +668,16 @@ const AuditTrail: React.FC = () => {
                         <div className="h-6 w-6 rounded-full bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-400">
                           {log.user[0].toUpperCase()}
                         </div>
-                        <span className="text-xs text-slate-300">{log.user}</span>
+                        <span className="text-xs text-slate-300">
+                          {log.user}
+                        </span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <p className="text-xs text-slate-200">{log.action}</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5 italic">{log.category}</p>
+                      <p className="text-[10px] text-slate-500 mt-0.5 italic">
+                        {log.category}
+                      </p>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2 font-mono text-[9px] text-slate-500">
@@ -555,7 +686,10 @@ const AuditTrail: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <Badge variant="outline" className={`text-[10px] font-bold ${getSeverityColor(log.severity)}`}>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold ${getSeverityColor(log.severity)}`}
+                      >
                         {log.severity}
                       </Badge>
                     </td>
@@ -584,11 +718,15 @@ const AuditTrail: React.FC = () => {
           <Activity className="w-6 h-6 text-indigo-400" />
         </div>
         <div className="space-y-1">
-          <h4 className="text-white font-semibold">Evidence Preservation Protocol</h4>
+          <h4 className="text-white font-semibold">
+            Evidence Preservation Protocol
+          </h4>
           <p className="text-sm text-slate-400 leading-relaxed">
-            These logs are stored on a separate, high-integrity partition and synchronized with the Hermes sovereign chain. 
-            Any attempt to modify these logs will break the cryptographic hash chain and trigger an immediate <strong>System Integrity Alarm</strong>. 
-            Compliant with IEC 62443-4-2 technical incident reporting requirements.
+            These logs are stored on a separate, high-integrity partition and
+            synchronized with the Hermes sovereign chain. Any attempt to modify
+            these logs will break the cryptographic hash chain and trigger an
+            immediate <strong>System Integrity Alarm</strong>. Compliant with
+            IEC 62443-4-2 technical incident reporting requirements.
           </p>
         </div>
       </div>

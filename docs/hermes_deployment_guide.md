@@ -1,4 +1,5 @@
 # 🔥 Sistem de Redundanță HermesFlame.tech
+
 ## GitHub + Hostinger VPS + CI/CD
 
 ## 📋 Arhitectura
@@ -61,14 +62,14 @@ neoflame/
 
 ### GitHub Secrets Required
 
-| Secret | Description |
-|--------|-------------|
-| `SSH_PRIVATE_KEY` | SSH key for production VPS |
-| `SSH_PRIVATE_KEY_STAGING` | SSH key for staging VPS |
-| `SSH_USER` | VPS username (e.g., `deploy`) |
-| `SSH_HOST` | Production VPS IP (Tailscale private IP) |
-| `SSH_HOST_STAGING` | Staging VPS IP (Tailscale private IP) |
-| `TAILSCALE_AUTHKEY` | Tailscale Auth Key for secure GitHub runner connection |
+| Secret                    | Description                                            |
+| ------------------------- | ------------------------------------------------------ |
+| `SSH_PRIVATE_KEY`         | SSH key for production VPS                             |
+| `SSH_PRIVATE_KEY_STAGING` | SSH key for staging VPS                                |
+| `SSH_USER`                | VPS username (e.g., `deploy`)                          |
+| `SSH_HOST`                | Production VPS IP (Tailscale private IP)               |
+| `SSH_HOST_STAGING`        | Staging VPS IP (Tailscale private IP)                  |
+| `TAILSCALE_AUTHKEY`       | Tailscale Auth Key for secure GitHub runner connection |
 
 ---
 

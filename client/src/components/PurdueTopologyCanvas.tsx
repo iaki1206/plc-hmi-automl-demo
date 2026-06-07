@@ -18,10 +18,19 @@ interface TopologyNode {
 
 interface CanvasNode {
   id: number;
-  x: number; y: number;
+  x: number;
+  y: number;
   label: string;
   sublabel: string;
-  type: "plc" | "hmi" | "rtu" | "scada" | "historian" | "firewall" | "switch" | "unknown";
+  type:
+    | "plc"
+    | "hmi"
+    | "rtu"
+    | "scada"
+    | "historian"
+    | "firewall"
+    | "switch"
+    | "unknown";
   level: 0 | 1 | 2 | 3;
   riskScore: number;
   isActive: boolean;
@@ -31,19 +40,51 @@ interface CanvasNode {
 }
 
 const LEVEL_CONFIG = [
-  { y: 520, label: "Level 0 — Field Devices",      bg: "rgba(16,185,129,0.06)", border: "#10b981" },
-  { y: 390, label: "Level 1 — Basic Control",       bg: "rgba(59,130,246,0.06)", border: "#3b82f6" },
-  { y: 260, label: "Level 2 — Supervisory Control", bg: "rgba(139,92,246,0.06)", border: "#8b5cf6" },
-  { y: 130, label: "Level 3 — Operations / DMZ",    bg: "rgba(245,158,11,0.06)", border: "#f59e0b" },
+  {
+    y: 520,
+    label: "Level 0 — Field Devices",
+    bg: "rgba(16,185,129,0.06)",
+    border: "#10b981",
+  },
+  {
+    y: 390,
+    label: "Level 1 — Basic Control",
+    bg: "rgba(59,130,246,0.06)",
+    border: "#3b82f6",
+  },
+  {
+    y: 260,
+    label: "Level 2 — Supervisory Control",
+    bg: "rgba(139,92,246,0.06)",
+    border: "#8b5cf6",
+  },
+  {
+    y: 130,
+    label: "Level 3 — Operations / DMZ",
+    bg: "rgba(245,158,11,0.06)",
+    border: "#f59e0b",
+  },
 ];
 
 const DEVICE_ICONS: Record<string, string> = {
-  plc: "⚙️", hmi: "🖥️", rtu: "📡", scada: "🏭",
-  historian: "💾", firewall: "🔥", switch: "🔀", unknown: "❓",
+  plc: "⚙️",
+  hmi: "🖥️",
+  rtu: "📡",
+  scada: "🏭",
+  historian: "💾",
+  firewall: "🔥",
+  switch: "🔀",
+  unknown: "❓",
 };
 
 const RISK_COLOR = (score: number) =>
-  score >= 7 ? "#ef4444" : score >= 4 ? "#f97316" : score >= 1 ? "#f59e0b" : "#10b981";
+  score >= 7
+    ? "#ef4444"
+    : score >= 4
+      ? "#f97316"
+      : score >= 1
+        ? "#f59e0b"
+        : "#10b981";
 
 function classifyDevice(node: TopologyNode): CanvasNode["type"] {
   const t = (node.deviceType ?? "").toLowerCase();
@@ -68,16 +109,96 @@ function levelForType(type: CanvasNode["type"]): 0 | 1 | 2 | 3 {
 // Build static demo topology if no real nodes provided
 function buildDemoNodes(): TopologyNode[] {
   return [
-    { id: 1,  ipAddress: "192.168.1.10", hostname: "PLC-S7-01",    deviceType: "PLC",       isActive: true,  isAuthorized: true,  riskScore: 0.2 },
-    { id: 2,  ipAddress: "192.168.1.11", hostname: "PLC-S7-02",    deviceType: "PLC",       isActive: true,  isAuthorized: true,  riskScore: 7.8 },
-    { id: 3,  ipAddress: "192.168.1.20", hostname: "RTU-DNP3-01",  deviceType: "RTU",       isActive: true,  isAuthorized: true,  riskScore: 1.1 },
-    { id: 4,  ipAddress: "192.168.1.30", hostname: "HMI-SCADA-01", deviceType: "HMI",       isActive: true,  isAuthorized: true,  riskScore: 0.5 },
-    { id: 5,  ipAddress: "192.168.1.31", hostname: "HMI-SCADA-02", deviceType: "HMI",       isActive: false, isAuthorized: true,  riskScore: 0.0 },
-    { id: 6,  ipAddress: "192.168.1.40", hostname: "HISTORIAN-01", deviceType: "Historian", isActive: true,  isAuthorized: true,  riskScore: 0.3 },
-    { id: 7,  ipAddress: "192.168.1.50", hostname: "FW-OT-DMZ",   deviceType: "Firewall",  isActive: true,  isAuthorized: true,  riskScore: 0.1 },
-    { id: 8,  ipAddress: "192.168.1.77", hostname: "UNKNOWN-77",   deviceType: "Unknown",   isActive: true,  isAuthorized: false, riskScore: 9.2 },
-    { id: 9,  ipAddress: "192.168.1.12", hostname: "PLC-MB-01",    deviceType: "PLC",       isActive: true,  isAuthorized: true,  riskScore: 0.4 },
-    { id: 10, ipAddress: "192.168.1.21", hostname: "RTU-IEC-01",   deviceType: "RTU",       isActive: true,  isAuthorized: true,  riskScore: 5.1 },
+    {
+      id: 1,
+      ipAddress: "192.168.1.10",
+      hostname: "PLC-S7-01",
+      deviceType: "PLC",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.2,
+    },
+    {
+      id: 2,
+      ipAddress: "192.168.1.11",
+      hostname: "PLC-S7-02",
+      deviceType: "PLC",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 7.8,
+    },
+    {
+      id: 3,
+      ipAddress: "192.168.1.20",
+      hostname: "RTU-DNP3-01",
+      deviceType: "RTU",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 1.1,
+    },
+    {
+      id: 4,
+      ipAddress: "192.168.1.30",
+      hostname: "HMI-SCADA-01",
+      deviceType: "HMI",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.5,
+    },
+    {
+      id: 5,
+      ipAddress: "192.168.1.31",
+      hostname: "HMI-SCADA-02",
+      deviceType: "HMI",
+      isActive: false,
+      isAuthorized: true,
+      riskScore: 0.0,
+    },
+    {
+      id: 6,
+      ipAddress: "192.168.1.40",
+      hostname: "HISTORIAN-01",
+      deviceType: "Historian",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.3,
+    },
+    {
+      id: 7,
+      ipAddress: "192.168.1.50",
+      hostname: "FW-OT-DMZ",
+      deviceType: "Firewall",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.1,
+    },
+    {
+      id: 8,
+      ipAddress: "192.168.1.77",
+      hostname: "UNKNOWN-77",
+      deviceType: "Unknown",
+      isActive: true,
+      isAuthorized: false,
+      riskScore: 9.2,
+    },
+    {
+      id: 9,
+      ipAddress: "192.168.1.12",
+      hostname: "PLC-MB-01",
+      deviceType: "PLC",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.4,
+    },
+    {
+      id: 10,
+      ipAddress: "192.168.1.21",
+      hostname: "RTU-IEC-01",
+      deviceType: "RTU",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 5.1,
+    },
   ];
 }
 
@@ -89,10 +210,16 @@ function layoutNodes(rawNodes: TopologyNode[], canvasW: number): CanvasNode[] {
     const type = classifyDevice(n);
     const level = levelForType(type);
     byLevel[level].push({
-      id: n.id, x: 0, y: 0, label: n.hostname ?? n.ipAddress,
+      id: n.id,
+      x: 0,
+      y: 0,
+      label: n.hostname ?? n.ipAddress,
       sublabel: n.ipAddress,
-      type, level, riskScore: n.riskScore ?? 0,
-      isActive: n.isActive, isAuthorized: n.isAuthorized,
+      type,
+      level,
+      riskScore: n.riskScore ?? 0,
+      isActive: n.isActive,
+      isAuthorized: n.isAuthorized,
       connectedToSwitch: n.connectedToSwitch,
       switchPort: n.switchPort,
     });
@@ -114,7 +241,11 @@ function layoutNodes(rawNodes: TopologyNode[], canvasW: number): CanvasNode[] {
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: TopologyNode[] }) {
+export default function PurdueTopologyCanvas({
+  nodes: rawNodes,
+}: {
+  nodes?: TopologyNode[];
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [selected, setSelected] = useState<CanvasNode | null>(null);
@@ -126,7 +257,8 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
   const [pulseFrame, setPulseFrame] = useState(0);
   const [filterLevel, setFilterLevel] = useState<number | null>(null);
 
-  const W = 900, H = 640;
+  const W = 900,
+    H = 640;
 
   useEffect(() => {
     const input = rawNodes && rawNodes.length > 0 ? rawNodes : buildDemoNodes();
@@ -153,11 +285,15 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
   };
   const onMouseMove = (e: React.MouseEvent) => {
     if (!dragging) return;
-    setPan({ x: panStart.x + (e.clientX - dragStart.x), y: panStart.y + (e.clientY - dragStart.y) });
+    setPan({
+      x: panStart.x + (e.clientX - dragStart.x),
+      y: panStart.y + (e.clientY - dragStart.y),
+    });
   };
   const onMouseUp = () => setDragging(false);
 
-  const displayNodes = filterLevel !== null ? nodes.filter(n => n.level === filterLevel) : nodes;
+  const displayNodes =
+    filterLevel !== null ? nodes.filter(n => n.level === filterLevel) : nodes;
 
   // Draw edges based on physical switch-port connections if available, otherwise draw hierarchy fallback
   const edges: [CanvasNode, CanvasNode, string?][] = [];
@@ -166,9 +302,10 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
   // Try physical connections first
   displayNodes.forEach(node => {
     if (node.connectedToSwitch) {
-      const swNode = displayNodes.find(n => 
-        n.label.toLowerCase() === node.connectedToSwitch?.toLowerCase() ||
-        n.sublabel === node.connectedToSwitch
+      const swNode = displayNodes.find(
+        n =>
+          n.label.toLowerCase() === node.connectedToSwitch?.toLowerCase() ||
+          n.sublabel === node.connectedToSwitch
       );
       if (swNode) {
         edges.push([node, swNode, node.switchPort]);
@@ -183,61 +320,170 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
     for (let lvl = 0; lvl < 3; lvl++) {
       const upper = displayNodes.filter(n => n.level === lvl + 1);
       const lower = displayNodes.filter(n => n.level === lvl);
-      upper.forEach(u => lower.forEach(l => {
-        const key = [u.id, l.id].sort().join("-");
-        if (edges.length < 25 && !switchConnectionsMap.has(key)) {
-          edges.push([u, l, undefined]);
-        }
-      }));
+      upper.forEach(u =>
+        lower.forEach(l => {
+          const key = [u.id, l.id].sort().join("-");
+          if (edges.length < 25 && !switchConnectionsMap.has(key)) {
+            edges.push([u, l, undefined]);
+          }
+        })
+      );
     }
   }
 
   return (
     <div style={{ fontFamily: "'Inter', sans-serif" }}>
       {/* Controls */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", fontWeight: 600 }}>Level filter:</span>
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          marginBottom: 12,
+          flexWrap: "wrap",
+          alignItems: "center",
+        }}
+      >
+        <span
+          style={{
+            fontSize: 12,
+            color: "rgba(255,255,255,0.4)",
+            fontWeight: 600,
+          }}
+        >
+          Level filter:
+        </span>
         {[null, 3, 2, 1, 0].map(lvl => (
-          <button key={String(lvl)} onClick={() => setFilterLevel(lvl)} style={{
-            padding: "4px 12px", borderRadius: 8, fontSize: 11, border: "none", cursor: "pointer",
-            background: filterLevel === lvl ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.03)",
-            color: filterLevel === lvl ? "#fff" : "rgba(255,255,255,0.4)",
-          }}>
+          <button
+            key={String(lvl)}
+            onClick={() => setFilterLevel(lvl)}
+            style={{
+              padding: "4px 12px",
+              borderRadius: 8,
+              fontSize: 11,
+              border: "none",
+              cursor: "pointer",
+              background:
+                filterLevel === lvl
+                  ? "rgba(255,255,255,0.12)"
+                  : "rgba(255,255,255,0.03)",
+              color: filterLevel === lvl ? "#fff" : "rgba(255,255,255,0.4)",
+            }}
+          >
             {lvl === null ? "All" : `L${lvl}`}
           </button>
         ))}
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-          <button onClick={() => setZoom(z => Math.min(3, z + 0.2))} style={{ padding: "4px 10px", borderRadius: 6, fontSize: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.04)", color: "#fff", cursor: "pointer" }}>+</button>
-          <button onClick={() => setZoom(z => Math.max(0.4, z - 0.2))} style={{ padding: "4px 10px", borderRadius: 6, fontSize: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.04)", color: "#fff", cursor: "pointer" }}>−</button>
-          <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.04)", color: "rgba(255,255,255,0.5)", cursor: "pointer" }}>Reset</button>
+          <button
+            onClick={() => setZoom(z => Math.min(3, z + 0.2))}
+            style={{
+              padding: "4px 10px",
+              borderRadius: 6,
+              fontSize: 14,
+              border: "1px solid rgba(255,255,255,0.1)",
+              background: "rgba(255,255,255,0.04)",
+              color: "#fff",
+              cursor: "pointer",
+            }}
+          >
+            +
+          </button>
+          <button
+            onClick={() => setZoom(z => Math.max(0.4, z - 0.2))}
+            style={{
+              padding: "4px 10px",
+              borderRadius: 6,
+              fontSize: 14,
+              border: "1px solid rgba(255,255,255,0.1)",
+              background: "rgba(255,255,255,0.04)",
+              color: "#fff",
+              cursor: "pointer",
+            }}
+          >
+            −
+          </button>
+          <button
+            onClick={() => {
+              setZoom(1);
+              setPan({ x: 0, y: 0 });
+            }}
+            style={{
+              padding: "4px 10px",
+              borderRadius: 6,
+              fontSize: 11,
+              border: "1px solid rgba(255,255,255,0.1)",
+              background: "rgba(255,255,255,0.04)",
+              color: "rgba(255,255,255,0.5)",
+              cursor: "pointer",
+            }}
+          >
+            Reset
+          </button>
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 16 }}>
         {/* SVG Canvas */}
-        <div style={{ flex: 1, borderRadius: 14, overflow: "hidden", border: "1px solid rgba(255,255,255,0.08)", background: "#060d1a", cursor: dragging ? "grabbing" : "grab" }}>
+        <div
+          style={{
+            flex: 1,
+            borderRadius: 14,
+            overflow: "hidden",
+            border: "1px solid rgba(255,255,255,0.08)",
+            background: "#060d1a",
+            cursor: dragging ? "grabbing" : "grab",
+          }}
+        >
           <svg
-            ref={svgRef} width="100%" viewBox={`0 0 ${W} ${H}`}
-            onWheel={onWheel} onMouseDown={onMouseDown}
-            onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}
+            ref={svgRef}
+            width="100%"
+            viewBox={`0 0 ${W} ${H}`}
+            onWheel={onWheel}
+            onMouseDown={onMouseDown}
+            onMouseMove={onMouseMove}
+            onMouseUp={onMouseUp}
+            onMouseLeave={onMouseUp}
             style={{ display: "block", userSelect: "none" }}
           >
             <defs>
-              {["#ef4444","#f97316","#f59e0b","#10b981"].map(c => (
-                <radialGradient key={c} id={`glow-${c.replace("#","")}`} r="50%">
+              {["#ef4444", "#f97316", "#f59e0b", "#10b981"].map(c => (
+                <radialGradient
+                  key={c}
+                  id={`glow-${c.replace("#", "")}`}
+                  r="50%"
+                >
                   <stop offset="0%" stopColor={c} stopOpacity="0.6" />
                   <stop offset="100%" stopColor={c} stopOpacity="0" />
                 </radialGradient>
               ))}
             </defs>
 
-            <g transform={`translate(${pan.x},${pan.y}) scale(${zoom})`} style={{ transformOrigin: "center" }}>
+            <g
+              transform={`translate(${pan.x},${pan.y}) scale(${zoom})`}
+              style={{ transformOrigin: "center" }}
+            >
               {/* Level bands */}
               {LEVEL_CONFIG.map((lvl, i) => (
                 <g key={i}>
-                  <rect x={10} y={lvl.y - 50} width={W - 20} height={80} rx={10}
-                    fill={lvl.bg} stroke={lvl.border} strokeWidth={0.5} strokeDasharray="4,4" opacity={0.7} />
-                  <text x={20} y={lvl.y - 32} fill={lvl.border} fontSize={9} fontWeight={600} opacity={0.8}>
+                  <rect
+                    x={10}
+                    y={lvl.y - 50}
+                    width={W - 20}
+                    height={80}
+                    rx={10}
+                    fill={lvl.bg}
+                    stroke={lvl.border}
+                    strokeWidth={0.5}
+                    strokeDasharray="4,4"
+                    opacity={0.7}
+                  />
+                  <text
+                    x={20}
+                    y={lvl.y - 32}
+                    fill={lvl.border}
+                    fontSize={9}
+                    fontWeight={600}
+                    opacity={0.8}
+                  >
                     {lvl.label}
                   </text>
                 </g>
@@ -249,8 +495,15 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
                 return (
                   <g key={i}>
                     <line
-                      x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                      stroke={isPhysical ? "rgba(59,130,246,0.3)" : "rgba(255,255,255,0.06)"}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                      stroke={
+                        isPhysical
+                          ? "rgba(59,130,246,0.3)"
+                          : "rgba(255,255,255,0.06)"
+                      }
                       strokeWidth={isPhysical ? 1.5 : 1}
                       strokeDasharray={isPhysical ? undefined : "3,3"}
                     />
@@ -288,56 +541,117 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
                 const risk = node.riskScore;
                 const color = node.isAuthorized ? RISK_COLOR(risk) : "#ef4444";
                 const isAnomalous = risk >= 5;
-                const pulse = isAnomalous ? Math.sin(pulseFrame * 0.2) * 0.5 + 0.5 : 0;
+                const pulse = isAnomalous
+                  ? Math.sin(pulseFrame * 0.2) * 0.5 + 0.5
+                  : 0;
                 const isSelected = selected?.id === node.id;
 
                 return (
-                  <g key={node.id} onClick={() => setSelected(isSelected ? null : node)} style={{ cursor: "pointer" }}>
+                  <g
+                    key={node.id}
+                    onClick={() => setSelected(isSelected ? null : node)}
+                    style={{ cursor: "pointer" }}
+                  >
                     {/* Anomaly pulse glow */}
                     {isAnomalous && (
-                      <circle cx={node.x} cy={node.y} r={28 + pulse * 14}
-                        fill={`url(#glow-${color.replace("#","")})`}
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r={28 + pulse * 14}
+                        fill={`url(#glow-${color.replace("#", "")})`}
                         opacity={0.3 + pulse * 0.4}
                       />
                     )}
 
                     {/* Node circle */}
-                    <circle cx={node.x} cy={node.y} r={isSelected ? 22 : 18}
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r={isSelected ? 22 : 18}
                       fill={isSelected ? `${color}33` : "rgba(15,23,42,0.9)"}
-                      stroke={color} strokeWidth={isSelected ? 2.5 : 1.5}
+                      stroke={color}
+                      strokeWidth={isSelected ? 2.5 : 1.5}
                       style={{ transition: "r 0.2s" }}
                     />
 
                     {/* Offline overlay */}
                     {!node.isActive && (
-                      <circle cx={node.x} cy={node.y} r={18} fill="rgba(0,0,0,0.6)" />
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r={18}
+                        fill="rgba(0,0,0,0.6)"
+                      />
                     )}
 
                     {/* Icon */}
-                    <text x={node.x} y={node.y + 4} textAnchor="middle" fontSize={13} style={{ userSelect: "none" }}>
+                    <text
+                      x={node.x}
+                      y={node.y + 4}
+                      textAnchor="middle"
+                      fontSize={13}
+                      style={{ userSelect: "none" }}
+                    >
                       {DEVICE_ICONS[node.type]}
                     </text>
 
                     {/* Unauthorized badge */}
                     {!node.isAuthorized && (
-                      <circle cx={node.x + 13} cy={node.y - 13} r={6} fill="#ef4444" stroke="#0a0f1e" strokeWidth={1.5} />
+                      <circle
+                        cx={node.x + 13}
+                        cy={node.y - 13}
+                        r={6}
+                        fill="#ef4444"
+                        stroke="#0a0f1e"
+                        strokeWidth={1.5}
+                      />
                     )}
 
                     {/* Risk score badge */}
                     {risk >= 5 && (
                       <g>
-                        <rect x={node.x - 10} y={node.y + 20} width={20} height={12} rx={4} fill={color} opacity={0.9} />
-                        <text x={node.x} y={node.y + 29} textAnchor="middle" fontSize={7} fontWeight={700} fill="#fff">{risk.toFixed(1)}</text>
+                        <rect
+                          x={node.x - 10}
+                          y={node.y + 20}
+                          width={20}
+                          height={12}
+                          rx={4}
+                          fill={color}
+                          opacity={0.9}
+                        />
+                        <text
+                          x={node.x}
+                          y={node.y + 29}
+                          textAnchor="middle"
+                          fontSize={7}
+                          fontWeight={700}
+                          fill="#fff"
+                        >
+                          {risk.toFixed(1)}
+                        </text>
                       </g>
                     )}
 
                     {/* Labels */}
-                    <text x={node.x} y={node.y + 38} textAnchor="middle" fontSize={8} fill="rgba(255,255,255,0.8)" fontWeight={600}
-                      style={{ userSelect: "none" }}>
+                    <text
+                      x={node.x}
+                      y={node.y + 38}
+                      textAnchor="middle"
+                      fontSize={8}
+                      fill="rgba(255,255,255,0.8)"
+                      fontWeight={600}
+                      style={{ userSelect: "none" }}
+                    >
                       {node.label.slice(0, 14)}
                     </text>
-                    <text x={node.x} y={node.y + 47} textAnchor="middle" fontSize={7} fill="rgba(255,255,255,0.4)"
-                      style={{ userSelect: "none" }}>
+                    <text
+                      x={node.x}
+                      y={node.y + 47}
+                      textAnchor="middle"
+                      fontSize={7}
+                      fill="rgba(255,255,255,0.4)"
+                      style={{ userSelect: "none" }}
+                    >
                       {node.sublabel}
                     </text>
                   </g>
@@ -349,30 +663,104 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
 
         {/* Detail panel */}
         {selected && (
-          <div style={{ width: 220, flexShrink: 0, background: "rgba(255,255,255,0.03)", borderRadius: 14, border: "1px solid rgba(255,255,255,0.08)", padding: 16, fontSize: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-              <span style={{ fontWeight: 700, color: "#fff", fontSize: 14 }}>{DEVICE_ICONS[selected.type]} {selected.type.toUpperCase()}</span>
-              <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: 14 }}>✕</button>
+          <div
+            style={{
+              width: 220,
+              flexShrink: 0,
+              background: "rgba(255,255,255,0.03)",
+              borderRadius: 14,
+              border: "1px solid rgba(255,255,255,0.08)",
+              padding: 16,
+              fontSize: 12,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                marginBottom: 12,
+              }}
+            >
+              <span style={{ fontWeight: 700, color: "#fff", fontSize: 14 }}>
+                {DEVICE_ICONS[selected.type]} {selected.type.toUpperCase()}
+              </span>
+              <button
+                onClick={() => setSelected(null)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "rgba(255,255,255,0.4)",
+                  cursor: "pointer",
+                  fontSize: 14,
+                }}
+              >
+                ✕
+              </button>
             </div>
             {[
-              { label: "Hostname",   value: selected.label },
+              { label: "Hostname", value: selected.label },
               { label: "IP Address", value: selected.sublabel },
-              { label: "Level",      value: `Purdue L${selected.level}` },
-              { label: "Status",     value: selected.isActive ? "Active" : "Offline", color: selected.isActive ? "#10b981" : "#6b7280" },
-              { label: "Authorized", value: selected.isAuthorized ? "Yes" : "⚠️ No", color: selected.isAuthorized ? "#10b981" : "#ef4444" },
-              { label: "Risk Score", value: selected.riskScore.toFixed(1) + " / 10", color: RISK_COLOR(selected.riskScore) },
-              ...(selected.connectedToSwitch ? [
-                { label: "Switch Connection", value: `${selected.connectedToSwitch}${selected.switchPort ? ` [Port ${selected.switchPort}]` : ""}`, color: "#60a5fa" }
-              ] : [])
+              { label: "Level", value: `Purdue L${selected.level}` },
+              {
+                label: "Status",
+                value: selected.isActive ? "Active" : "Offline",
+                color: selected.isActive ? "#10b981" : "#6b7280",
+              },
+              {
+                label: "Authorized",
+                value: selected.isAuthorized ? "Yes" : "⚠️ No",
+                color: selected.isAuthorized ? "#10b981" : "#ef4444",
+              },
+              {
+                label: "Risk Score",
+                value: selected.riskScore.toFixed(1) + " / 10",
+                color: RISK_COLOR(selected.riskScore),
+              },
+              ...(selected.connectedToSwitch
+                ? [
+                    {
+                      label: "Switch Connection",
+                      value: `${selected.connectedToSwitch}${selected.switchPort ? ` [Port ${selected.switchPort}]` : ""}`,
+                      color: "#60a5fa",
+                    },
+                  ]
+                : []),
             ].map(({ label, value, color }) => (
               <div key={label} style={{ marginBottom: 8 }}>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginBottom: 2 }}>{label}</div>
-                <div style={{ fontWeight: 600, color: (color as string | undefined) ?? "#fff" }}>{value}</div>
+                <div
+                  style={{
+                    fontSize: 10,
+                    color: "rgba(255,255,255,0.35)",
+                    marginBottom: 2,
+                  }}
+                >
+                  {label}
+                </div>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    color: (color as string | undefined) ?? "#fff",
+                  }}
+                >
+                  {value}
+                </div>
               </div>
             ))}
             {selected.riskScore >= 5 && (
-              <div style={{ marginTop: 12, padding: "8px 10px", borderRadius: 8, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", fontSize: 11, color: "#fca5a5", lineHeight: 1.6 }}>
-                ⚠️ High risk detected. Review traffic logs for this asset immediately.
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  background: "rgba(239,68,68,0.1)",
+                  border: "1px solid rgba(239,68,68,0.2)",
+                  fontSize: 11,
+                  color: "#fca5a5",
+                  lineHeight: 1.6,
+                }}
+              >
+                ⚠️ High risk detected. Review traffic logs for this asset
+                immediately.
               </div>
             )}
           </div>
@@ -380,7 +768,16 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
       </div>
 
       {/* Legend */}
-      <div style={{ display: "flex", gap: 16, marginTop: 10, fontSize: 10, color: "rgba(255,255,255,0.4)", flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: 16,
+          marginTop: 10,
+          fontSize: 10,
+          color: "rgba(255,255,255,0.4)",
+          flexWrap: "wrap",
+        }}
+      >
         {[
           { color: "#10b981", label: "Normal (0-1)" },
           { color: "#f59e0b", label: "Elevated (1-4)" },
@@ -388,12 +785,25 @@ export default function PurdueTopologyCanvas({ nodes: rawNodes }: { nodes?: Topo
           { color: "#ef4444", label: "Critical (7-10)" },
           { color: "#ef4444", label: "⚡ Unauthorized" },
         ].map(({ color, label }) => (
-          <span key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: color, display: "inline-block" }} />
+          <span
+            key={label}
+            style={{ display: "flex", alignItems: "center", gap: 4 }}
+          >
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                background: color,
+                display: "inline-block",
+              }}
+            />
             {label}
           </span>
         ))}
-        <span style={{ marginLeft: "auto" }}>Scroll to zoom · Drag to pan · Click node for details</span>
+        <span style={{ marginLeft: "auto" }}>
+          Scroll to zoom · Drag to pan · Click node for details
+        </span>
       </div>
     </div>
   );

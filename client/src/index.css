@@ -12,7 +12,12 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-display tracking-tight;
   }
   .font-mono {
@@ -27,7 +32,8 @@
   ════════════════════════════════════════════════════════════ */
 
   /* 1. Force white/dark-text for academic printing */
-  :root, .dark {
+  :root,
+  .dark {
     --background: #ffffff !important;
     --foreground: #1a1a1a !important;
     --card: #ffffff !important;
@@ -47,7 +53,8 @@
   }
 
   /* 2. Reset root background */
-  html, body {
+  html,
+  body {
     background: #ffffff !important;
     background-image: none !important;
     color: #1a1a1a !important;
@@ -67,7 +74,8 @@
   }
 
   /* 4. Kill grid chrome & decorative backgrounds */
-  #root > *, main {
+  #root > *,
+  main {
     background: #ffffff !important;
     background-image: none !important;
     box-shadow: none !important;
@@ -108,24 +116,44 @@
 
   /* 9. Preserve status colours */
   #forensic-report-card .text-emerald-500,
-  #forensic-report-card .text-emerald-400 { color: #059669 !important; }
+  #forensic-report-card .text-emerald-400 {
+    color: #059669 !important;
+  }
   #forensic-report-card .text-destructive,
-  #forensic-report-card .text-red-500    { color: #dc2626 !important; }
-  #forensic-report-card .text-orange-500  { color: #ea580c !important; }
-  #forensic-report-card .text-primary     { color: #1d4ed8 !important; }
-  #forensic-report-card .text-purple-400  { color: #7c3aed !important; }
-  #forensic-report-card .text-yellow-500  { color: #ca8a04 !important; }
-  #forensic-report-card .text-muted-foreground { color: #475569 !important; }
+  #forensic-report-card .text-red-500 {
+    color: #dc2626 !important;
+  }
+  #forensic-report-card .text-orange-500 {
+    color: #ea580c !important;
+  }
+  #forensic-report-card .text-primary {
+    color: #1d4ed8 !important;
+  }
+  #forensic-report-card .text-purple-400 {
+    color: #7c3aed !important;
+  }
+  #forensic-report-card .text-yellow-500 {
+    color: #ca8a04 !important;
+  }
+  #forensic-report-card .text-muted-foreground {
+    color: #475569 !important;
+  }
 
   /* 10. Section backgrounds */
   #forensic-report-card .bg-primary\/5,
   #forensic-report-card .bg-primary\/10,
   #forensic-report-card .bg-emerald-500\/5,
-  #forensic-report-card .bg-purple-500\/5 { background-color: #f8fafc !important; }
-  #forensic-report-card .bg-destructive\/10 { background-color: #fef2f2 !important; }
+  #forensic-report-card .bg-purple-500\/5 {
+    background-color: #f8fafc !important;
+  }
+  #forensic-report-card .bg-destructive\/10 {
+    background-color: #fef2f2 !important;
+  }
   #forensic-report-card .bg-muted\/30,
   #forensic-report-card .bg-card,
-  #forensic-report-card .bg-card\/50      { background-color: #ffffff !important; }
+  #forensic-report-card .bg-card\/50 {
+    background-color: #ffffff !important;
+  }
 
   /* 11. Table formatting */
   #forensic-report-card table {
@@ -140,7 +168,9 @@
   }
 
   /* 12. Hide buttons inside the card */
-  #forensic-report-card button { display: none !important; }
+  #forensic-report-card button {
+    display: none !important;
+  }
 
   /* 13. Page setup — A4 academic margins */
   @page {
@@ -149,10 +179,10 @@
   }
 
   /* 14. Page breaks */
-  section { page-break-inside: avoid; }
+  section {
+    page-break-inside: avoid;
+  }
 }
-
-
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -191,8 +221,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
   --font-display: "Rajdhani", sans-serif;
 }
 
@@ -248,7 +282,7 @@
   --muted: oklch(0.274 0.006 286.033);
   --muted-foreground: oklch(0.705 0.015 286.067);
   --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
+  --accent-foreground: oklch(0.92 0.005 65);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
@@ -262,7 +296,7 @@
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.85 0.005 65);
   --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.488 0.243 264.376);
 }
@@ -276,7 +310,18 @@
     overflow-wrap: break-word;
     word-wrap: break-word;
   }
-  h1, h2, h3, h4, h5, h6, p, span, a, li, td, th {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  span,
+  a,
+  li,
+  td,
+  th {
     overflow-wrap: break-word;
     word-wrap: break-word;
   }

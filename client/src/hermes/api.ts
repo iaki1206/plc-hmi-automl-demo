@@ -1,19 +1,23 @@
-import { OperationModeID, OPERATION_MODES, OperationModeDef } from './operationMode';
-import { ASSETS_DATA, AssetsState } from './assets';
-import { TRAFFIC_DATA, TrafficState } from './traffic';
-import { ANOMALIES_DATA, AnomaliesState } from './anomalies';
-import { SYSTEM_DATA, SystemState } from './system';
+import {
+  OperationModeID,
+  OPERATION_MODES,
+  OperationModeDef,
+} from "./operationMode";
+import { ASSETS_DATA, AssetsState } from "./assets";
+import { TRAFFIC_DATA, TrafficState } from "./traffic";
+import { ANOMALIES_DATA, AnomaliesState } from "./anomalies";
+import { SYSTEM_DATA, SystemState } from "./system";
 
 type Listener = (state: any) => void;
 
 class HermesStateAPI {
   private state = {
-    mode: 'live' as OperationModeID,
-    operationInfo: OPERATION_MODES['live'],
-    assets: ASSETS_DATA['live'],
-    traffic: TRAFFIC_DATA['live'],
-    anomalies: ANOMALIES_DATA['live'],
-    system: SYSTEM_DATA['live']
+    mode: "live" as OperationModeID,
+    operationInfo: OPERATION_MODES["live"],
+    assets: ASSETS_DATA["live"],
+    traffic: TRAFFIC_DATA["live"],
+    anomalies: ANOMALIES_DATA["live"],
+    system: SYSTEM_DATA["live"],
   };
 
   private listeners: Record<string, Listener[]> = {};
@@ -26,9 +30,9 @@ class HermesStateAPI {
    * Inițializează modul de operare pe baza parametrului din URL.
    */
   public initOperationMode() {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      const urlMode = params.get('mode') as OperationModeID;
+      const urlMode = params.get("mode") as OperationModeID;
       if (urlMode && OPERATION_MODES[urlMode]) {
         this.setOperationMode(urlMode, false);
       }
@@ -51,25 +55,29 @@ class HermesStateAPI {
     this.state.system = SYSTEM_DATA[newMode];
 
     // Update URL query param to persist state
-    if (updateUrl && typeof window !== 'undefined') {
+    if (updateUrl && typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      url.searchParams.set('mode', newMode);
-      window.history.pushState({}, '', url.toString());
+      url.searchParams.set("mode", newMode);
+      window.history.pushState({}, "", url.toString());
     }
 
     // Notificare Pub/Sub
     this.notifyAll();
 
     // Notificare Hermes Agent (mock logging pt demo)
-    console.log(`[Hermes Agent] Operation mode switched to: ${newMode.toUpperCase()}`);
-    console.log(`[Hermes Agent] Status: ${this.state.operationInfo.hermesStatus}`);
+    console.log(
+      `[Hermes Agent] Operation mode switched to: ${newMode.toUpperCase()}`
+    );
+    console.log(
+      `[Hermes Agent] Status: ${this.state.operationInfo.hermesStatus}`
+    );
   }
 
   /**
    * Obține o proprietate din state.
    */
   public getState(key: string): any {
-    const keys = key.split('.');
+    const keys = key.split(".");
     let result: any = this.state;
     for (const k of keys) {
       if (result === undefined) return undefined;
@@ -104,12 +112,12 @@ class HermesStateAPI {
    * Notifică toți ascultătorii atunci când se schimbă modul global.
    */
   private notifyAll() {
-    this.notify('mode');
-    this.notify('operationInfo');
-    this.notify('assets');
-    this.notify('traffic');
-    this.notify('anomalies');
-    this.notify('system');
+    this.notify("mode");
+    this.notify("operationInfo");
+    this.notify("assets");
+    this.notify("traffic");
+    this.notify("anomalies");
+    this.notify("system");
   }
 }
 

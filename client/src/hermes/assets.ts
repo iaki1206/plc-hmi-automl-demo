@@ -1,4 +1,4 @@
-import { OperationModeID } from './operationMode';
+import { OperationModeID } from "./operationMode";
 
 export interface AssetCategory {
   total: number;
@@ -15,11 +15,16 @@ export interface AssetsState {
     hmis: AssetCategory;
     sensors: AssetCategory;
   };
-  status: 'standby' | 'optimal' | 'stable' | 'degraded';
+  status: "standby" | "optimal" | "stable" | "degraded";
 }
 
 // Helper pentru calcularea automată a online/offline (92% online conform cerinței)
-const calculateAssets = (total: number, plcs: number, hmis: number, sensors: number): AssetsState => {
+const calculateAssets = (
+  total: number,
+  plcs: number,
+  hmis: number,
+  sensors: number
+): AssetsState => {
   if (total === 0) {
     return {
       total: 0,
@@ -28,9 +33,9 @@ const calculateAssets = (total: number, plcs: number, hmis: number, sensors: num
       categories: {
         plcs: { total: 0, online: 0, offline: 0 },
         hmis: { total: 0, online: 0, offline: 0 },
-        sensors: { total: 0, online: 0, offline: 0 }
+        sensors: { total: 0, online: 0, offline: 0 },
       },
-      status: 'standby'
+      status: "standby",
     };
   }
 
@@ -44,14 +49,14 @@ const calculateAssets = (total: number, plcs: number, hmis: number, sensors: num
     categories: {
       plcs: { total: plcs, online: plcs, offline: 0 },
       hmis: { total: hmis, online: hmis, offline: 0 },
-      sensors: { total: sensors, online: sensors - offline, offline }
+      sensors: { total: sensors, online: sensors - offline, offline },
     },
-    status: offline > 0 ? 'degraded' : 'optimal'
+    status: offline > 0 ? "degraded" : "optimal",
   };
 };
 
 export const ASSETS_DATA: Record<OperationModeID, AssetsState> = {
   live: calculateAssets(0, 0, 0, 0),
   hai: calculateAssets(24, 4, 2, 18),
-  swat: calculateAssets(51, 6, 3, 42)
+  swat: calculateAssets(51, 6, 3, 42),
 };

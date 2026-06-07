@@ -1,28 +1,50 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw } from "lucide-react";
+import {
+  Database,
+  Server,
+  Cpu,
+  HardDrive,
+  Network,
+  Play,
+  RefreshCw,
+} from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 // Real data from datasetLibrary TRPC
 
 export default function DataLibrary() {
-  const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(undefined, {
-    refetchInterval: 10000 // verificam din 10 in 10 secunde
-  });
-  
-  const { data: libraryDatasets, refetch } = trpc.datasetLibrary.listAvailable.useQuery(undefined, {
-    refetchInterval: 2000
-  });
+  const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(
+    undefined,
+    {
+      refetchInterval: 10000, // verificam din 10 in 10 secunde
+    }
+  );
+
+  const { data: libraryDatasets, refetch } =
+    trpc.datasetLibrary.listAvailable.useQuery(undefined, {
+      refetchInterval: 2000,
+    });
   const downloadMutation = trpc.datasetLibrary.download.useMutation();
-  
+
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
   const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
   const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
-  const [downloadingDataset, setDownloadingDataset] = useState<string | null>(null);
+  const [downloadingDataset, setDownloadingDataset] = useState<string | null>(
+    null
+  );
 
-  const localNodeStatus = isLoading ? "checking" : (nodeData?.status || "offline");
+  const localNodeStatus = isLoading
+    ? "checking"
+    : nodeData?.status || "offline";
 
   const handleStartAgent = async () => {
     if (!selectedDataset) return;
@@ -44,21 +66,36 @@ export default function DataLibrary() {
             <Database className="w-8 h-8 text-primary" />
             Universal ICS Data Library
           </h1>
-          <p className="text-muted-foreground">Manage and train models across Cloud and Local Desktop datasets.</p>
+          <p className="text-muted-foreground">
+            Manage and train models across Cloud and Local Desktop datasets.
+          </p>
         </div>
 
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20 min-w-[280px]">
           <CardContent className="p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-full ${localNodeStatus === 'online' ? 'bg-green-500/20 text-green-500' : 'bg-destructive/20 text-destructive'}`}>
-                {localNodeStatus === 'checking' ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Server className="w-5 h-5" />}
+              <div
+                className={`p-2 rounded-full ${localNodeStatus === "online" ? "bg-green-500/20 text-green-500" : "bg-destructive/20 text-destructive"}`}
+              >
+                {localNodeStatus === "checking" ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Server className="w-5 h-5" />
+                )}
               </div>
               <div>
                 <p className="text-sm font-medium">Local Desktop Node</p>
                 <p className="text-xs text-muted-foreground">Tailscale VPN</p>
               </div>
             </div>
-            <Badge variant={localNodeStatus === 'online' ? 'default' : 'destructive'} className={localNodeStatus === 'online' ? 'bg-green-500 hover:bg-green-600' : ''}>
+            <Badge
+              variant={localNodeStatus === "online" ? "default" : "destructive"}
+              className={
+                localNodeStatus === "online"
+                  ? "bg-green-500 hover:bg-green-600"
+                  : ""
+              }
+            >
               {localNodeStatus.toUpperCase()}
             </Badge>
           </CardContent>
@@ -72,15 +109,20 @@ export default function DataLibrary() {
               <CardTitle className="flex items-center gap-2">
                 <HardDrive className="w-5 h-5" /> Available Datasets
               </CardTitle>
-              <CardDescription>Over 30GB of ICS security data available for AutoML Training.</CardDescription>
+              <CardDescription>
+                Over 30GB of ICS security data available for AutoML Training.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {libraryDatasets?.map((ds, i) => (
-                  <div 
-                    key={ds.id} 
+                  <div
+                    key={ds.id}
                     className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
-                    style={{ animationDelay: `${i * 100}ms`, animationFillMode: 'both' }}
+                    style={{
+                      animationDelay: `${i * 100}ms`,
+                      animationFillMode: "both",
+                    }}
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -88,19 +130,36 @@ export default function DataLibrary() {
                       </div>
                       <div>
                         <h4 className="font-semibold">{ds.name}</h4>
-                        <p className="text-xs text-muted-foreground">{ds.description}</p>
-                        <p className="text-xs text-muted-foreground mt-1 font-mono">{ds.tags.join(" • ")} • {ds.size}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {ds.description}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1 font-mono">
+                          {ds.tags.join(" • ")} • {ds.size}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <Badge variant="outline" className={ds.status === 'Ready' ? 'border-green-500 text-green-500' : 'border-amber-500 text-amber-500'}>
-                        {downloadingDataset === ds.id ? "Downloading..." : ds.status}
+                      <Badge
+                        variant="outline"
+                        className={
+                          ds.status === "Ready"
+                            ? "border-green-500 text-green-500"
+                            : "border-amber-500 text-amber-500"
+                        }
+                      >
+                        {downloadingDataset === ds.id
+                          ? "Downloading..."
+                          : ds.status}
                       </Badge>
-                      
-                      {ds.status === 'Ready' ? (
-                        <Button 
-                          size="sm" 
-                          variant={selectedDataset === ds.name ? "default" : "secondary"} 
+
+                      {ds.status === "Ready" ? (
+                        <Button
+                          size="sm"
+                          variant={
+                            selectedDataset === ds.name
+                              ? "default"
+                              : "secondary"
+                          }
                           className="gap-2"
                           onClick={() => setSelectedDataset(ds.name)}
                           disabled={trainingDataset !== null}
@@ -110,11 +169,15 @@ export default function DataLibrary() {
                           ) : (
                             <Play className="w-4 h-4" />
                           )}
-                          {trainingDataset === ds.name ? "Agent Coding..." : (selectedDataset === ds.name ? "Selected" : "Select")}
+                          {trainingDataset === ds.name
+                            ? "Agent Coding..."
+                            : selectedDataset === ds.name
+                              ? "Selected"
+                              : "Select"}
                         </Button>
                       ) : (
-                        <Button 
-                          size="sm" 
+                        <Button
+                          size="sm"
                           variant="outline"
                           onClick={async () => {
                             setDownloadingDataset(ds.id);
@@ -124,7 +187,9 @@ export default function DataLibrary() {
                           }}
                           disabled={downloadingDataset === ds.id}
                         >
-                          {downloadingDataset === ds.id ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : null}
+                          {downloadingDataset === ds.id ? (
+                            <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+                          ) : null}
                           Pull to VPS
                         </Button>
                       )}
@@ -145,8 +210,12 @@ export default function DataLibrary() {
               <CardDescription>AI-driven model generation.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm">The agent will automatically parse the datasets and write the Python training code for Random Forest & Isolation Forest ensembles.</p>
-              
+              <p className="text-sm">
+                The agent will automatically parse the datasets and write the
+                Python training code for Random Forest & Isolation Forest
+                ensembles.
+              </p>
+
               <div className="p-4 rounded-lg bg-black/40 border border-white/10 font-mono text-xs text-green-400">
                 {trainingDataset ? (
                   <>
@@ -157,22 +226,27 @@ export default function DataLibrary() {
                   </>
                 ) : (
                   <>
-                    <p>{'>'} Waiting for dataset selection...</p>
-                    <p className="animate-pulse">{'_'}</p>
+                    <p>{">"} Waiting for dataset selection...</p>
+                    <p className="animate-pulse">{"_"}</p>
                   </>
                 )}
               </div>
 
-              <Button 
-                className="w-full gap-2 mt-4" 
+              <Button
+                className="w-full gap-2 mt-4"
                 size="lg"
                 disabled={!selectedDataset || trainingDataset !== null}
                 onClick={handleStartAgent}
               >
                 {trainingDataset !== null ? (
-                  <><RefreshCw className="w-5 h-5 animate-spin" /> Agent is Running...</>
+                  <>
+                    <RefreshCw className="w-5 h-5 animate-spin" /> Agent is
+                    Running...
+                  </>
                 ) : (
-                  <><Network className="w-5 h-5" /> Start AutoML Agent</>
+                  <>
+                    <Network className="w-5 h-5" /> Start AutoML Agent
+                  </>
                 )}
               </Button>
             </CardContent>

@@ -1,6 +1,22 @@
 import React, { useState } from "react";
-import { Copy, Play, CheckCircle, AlertOctagon, Terminal, Server, Shield, BrainCircuit, Activity } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Copy,
+  Play,
+  CheckCircle,
+  AlertOctagon,
+  Terminal,
+  Server,
+  Shield,
+  BrainCircuit,
+  Activity,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -29,8 +45,13 @@ export default function DigitalTwin() {
     <div className="p-6 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">Digital Twin Security</h1>
-          <p className="text-muted-foreground mt-1">Run "What-If" simulations on a virtual replica of the OT network before applying actions in production.</p>
+          <h1 className="text-3xl font-display font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">
+            Digital Twin Security
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Run "What-If" simulations on a virtual replica of the OT network
+            before applying actions in production.
+          </p>
         </div>
       </div>
 
@@ -43,11 +64,15 @@ export default function DigitalTwin() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-bold font-mono text-cyan-400">99.8%</div>
-            <p className="text-xs text-muted-foreground mt-2">Network topology and configurations mirrored from production.</p>
+            <div className="text-4xl font-bold font-mono text-cyan-400">
+              99.8%
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Network topology and configurations mirrored from production.
+            </p>
           </CardContent>
         </Card>
-        
+
         <Card className="bg-card/50 backdrop-blur border-emerald-500/20">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -56,8 +81,12 @@ export default function DigitalTwin() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-bold font-mono text-emerald-400">1,204</div>
-            <p className="text-xs text-muted-foreground mt-2">Response playbooks tested against the digital twin.</p>
+            <div className="text-4xl font-bold font-mono text-emerald-400">
+              1,204
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Response playbooks tested against the digital twin.
+            </p>
           </CardContent>
         </Card>
 
@@ -70,7 +99,9 @@ export default function DigitalTwin() {
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-bold font-mono text-rose-400">42</div>
-            <p className="text-xs text-muted-foreground mt-2">Harmful remediation actions blocked by twin validation.</p>
+            <p className="text-xs text-muted-foreground mt-2">
+              Harmful remediation actions blocked by twin validation.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -78,27 +109,51 @@ export default function DigitalTwin() {
       <Card className="bg-slate-900/60 border-white/5">
         <CardHeader>
           <CardTitle>What-If Scenario Sandbox</CardTitle>
-          <CardDescription>Test remediation playbooks or simulate attack patterns in isolation.</CardDescription>
+          <CardDescription>
+            Test remediation playbooks or simulate attack patterns in isolation.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="remediation">
             <TabsList className="mb-4">
-              <TabsTrigger value="remediation">Test Remediation Playbook</TabsTrigger>
-              <TabsTrigger value="attack">Simulate Attack (Red Team)</TabsTrigger>
+              <TabsTrigger value="remediation">
+                Test Remediation Playbook
+              </TabsTrigger>
+              <TabsTrigger value="attack">
+                Simulate Attack (Red Team)
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="remediation" className="space-y-4">
               <div className="p-4 rounded-lg bg-black/40 border border-white/5 font-mono text-sm text-slate-300">
-                <div className="text-muted-foreground mb-2">{'// Proposed Action'}</div>
-                <div><span className="text-indigo-400">ACTION</span>: ISOLATE</div>
-                <div><span className="text-indigo-400">TARGET</span>: PLC-REACTOR-01</div>
-                <div><span className="text-indigo-400">REASON</span>: Suspected Compromise (CVE-2020-15782)</div>
+                <div className="text-muted-foreground mb-2">
+                  {"// Proposed Action"}
+                </div>
+                <div>
+                  <span className="text-indigo-400">ACTION</span>: ISOLATE
+                </div>
+                <div>
+                  <span className="text-indigo-400">TARGET</span>:
+                  PLC-REACTOR-01
+                </div>
+                <div>
+                  <span className="text-indigo-400">REASON</span>: Suspected
+                  Compromise (CVE-2020-15782)
+                </div>
               </div>
-              
+
               <div className="flex gap-4 items-center">
-                <Button onClick={runSimulation} disabled={simulationRunning} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+                <Button
+                  onClick={runSimulation}
+                  disabled={simulationRunning}
+                  className="gap-2 bg-emerald-600 hover:bg-emerald-700"
+                >
                   <Play className="w-4 h-4" /> Run Simulation
                 </Button>
-                {simulationRunning && <span className="text-sm text-muted-foreground animate-pulse">Running full-scale behavioural model...</span>}
+                {simulationRunning && (
+                  <span className="text-sm text-muted-foreground animate-pulse">
+                    Running full-scale behavioural model...
+                  </span>
+                )}
               </div>
 
               {simProgress > 0 && (
@@ -118,12 +173,22 @@ export default function DigitalTwin() {
                     SIMULATION FAILED: High Risk of "Friendly Fire"
                   </h4>
                   <p className="text-sm text-slate-300 mb-3">
-                    Isolating <strong>PLC-REACTOR-01</strong> will cause 3 HMIs to go offline, force 2 cooling pumps to stop, and drop the reactor into manual fallback mode. 
-                    <br /><span className="text-rose-400 font-semibold">Estimated Financial Impact: €200,000 / 4h downtime.</span>
+                    Isolating <strong>PLC-REACTOR-01</strong> will cause 3 HMIs
+                    to go offline, force 2 cooling pumps to stop, and drop the
+                    reactor into manual fallback mode.
+                    <br />
+                    <span className="text-rose-400 font-semibold">
+                      Estimated Financial Impact: €200,000 / 4h downtime.
+                    </span>
                   </p>
                   <div className="p-3 bg-black/40 rounded border border-white/5">
-                    <span className="text-emerald-400 font-bold text-xs uppercase tracking-wider block mb-1">Recommended Alternative</span>
-                    <span className="text-sm text-slate-300">Apply virtual patch blocking Modbus Function 90 instead of full isolation.</span>
+                    <span className="text-emerald-400 font-bold text-xs uppercase tracking-wider block mb-1">
+                      Recommended Alternative
+                    </span>
+                    <span className="text-sm text-slate-300">
+                      Apply virtual patch blocking Modbus Function 90 instead of
+                      full isolation.
+                    </span>
                   </div>
                 </div>
               )}
@@ -131,7 +196,9 @@ export default function DigitalTwin() {
             <TabsContent value="attack">
               <div className="flex items-center justify-center py-12 text-muted-foreground">
                 <Terminal className="w-8 h-8 opacity-20 mb-2" />
-                <p>Select an APT profile to simulate against the twin network.</p>
+                <p>
+                  Select an APT profile to simulate against the twin network.
+                </p>
               </div>
             </TabsContent>
           </Tabs>

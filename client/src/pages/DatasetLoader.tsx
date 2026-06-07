@@ -1,11 +1,27 @@
 import { useState, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import {
-  CheckCircle2, AlertCircle, Database, Zap, FlaskConical,
-  ArrowRight, Info, BarChart3, Loader2, Cpu, Upload, ExternalLink
+  CheckCircle2,
+  AlertCircle,
+  Database,
+  Zap,
+  FlaskConical,
+  ArrowRight,
+  Info,
+  BarChart3,
+  Loader2,
+  Cpu,
+  Upload,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,7 +31,17 @@ export default function DatasetLoader() {
   const [sampleCount, setSampleCount] = useState(1000);
   const [attackRatio, setAttackRatio] = useState(0.12);
   const [generatedStats, setGeneratedStats] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<"pipeline" | "overview" | "features" | "mapping" | "attacks" | "hai" | "nsl-kdd" | "cicids" | "upload">("pipeline");
+  const [activeTab, setActiveTab] = useState<
+    | "pipeline"
+    | "overview"
+    | "features"
+    | "mapping"
+    | "attacks"
+    | "hai"
+    | "nsl-kdd"
+    | "cicids"
+    | "upload"
+  >("pipeline");
   const [haiStats, setHaiStats] = useState<any>(null);
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvParseResult, setCsvParseResult] = useState<any>(null);
@@ -24,37 +50,39 @@ export default function DatasetLoader() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch SWaT feature definitions and metadata
-  const { data: swatMeta, isLoading: metaLoading } = trpc.swat.features.useQuery();
+  const { data: swatMeta, isLoading: metaLoading } =
+    trpc.swat.features.useQuery();
 
   // Fetch HAI feature definitions
-  const { data: haiMeta, isLoading: haiMetaLoading } = trpc.hai.features.useQuery();
+  const { data: haiMeta, isLoading: haiMetaLoading } =
+    trpc.hai.features.useQuery();
 
   // Generate HAI samples
   const generateHAIMutation = trpc.hai.generateSamples.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       setHaiStats(data.stats);
       toast.success("HAI 22.04 Dataset Loaded", {
-        description: `Generated ${data.stats.total.toLocaleString()} samples (${data.stats.normal.toLocaleString()} normal, ${data.stats.attack.toLocaleString()} attack)`
+        description: `Generated ${data.stats.total.toLocaleString()} samples (${data.stats.normal.toLocaleString()} normal, ${data.stats.attack.toLocaleString()} attack)`,
       });
     },
     onError: (err: any) => {
       toast.error("HAI Generation Failed", { description: err.message });
-    }
+    },
   });
 
   // Upload real SWaT CSV
   const uploadCSVMutation = trpc.swat.uploadCSV.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       setCsvParseResult(data);
       setCsvParsing(false);
       toast.success("SWaT CSV Parsed Successfully", {
-        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`
+        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`,
       });
     },
     onError: (err: any) => {
       setCsvParsing(false);
       toast.error("CSV Parse Failed", { description: err.message });
-    }
+    },
   });
 
   const handleCSVUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,17 +95,17 @@ export default function DatasetLoader() {
   };
 
   const uploadCSVFromUrlMutation = trpc.swat.uploadCSVFromUrl.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       setCsvParseResult(data);
       setCsvParsing(false);
       toast.success("CSV Downloaded & Parsed Successfully", {
-        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`
+        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`,
       });
     },
     onError: (err: any) => {
       setCsvParsing(false);
       toast.error("Fetch/Parse Failed", { description: err.message });
-    }
+    },
   });
 
   const handleUrlFetch = () => {
@@ -89,15 +117,15 @@ export default function DatasetLoader() {
 
   // Generate SWaT sample data mutation
   const generateMutation = trpc.swat.generateSamples.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       setGeneratedStats(data.stats);
       toast.success("SWaT Dataset Loaded", {
-        description: `Generated ${data.stats.total.toLocaleString()} samples (${data.stats.normal.toLocaleString()} normal, ${data.stats.attack.toLocaleString()} attack)`
+        description: `Generated ${data.stats.total.toLocaleString()} samples (${data.stats.normal.toLocaleString()} normal, ${data.stats.attack.toLocaleString()} attack)`,
       });
     },
     onError: (err: any) => {
       toast.error("Generation Failed", { description: err.message });
-    }
+    },
   });
 
   const handleGenerate = () => {
@@ -131,7 +159,8 @@ export default function DatasetLoader() {
             Dataset Loader
           </h1>
           <p className="text-muted-foreground mt-1">
-            SWaT (Secure Water Treatment) — ICS benchmark dataset for Hermes anomaly detection
+            SWaT (Secure Water Treatment) — ICS benchmark dataset for Hermes
+            anomaly detection
           </p>
         </div>
         <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-sm px-3 py-1">
@@ -146,11 +175,15 @@ export default function DatasetLoader() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Samples</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Total Samples
+                  </p>
                   <h3 className="text-2xl font-bold font-display text-foreground mt-1">
                     946,722
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-1">11-day capture</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    11-day capture
+                  </p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
                   <Database className="h-5 w-5 text-blue-500" />
@@ -163,9 +196,15 @@ export default function DatasetLoader() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Normal Samples</p>
-                  <h3 className="text-2xl font-bold font-display text-emerald-500 mt-1">496,800</h3>
-                  <p className="text-xs text-muted-foreground mt-1">52.5% of total</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Normal Samples
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-emerald-500 mt-1">
+                    496,800
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    52.5% of total
+                  </p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
                   <CheckCircle2 className="h-5 w-5 text-emerald-500" />
@@ -178,9 +217,15 @@ export default function DatasetLoader() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Attack Samples</p>
-                  <h3 className="text-2xl font-bold font-display text-red-500 mt-1">449,922</h3>
-                  <p className="text-xs text-muted-foreground mt-1">47.5% · 36 attacks</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Attack Samples
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-red-500 mt-1">
+                    449,922
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    47.5% · 36 attacks
+                  </p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
                   <AlertCircle className="h-5 w-5 text-red-500" />
@@ -193,9 +238,15 @@ export default function DatasetLoader() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Features</p>
-                  <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">51</h3>
-                  <p className="text-xs text-muted-foreground mt-1">25 sensors + 26 actuators</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Features
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">
+                    51
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    25 sensors + 26 actuators
+                  </p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-purple-500/10 flex items-center justify-center border border-purple-500/20">
                   <Cpu className="h-5 w-5 text-purple-500" />
@@ -214,15 +265,18 @@ export default function DatasetLoader() {
             Load SWaT Dataset
           </CardTitle>
           <CardDescription>
-            Generate a representative SWaT sample for analysis. The real dataset requires access approval from
-            iTrust Centre (itrust.sutd.edu.sg). This generator replicates the statistical properties of the
+            Generate a representative SWaT sample for analysis. The real dataset
+            requires access approval from iTrust Centre (itrust.sutd.edu.sg).
+            This generator replicates the statistical properties of the
             published dataset for demonstration purposes.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Sample Count</label>
+              <label className="text-sm font-medium text-foreground">
+                Sample Count
+              </label>
               <div className="flex items-center gap-3">
                 <input
                   type="range"
@@ -230,27 +284,35 @@ export default function DatasetLoader() {
                   max={5000}
                   step={100}
                   value={sampleCount}
-                  onChange={(e) => setSampleCount(Number(e.target.value))}
+                  onChange={e => setSampleCount(Number(e.target.value))}
                   className="flex-1 accent-primary"
                 />
-                <span className="text-sm font-mono text-primary w-16 text-right">{sampleCount.toLocaleString()}</span>
+                <span className="text-sm font-mono text-primary w-16 text-right">
+                  {sampleCount.toLocaleString()}
+                </span>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Attack Ratio</label>
+              <label className="text-sm font-medium text-foreground">
+                Attack Ratio
+              </label>
               <div className="flex items-center gap-3">
                 <input
                   type="range"
                   min={0.05}
-                  max={0.60}
+                  max={0.6}
                   step={0.01}
                   value={attackRatio}
-                  onChange={(e) => setAttackRatio(Number(e.target.value))}
+                  onChange={e => setAttackRatio(Number(e.target.value))}
                   className="flex-1 accent-red-500"
                 />
-                <span className="text-sm font-mono text-red-400 w-16 text-right">{(attackRatio * 100).toFixed(0)}%</span>
+                <span className="text-sm font-mono text-red-400 w-16 text-right">
+                  {(attackRatio * 100).toFixed(0)}%
+                </span>
               </div>
-              <p className="text-xs text-muted-foreground">Real SWaT: 47.5% attack ratio</p>
+              <p className="text-xs text-muted-foreground">
+                Real SWaT: 47.5% attack ratio
+              </p>
             </div>
           </div>
 
@@ -260,9 +322,14 @@ export default function DatasetLoader() {
             className="gap-2 bg-primary hover:bg-primary/90"
           >
             {generateMutation.isPending ? (
-              <><Loader2 className="h-4 w-4 animate-spin" /> Loading SWaT Data...</>
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading SWaT
+                Data...
+              </>
             ) : (
-              <><FlaskConical className="h-4 w-4" /> Load SWaT Dataset</>
+              <>
+                <FlaskConical className="h-4 w-4" /> Load SWaT Dataset
+              </>
             )}
           </Button>
 
@@ -276,30 +343,46 @@ export default function DatasetLoader() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <div>
                   <p className="text-muted-foreground">Total</p>
-                  <p className="font-bold text-foreground">{generatedStats.total.toLocaleString()}</p>
+                  <p className="font-bold text-foreground">
+                    {generatedStats.total.toLocaleString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Normal</p>
-                  <p className="font-bold text-emerald-400">{generatedStats.normal.toLocaleString()}</p>
+                  <p className="font-bold text-emerald-400">
+                    {generatedStats.normal.toLocaleString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Attack</p>
-                  <p className="font-bold text-red-400">{generatedStats.attack.toLocaleString()}</p>
+                  <p className="font-bold text-red-400">
+                    {generatedStats.attack.toLocaleString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">TRK25 Features</p>
-                  <p className="font-bold text-purple-400">{generatedStats.trk25Features}</p>
+                  <p className="font-bold text-purple-400">
+                    {generatedStats.trk25Features}
+                  </p>
                 </div>
               </div>
               {generatedStats.attackTypeDistribution && (
                 <div>
-                  <p className="text-xs text-muted-foreground mb-2">Attack Type Distribution:</p>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Attack Type Distribution:
+                  </p>
                   <div className="flex flex-wrap gap-2">
-                    {Object.entries(generatedStats.attackTypeDistribution).map(([type, count]) => (
-                      <Badge key={type} variant="outline" className="text-xs border-red-500/30 text-red-400">
-                        {type}: {count as number}
-                      </Badge>
-                    ))}
+                    {Object.entries(generatedStats.attackTypeDistribution).map(
+                      ([type, count]) => (
+                        <Badge
+                          key={type}
+                          variant="outline"
+                          className="text-xs border-red-500/30 text-red-400"
+                        >
+                          {type}: {count as number}
+                        </Badge>
+                      )
+                    )}
                   </div>
                 </div>
               )}
@@ -310,7 +393,19 @@ export default function DatasetLoader() {
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-border flex-wrap">
-        {(["pipeline", "overview", "features", "mapping", "attacks", "hai", "nsl-kdd", "cicids", "upload"] as const).map((tab) => (
+        {(
+          [
+            "pipeline",
+            "overview",
+            "features",
+            "mapping",
+            "attacks",
+            "hai",
+            "nsl-kdd",
+            "cicids",
+            "upload",
+          ] as const
+        ).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -320,15 +415,25 @@ export default function DatasetLoader() {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab === "pipeline" ? "Ingestion Pipeline (Academic)" : tab === "mapping" ? "TRK25 Mapping" : tab === "hai" ? "HAI 22.04" : tab === "nsl-kdd" ? "NSL-KDD" : tab === "cicids" ? "CICIDS-2017" : tab === "upload" ? "Upload Real CSV" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab === "pipeline"
+              ? "Ingestion Pipeline (Academic)"
+              : tab === "mapping"
+                ? "TRK25 Mapping"
+                : tab === "hai"
+                  ? "HAI 22.04"
+                  : tab === "nsl-kdd"
+                    ? "NSL-KDD"
+                    : tab === "cicids"
+                      ? "CICIDS-2017"
+                      : tab === "upload"
+                        ? "Upload Real CSV"
+                        : tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
 
       {/* Pipeline Tab */}
-      {activeTab === "pipeline" && (
-        <DatasetPipeline />
-      )}
+      {activeTab === "pipeline" && <DatasetPipeline />}
 
       {/* Overview Tab */}
       {activeTab === "overview" && (
@@ -342,22 +447,36 @@ export default function DatasetLoader() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
               <p>
-                The <strong className="text-foreground">SWaT (Secure Water Treatment)</strong> dataset is collected
-                from a fully operational water treatment plant at the iTrust Centre for Research in Cyber Security,
-                Singapore University of Technology and Design (SUTD). It represents one of the most realistic
-                ICS/OT security datasets publicly available.
+                The{" "}
+                <strong className="text-foreground">
+                  SWaT (Secure Water Treatment)
+                </strong>{" "}
+                dataset is collected from a fully operational water treatment
+                plant at the iTrust Centre for Research in Cyber Security,
+                Singapore University of Technology and Design (SUTD). It
+                represents one of the most realistic ICS/OT security datasets
+                publicly available.
               </p>
               <p>
-                The testbed comprises <strong className="text-foreground">6 sub-processes (P1–P6)</strong> controlled
-                by Allen-Bradley PLCs communicating via <strong className="text-foreground">Modbus/TCP</strong> and
-                <strong className="text-foreground"> EtherNet/IP</strong> — the same protocols targeted in ICS threat models.
+                The testbed comprises{" "}
+                <strong className="text-foreground">
+                  6 sub-processes (P1–P6)
+                </strong>{" "}
+                controlled by Allen-Bradley PLCs communicating via{" "}
+                <strong className="text-foreground">Modbus/TCP</strong> and
+                <strong className="text-foreground"> EtherNet/IP</strong> — the
+                same protocols targeted in ICS threat models.
               </p>
               <p>
-                Data was collected over <strong className="text-foreground">11 days</strong>: 7 days of normal
-                operation followed by 4 days with <strong className="text-foreground">36 physical and cyber attacks</strong>,
-                including sensor spoofing, actuator manipulation, replay attacks, and coordinated multi-point attacks.
+                Data was collected over{" "}
+                <strong className="text-foreground">11 days</strong>: 7 days of
+                normal operation followed by 4 days with{" "}
+                <strong className="text-foreground">
+                  36 physical and cyber attacks
+                </strong>
+                , including sensor spoofing, actuator manipulation, replay
+                attacks, and coordinated multi-point attacks.
               </p>
-
             </CardContent>
           </Card>
 
@@ -373,25 +492,59 @@ export default function DatasetLoader() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 text-muted-foreground font-medium">Criterion</th>
-                      <th className="text-center py-2 text-emerald-400 font-medium">SWaT</th>
-                      <th className="text-center py-2 text-red-400 font-medium">NSL-KDD</th>
+                      <th className="text-left py-2 text-muted-foreground font-medium">
+                        Criterion
+                      </th>
+                      <th className="text-center py-2 text-emerald-400 font-medium">
+                        SWaT
+                      </th>
+                      <th className="text-center py-2 text-red-400 font-medium">
+                        NSL-KDD
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
                     {[
-                      ["Real ICS/PLC hardware", "✅ Allen-Bradley PLCs", "❌ IT network only"],
-                      ["ICS protocols", "✅ Modbus, EtherNet/IP", "❌ TCP/IP generic"],
-                      ["Physical process data", "✅ Sensors + actuators", "❌ None"],
-                      ["Attack realism", "✅ 36 physical attacks", "⚠️ Simulated IT attacks"],
-                      ["Publication year", "✅ 2016 (active)", "⚠️ 1999 (dated)"],
-                      ["OT deployment validity", "✅ Direct", "❌ Requires adaptation"],
+                      [
+                        "Real ICS/PLC hardware",
+                        "✅ Allen-Bradley PLCs",
+                        "❌ IT network only",
+                      ],
+                      [
+                        "ICS protocols",
+                        "✅ Modbus, EtherNet/IP",
+                        "❌ TCP/IP generic",
+                      ],
+                      [
+                        "Physical process data",
+                        "✅ Sensors + actuators",
+                        "❌ None",
+                      ],
+                      [
+                        "Attack realism",
+                        "✅ 36 physical attacks",
+                        "⚠️ Simulated IT attacks",
+                      ],
+                      [
+                        "Publication year",
+                        "✅ 2016 (active)",
+                        "⚠️ 1999 (dated)",
+                      ],
+                      [
+                        "OT deployment validity",
+                        "✅ Direct",
+                        "❌ Requires adaptation",
+                      ],
                       ["Research alignment", "✅ Hermes context", "⚠️ Partial"],
                     ].map(([crit, swatVal, kddVal]) => (
                       <tr key={crit} className="border-b border-border/50">
                         <td className="py-2 text-foreground">{crit}</td>
-                        <td className="py-2 text-center text-emerald-400">{swatVal}</td>
-                        <td className="py-2 text-center text-red-400">{kddVal}</td>
+                        <td className="py-2 text-center text-emerald-400">
+                          {swatVal}
+                        </td>
+                        <td className="py-2 text-center text-red-400">
+                          {kddVal}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -403,21 +556,34 @@ export default function DatasetLoader() {
           {/* Sub-process Overview */}
           <Card className="bg-card/50 backdrop-blur-sm border-primary/20 md:col-span-2">
             <CardHeader>
-              <CardTitle className="text-base">SWaT Sub-Process Architecture</CardTitle>
-              <CardDescription>6 sub-processes controlled by Allen-Bradley PLCs via Modbus/TCP and EtherNet/IP</CardDescription>
+              <CardTitle className="text-base">
+                SWaT Sub-Process Architecture
+              </CardTitle>
+              <CardDescription>
+                6 sub-processes controlled by Allen-Bradley PLCs via Modbus/TCP
+                and EtherNet/IP
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                 {Object.entries(subprocessLabels).map(([key, label]) => (
-                  <div key={key} className={`p-3 rounded-lg border text-center ${subprocessColors[key]}`}>
+                  <div
+                    key={key}
+                    className={`p-3 rounded-lg border text-center ${subprocessColors[key]}`}
+                  >
                     <p className="font-bold text-lg">{key}</p>
-                    <p className="text-xs mt-1 leading-tight">{label.split(" — ")[1]}</p>
+                    <p className="text-xs mt-1 leading-tight">
+                      {label.split(" — ")[1]}
+                    </p>
                   </div>
                 ))}
               </div>
               <div className="flex items-center gap-2 mt-4 text-xs text-muted-foreground">
                 <ArrowRight className="h-3 w-3" />
-                <span>Raw Water → Pre-treatment → Ultrafiltration → De-chlorination → Reverse Osmosis → Product Water</span>
+                <span>
+                  Raw Water → Pre-treatment → Ultrafiltration → De-chlorination
+                  → Reverse Osmosis → Product Water
+                </span>
               </div>
             </CardContent>
           </Card>
@@ -428,10 +594,13 @@ export default function DatasetLoader() {
       {activeTab === "features" && swatMeta && (
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
           <CardHeader>
-            <CardTitle className="text-base">SWaT Feature Set — 51 Sensors & Actuators</CardTitle>
+            <CardTitle className="text-base">
+              SWaT Feature Set — 51 Sensors & Actuators
+            </CardTitle>
             <CardDescription>
-              All 51 features across 6 sub-processes. Sensors measure physical process values;
-              actuators represent control commands (ON/OFF/state).
+              All 51 features across 6 sub-processes. Sensors measure physical
+              process values; actuators represent control commands
+              (ON/OFF/state).
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -453,20 +622,37 @@ export default function DatasetLoader() {
                     </tr>
                   </thead>
                   <tbody>
-                    {swatMeta.features.map((feat) => (
-                      <tr key={feat.name} className="border-b border-border/40 hover:bg-muted/10">
-                        <td className="py-1.5 pr-3 font-mono font-bold text-primary">{feat.name}</td>
-                        <td className="py-1.5 pr-3 text-muted-foreground">{feat.description}</td>
-                        <td className="py-1.5 pr-3 text-muted-foreground font-mono">{feat.unit}</td>
+                    {swatMeta.features.map(feat => (
+                      <tr
+                        key={feat.name}
+                        className="border-b border-border/40 hover:bg-muted/10"
+                      >
+                        <td className="py-1.5 pr-3 font-mono font-bold text-primary">
+                          {feat.name}
+                        </td>
+                        <td className="py-1.5 pr-3 text-muted-foreground">
+                          {feat.description}
+                        </td>
+                        <td className="py-1.5 pr-3 text-muted-foreground font-mono">
+                          {feat.unit}
+                        </td>
                         <td className="py-1.5 pr-3">
-                          <Badge variant="outline" className={feat.type === "sensor"
-                            ? "border-blue-500/30 text-blue-400 text-xs"
-                            : "border-amber-500/30 text-amber-400 text-xs"}>
+                          <Badge
+                            variant="outline"
+                            className={
+                              feat.type === "sensor"
+                                ? "border-blue-500/30 text-blue-400 text-xs"
+                                : "border-amber-500/30 text-amber-400 text-xs"
+                            }
+                          >
                             {feat.type}
                           </Badge>
                         </td>
                         <td className="py-1.5 pr-3">
-                          <Badge variant="outline" className={`text-xs ${subprocessColors[feat.subprocess]}`}>
+                          <Badge
+                            variant="outline"
+                            className={`text-xs ${subprocessColors[feat.subprocess]}`}
+                          >
                             {feat.subprocess}
                           </Badge>
                         </td>
@@ -487,10 +673,13 @@ export default function DatasetLoader() {
       {activeTab === "mapping" && swatMeta && (
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
           <CardHeader>
-            <CardTitle className="text-base">TRK25 ↔ SWaT Feature Mapping</CardTitle>
+            <CardTitle className="text-base">
+              TRK25 ↔ SWaT Feature Mapping
+            </CardTitle>
             <CardDescription>
-              Each TRK25 protocol-agnostic feature is mapped to one or more SWaT physical sensors/actuators.
-              This demonstrates that TRK25 generalises from network traffic to ICS process data.
+              Each TRK25 protocol-agnostic feature is mapped to one or more SWaT
+              physical sensors/actuators. This demonstrates that TRK25
+              generalises from network traffic to ICS process data.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -499,26 +688,41 @@ export default function DatasetLoader() {
                 <thead>
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="text-left py-2 pr-4">TRK25 Feature</th>
-                    <th className="text-left py-2 pr-4">SWaT Sensors/Actuators</th>
+                    <th className="text-left py-2 pr-4">
+                      SWaT Sensors/Actuators
+                    </th>
                     <th className="text-left py-2">Mapping Rationale</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(swatMeta.trk25Mapping).map(([trk25, mapping]) => (
-                    <tr key={trk25} className="border-b border-border/40 hover:bg-muted/10">
-                      <td className="py-2 pr-4 font-mono font-bold text-purple-400">{trk25}</td>
-                      <td className="py-2 pr-4">
-                        <div className="flex flex-wrap gap-1">
-                          {mapping.swatFeatures.map((f: string) => (
-                            <Badge key={f} variant="outline" className="text-xs border-blue-500/30 text-blue-400">
-                              {f}
-                            </Badge>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-2 text-muted-foreground leading-relaxed">{mapping.rationale}</td>
-                    </tr>
-                  ))}
+                  {Object.entries(swatMeta.trk25Mapping).map(
+                    ([trk25, mapping]) => (
+                      <tr
+                        key={trk25}
+                        className="border-b border-border/40 hover:bg-muted/10"
+                      >
+                        <td className="py-2 pr-4 font-mono font-bold text-purple-400">
+                          {trk25}
+                        </td>
+                        <td className="py-2 pr-4">
+                          <div className="flex flex-wrap gap-1">
+                            {mapping.swatFeatures.map((f: string) => (
+                              <Badge
+                                key={f}
+                                variant="outline"
+                                className="text-xs border-blue-500/30 text-blue-400"
+                              >
+                                {f}
+                              </Badge>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="py-2 text-muted-foreground leading-relaxed">
+                          {mapping.rationale}
+                        </td>
+                      </tr>
+                    )
+                  )}
                 </tbody>
               </table>
             </div>
@@ -530,10 +734,13 @@ export default function DatasetLoader() {
       {activeTab === "attacks" && swatMeta && (
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
           <CardHeader>
-            <CardTitle className="text-base">SWaT Attack Taxonomy — 36 Attacks Across 6 Sub-processes</CardTitle>
+            <CardTitle className="text-base">
+              SWaT Attack Taxonomy — 36 Attacks Across 6 Sub-processes
+            </CardTitle>
             <CardDescription>
-              Each attack targets specific sensors or actuators to manipulate the physical water treatment process.
-              Attack categories align with MITRE ATT&CK ICS tactics.
+              Each attack targets specific sensors or actuators to manipulate
+              the physical water treatment process. Attack categories align with
+              MITRE ATT&CK ICS tactics.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -549,25 +756,41 @@ export default function DatasetLoader() {
                   </tr>
                 </thead>
                 <tbody>
-                  {swatMeta.attackTypes.map((attack) => (
-                    <tr key={attack.id} className="border-b border-border/40 hover:bg-muted/10 text-xs">
-                      <td className="py-2 pr-3 font-mono font-bold text-red-400">{attack.id}</td>
-                      <td className="py-2 pr-3 font-medium text-foreground">{attack.name}</td>
+                  {swatMeta.attackTypes.map(attack => (
+                    <tr
+                      key={attack.id}
+                      className="border-b border-border/40 hover:bg-muted/10 text-xs"
+                    >
+                      <td className="py-2 pr-3 font-mono font-bold text-red-400">
+                        {attack.id}
+                      </td>
+                      <td className="py-2 pr-3 font-medium text-foreground">
+                        {attack.name}
+                      </td>
                       <td className="py-2 pr-3">
-                        <Badge variant="outline" className={`text-xs ${subprocessColors[attack.subprocess]}`}>
+                        <Badge
+                          variant="outline"
+                          className={`text-xs ${subprocessColors[attack.subprocess]}`}
+                        >
                           {attack.subprocess}
                         </Badge>
                       </td>
-                      <td className="py-2 pr-3 font-mono text-amber-400">{attack.target}</td>
-                      <td className="py-2 text-muted-foreground">{attack.description}</td>
+                      <td className="py-2 pr-3 font-mono text-amber-400">
+                        {attack.target}
+                      </td>
+                      <td className="py-2 text-muted-foreground">
+                        {attack.description}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="mt-4 p-3 rounded-lg bg-blue-500/5 border border-blue-500/20 text-xs text-muted-foreground">
-              <strong className="text-blue-400">Note:</strong> The full SWaT dataset contains 36 attack scenarios.
-              The table above shows representative attack categories. The complete attack list is available in the Attack Taxonomy page.
+              <strong className="text-blue-400">Note:</strong> The full SWaT
+              dataset contains 36 attack scenarios. The table above shows
+              representative attack categories. The complete attack list is
+              available in the Attack Taxonomy page.
             </div>
           </CardContent>
         </Card>
@@ -581,30 +804,54 @@ export default function DatasetLoader() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="bg-card/50 backdrop-blur-sm border-emerald-500/20">
                 <CardContent className="p-5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Samples</p>
-                  <h3 className="text-2xl font-bold font-display text-foreground mt-1">2.31M</h3>
-                  <p className="text-xs text-muted-foreground mt-1">4 operational scenarios</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Total Samples
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-foreground mt-1">
+                    2.31M
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    4 operational scenarios
+                  </p>
                 </CardContent>
               </Card>
               <Card className="bg-card/50 backdrop-blur-sm border-emerald-500/20">
                 <CardContent className="p-5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Features</p>
-                  <h3 className="text-2xl font-bold font-display text-emerald-500 mt-1">86</h3>
-                  <p className="text-xs text-muted-foreground mt-1">Process + network</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Features
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-emerald-500 mt-1">
+                    86
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Process + network
+                  </p>
                 </CardContent>
               </Card>
               <Card className="bg-card/50 backdrop-blur-sm border-emerald-500/20">
                 <CardContent className="p-5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Attack Ratio</p>
-                  <h3 className="text-2xl font-bold font-display text-red-500 mt-1">10%</h3>
-                  <p className="text-xs text-muted-foreground mt-1">34 attack scenarios</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Attack Ratio
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-red-500 mt-1">
+                    10%
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    34 attack scenarios
+                  </p>
                 </CardContent>
               </Card>
               <Card className="bg-card/50 backdrop-blur-sm border-emerald-500/20">
                 <CardContent className="p-5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Protocols</p>
-                  <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">2</h3>
-                  <p className="text-xs text-muted-foreground mt-1">Modbus/TCP + OPC-UA</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Protocols
+                  </p>
+                  <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">
+                    2
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Modbus/TCP + OPC-UA
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -620,21 +867,36 @@ export default function DatasetLoader() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-muted-foreground">
                 <p>
-                  The <strong className="text-foreground">HAI (HIL-based Augmented ICS Security) 22.04</strong> dataset
-                  is collected from a Hardware-In-the-Loop testbed simulating a thermal power plant with three
-                  sub-systems: <strong className="text-foreground">Boiler, Turbine, and HRSG</strong>.
+                  The{" "}
+                  <strong className="text-foreground">
+                    HAI (HIL-based Augmented ICS Security) 22.04
+                  </strong>{" "}
+                  dataset is collected from a Hardware-In-the-Loop testbed
+                  simulating a thermal power plant with three sub-systems:{" "}
+                  <strong className="text-foreground">
+                    Boiler, Turbine, and HRSG
+                  </strong>
+                  .
                 </p>
                 <p>
-                  Operated by the <strong className="text-foreground">National Security Research Institute (NSRI), South Korea</strong>,
-                  the testbed uses real GE/Emerson PLCs communicating via <strong className="text-foreground">Modbus/TCP</strong> and
-                  <strong className="text-foreground"> OPC-UA</strong>. Freely downloadable from GitHub — no access approval required.
+                  Operated by the{" "}
+                  <strong className="text-foreground">
+                    National Security Research Institute (NSRI), South Korea
+                  </strong>
+                  , the testbed uses real GE/Emerson PLCs communicating via{" "}
+                  <strong className="text-foreground">Modbus/TCP</strong> and
+                  <strong className="text-foreground"> OPC-UA</strong>. Freely
+                  downloadable from GitHub — no access approval required.
                 </p>
                 <p>
-                  HAI serves as the <strong className="text-foreground">secondary benchmark</strong> alongside SWaT,
-                  enabling multi-dataset evaluation that demonstrates TRK25 generalisation across two independent
-                  ICS testbeds (water treatment vs. power generation).
+                  HAI serves as the{" "}
+                  <strong className="text-foreground">
+                    secondary benchmark
+                  </strong>{" "}
+                  alongside SWaT, enabling multi-dataset evaluation that
+                  demonstrates TRK25 generalisation across two independent ICS
+                  testbeds (water treatment vs. power generation).
                 </p>
-
               </CardContent>
             </Card>
 
@@ -651,7 +913,9 @@ export default function DatasetLoader() {
                     <tr className="border-b border-border text-muted-foreground">
                       <th className="text-left py-2">Criterion</th>
                       <th className="text-center py-2 text-blue-400">SWaT</th>
-                      <th className="text-center py-2 text-emerald-400">HAI 22.04</th>
+                      <th className="text-center py-2 text-emerald-400">
+                        HAI 22.04
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
@@ -666,8 +930,12 @@ export default function DatasetLoader() {
                     ].map(([crit, swatVal, haiVal]) => (
                       <tr key={crit} className="border-b border-border/50">
                         <td className="py-2 text-foreground">{crit}</td>
-                        <td className="py-2 text-center text-blue-400">{swatVal}</td>
-                        <td className="py-2 text-center text-emerald-400">{haiVal}</td>
+                        <td className="py-2 text-center text-blue-400">
+                          {swatVal}
+                        </td>
+                        <td className="py-2 text-center text-emerald-400">
+                          {haiVal}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -684,20 +952,28 @@ export default function DatasetLoader() {
                 Load HAI 22.04 Dataset
               </CardTitle>
               <CardDescription>
-                Generate HAI 22.04 representative samples for analysis. The real dataset is freely downloadable
-                from GitHub. This generator replicates the statistical properties for demonstration.
+                Generate HAI 22.04 representative samples for analysis. The real
+                dataset is freely downloadable from GitHub. This generator
+                replicates the statistical properties for demonstration.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Button
-                onClick={() => generateHAIMutation.mutate({ count: 1000, attackRatio: 0.10 })}
+                onClick={() =>
+                  generateHAIMutation.mutate({ count: 1000, attackRatio: 0.1 })
+                }
                 disabled={generateHAIMutation.isPending}
                 className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
               >
                 {generateHAIMutation.isPending ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Loading HAI Data...</>
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading HAI
+                    Data...
+                  </>
                 ) : (
-                  <><FlaskConical className="h-4 w-4" /> Load HAI 22.04 Dataset</>
+                  <>
+                    <FlaskConical className="h-4 w-4" /> Load HAI 22.04 Dataset
+                  </>
                 )}
               </Button>
 
@@ -708,10 +984,30 @@ export default function DatasetLoader() {
                     HAI Dataset Loaded Successfully
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                    <div><p className="text-muted-foreground">Total</p><p className="font-bold text-foreground">{haiStats.total.toLocaleString()}</p></div>
-                    <div><p className="text-muted-foreground">Normal</p><p className="font-bold text-emerald-400">{haiStats.normal.toLocaleString()}</p></div>
-                    <div><p className="text-muted-foreground">Attack</p><p className="font-bold text-red-400">{haiStats.attack.toLocaleString()}</p></div>
-                    <div><p className="text-muted-foreground">TRK25 Features</p><p className="font-bold text-purple-400">{haiStats.trk25Features}</p></div>
+                    <div>
+                      <p className="text-muted-foreground">Total</p>
+                      <p className="font-bold text-foreground">
+                        {haiStats.total.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Normal</p>
+                      <p className="font-bold text-emerald-400">
+                        {haiStats.normal.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Attack</p>
+                      <p className="font-bold text-red-400">
+                        {haiStats.attack.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">TRK25 Features</p>
+                      <p className="font-bold text-purple-400">
+                        {haiStats.trk25Features}
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
@@ -719,7 +1015,9 @@ export default function DatasetLoader() {
               {/* HAI Features Table */}
               {haiMeta && (
                 <div className="mt-4">
-                  <p className="text-sm font-medium text-foreground mb-3">HAI Feature Set (representative subset)</p>
+                  <p className="text-sm font-medium text-foreground mb-3">
+                    HAI Feature Set (representative subset)
+                  </p>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
@@ -733,16 +1031,35 @@ export default function DatasetLoader() {
                       </thead>
                       <tbody>
                         {haiMeta.features.map((feat: any) => (
-                          <tr key={feat.name} className="border-b border-border/40 hover:bg-muted/10">
-                            <td className="py-1.5 pr-3 font-mono font-bold text-emerald-400">{feat.name}</td>
-                            <td className="py-1.5 pr-3 text-muted-foreground">{feat.description}</td>
-                            <td className="py-1.5 pr-3">
-                              <Badge variant="outline" className="text-xs border-emerald-500/30 text-emerald-400">{feat.subsystem}</Badge>
+                          <tr
+                            key={feat.name}
+                            className="border-b border-border/40 hover:bg-muted/10"
+                          >
+                            <td className="py-1.5 pr-3 font-mono font-bold text-emerald-400">
+                              {feat.name}
+                            </td>
+                            <td className="py-1.5 pr-3 text-muted-foreground">
+                              {feat.description}
                             </td>
                             <td className="py-1.5 pr-3">
-                              <Badge variant="outline" className={`text-xs ${feat.type === "sensor" ? "border-blue-500/30 text-blue-400" : feat.type === "network" ? "border-purple-500/30 text-purple-400" : "border-amber-500/30 text-amber-400"}`}>{feat.type}</Badge>
+                              <Badge
+                                variant="outline"
+                                className="text-xs border-emerald-500/30 text-emerald-400"
+                              >
+                                {feat.subsystem}
+                              </Badge>
                             </td>
-                            <td className="py-1.5 font-mono text-xs text-purple-400">{feat.trk25Mapping ?? "—"}</td>
+                            <td className="py-1.5 pr-3">
+                              <Badge
+                                variant="outline"
+                                className={`text-xs ${feat.type === "sensor" ? "border-blue-500/30 text-blue-400" : feat.type === "network" ? "border-purple-500/30 text-purple-400" : "border-amber-500/30 text-amber-400"}`}
+                              >
+                                {feat.type}
+                              </Badge>
+                            </td>
+                            <td className="py-1.5 font-mono text-xs text-purple-400">
+                              {feat.trk25Mapping ?? "—"}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -762,30 +1079,54 @@ export default function DatasetLoader() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card className="bg-card/50 backdrop-blur-sm border-blue-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Samples</p>
-                <h3 className="text-2xl font-bold font-display text-foreground mt-1">148,517</h3>
-                <p className="text-xs text-muted-foreground mt-1">Train + Test Splits</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Total Samples
+                </p>
+                <h3 className="text-2xl font-bold font-display text-foreground mt-1">
+                  148,517
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Train + Test Splits
+                </p>
               </CardContent>
             </Card>
             <Card className="bg-card/50 backdrop-blur-sm border-blue-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Features</p>
-                <h3 className="text-2xl font-bold font-display text-blue-500 mt-1">41</h3>
-                <p className="text-xs text-muted-foreground mt-1">Network traffic features</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Features
+                </p>
+                <h3 className="text-2xl font-bold font-display text-blue-500 mt-1">
+                  41
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Network traffic features
+                </p>
               </CardContent>
             </Card>
             <Card className="bg-card/50 backdrop-blur-sm border-blue-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Attack Ratio</p>
-                <h3 className="text-2xl font-bold font-display text-red-500 mt-1">51.8%</h3>
-                <p className="text-xs text-muted-foreground mt-1">4 main categories</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Attack Ratio
+                </p>
+                <h3 className="text-2xl font-bold font-display text-red-500 mt-1">
+                  51.8%
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  4 main categories
+                </p>
               </CardContent>
             </Card>
             <Card className="bg-card/50 backdrop-blur-sm border-blue-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Type</p>
-                <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">IT</h3>
-                <p className="text-xs text-muted-foreground mt-1">Classic intrusion detection</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Type
+                </p>
+                <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">
+                  IT
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Classic intrusion detection
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -799,10 +1140,21 @@ export default function DatasetLoader() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
               <p>
-                <strong className="text-foreground">NSL-KDD</strong> is a data set suggested to solve some of the inherent problems of the KDD'99 data set. Although this new version of the KDD data set still suffers from some of the problems discussed by McHugh and may not be a perfect representative of existing real networks, because of the lack of public data sets for network-based IDSs, we believe it still can be applied as an effective benchmark data set to help researchers compare different intrusion detection methods.
+                <strong className="text-foreground">NSL-KDD</strong> is a data
+                set suggested to solve some of the inherent problems of the
+                KDD'99 data set. Although this new version of the KDD data set
+                still suffers from some of the problems discussed by McHugh and
+                may not be a perfect representative of existing real networks,
+                because of the lack of public data sets for network-based IDSs,
+                we believe it still can be applied as an effective benchmark
+                data set to help researchers compare different intrusion
+                detection methods.
               </p>
               <p>
-                It contains IT network features. Our TRK25 parser maps the relevant network features (like protocol, flags, service, payload sizes) to our standardized format. You can upload the NSL-KDD CSV files using the Upload tab.
+                It contains IT network features. Our TRK25 parser maps the
+                relevant network features (like protocol, flags, service,
+                payload sizes) to our standardized format. You can upload the
+                NSL-KDD CSV files using the Upload tab.
               </p>
             </CardContent>
           </Card>
@@ -815,30 +1167,54 @@ export default function DatasetLoader() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card className="bg-card/50 backdrop-blur-sm border-purple-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Samples</p>
-                <h3 className="text-2xl font-bold font-display text-foreground mt-1">2.83M</h3>
-                <p className="text-xs text-muted-foreground mt-1">PCAP converted to flows</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Total Samples
+                </p>
+                <h3 className="text-2xl font-bold font-display text-foreground mt-1">
+                  2.83M
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  PCAP converted to flows
+                </p>
               </CardContent>
             </Card>
             <Card className="bg-card/50 backdrop-blur-sm border-purple-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Features</p>
-                <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">80+</h3>
-                <p className="text-xs text-muted-foreground mt-1">Network flow statistics</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Features
+                </p>
+                <h3 className="text-2xl font-bold font-display text-purple-500 mt-1">
+                  80+
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Network flow statistics
+                </p>
               </CardContent>
             </Card>
             <Card className="bg-card/50 backdrop-blur-sm border-purple-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Attack Ratio</p>
-                <h3 className="text-2xl font-bold font-display text-red-500 mt-1">19.7%</h3>
-                <p className="text-xs text-muted-foreground mt-1">Modern attack families</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Attack Ratio
+                </p>
+                <h3 className="text-2xl font-bold font-display text-red-500 mt-1">
+                  19.7%
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Modern attack families
+                </p>
               </CardContent>
             </Card>
             <Card className="bg-card/50 backdrop-blur-sm border-purple-500/20">
               <CardContent className="p-5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Type</p>
-                <h3 className="text-2xl font-bold font-display text-blue-500 mt-1">IT/Net</h3>
-                <p className="text-xs text-muted-foreground mt-1">Comprehensive modern threats</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Type
+                </p>
+                <h3 className="text-2xl font-bold font-display text-blue-500 mt-1">
+                  IT/Net
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Comprehensive modern threats
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -852,10 +1228,18 @@ export default function DatasetLoader() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
               <p>
-                <strong className="text-foreground">CICIDS-2017</strong> contains benign and the most up-to-date common attacks, which resembles the true real-world data (PCAPs). It also includes the results of the network traffic analysis using CICFlowMeter with labeled flows based on the time stamp, source, and destination IPs, source and destination ports, protocols and attack.
+                <strong className="text-foreground">CICIDS-2017</strong>{" "}
+                contains benign and the most up-to-date common attacks, which
+                resembles the true real-world data (PCAPs). It also includes the
+                results of the network traffic analysis using CICFlowMeter with
+                labeled flows based on the time stamp, source, and destination
+                IPs, source and destination ports, protocols and attack.
               </p>
               <p>
-                Since it is highly granular on flow statistics (like packet rates, byte rates, inter-arrival times), it perfectly aligns with our TRK25 backend parser network statistical features. Upload the generated CSVs from the Upload tab.
+                Since it is highly granular on flow statistics (like packet
+                rates, byte rates, inter-arrival times), it perfectly aligns
+                with our TRK25 backend parser network statistical features.
+                Upload the generated CSVs from the Upload tab.
               </p>
             </CardContent>
           </Card>
@@ -871,8 +1255,9 @@ export default function DatasetLoader() {
                 Upload Real CSV Dataset
               </CardTitle>
               <CardDescription>
-                Upload the real SWaT, HAI 22.04, NSL-KDD, or CICIDS CSV file. The parser will automatically
-                extract TRK25 features and validate the dataset structure.
+                Upload the real SWaT, HAI 22.04, NSL-KDD, or CICIDS CSV file.
+                The parser will automatically extract TRK25 features and
+                validate the dataset structure.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -883,13 +1268,18 @@ export default function DatasetLoader() {
                     <Database className="h-4 w-4" /> SWaT Dataset Access
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Submit a data access request at iTrust Centre. Approval typically takes 1–3 working days.
-                    You will receive a download link for the CSV files.
+                    Submit a data access request at iTrust Centre. Approval
+                    typically takes 1–3 working days. You will receive a
+                    download link for the CSV files.
                   </p>
-                  <a href="https://itrust.sutd.edu.sg/itrust-labs_datasets/dataset_info/" target="_blank"
+                  <a
+                    href="https://itrust.sutd.edu.sg/itrust-labs_datasets/dataset_info/"
+                    target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-400 hover:underline flex items-center gap-1">
-                    <ExternalLink className="h-3 w-3" /> itrust.sutd.edu.sg — Request Access
+                    className="text-xs text-blue-400 hover:underline flex items-center gap-1"
+                  >
+                    <ExternalLink className="h-3 w-3" /> itrust.sutd.edu.sg —
+                    Request Access
                   </a>
                 </div>
                 <div className="p-4 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-2">
@@ -897,12 +1287,18 @@ export default function DatasetLoader() {
                     <Database className="h-4 w-4" /> HAI 22.04 Dataset Access
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    HAI 22.04 is freely available on GitHub. No access request required.
-                    Download the CSV files directly from the repository.
+                    HAI 22.04 is freely available on GitHub. No access request
+                    required. Download the CSV files directly from the
+                    repository.
                   </p>
-                  <a href="https://github.com/icsdataset/hai" target="_blank" rel="noopener noreferrer"
-                    className="text-xs text-emerald-400 hover:underline flex items-center gap-1">
-                    <ExternalLink className="h-3 w-3" /> github.com/icsdataset/hai — Download Free
+                  <a
+                    href="https://github.com/icsdataset/hai"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-emerald-400 hover:underline flex items-center gap-1"
+                  >
+                    <ExternalLink className="h-3 w-3" />{" "}
+                    github.com/icsdataset/hai — Download Free
                   </a>
                 </div>
               </div>
@@ -913,35 +1309,45 @@ export default function DatasetLoader() {
                   type="url"
                   placeholder="Paste dataset URL here (e.g. https://raw.githubusercontent.com/.../test1.csv)"
                   value={urlInput}
-                  onChange={(e) => setUrlInput(e.target.value)}
+                  onChange={e => setUrlInput(e.target.value)}
                   className="flex-1 px-3 py-2 bg-background border border-border rounded-md text-sm"
                   disabled={csvParsing}
                 />
-                <Button 
-                  onClick={handleUrlFetch} 
+                <Button
+                  onClick={handleUrlFetch}
                   disabled={csvParsing || !urlInput}
                   className="gap-2 bg-primary hover:bg-primary/90"
                 >
                   {csvParsing && urlInput ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" /> Fetching...</>
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Fetching...
+                    </>
                   ) : (
-                    <><ExternalLink className="h-4 w-4" /> Fetch URL</>
+                    <>
+                      <ExternalLink className="h-4 w-4" /> Fetch URL
+                    </>
                   )}
                 </Button>
               </div>
 
               <div className="relative flex items-center py-2">
-                  <div className="flex-grow border-t border-border"></div>
-                  <span className="flex-shrink-0 mx-4 text-muted-foreground text-xs uppercase tracking-wide">OR</span>
-                  <div className="flex-grow border-t border-border"></div>
+                <div className="flex-grow border-t border-border"></div>
+                <span className="flex-shrink-0 mx-4 text-muted-foreground text-xs uppercase tracking-wide">
+                  OR
+                </span>
+                <div className="flex-grow border-t border-border"></div>
               </div>
 
               {/* File Upload */}
               <div className="border-2 border-dashed border-border rounded-lg p-8 text-center space-y-3">
                 <Upload className="h-8 w-8 text-muted-foreground mx-auto" />
                 <div>
-                  <p className="text-sm font-medium text-foreground">Drop SWaT, HAI, NSL-KDD, or CICIDS CSV file here</p>
-                  <p className="text-xs text-muted-foreground mt-1">Supports standard CSV formats with header rows</p>
+                  <p className="text-sm font-medium text-foreground">
+                    Drop SWaT, HAI, NSL-KDD, or CICIDS CSV file here
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Supports standard CSV formats with header rows
+                  </p>
                 </div>
                 <input
                   ref={fileInputRef}
@@ -957,13 +1363,21 @@ export default function DatasetLoader() {
                   className="gap-2"
                 >
                   {csvParsing ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" /> Parsing CSV...</>
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Parsing
+                      CSV...
+                    </>
                   ) : (
-                    <><Upload className="h-4 w-4" /> Select CSV File</>
+                    <>
+                      <Upload className="h-4 w-4" /> Select CSV File
+                    </>
                   )}
                 </Button>
                 {csvFile && !csvParsing && (
-                  <p className="text-xs text-muted-foreground">Selected: {csvFile.name} ({(csvFile.size / 1024 / 1024).toFixed(2)} MB)</p>
+                  <p className="text-xs text-muted-foreground">
+                    Selected: {csvFile.name} (
+                    {(csvFile.size / 1024 / 1024).toFixed(2)} MB)
+                  </p>
                 )}
               </div>
 
@@ -975,10 +1389,30 @@ export default function DatasetLoader() {
                     CSV Parsed Successfully — Real Dataset Ready
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                    <div><p className="text-muted-foreground">Rows Parsed</p><p className="font-bold text-foreground">{csvParseResult.rowCount?.toLocaleString()}</p></div>
-                    <div><p className="text-muted-foreground">Normal</p><p className="font-bold text-emerald-400">{csvParseResult.normalCount?.toLocaleString()}</p></div>
-                    <div><p className="text-muted-foreground">Attack</p><p className="font-bold text-red-400">{csvParseResult.attackCount?.toLocaleString()}</p></div>
-                    <div><p className="text-muted-foreground">Features Detected</p><p className="font-bold text-purple-400">{csvParseResult.detectedFeatures?.length}</p></div>
+                    <div>
+                      <p className="text-muted-foreground">Rows Parsed</p>
+                      <p className="font-bold text-foreground">
+                        {csvParseResult.rowCount?.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Normal</p>
+                      <p className="font-bold text-emerald-400">
+                        {csvParseResult.normalCount?.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Attack</p>
+                      <p className="font-bold text-red-400">
+                        {csvParseResult.attackCount?.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Features Detected</p>
+                      <p className="font-bold text-purple-400">
+                        {csvParseResult.detectedFeatures?.length}
+                      </p>
+                    </div>
                   </div>
                   {csvParseResult.detectedDataset && (
                     <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -988,7 +1422,10 @@ export default function DatasetLoader() {
                   {csvParseResult.warnings?.length > 0 && (
                     <div className="space-y-1">
                       {csvParseResult.warnings.map((w: string, i: number) => (
-                        <p key={i} className="text-xs text-amber-400 flex items-center gap-1">
+                        <p
+                          key={i}
+                          className="text-xs text-amber-400 flex items-center gap-1"
+                        >
                           <AlertCircle className="h-3 w-3" /> {w}
                         </p>
                       ))}

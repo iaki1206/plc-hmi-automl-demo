@@ -159,12 +159,8 @@
           "name": "assets_createdBy_users_id_fk",
           "tableFrom": "assets",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -172,9 +168,7 @@
       "compositePrimaryKeys": {
         "assets_id": {
           "name": "assets_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -479,12 +473,8 @@
           "name": "automl_sessions_datasetId_datasets_id_fk",
           "tableFrom": "automl_sessions",
           "tableTo": "datasets",
-          "columnsFrom": [
-            "datasetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["datasetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -492,12 +482,8 @@
           "name": "automl_sessions_trainedBy_users_id_fk",
           "tableFrom": "automl_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "trainedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trainedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -505,9 +491,7 @@
       "compositePrimaryKeys": {
         "automl_sessions_id": {
           "name": "automl_sessions_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -609,9 +593,7 @@
       "compositePrimaryKeys": {
         "baseline_metrics_id": {
           "name": "baseline_metrics_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -674,10 +656,7 @@
       "indexes": {
         "compliance_standard_ts_idx": {
           "name": "compliance_standard_ts_idx",
-          "columns": [
-            "standard",
-            "generatedAt"
-          ],
+          "columns": ["standard", "generatedAt"],
           "isUnique": true
         }
       },
@@ -685,9 +664,7 @@
       "compositePrimaryKeys": {
         "compliance_reports_id": {
           "name": "compliance_reports_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -781,12 +758,8 @@
           "name": "datasets_uploadedBy_users_id_fk",
           "tableFrom": "datasets",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploadedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploadedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -794,9 +767,7 @@
       "compositePrimaryKeys": {
         "datasets_id": {
           "name": "datasets_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -991,12 +962,8 @@
           "name": "experiment_runs_experimentDbId_experiments_id_fk",
           "tableFrom": "experiment_runs",
           "tableTo": "experiments",
-          "columnsFrom": [
-            "experimentDbId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["experimentDbId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1004,12 +971,8 @@
           "name": "experiment_runs_automlSessionId_automl_sessions_id_fk",
           "tableFrom": "experiment_runs",
           "tableTo": "automl_sessions",
-          "columnsFrom": [
-            "automlSessionId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["automlSessionId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1017,12 +980,8 @@
           "name": "experiment_runs_ingestedDatasetId_ingested_datasets_id_fk",
           "tableFrom": "experiment_runs",
           "tableTo": "ingested_datasets",
-          "columnsFrom": [
-            "ingestedDatasetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ingestedDatasetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1030,12 +989,8 @@
           "name": "experiment_runs_createdBy_users_id_fk",
           "tableFrom": "experiment_runs",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1043,9 +998,7 @@
       "compositePrimaryKeys": {
         "experiment_runs_id": {
           "name": "experiment_runs_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1169,12 +1122,8 @@
           "name": "experiments_datasetId_datasets_id_fk",
           "tableFrom": "experiments",
           "tableTo": "datasets",
-          "columnsFrom": [
-            "datasetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["datasetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1182,12 +1131,8 @@
           "name": "experiments_createdBy_users_id_fk",
           "tableFrom": "experiments",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1195,17 +1140,13 @@
       "compositePrimaryKeys": {
         "experiments_id": {
           "name": "experiments_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "experiments_experimentId_unique": {
           "name": "experiments_experimentId_unique",
-          "columns": [
-            "experimentId"
-          ]
+          "columns": ["experimentId"]
         }
       },
       "checkConstraint": {}
@@ -1309,12 +1250,8 @@
           "name": "hai_attack_events_datasetId_hai_datasets_id_fk",
           "tableFrom": "hai_attack_events",
           "tableTo": "hai_datasets",
-          "columnsFrom": [
-            "datasetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["datasetId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1322,9 +1259,7 @@
       "compositePrimaryKeys": {
         "hai_attack_events_id": {
           "name": "hai_attack_events_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1443,12 +1378,8 @@
           "name": "hai_datasets_uploadedBy_users_id_fk",
           "tableFrom": "hai_datasets",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploadedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploadedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1456,9 +1387,7 @@
       "compositePrimaryKeys": {
         "hai_datasets_id": {
           "name": "hai_datasets_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1598,12 +1527,8 @@
           "name": "hai_sensor_readings_datasetId_hai_datasets_id_fk",
           "tableFrom": "hai_sensor_readings",
           "tableTo": "hai_datasets",
-          "columnsFrom": [
-            "datasetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["datasetId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1611,9 +1536,7 @@
       "compositePrimaryKeys": {
         "hai_sensor_readings_id": {
           "name": "hai_sensor_readings_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1679,12 +1602,8 @@
           "name": "incident_logs_incidentId_incidents_id_fk",
           "tableFrom": "incident_logs",
           "tableTo": "incidents",
-          "columnsFrom": [
-            "incidentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["incidentId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1692,12 +1611,8 @@
           "name": "incident_logs_userId_users_id_fk",
           "tableFrom": "incident_logs",
           "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["userId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1705,9 +1620,7 @@
       "compositePrimaryKeys": {
         "incident_logs_id": {
           "name": "incident_logs_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1881,12 +1794,8 @@
           "name": "incidents_targetAssetId_assets_id_fk",
           "tableFrom": "incidents",
           "tableTo": "assets",
-          "columnsFrom": [
-            "targetAssetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["targetAssetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1894,12 +1803,8 @@
           "name": "incidents_assignedTo_users_id_fk",
           "tableFrom": "incidents",
           "tableTo": "users",
-          "columnsFrom": [
-            "assignedTo"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignedTo"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1907,12 +1812,8 @@
           "name": "incidents_createdBy_users_id_fk",
           "tableFrom": "incidents",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1920,9 +1821,7 @@
       "compositePrimaryKeys": {
         "incidents_id": {
           "name": "incidents_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2115,12 +2014,8 @@
           "name": "ingested_datasets_uploadedBy_users_id_fk",
           "tableFrom": "ingested_datasets",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploadedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploadedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2128,9 +2023,7 @@
       "compositePrimaryKeys": {
         "ingested_datasets_id": {
           "name": "ingested_datasets_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2295,12 +2188,8 @@
           "name": "ingested_records_datasetId_ingested_datasets_id_fk",
           "tableFrom": "ingested_records",
           "tableTo": "ingested_datasets",
-          "columnsFrom": [
-            "datasetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["datasetId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2308,9 +2197,7 @@
       "compositePrimaryKeys": {
         "ingested_records_id": {
           "name": "ingested_records_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2418,12 +2305,8 @@
           "name": "model_training_trainedBy_users_id_fk",
           "tableFrom": "model_training",
           "tableTo": "users",
-          "columnsFrom": [
-            "trainedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trainedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2431,9 +2314,7 @@
       "compositePrimaryKeys": {
         "model_training_id": {
           "name": "model_training_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2554,18 +2435,12 @@
       "indexes": {
         "ot_probe_time_idx": {
           "name": "ot_probe_time_idx",
-          "columns": [
-            "collectedAt",
-            "id"
-          ],
+          "columns": ["collectedAt", "id"],
           "isUnique": true
         },
         "ot_probe_device_idx": {
           "name": "ot_probe_device_idx",
-          "columns": [
-            "device",
-            "collectedAt"
-          ],
+          "columns": ["device", "collectedAt"],
           "isUnique": true
         }
       },
@@ -2573,9 +2448,7 @@
       "compositePrimaryKeys": {
         "ot_probe_readings_id": {
           "name": "ot_probe_readings_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2717,9 +2590,7 @@
       "compositePrimaryKeys": {
         "ot_topology_nodes_id": {
           "name": "ot_topology_nodes_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2810,10 +2681,7 @@
       "indexes": {
         "purge_policies_datasetType_datasetId_unique": {
           "name": "purge_policies_datasetType_datasetId_unique",
-          "columns": [
-            "datasetType",
-            "datasetId"
-          ],
+          "columns": ["datasetType", "datasetId"],
           "isUnique": true
         }
       },
@@ -2822,12 +2690,8 @@
           "name": "purge_policies_updatedBy_users_id_fk",
           "tableFrom": "purge_policies",
           "tableTo": "users",
-          "columnsFrom": [
-            "updatedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updatedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2835,9 +2699,7 @@
       "compositePrimaryKeys": {
         "purge_policies_id": {
           "name": "purge_policies_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -2934,12 +2796,8 @@
           "name": "research_notes_createdBy_users_id_fk",
           "tableFrom": "research_notes",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2947,9 +2805,7 @@
       "compositePrimaryKeys": {
         "research_notes_id": {
           "name": "research_notes_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -3009,12 +2865,8 @@
           "name": "system_config_updatedBy_users_id_fk",
           "tableFrom": "system_config",
           "tableTo": "users",
-          "columnsFrom": [
-            "updatedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updatedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3022,17 +2874,13 @@
       "compositePrimaryKeys": {
         "system_config_id": {
           "name": "system_config_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "system_config_configKey_unique": {
           "name": "system_config_configKey_unique",
-          "columns": [
-            "configKey"
-          ]
+          "columns": ["configKey"]
         }
       },
       "checkConstraint": {}
@@ -3119,9 +2967,7 @@
       "compositePrimaryKeys": {
         "threat_intelligence_id": {
           "name": "threat_intelligence_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -3235,12 +3081,8 @@
           "name": "threshold_settings_lastModifiedBy_users_id_fk",
           "tableFrom": "threshold_settings",
           "tableTo": "users",
-          "columnsFrom": [
-            "lastModifiedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lastModifiedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3248,9 +3090,7 @@
       "compositePrimaryKeys": {
         "threshold_settings_id": {
           "name": "threshold_settings_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -3363,27 +3203,17 @@
       "indexes": {
         "traffic_logs_timestamp_idx": {
           "name": "traffic_logs_timestamp_idx",
-          "columns": [
-            "timestamp",
-            "id"
-          ],
+          "columns": ["timestamp", "id"],
           "isUnique": true
         },
         "traffic_logs_ips_idx": {
           "name": "traffic_logs_ips_idx",
-          "columns": [
-            "sourceIp",
-            "destinationIp",
-            "timestamp"
-          ],
+          "columns": ["sourceIp", "destinationIp", "timestamp"],
           "isUnique": true
         },
         "traffic_logs_anomaly_idx": {
           "name": "traffic_logs_anomaly_idx",
-          "columns": [
-            "isAnomaly",
-            "timestamp"
-          ],
+          "columns": ["isAnomaly", "timestamp"],
           "isUnique": true
         }
       },
@@ -3392,12 +3222,8 @@
           "name": "traffic_logs_relatedIncidentId_incidents_id_fk",
           "tableFrom": "traffic_logs",
           "tableTo": "incidents",
-          "columnsFrom": [
-            "relatedIncidentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["relatedIncidentId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3405,9 +3231,7 @@
       "compositePrimaryKeys": {
         "traffic_logs_id": {
           "name": "traffic_logs_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -3481,9 +3305,7 @@
       "compositePrimaryKeys": {
         "training_provenance_id": {
           "name": "training_provenance_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -3722,18 +3544,12 @@
       "indexes": {
         "trk25_time_idx": {
           "name": "trk25_time_idx",
-          "columns": [
-            "timestamp",
-            "id"
-          ],
+          "columns": ["timestamp", "id"],
           "isUnique": true
         },
         "trk25_session_idx": {
           "name": "trk25_session_idx",
-          "columns": [
-            "sessionId",
-            "timestamp"
-          ],
+          "columns": ["sessionId", "timestamp"],
           "isUnique": true
         }
       },
@@ -3741,9 +3557,7 @@
       "compositePrimaryKeys": {
         "trk25_features_id": {
           "name": "trk25_features_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -3826,17 +3640,13 @@
       "compositePrimaryKeys": {
         "users_id": {
           "name": "users_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "users_openId_unique": {
           "name": "users_openId_unique",
-          "columns": [
-            "openId"
-          ]
+          "columns": ["openId"]
         }
       },
       "checkConstraint": {}
@@ -3989,12 +3799,8 @@
           "name": "voltruptor_events_targetAssetId_assets_id_fk",
           "tableFrom": "voltruptor_events",
           "tableTo": "assets",
-          "columnsFrom": [
-            "targetAssetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["targetAssetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4002,12 +3808,8 @@
           "name": "voltruptor_events_incidentId_incidents_id_fk",
           "tableFrom": "voltruptor_events",
           "tableTo": "incidents",
-          "columnsFrom": [
-            "incidentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["incidentId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4015,9 +3817,7 @@
       "compositePrimaryKeys": {
         "voltruptor_events_id": {
           "name": "voltruptor_events_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},

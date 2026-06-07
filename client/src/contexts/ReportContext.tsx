@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode } from "react";
 
 export interface ReportLog {
   timestamp: string;
   message: string;
-  type: 'info' | 'warning' | 'error' | 'success';
+  type: "info" | "warning" | "error" | "success";
 }
 
 export interface Report {
@@ -12,9 +12,9 @@ export interface Report {
   scenarioId: string;
   title: string;
   description: string;
-  severity: 'Low' | 'Medium' | 'High' | 'Critical';
+  severity: "Low" | "Medium" | "High" | "Critical";
   type: string;
-  status: 'Blocked' | 'Detected' | 'Mitigated';
+  status: "Blocked" | "Detected" | "Mitigated";
   logs: ReportLog[];
   metrics: {
     cpuPeak: number;
@@ -52,7 +52,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 export function useReports() {
   const context = useContext(ReportContext);
   if (context === undefined) {
-    throw new Error('useReports must be used within a ReportProvider');
+    throw new Error("useReports must be used within a ReportProvider");
   }
   return context;
 }

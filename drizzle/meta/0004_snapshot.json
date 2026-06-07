@@ -145,12 +145,8 @@
           "name": "assets_createdBy_users_id_fk",
           "tableFrom": "assets",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -158,9 +154,7 @@
       "compositePrimaryKeys": {
         "assets_id": {
           "name": "assets_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -373,12 +367,8 @@
           "name": "automl_sessions_trainedBy_users_id_fk",
           "tableFrom": "automl_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "trainedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trainedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -386,9 +376,7 @@
       "compositePrimaryKeys": {
         "automl_sessions_id": {
           "name": "automl_sessions_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -483,9 +471,7 @@
       "compositePrimaryKeys": {
         "baseline_metrics_id": {
           "name": "baseline_metrics_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -551,12 +537,8 @@
           "name": "incident_logs_incidentId_incidents_id_fk",
           "tableFrom": "incident_logs",
           "tableTo": "incidents",
-          "columnsFrom": [
-            "incidentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["incidentId"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -564,12 +546,8 @@
           "name": "incident_logs_userId_users_id_fk",
           "tableFrom": "incident_logs",
           "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["userId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -577,9 +555,7 @@
       "compositePrimaryKeys": {
         "incident_logs_id": {
           "name": "incident_logs_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -746,12 +722,8 @@
           "name": "incidents_targetAssetId_assets_id_fk",
           "tableFrom": "incidents",
           "tableTo": "assets",
-          "columnsFrom": [
-            "targetAssetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["targetAssetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -759,12 +731,8 @@
           "name": "incidents_assignedTo_users_id_fk",
           "tableFrom": "incidents",
           "tableTo": "users",
-          "columnsFrom": [
-            "assignedTo"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignedTo"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -772,12 +740,8 @@
           "name": "incidents_createdBy_users_id_fk",
           "tableFrom": "incidents",
           "tableTo": "users",
-          "columnsFrom": [
-            "createdBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["createdBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -785,9 +749,7 @@
       "compositePrimaryKeys": {
         "incidents_id": {
           "name": "incidents_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -895,12 +857,8 @@
           "name": "model_training_trainedBy_users_id_fk",
           "tableFrom": "model_training",
           "tableTo": "users",
-          "columnsFrom": [
-            "trainedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trainedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -908,9 +866,7 @@
       "compositePrimaryKeys": {
         "model_training_id": {
           "name": "model_training_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -970,12 +926,8 @@
           "name": "system_config_updatedBy_users_id_fk",
           "tableFrom": "system_config",
           "tableTo": "users",
-          "columnsFrom": [
-            "updatedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updatedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -983,17 +935,13 @@
       "compositePrimaryKeys": {
         "system_config_id": {
           "name": "system_config_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "system_config_configKey_unique": {
           "name": "system_config_configKey_unique",
-          "columns": [
-            "configKey"
-          ]
+          "columns": ["configKey"]
         }
       },
       "checkConstraint": {}
@@ -1106,12 +1054,8 @@
           "name": "threshold_settings_lastModifiedBy_users_id_fk",
           "tableFrom": "threshold_settings",
           "tableTo": "users",
-          "columnsFrom": [
-            "lastModifiedBy"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lastModifiedBy"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1119,9 +1063,7 @@
       "compositePrimaryKeys": {
         "threshold_settings_id": {
           "name": "threshold_settings_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1237,12 +1179,8 @@
           "name": "traffic_logs_relatedIncidentId_incidents_id_fk",
           "tableFrom": "traffic_logs",
           "tableTo": "incidents",
-          "columnsFrom": [
-            "relatedIncidentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["relatedIncidentId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1250,9 +1188,7 @@
       "compositePrimaryKeys": {
         "traffic_logs_id": {
           "name": "traffic_logs_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1493,9 +1429,7 @@
       "compositePrimaryKeys": {
         "trk25_features_id": {
           "name": "trk25_features_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -1578,17 +1512,13 @@
       "compositePrimaryKeys": {
         "users_id": {
           "name": "users_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "users_openId_unique": {
           "name": "users_openId_unique",
-          "columns": [
-            "openId"
-          ]
+          "columns": ["openId"]
         }
       },
       "checkConstraint": {}
@@ -1741,12 +1671,8 @@
           "name": "voltruptor_events_targetAssetId_assets_id_fk",
           "tableFrom": "voltruptor_events",
           "tableTo": "assets",
-          "columnsFrom": [
-            "targetAssetId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["targetAssetId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1754,12 +1680,8 @@
           "name": "voltruptor_events_incidentId_incidents_id_fk",
           "tableFrom": "voltruptor_events",
           "tableTo": "incidents",
-          "columnsFrom": [
-            "incidentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["incidentId"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1767,9 +1689,7 @@
       "compositePrimaryKeys": {
         "voltruptor_events_id": {
           "name": "voltruptor_events_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},

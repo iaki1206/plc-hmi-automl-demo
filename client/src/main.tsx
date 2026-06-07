@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { UNAUTHED_ERR_MSG } from '@shared/const';
+import { UNAUTHED_ERR_MSG } from "@shared/const";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
@@ -70,7 +70,7 @@ const queryClient = new QueryClient({
         if (isTransientNetworkError(error)) return failureCount < 6;
         return failureCount < 2;
       },
-      retryDelay: (attemptIndex) => Math.min(500 * 2 ** attemptIndex, 8000),
+      retryDelay: attemptIndex => Math.min(500 * 2 ** attemptIndex, 8000),
       refetchOnWindowFocus: false,
       staleTime: 10000,
       gcTime: 300000,
@@ -80,7 +80,7 @@ const queryClient = new QueryClient({
         if (isTransientNetworkError(error)) return failureCount < 2;
         return false;
       },
-      retryDelay: (attemptIndex) => Math.min(500 * 2 ** attemptIndex, 4000),
+      retryDelay: attemptIndex => Math.min(500 * 2 ** attemptIndex, 4000),
     },
   },
 });
@@ -133,8 +133,11 @@ const trpcClient = trpc.createClient({
         } catch (e: any) {
           const msg = String(e?.message ?? e ?? "");
           const abortedBySignal = Boolean((init as any)?.signal?.aborted);
-          if (!abortedBySignal && (msg.includes("ERR_NETWORK_CHANGED") || msg.includes("ERR_ABORTED"))) {
-            await new Promise((r) => setTimeout(r, 350));
+          if (
+            !abortedBySignal &&
+            (msg.includes("ERR_NETWORK_CHANGED") || msg.includes("ERR_ABORTED"))
+          ) {
+            await new Promise(r => setTimeout(r, 350));
             return await doFetch();
           }
           throw e;

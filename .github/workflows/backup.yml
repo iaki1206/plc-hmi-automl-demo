@@ -2,7 +2,7 @@ name: 💾 Daily Backup
 
 on:
   schedule:
-    - cron: '0 2 * * *'  # 2 AM daily
+    - cron: "0 2 * * *" # 2 AM daily
   workflow_dispatch:
 
 jobs:
@@ -12,7 +12,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: 💾 Create artifact
         id: vars
         run: |
@@ -20,7 +20,7 @@ jobs:
           echo "date=${DATE}" >> $GITHUB_OUTPUT
           tar -czf backup-${DATE}.tar.gz \
             client/ server/ package.json README.md
-      
+
       - name: 📤 Upload to GitHub Releases
         uses: softprops/action-gh-release@v1
         with:

@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,23 +20,95 @@ import {
   Zap,
   Network,
   Bug,
-  Database
+  Database,
 } from "lucide-react";
 
 // ─── MITRE ATT&CK for ICS Tactic Definitions ─────────────────────────────────
 const TACTICS = [
-  { id: "TA0108", name: "Initial Access", color: "text-red-400", bg: "bg-red-500/10", border: "border-red-500/20" },
-  { id: "TA0104", name: "Execution", color: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/20" },
-  { id: "TA0110", name: "Persistence", color: "text-yellow-400", bg: "bg-yellow-500/10", border: "border-yellow-500/20" },
-  { id: "TA0111", name: "Privilege Escalation", color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
-  { id: "TA0103", name: "Evasion", color: "text-lime-400", bg: "bg-lime-500/10", border: "border-lime-500/20" },
-  { id: "TA0102", name: "Discovery", color: "text-green-400", bg: "bg-green-500/10", border: "border-green-500/20" },
-  { id: "TA0109", name: "Lateral Movement", color: "text-teal-400", bg: "bg-teal-500/10", border: "border-teal-500/20" },
-  { id: "TA0100", name: "Collection", color: "text-cyan-400", bg: "bg-cyan-500/10", border: "border-cyan-500/20" },
-  { id: "TA0101", name: "Command & Control", color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" },
-  { id: "TA0107", name: "Inhibit Response", color: "text-violet-400", bg: "bg-violet-500/10", border: "border-violet-500/20" },
-  { id: "TA0106", name: "Impair Process Control", color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" },
-  { id: "TA0105", name: "Impact", color: "text-pink-400", bg: "bg-pink-500/10", border: "border-pink-500/20" },
+  {
+    id: "TA0108",
+    name: "Initial Access",
+    color: "text-red-400",
+    bg: "bg-red-500/10",
+    border: "border-red-500/20",
+  },
+  {
+    id: "TA0104",
+    name: "Execution",
+    color: "text-orange-400",
+    bg: "bg-orange-500/10",
+    border: "border-orange-500/20",
+  },
+  {
+    id: "TA0110",
+    name: "Persistence",
+    color: "text-yellow-400",
+    bg: "bg-yellow-500/10",
+    border: "border-yellow-500/20",
+  },
+  {
+    id: "TA0111",
+    name: "Privilege Escalation",
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/20",
+  },
+  {
+    id: "TA0103",
+    name: "Evasion",
+    color: "text-lime-400",
+    bg: "bg-lime-500/10",
+    border: "border-lime-500/20",
+  },
+  {
+    id: "TA0102",
+    name: "Discovery",
+    color: "text-green-400",
+    bg: "bg-green-500/10",
+    border: "border-green-500/20",
+  },
+  {
+    id: "TA0109",
+    name: "Lateral Movement",
+    color: "text-teal-400",
+    bg: "bg-teal-500/10",
+    border: "border-teal-500/20",
+  },
+  {
+    id: "TA0100",
+    name: "Collection",
+    color: "text-cyan-400",
+    bg: "bg-cyan-500/10",
+    border: "border-cyan-500/20",
+  },
+  {
+    id: "TA0101",
+    name: "Command & Control",
+    color: "text-blue-400",
+    bg: "bg-blue-500/10",
+    border: "border-blue-500/20",
+  },
+  {
+    id: "TA0107",
+    name: "Inhibit Response",
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/20",
+  },
+  {
+    id: "TA0106",
+    name: "Impair Process Control",
+    color: "text-purple-400",
+    bg: "bg-purple-500/10",
+    border: "border-purple-500/20",
+  },
+  {
+    id: "TA0105",
+    name: "Impact",
+    color: "text-pink-400",
+    bg: "bg-pink-500/10",
+    border: "border-pink-500/20",
+  },
 ];
 
 // ─── Technique Definitions ────────────────────────────────────────────────────
@@ -224,11 +302,13 @@ const SEVERITY_COLORS: Record<string, string> = {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function MitreAttack() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedScenario, setExpandedScenario] = useState<string | null>("Modbus Write Coil");
+  const [expandedScenario, setExpandedScenario] = useState<string | null>(
+    "Modbus Write Coil"
+  );
   const [selectedTactic, setSelectedTactic] = useState<string | null>(null);
 
   // Filter techniques by search query and selected tactic
-  const filteredTechniques = TECHNIQUES.filter((t) => {
+  const filteredTechniques = TECHNIQUES.filter(t => {
     const matchesSearch =
       !searchQuery ||
       t.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -254,9 +334,9 @@ export default function MitreAttack() {
       "MITRE URL",
     ];
     const rows: string[][] = [];
-    ATTACK_SCENARIOS.forEach((scenario) => {
-      scenario.techniqueIds.forEach((tid) => {
-        const tech = TECHNIQUES.find((t) => t.id === tid);
+    ATTACK_SCENARIOS.forEach(scenario => {
+      scenario.techniqueIds.forEach(tid => {
+        const tech = TECHNIQUES.find(t => t.id === tid);
         if (!tech) return;
         rows.push([
           scenario.name,
@@ -274,7 +354,7 @@ export default function MitreAttack() {
       });
     });
     const csvContent = [headers, ...rows]
-      .map((row) => row.map((cell) => `"${cell}"`).join(","))
+      .map(row => row.map(cell => `"${cell}"`).join(","))
       .join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -286,7 +366,7 @@ export default function MitreAttack() {
   };
 
   const getTacticInfo = (tacticId: string) =>
-    TACTICS.find((t) => t.id === tacticId);
+    TACTICS.find(t => t.id === tacticId);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -298,11 +378,16 @@ export default function MitreAttack() {
             MITRE ATT&amp;CK for ICS
           </h1>
           <p className="text-muted-foreground mt-1">
-            Mapping of simulated ICS/OT attack scenarios to MITRE ATT&amp;CK for ICS techniques (v15).
-            Reference framework for dissertation threat modelling and IEC 62443 gap analysis.
+            Mapping of simulated ICS/OT attack scenarios to MITRE ATT&amp;CK for
+            ICS techniques (v15). Reference framework for dissertation threat
+            modelling and IEC 62443 gap analysis.
           </p>
         </div>
-        <Button onClick={handleExportCSV} variant="outline" className="gap-2 shrink-0">
+        <Button
+          onClick={handleExportCSV}
+          variant="outline"
+          className="gap-2 shrink-0"
+        >
           <Download className="h-4 w-4" />
           Export CSV
         </Button>
@@ -311,14 +396,36 @@ export default function MitreAttack() {
       {/* Summary Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Attack Scenarios", value: ATTACK_SCENARIOS.length, color: "text-primary" },
-          { label: "Techniques Mapped", value: TECHNIQUES.length, color: "text-emerald-400" },
-          { label: "Tactics Covered", value: new Set(TECHNIQUES.map((t) => t.tacticId)).size, color: "text-purple-400" },
-          { label: "Critical Scenarios", value: ATTACK_SCENARIOS.filter((s) => s.severity === "Critical").length, color: "text-red-400" },
-        ].map((stat) => (
-          <Card key={stat.label} className="bg-card/50 backdrop-blur-sm border-primary/20">
+          {
+            label: "Attack Scenarios",
+            value: ATTACK_SCENARIOS.length,
+            color: "text-primary",
+          },
+          {
+            label: "Techniques Mapped",
+            value: TECHNIQUES.length,
+            color: "text-emerald-400",
+          },
+          {
+            label: "Tactics Covered",
+            value: new Set(TECHNIQUES.map(t => t.tacticId)).size,
+            color: "text-purple-400",
+          },
+          {
+            label: "Critical Scenarios",
+            value: ATTACK_SCENARIOS.filter(s => s.severity === "Critical")
+              .length,
+            color: "text-red-400",
+          },
+        ].map(stat => (
+          <Card
+            key={stat.label}
+            className="bg-card/50 backdrop-blur-sm border-primary/20"
+          >
             <CardContent className="p-4 text-center">
-              <p className={`text-3xl font-bold font-display ${stat.color}`}>{stat.value}</p>
+              <p className={`text-3xl font-bold font-display ${stat.color}`}>
+                {stat.value}
+              </p>
               <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
             </CardContent>
           </Card>
@@ -329,26 +436,29 @@ export default function MitreAttack() {
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Tactic Navigator</CardTitle>
-          <CardDescription>Click a tactic to filter techniques. Based on MITRE ATT&amp;CK for ICS v15.</CardDescription>
+          <CardDescription>
+            Click a tactic to filter techniques. Based on MITRE ATT&amp;CK for
+            ICS v15.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setSelectedTactic(null)}
               className={`px-3 py-1 text-xs font-medium rounded-full transition-colors border ${
-                selectedTactic === null 
-                  ? "bg-primary/20 text-primary border-primary/30" 
+                selectedTactic === null
+                  ? "bg-primary/20 text-primary border-primary/30"
                   : "bg-card hover:bg-muted text-muted-foreground border-border"
               }`}
             >
               All Tactics
             </button>
-            {TACTICS.map((tactic) => (
+            {TACTICS.map(tactic => (
               <button
                 key={tactic.id}
                 onClick={() => setSelectedTactic(tactic.id)}
                 className={`px-3 py-1 text-xs font-medium rounded-full transition-colors border ${
-                  selectedTactic === tactic.id 
+                  selectedTactic === tactic.id
                     ? `${tactic.bg} ${tactic.color} ${tactic.border}`
                     : "bg-card hover:bg-muted text-muted-foreground border-border"
                 }`}
@@ -369,23 +479,31 @@ export default function MitreAttack() {
             Attack Scenarios
           </h2>
           <div className="space-y-3">
-            {ATTACK_SCENARIOS.map((scenario) => (
-              <Card 
-                key={scenario.name} 
+            {ATTACK_SCENARIOS.map(scenario => (
+              <Card
+                key={scenario.name}
                 className={`cursor-pointer transition-all border ${
-                  expandedScenario === scenario.name 
-                    ? `bg-card shadow-lg shadow-${scenario.color.split('-')[1]}-500/10 border-${scenario.color.split('-')[1]}-500/30` 
+                  expandedScenario === scenario.name
+                    ? `bg-card shadow-lg shadow-${scenario.color.split("-")[1]}-500/10 border-${scenario.color.split("-")[1]}-500/30`
                     : "bg-card/50 hover:bg-card border-border/50"
                 }`}
-                onClick={() => setExpandedScenario(expandedScenario === scenario.name ? null : scenario.name)}
+                onClick={() =>
+                  setExpandedScenario(
+                    expandedScenario === scenario.name ? null : scenario.name
+                  )
+                }
               >
                 <CardHeader className="p-4 pb-2">
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-2">
-                      <div className={`p-1.5 rounded-md ${scenario.bgColor} ${scenario.color}`}>
+                      <div
+                        className={`p-1.5 rounded-md ${scenario.bgColor} ${scenario.color}`}
+                      >
                         {scenario.icon}
                       </div>
-                      <CardTitle className="text-base">{scenario.name}</CardTitle>
+                      <CardTitle className="text-base">
+                        {scenario.name}
+                      </CardTitle>
                     </div>
                     {expandedScenario === scenario.name ? (
                       <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -397,7 +515,10 @@ export default function MitreAttack() {
                 {expandedScenario === scenario.name && (
                   <CardContent className="p-4 pt-2 space-y-3 animate-in slide-in-from-top-2 duration-200">
                     <div className="flex gap-2">
-                      <Badge variant="outline" className={SEVERITY_COLORS[scenario.severity]}>
+                      <Badge
+                        variant="outline"
+                        className={SEVERITY_COLORS[scenario.severity]}
+                      >
                         {scenario.severity}
                       </Badge>
                       <Badge variant="outline" className="font-mono text-xs">
@@ -408,12 +529,18 @@ export default function MitreAttack() {
                       {scenario.description}
                     </p>
                     <div className="pt-2">
-                      <p className="text-xs font-semibold mb-2">Mapped Techniques:</p>
+                      <p className="text-xs font-semibold mb-2">
+                        Mapped Techniques:
+                      </p>
                       <div className="flex flex-wrap gap-1.5">
-                        {scenario.techniqueIds.map((tid) => {
+                        {scenario.techniqueIds.map(tid => {
                           const tech = TECHNIQUES.find(t => t.id === tid);
                           return tech ? (
-                            <Badge key={tid} variant="secondary" className="text-[10px] font-mono">
+                            <Badge
+                              key={tid}
+                              variant="secondary"
+                              className="text-[10px] font-mono"
+                            >
                               {tid}: {tech.name}
                             </Badge>
                           ) : null;
@@ -440,7 +567,7 @@ export default function MitreAttack() {
                 placeholder="Search techniques..."
                 className="pl-9 bg-card/50 border-primary/20"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={e => setSearchQuery(e.target.value)}
               />
             </div>
           </div>
@@ -454,28 +581,48 @@ export default function MitreAttack() {
                 </CardContent>
               </Card>
             ) : (
-              filteredTechniques.map((tech) => {
+              filteredTechniques.map(tech => {
                 const tacticInfo = getTacticInfo(tech.tacticId);
                 return (
-                  <Card key={tech.id} className="bg-card/50 backdrop-blur-sm border-border overflow-hidden">
-                    <div className={`h-1 w-full ${tacticInfo?.bg.replace('/10', '/50') || 'bg-primary/50'}`} />
+                  <Card
+                    key={tech.id}
+                    className="bg-card/50 backdrop-blur-sm border-border overflow-hidden"
+                  >
+                    <div
+                      className={`h-1 w-full ${tacticInfo?.bg.replace("/10", "/50") || "bg-primary/50"}`}
+                    />
                     <CardHeader className="p-4 pb-2">
                       <div className="flex justify-between items-start">
                         <div>
                           <div className="flex items-center gap-2 mb-1">
-                            <Badge variant="outline" className="font-mono text-xs border-primary/30 text-primary">
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-xs border-primary/30 text-primary"
+                            >
                               {tech.id}
                             </Badge>
                             {tacticInfo && (
-                              <Badge variant="outline" className={`text-[10px] ${tacticInfo.color} ${tacticInfo.border} ${tacticInfo.bg}`}>
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] ${tacticInfo.color} ${tacticInfo.border} ${tacticInfo.bg}`}
+                              >
                                 {tech.tacticId}: {tacticInfo.name}
                               </Badge>
                             )}
                           </div>
                           <CardTitle className="text-lg">{tech.name}</CardTitle>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                          <a href={tech.url} target="_blank" rel="noopener noreferrer">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          asChild
+                        >
+                          <a
+                            href={tech.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             <ExternalLink className="h-4 w-4 text-muted-foreground" />
                           </a>
                         </Button>
@@ -492,13 +639,17 @@ export default function MitreAttack() {
                           <p className="text-xs font-semibold text-emerald-500 mb-1 flex items-center gap-1">
                             <ShieldAlert className="h-3 w-3" /> Mitigation
                           </p>
-                          <p className="text-xs text-muted-foreground">{tech.mitigation}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {tech.mitigation}
+                          </p>
                         </div>
                         <div className="bg-blue-500/5 p-3 rounded-md border border-blue-500/10">
                           <p className="text-xs font-semibold text-blue-400 mb-1 flex items-center gap-1">
                             <Search className="h-3 w-3" /> Detection
                           </p>
-                          <p className="text-xs text-muted-foreground">{tech.detection}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {tech.detection}
+                          </p>
                         </div>
                       </div>
                     </CardContent>

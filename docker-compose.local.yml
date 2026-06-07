@@ -15,7 +15,6 @@ services:
       - ./datasets:/datasets:ro
     working_dir: /datasets
     command: ["python", "-m", "http.server", "8000"]
-
 # Instructiuni:
 # 1. Deschide un terminal in acest folder pe Windows.
 # 2. Ruleaza comanda: docker compose -f docker-compose.local.yml up -d

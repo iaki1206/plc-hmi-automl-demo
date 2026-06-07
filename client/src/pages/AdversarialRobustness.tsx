@@ -1,16 +1,44 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, Zap, AlertTriangle, Target, TrendingDown, Activity, Brain, Lock } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Shield,
+  Zap,
+  AlertTriangle,
+  Target,
+  TrendingDown,
+  Activity,
+  Brain,
+  Lock,
+} from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Line, Bar } from "react-chartjs-2";
 import { cn } from "@/lib/utils";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 /**
  * Adversarial Robustness Dashboard
@@ -26,7 +54,7 @@ const ROBUSTNESS_MATRIX = [
     f1Before: "96.5%",
     f1After: "89.2%",
     degradation: "7.5% Loss",
-    status: "Moderate resilience"
+    status: "Moderate resilience",
   },
   {
     attack: "PGD on LSTM-AE Input",
@@ -35,7 +63,7 @@ const ROBUSTNESS_MATRIX = [
     f1Before: "96.5%",
     f1After: "84.1%",
     degradation: "12.8% Loss",
-    status: "Sensitive to sliding scale"
+    status: "Sensitive to sliding scale",
   },
   {
     attack: "Modbus Packet Injection",
@@ -44,12 +72,12 @@ const ROBUSTNESS_MATRIX = [
     f1Before: "96.5%",
     f1After: "95.8%",
     degradation: "0.7% Loss",
-    status: "Highly robust (HAZOP active)"
-  }
+    status: "Highly robust (HAZOP active)",
+  },
 ];
 
 export default function AdversarialRobustness() {
-  const [attackType, setAttackType] = useState<'fgsm' | 'pgd'>('fgsm');
+  const [attackType, setAttackType] = useState<"fgsm" | "pgd">("fgsm");
   const [epsilon, setEpsilon] = useState([0.1]);
   const [alpha, setAlpha] = useState([0.01]);
   const [numIter, setNumIter] = useState([10]);
@@ -62,15 +90,15 @@ export default function AdversarialRobustness() {
       setAttackResult(data);
       setIsAttacking(false);
       toast.success("Adversarial Attack Complete", {
-        description: `${data.attack_type} attack finished with ${(data.success_rate * 100).toFixed(1)}% success rate`
+        description: `${data.attack_type} attack finished with ${(data.success_rate * 100).toFixed(1)}% success rate`,
       });
     },
     onError: (error: any) => {
       setIsAttacking(false);
       toast.error("Attack Failed", {
-        description: error.message
+        description: error.message,
       });
-    }
+    },
   });
 
   // Fetch SWaT adversarial data
@@ -84,9 +112,9 @@ export default function AdversarialRobustness() {
     generateAttack.mutate({
       attack_type: attackType,
       epsilon: epsilon[0],
-      alpha: attackType === 'pgd' ? alpha[0] : undefined,
-      num_iter: attackType === 'pgd' ? numIter[0] : undefined,
-      use_sample_data: true // SWaT data is injected via the service layer
+      alpha: attackType === "pgd" ? alpha[0] : undefined,
+      num_iter: attackType === "pgd" ? numIter[0] : undefined,
+      use_sample_data: true, // SWaT data is injected via the service layer
     });
   };
 
@@ -108,7 +136,8 @@ export default function AdversarialRobustness() {
             Adversarial Robustness Testing
           </h1>
           <p className="text-muted-foreground mt-1">
-            Evaluate model resilience against FGSM and PGD adversarial attacks on SWaT ICS sensor data
+            Evaluate model resilience against FGSM and PGD adversarial attacks
+            on SWaT ICS sensor data
           </p>
         </div>
         <Badge variant="outline" className="gap-2">
@@ -121,10 +150,12 @@ export default function AdversarialRobustness() {
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Target className="w-5 h-5 text-red-400" /> Adversarial Perturbation Evaluation Matrix
+            <Target className="w-5 h-5 text-red-400" /> Adversarial Perturbation
+            Evaluation Matrix
           </CardTitle>
           <CardDescription>
-            Theoretical and empirical degradation rates of Hermes classifiers under adversarial attacks.
+            Theoretical and empirical degradation rates of Hermes classifiers
+            under adversarial attacks.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -143,13 +174,25 @@ export default function AdversarialRobustness() {
             <TableBody>
               {ROBUSTNESS_MATRIX.map((row, idx) => (
                 <TableRow key={idx} className="hover:bg-slate-800/30">
-                  <TableCell className="font-semibold text-slate-300">{row.attack}</TableCell>
+                  <TableCell className="font-semibold text-slate-300">
+                    {row.attack}
+                  </TableCell>
                   <TableCell className="text-slate-400">{row.target}</TableCell>
-                  <TableCell className="font-mono text-amber-400">{row.epsilon}</TableCell>
-                  <TableCell className="text-right font-mono text-emerald-400">{row.f1Before}</TableCell>
-                  <TableCell className="text-right font-mono text-rose-400">{row.f1After}</TableCell>
-                  <TableCell className="text-right font-mono text-rose-500 font-semibold">{row.degradation}</TableCell>
-                  <TableCell className="text-right font-semibold text-slate-400">{row.status}</TableCell>
+                  <TableCell className="font-mono text-amber-400">
+                    {row.epsilon}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-emerald-400">
+                    {row.f1Before}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-rose-400">
+                    {row.f1After}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-rose-500 font-semibold">
+                    {row.degradation}
+                  </TableCell>
+                  <TableCell className="text-right font-semibold text-slate-400">
+                    {row.status}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -173,19 +216,26 @@ export default function AdversarialRobustness() {
             {/* Attack Type */}
             <div className="space-y-2">
               <Label>Attack Type</Label>
-              <Select value={attackType} onValueChange={(value: any) => setAttackType(value)}>
+              <Select
+                value={attackType}
+                onValueChange={(value: any) => setAttackType(value)}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="fgsm">FGSM (Fast Gradient Sign Method)</SelectItem>
-                  <SelectItem value="pgd">PGD (Projected Gradient Descent)</SelectItem>
+                  <SelectItem value="fgsm">
+                    FGSM (Fast Gradient Sign Method)
+                  </SelectItem>
+                  <SelectItem value="pgd">
+                    PGD (Projected Gradient Descent)
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                {attackType === 'fgsm' 
-                  ? 'Single-step attack using gradient sign' 
-                  : 'Iterative attack with projection'}
+                {attackType === "fgsm"
+                  ? "Single-step attack using gradient sign"
+                  : "Iterative attack with projection"}
               </p>
             </div>
 
@@ -206,7 +256,7 @@ export default function AdversarialRobustness() {
             </div>
 
             {/* PGD-specific parameters */}
-            {attackType === 'pgd' && (
+            {attackType === "pgd" && (
               <>
                 <div className="space-y-2">
                   <Label>Step Size (α): {alpha[0].toFixed(3)}</Label>
@@ -270,7 +320,9 @@ export default function AdversarialRobustness() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Attack Success Rate</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Attack Success Rate
+                    </p>
                     <h3 className="text-2xl font-bold font-display text-red-500 mt-1">
                       {(attackResult.success_rate * 100).toFixed(1)}%
                     </h3>
@@ -289,7 +341,9 @@ export default function AdversarialRobustness() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Baseline Accuracy</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Baseline Accuracy
+                    </p>
                     <h3 className="text-2xl font-bold font-display text-emerald-500 mt-1">
                       {(attackResult.baseline_accuracy * 100).toFixed(1)}%
                     </h3>
@@ -308,11 +362,15 @@ export default function AdversarialRobustness() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Adversarial Accuracy</p>
-                    <h3 className={cn(
-                      "text-2xl font-bold font-display mt-1",
-                      getRobustnessColor(attackResult.adversarial_accuracy)
-                    )}>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Adversarial Accuracy
+                    </p>
+                    <h3
+                      className={cn(
+                        "text-2xl font-bold font-display mt-1",
+                        getRobustnessColor(attackResult.adversarial_accuracy)
+                      )}
+                    >
                       {(attackResult.adversarial_accuracy * 100).toFixed(1)}%
                     </h3>
                   </div>
@@ -330,11 +388,15 @@ export default function AdversarialRobustness() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Robustness Score</p>
-                    <h3 className={cn(
-                      "text-2xl font-bold font-display mt-1",
-                      getRobustnessColor(attackResult.robustness_score)
-                    )}>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Robustness Score
+                    </p>
+                    <h3
+                      className={cn(
+                        "text-2xl font-bold font-display mt-1",
+                        getRobustnessColor(attackResult.robustness_score)
+                      )}
+                    >
                       {(attackResult.robustness_score * 100).toFixed(1)}%
                     </h3>
                   </div>
@@ -399,7 +461,6 @@ export default function AdversarialRobustness() {
                   </p>
                 </div>
               </div>
-
             </CardContent>
           </Card>
 
@@ -412,29 +473,35 @@ export default function AdversarialRobustness() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div>
                   <p className="text-muted-foreground">Attack Type</p>
-                  <p className="font-semibold text-foreground uppercase">{attackResult.attack_type}</p>
+                  <p className="font-semibold text-foreground uppercase">
+                    {attackResult.attack_type}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Epsilon (ε)</p>
-                  <p className="font-semibold text-foreground">{attackResult.epsilon.toFixed(3)}</p>
+                  <p className="font-semibold text-foreground">
+                    {attackResult.epsilon.toFixed(3)}
+                  </p>
                 </div>
                 {attackResult.alpha && (
                   <div>
                     <p className="text-muted-foreground">Step Size (α)</p>
-                    <p className="font-semibold text-foreground">{attackResult.alpha.toFixed(3)}</p>
+                    <p className="font-semibold text-foreground">
+                      {attackResult.alpha.toFixed(3)}
+                    </p>
                   </div>
                 )}
                 {attackResult.num_iter && (
                   <div>
                     <p className="text-muted-foreground">Iterations</p>
-                    <p className="font-semibold text-foreground">{attackResult.num_iter}</p>
+                    <p className="font-semibold text-foreground">
+                      {attackResult.num_iter}
+                    </p>
                   </div>
                 )}
               </div>
             </CardContent>
           </Card>
-
-
         </>
       )}
 
@@ -447,8 +514,8 @@ export default function AdversarialRobustness() {
               No Attack Results Yet
             </h3>
             <p className="text-muted-foreground max-w-md mx-auto">
-              Configure attack parameters above and launch an adversarial attack to evaluate 
-              model robustness against FGSM or PGD perturbations.
+              Configure attack parameters above and launch an adversarial attack
+              to evaluate model robustness against FGSM or PGD perturbations.
             </p>
           </CardContent>
         </Card>

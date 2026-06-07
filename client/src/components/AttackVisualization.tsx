@@ -1,8 +1,24 @@
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, Cpu, Wifi, Zap, Server, Monitor, Router } from "lucide-react";
-import { LineChart, Line, ResponsiveContainer, YAxis, XAxis, Tooltip, CartesianGrid } from "recharts";
+import {
+  Activity,
+  Cpu,
+  Wifi,
+  Zap,
+  Server,
+  Monitor,
+  Router,
+} from "lucide-react";
+import {
+  LineChart,
+  Line,
+  ResponsiveContainer,
+  YAxis,
+  XAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
 import { cn } from "@/lib/utils";
 
 interface AttackVisualizationProps {
@@ -13,8 +29,12 @@ interface AttackVisualizationProps {
 // Mock data generator for physics simulation
 const generatePhysicsData = (attackType: string | null, tick: number) => {
   const now = new Date();
-  const baseTime = now.toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
-  
+  const baseTime = now.toLocaleTimeString([], {
+    hour12: false,
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
   let packets = 40 + Math.random() * 10;
   let cpu = 15 + Math.random() * 5;
   let noise = -90 + Math.random() * 2; // Signal Strength (dBm), normal is around -90 to -80
@@ -29,10 +49,12 @@ const generatePhysicsData = (attackType: string | null, tick: number) => {
     // Packets normal
   } else if (attackType === "logic-bomb") {
     // Logic bomb: Spike then crash
-    if (tick % 50 > 30) { // Crash phase
+    if (tick % 50 > 30) {
+      // Crash phase
       cpu = 0;
       packets = 0;
-    } else if (tick % 50 > 20) { // Trigger phase
+    } else if (tick % 50 > 20) {
+      // Trigger phase
       cpu = 100;
     }
   } else if (attackType === "modbus-write") {
@@ -45,11 +67,14 @@ const generatePhysicsData = (attackType: string | null, tick: number) => {
     packets: Math.floor(packets),
     cpu: Math.floor(cpu),
     noise: parseFloat(noise.toFixed(1)),
-    latency: Math.floor(latency)
+    latency: Math.floor(latency),
   };
 };
 
-export default function AttackVisualization({ activeAttack, progress }: AttackVisualizationProps) {
+export default function AttackVisualization({
+  activeAttack,
+  progress,
+}: AttackVisualizationProps) {
   const [data, setData] = useState<any[]>([]);
   const tickRef = useRef(0);
 
@@ -57,7 +82,10 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
     const interval = setInterval(() => {
       tickRef.current += 1;
       setData(prev => {
-        const newData = [...prev, generatePhysicsData(activeAttack, tickRef.current)];
+        const newData = [
+          ...prev,
+          generatePhysicsData(activeAttack, tickRef.current),
+        ];
         if (newData.length > 30) newData.shift();
         return newData;
       });
@@ -69,8 +97,10 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
   // Topology Animation Classes
   const getLinkStatus = (source: string, target: string) => {
     if (!activeAttack) return "stroke-primary/30";
-    if (activeAttack === "dos-flood") return "stroke-destructive animate-pulse stroke-[3px]";
-    if (activeAttack === "logic-bomb" && progress > 50) return "stroke-muted-foreground stroke-dashed"; // Connection cut
+    if (activeAttack === "dos-flood")
+      return "stroke-destructive animate-pulse stroke-[3px]";
+    if (activeAttack === "logic-bomb" && progress > 50)
+      return "stroke-muted-foreground stroke-dashed"; // Connection cut
     if (activeAttack === "mitm") return "stroke-purple-500 stroke-[2px]";
     return "stroke-primary/50";
   };
@@ -80,18 +110,47 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
       {/* LEFT COLUMN: Network Topology */}
       <Card className="lg:col-span-1 bg-black/20 border-primary/20 flex flex-col h-full">
         <CardHeader className="pb-2 flex-shrink-0">
-          <CardTitle className="text-sm font-mono text-muted-foreground">PHYSICAL TOPOLOGY</CardTitle>
+          <CardTitle className="text-sm font-mono text-muted-foreground">
+            PHYSICAL TOPOLOGY
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 flex items-center justify-center relative overflow-hidden min-h-0">
           {/* SVG Topology */}
           <svg className="w-full h-full absolute inset-0 pointer-events-none">
             {/* Links */}
-            <line x1="50%" y1="20%" x2="50%" y2="50%" className={cn("transition-all duration-500", getLinkStatus('hmi', 'switch'))} strokeWidth="2" />
-            <line x1="50%" y1="50%" x2="50%" y2="80%" className={cn("transition-all duration-500", getLinkStatus('switch', 'plc'))} strokeWidth="2" />
-            
+            <line
+              x1="50%"
+              y1="20%"
+              x2="50%"
+              y2="50%"
+              className={cn(
+                "transition-all duration-500",
+                getLinkStatus("hmi", "switch")
+              )}
+              strokeWidth="2"
+            />
+            <line
+              x1="50%"
+              y1="50%"
+              x2="50%"
+              y2="80%"
+              className={cn(
+                "transition-all duration-500",
+                getLinkStatus("switch", "plc")
+              )}
+              strokeWidth="2"
+            />
+
             {/* Attack Vector (External) */}
             {activeAttack && (
-              <line x1="80%" y1="50%" x2="50%" y2="50%" className="stroke-destructive stroke-dashed animate-dash" strokeWidth="2" />
+              <line
+                x1="80%"
+                y1="50%"
+                x2="50%"
+                y2="50%"
+                className="stroke-destructive stroke-dashed animate-dash"
+                strokeWidth="2"
+              />
             )}
           </svg>
 
@@ -101,20 +160,27 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
               <div className="h-16 w-16 rounded-lg bg-card border border-primary/50 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.2)]">
                 <Monitor className="h-8 w-8 text-primary" />
               </div>
-              <Badge variant="outline" className="bg-background/80 backdrop-blur">HMI Station</Badge>
+              <Badge
+                variant="outline"
+                className="bg-background/80 backdrop-blur"
+              >
+                HMI Station
+              </Badge>
             </div>
 
             {/* Switch Node */}
             <div className="flex items-center gap-4 w-full justify-center">
-               {activeAttack && (
+              {activeAttack && (
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center animate-in fade-in slide-in-from-right-10">
                   <div className="h-12 w-12 rounded-full bg-destructive/20 border border-destructive flex items-center justify-center animate-pulse">
                     <Zap className="h-6 w-6 text-destructive" />
                   </div>
-                  <span className="text-xs text-destructive font-mono mt-1 bg-black/50 px-1">ATTACKER</span>
+                  <span className="text-xs text-destructive font-mono mt-1 bg-black/50 px-1">
+                    ATTACKER
+                  </span>
                 </div>
               )}
-              
+
               <div className="h-12 w-12 rounded-full bg-secondary border border-border flex items-center justify-center z-20">
                 <Router className="h-6 w-6 text-muted-foreground" />
               </div>
@@ -122,19 +188,34 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
 
             {/* PLC Node */}
             <div className="flex flex-col items-center gap-2">
-              <div className={cn(
-                "h-20 w-20 rounded-lg bg-card border-2 flex items-center justify-center transition-all duration-300",
-                activeAttack === "logic-bomb" && progress > 50 ? "border-destructive bg-destructive/10" : "border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-              )}>
-                <Server className={cn(
-                  "h-10 w-10 transition-colors",
-                  activeAttack === "logic-bomb" && progress > 50 ? "text-destructive" : "text-emerald-500"
-                )} />
+              <div
+                className={cn(
+                  "h-20 w-20 rounded-lg bg-card border-2 flex items-center justify-center transition-all duration-300",
+                  activeAttack === "logic-bomb" && progress > 50
+                    ? "border-destructive bg-destructive/10"
+                    : "border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.2)]"
+                )}
+              >
+                <Server
+                  className={cn(
+                    "h-10 w-10 transition-colors",
+                    activeAttack === "logic-bomb" && progress > 50
+                      ? "text-destructive"
+                      : "text-emerald-500"
+                  )}
+                />
               </div>
               <div className="text-center">
-                <Badge variant="outline" className="bg-background/80 backdrop-blur mb-1">Siemens S7-1500</Badge>
+                <Badge
+                  variant="outline"
+                  className="bg-background/80 backdrop-blur mb-1"
+                >
+                  Siemens S7-1500
+                </Badge>
                 {activeAttack === "logic-bomb" && progress > 50 && (
-                  <div className="text-[10px] text-destructive font-bold animate-pulse">OFFLINE / REBOOTING</div>
+                  <div className="text-[10px] text-destructive font-bold animate-pulse">
+                    OFFLINE / REBOOTING
+                  </div>
                 )}
               </div>
             </div>
@@ -153,22 +234,45 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
           </CardHeader>
           <CardContent className="p-4 flex-1 min-h-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', fontSize: '12px' }}
-                  itemStyle={{ color: '#3b82f6' }}
-                  formatter={(value: number) => [`${value} pps`, 'Traffic']}
+              <LineChart
+                data={data}
+                margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#334155"
+                  opacity={0.3}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="packets" 
-                  stroke="#3b82f6" 
-                  strokeWidth={2} 
+                <XAxis
+                  dataKey="time"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={30}
+                />
+                <YAxis
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    borderColor: "#1e293b",
+                    fontSize: "12px",
+                  }}
+                  itemStyle={{ color: "#3b82f6" }}
+                  formatter={(value: number) => [`${value} pps`, "Traffic"]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="packets"
+                  stroke="#3b82f6"
+                  strokeWidth={2}
                   dot={false}
-                  isAnimationActive={false} 
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -184,22 +288,46 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
           </CardHeader>
           <CardContent className="p-4 flex-1 min-h-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', fontSize: '12px' }}
-                  itemStyle={{ color: '#f59e0b' }}
-                  formatter={(value: number) => [`${value}%`, 'CPU Load']}
+              <LineChart
+                data={data}
+                margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#334155"
+                  opacity={0.3}
                 />
-                <Line 
-                  type="step" 
-                  dataKey="cpu" 
-                  stroke="#f59e0b" 
-                  strokeWidth={2} 
+                <XAxis
+                  dataKey="time"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={30}
+                />
+                <YAxis
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  domain={[0, 100]}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    borderColor: "#1e293b",
+                    fontSize: "12px",
+                  }}
+                  itemStyle={{ color: "#f59e0b" }}
+                  formatter={(value: number) => [`${value}%`, "CPU Load"]}
+                />
+                <Line
+                  type="step"
+                  dataKey="cpu"
+                  stroke="#f59e0b"
+                  strokeWidth={2}
                   dot={false}
-                  isAnimationActive={false} 
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -215,22 +343,46 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
           </CardHeader>
           <CardContent className="p-4 flex-1 min-h-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} domain={[-120, -40]} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', fontSize: '12px' }}
-                  itemStyle={{ color: '#ef4444' }}
-                  formatter={(value: number) => [`${value} dBm`, 'Signal']}
+              <LineChart
+                data={data}
+                margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#334155"
+                  opacity={0.3}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="noise" 
-                  stroke="#ef4444" 
-                  strokeWidth={1} 
+                <XAxis
+                  dataKey="time"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={30}
+                />
+                <YAxis
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  domain={[-120, -40]}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    borderColor: "#1e293b",
+                    fontSize: "12px",
+                  }}
+                  itemStyle={{ color: "#ef4444" }}
+                  formatter={(value: number) => [`${value} dBm`, "Signal"]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="noise"
+                  stroke="#ef4444"
+                  strokeWidth={1}
                   dot={false}
-                  isAnimationActive={false} 
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -246,22 +398,45 @@ export default function AttackVisualization({ activeAttack, progress }: AttackVi
           </CardHeader>
           <CardContent className="p-4 flex-1 min-h-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
-                <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', fontSize: '12px' }}
-                  itemStyle={{ color: '#8b5cf6' }}
-                  formatter={(value: number) => [`${value} ms`, 'Latency']}
+              <LineChart
+                data={data}
+                margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#334155"
+                  opacity={0.3}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="latency" 
-                  stroke="#8b5cf6" 
-                  strokeWidth={2} 
+                <XAxis
+                  dataKey="time"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={30}
+                />
+                <YAxis
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    borderColor: "#1e293b",
+                    fontSize: "12px",
+                  }}
+                  itemStyle={{ color: "#8b5cf6" }}
+                  formatter={(value: number) => [`${value} ms`, "Latency"]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="latency"
+                  stroke="#8b5cf6"
+                  strokeWidth={2}
                   dot={false}
-                  isAnimationActive={false} 
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
