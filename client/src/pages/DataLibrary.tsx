@@ -12,8 +12,8 @@ const MOCK_DATASETS = [
   { name: "CISS", size: "1.66 GB", type: "Critical Infrastructure", status: "Ready" },
   { name: "EPIC", size: "1.50 GB", type: "Power Grid", status: "Ready" },
   { name: "WADI", size: "3.74 GB", type: "Water Distribution", status: "Ready" },
-  { name: "IoT", size: "6.65 GB", type: "IoT Network", status: "Condensing (Cloud)" },
-  { name: "SWaT", size: "17.10 GB", type: "Water Treatment", status: "Condensing (Cloud)" }
+  { name: "IoT", size: "6.65 GB", type: "IoT Network", status: "Ready" },
+  { name: "SWaT", size: "17.10 GB", type: "Water Treatment", status: "Ready" }
 ];
 
 export default function DataLibrary() {
