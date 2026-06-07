@@ -11,7 +11,7 @@ services:
       - NODE_ENV=production
       - JWT_SECRET=${JWT_SECRET:-change-me}
       - OLLAMA_BASE_URL=http://ollama:11434
-      - HERMES_MODEL=qwen2.5:0.5b
+      - HERMES_MODEL=qwen2.5:1.5b
       # Limit Node.js heap to 512MB to prevent OOM
       - NODE_OPTIONS=--max-old-space-size=512
     depends_on:
@@ -24,7 +24,7 @@ services:
     networks:
       - neoflame-net
 
-    command: ["sh", "-lc", "node dist/index.js"]
+    command: [ "sh", "-lc", "node dist/index.js" ]
 
   db:
     image: mysql:8
@@ -42,7 +42,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent" ]
       timeout: 20s
       retries: 10
     networks:
@@ -65,12 +65,7 @@ services:
       - mysql_backups:/backups
     networks:
       - neoflame-net
-    command:
-      [
-        "sh",
-        "-lc",
-        "set -euo pipefail; mkdir -p /backups; while true; do ts=$$(date -u +%Y%m%dT%H%M%SZ); file=/backups/neoflame-$$ts.sql.gz; echo \"[backup] writing $$file\"; if mysqldump -h \"$$MYSQL_HOST\" -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --databases \"$$MYSQL_DATABASE\" --single-transaction --quick --routines --events --triggers --set-gtid-purged=OFF | gzip -c > \"$$file\"; then find /backups -type f -name \"*.sql.gz\" -mtime \"+$$BACKUP_RETENTION_DAYS\" -delete || true; sleep \"$$(( $$BACKUP_INTERVAL_MINUTES * 60 ))\"; else echo \"[backup] failed; retrying in 30s\"; rm -f \"$$file\" || true; sleep 30; fi; done"
-      ]
+    command: [ "sh", "-lc", "set -euo pipefail; mkdir -p /backups; while true; do ts=$$(date -u +%Y%m%dT%H%M%SZ); file=/backups/neoflame-$$ts.sql.gz; echo \"[backup] writing $$file\"; if mysqldump -h \"$$MYSQL_HOST\" -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --databases \"$$MYSQL_DATABASE\" --single-transaction --quick --routines --events --triggers --set-gtid-purged=OFF | gzip -c > \"$$file\"; then find /backups -type f -name \"*.sql.gz\" -mtime \"+$$BACKUP_RETENTION_DAYS\" -delete || true; sleep \"$$(( $$BACKUP_INTERVAL_MINUTES * 60 ))\"; else echo \"[backup] failed; retrying in 30s\"; rm -f \"$$file\" || true; sleep 30; fi; done" ]
 
   caddy:
     image: caddy:latest
@@ -90,7 +85,6 @@ services:
       - app
     networks:
       - neoflame-net
-
 
   tailscale:
     image: tailscale/tailscale:latest
@@ -162,8 +156,7 @@ services:
         source: /var/run/docker.sock
         target: /var/run/docker.sock
         bind: {}
-
-  # ─── OLLAMA AI ENGINE (Using smaller 0.5B model to save RAM) ───
+  # ─── OLLAMA AI ENGINE ───
   ollama:
     image: ollama/ollama:latest
     container_name: neoflame-ollama
@@ -182,7 +175,7 @@ services:
       - ollama
     networks:
       - neoflame-net
-    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5:0.5b"]
+    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5:1.5b"]
 
 networks:
   neoflame-net:
