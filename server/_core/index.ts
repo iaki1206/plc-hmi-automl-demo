@@ -74,7 +74,27 @@ function getSameOrigin(req: express.Request): string | null {
   return `${proto}://${host}`;
 }
 
+import { sql } from "drizzle-orm";
+
 async function startServer() {
+  try {
+    const drizzleDb = await db.getDb();
+    if (drizzleDb) {
+      await drizzleDb.execute(sql`
+        CREATE TABLE IF NOT EXISTS \`device_threshold_overrides\` (
+          \`deviceId\` varchar(64) PRIMARY KEY,
+          \`threshold\` float NOT NULL,
+          \`reason\` text,
+          \`updatedAt\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          \`updatedBy\` int
+        );
+      `);
+      logger.info("[DB] Checked/Created device_threshold_overrides table successfully.");
+    }
+  } catch (err) {
+    logger.error("[DB] Failed to auto-migrate device_threshold_overrides", err);
+  }
+
   if (ENV.isProduction && !ENV.oAuthServerUrl && !ENV.allowInsecureNoAuth) {
     throw new Error(
       "Refusing to start in production without OAUTH_SERVER_URL. Set OAUTH_SERVER_URL, or explicitly set ALLOW_INSECURE_NOAUTH=1 (Tailscale-only/lab mode)."
