@@ -59,7 +59,7 @@ export const appRouter = router({
   mlExperiments: experimentsRouter,
   mlProvenance: provenanceRouter,
   otSettings: settingsRouter,
-  automl: automlRouter,
+  agenticAutoml: automlRouter,
   audit: router({
     list: protectedProcedure
       .input(z.object({

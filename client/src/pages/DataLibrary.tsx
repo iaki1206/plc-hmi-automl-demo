@@ -21,7 +21,7 @@ export default function DataLibrary() {
     refetchInterval: 10000 // verificam din 10 in 10 secunde
   });
   
-  const trainMutation = trpc.automl.trainDataset.useMutation();
+  const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
   const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
 
   const localNodeStatus = isLoading ? "checking" : (nodeData?.status || "offline");
