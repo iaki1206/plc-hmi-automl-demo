@@ -98,7 +98,7 @@ export default function DigitalTwin() {
                 <Button onClick={runSimulation} disabled={simulationRunning} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
                   <Play className="w-4 h-4" /> Run Simulation
                 </Button>
-                {simulationRunning && <span className="text-sm text-muted-foreground animate-pulse">Running full-scale behavioral model...</span>}
+                {simulationRunning && <span className="text-sm text-muted-foreground animate-pulse">Running full-scale behavioural model...</span>}
               </div>
 
               {simProgress > 0 && (

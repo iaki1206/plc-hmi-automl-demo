@@ -1050,7 +1050,7 @@ export default function Home() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-xl text-white">
                   <Brain className="h-6 w-6 text-indigo-400" />
-                  AutoML Defense Engine
+                  AutoML Defence Engine
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
                   Machine Learning component trained on SWaT/HAI datasets
@@ -1717,7 +1717,7 @@ export default function Home() {
                 <BarChart3 className="h-5 w-5 text-accent" />
               </div>
               <CardTitle className="font-display">Performance Metrics</CardTitle>
-              <CardDescription>Analyze detection accuracy and latency</CardDescription>
+              <CardDescription>Analyse detection accuracy and latency</CardDescription>
             </CardHeader>
           </Card>
         </Link>

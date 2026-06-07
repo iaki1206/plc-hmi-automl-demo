@@ -121,7 +121,7 @@ export default function Traffic() {
   const handleClipPacket = (packet: PacketData) => {
     clipToResearchMutation.mutate({
       title: `Traffic Analysis: ${packet.protocol} Packet #${packet.id}`,
-      content: `Analyzed traffic flow from ${packet.sourceIp}:${packet.sourcePort} to ${packet.destIp}:${packet.destPort}.\nProtocol: ${packet.protocol}\nAnomaly: ${packet.isAnomaly ? "YES" : "NO"}\nTRK25 Score: ${packet.trk25Score?.toFixed(4) || "N/A"}\nInfo: ${packet.info}`,
+      content: `Analysed traffic flow from ${packet.sourceIp}:${packet.sourcePort} to ${packet.destIp}:${packet.destPort}.\nProtocol: ${packet.protocol}\nAnomaly: ${packet.isAnomaly ? "YES" : "NO"}\nTRK25 Score: ${packet.trk25Score?.toFixed(4) || "N/A"}\nInfo: ${packet.info}`,
       sourceType: "log",
       sourceId: String(packet.id),
       metadata: {

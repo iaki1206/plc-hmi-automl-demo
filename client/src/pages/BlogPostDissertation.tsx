@@ -69,7 +69,7 @@ export default function BlogPostDissertation() {
 
         <h2 className="text-2xl font-bold text-white mt-12 mb-4 border-l-4 border-amber-500 pl-4">Memory Storage and Self-Registry</h2>
         <p>
-          How does a PLC "remember" a threat? We structured a highly optimized <strong>Threat Signature Database</strong> acting as immunological memory. A single signature footprint is reduced to just 77 bytes, allowing PLCs like the S7-1500 to store over 3,400 distinct threat profiles directly in retentive memory.
+          How does a PLC "remember" a threat? We structured a highly optimised <strong>Threat Signature Database</strong> acting as immunological memory. A single signature footprint is reduced to just 77 bytes, allowing PLCs like the S7-1500 to store over 3,400 distinct threat profiles directly in retentive memory.
         </p>
         <p>
           For "Self/Non-Self" discrimination, we implemented a <strong>Dynamic Self-Registry</strong>. Instead of static whitelists, the registry adapts to legitimate operational changes (like new equipment or logic updates) through supervised engineer approvals, preventing attackers from gradually poisoning the system.

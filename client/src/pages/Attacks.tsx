@@ -228,7 +228,7 @@ export default function Attacks() {
                 </div>
                 <div className="space-y-2">
                   <Label>Description</Label>
-                  <Textarea value={newScenario.description} onChange={e => setNewScenario(prev => ({...prev, description: e.target.value}))} placeholder="Detailed behavior of the attack..." />
+                  <Textarea value={newScenario.description} onChange={e => setNewScenario(prev => ({...prev, description: e.target.value}))} placeholder="Detailed behaviour of the attack..." />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">

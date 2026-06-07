@@ -73,7 +73,7 @@ export default function Product() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-slate-400 text-sm">Agentic OT defense with tool execution, reasoning trace viewer, memory key-value browser, and custom skill registry.</p>
+              <p className="text-slate-400 text-sm">Agentic OT defence with tool execution, reasoning trace viewer, memory key-value browser, and custom skill registry.</p>
             </CardContent>
           </Card>
           <Card className="bg-slate-900/60 border-white/10">

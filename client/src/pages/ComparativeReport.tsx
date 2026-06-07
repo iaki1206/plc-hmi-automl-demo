@@ -93,7 +93,7 @@ export default function ComparativeReport() {
             Comparative Methodology
           </h1>
           <p className="text-muted-foreground mt-1">
-            Analyze validated performance and run what-if simulations.
+            Analyse validated performance and run what-if simulations.
           </p>
         </div>
         <div className="flex bg-muted/50 p-1 rounded-lg border border-border">

@@ -1,7 +1,7 @@
 <div align="center">
 
 # 🔥 NeoFlame.tech
-### ICS Anomaly Detection Platform
+### ICS Anomaly Detection Platform & Copilot
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](https://neoflame.tech)
@@ -17,9 +17,11 @@
 
 ---
 
-NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend, featuring a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards. 
+## 📖 Introduction
 
-To ensure industrial-grade security, the production and staging VPS instances are isolated and accessible only via a private **Tailscale VPN** overlay network. This configuration guarantees that deployment and administrative SSH channels are not exposed to the public internet.
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5:7b-64k` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend. It features a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards. 
+
+To ensure industrial-grade security, the production and staging VPS instances are isolated and accessible only via a private **Tailscale VPN** overlay network. This configuration guarantees that deployment and administrative SSH channels are never exposed to the public internet.
 
 ---
 
@@ -130,7 +132,7 @@ To run the Hermes AI engine locally, you must configure Ollama, pull the require
 
 NeoFlame relies on standard academic datasets to benchmark detection rates against industrial processes. The platform features an **Interactive Ingestion Pipeline** demonstrating:
 1. Schema Validation (FIT101, LIT101)
-2. Stabilization Dropping (2,160 samples)
+2. Stabilisation Dropping (2,160 samples)
 3. MinMax Normalisation & Sliding Window (60 timesteps)
 4. Label Encoding & Stratified Split
 
@@ -297,7 +299,7 @@ NeoFlame enforces honesty and objective clarity in its academic reporting.
 
 - **Demo mode:** Communicated clearly in the UI using toast alerts indicating simulated playback.
 - **eBPF fallback:** Honestly reported in status widgets as "*eBPF inactive — Running in degraded / libpcap fallback mode*".
-- **Walkthrough:** Documented in [walkthrough.md](file:///C:/Users/iaki/.gemini/antigravity-ide/brain/fcbab64f-3e5d-40d0-ad18-0e99d73bc1e8/walkthrough.md).
+- **Walkthrough:** Documented in project artifacts.
 
 ---
 
@@ -318,8 +320,6 @@ Guidelines for pre-defence preparation:
 
 ---
 
-
 ## ⚖️ License
 
 Proprietary / All Rights Reserved.
-

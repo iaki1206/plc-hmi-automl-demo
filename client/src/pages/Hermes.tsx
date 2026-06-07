@@ -98,7 +98,7 @@ export default function HermesPage() {
             <h1 className="text-3xl font-display font-bold text-foreground tracking-tight flex items-center gap-3">
               Hermes Copilot
               <Badge variant="outline" className="bg-indigo-500/10 text-indigo-400 border-indigo-500/30">
-                Agentic OT Defense
+                Agentic OT Defence
               </Badge>
             </h1>
             <p className="text-muted-foreground mt-1">

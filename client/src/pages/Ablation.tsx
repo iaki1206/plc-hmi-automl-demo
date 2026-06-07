@@ -57,7 +57,7 @@ const ABLATION_DATA = [
     fpr: 0.012,
     latency: 1.5,
     status: "Manual Response (Slow)",
-    change: "Equal Metrics, Slow Defense",
+    change: "Equal Metrics, Slow Defence",
     color: "text-blue-400"
   }
 ];

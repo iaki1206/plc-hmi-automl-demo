@@ -397,8 +397,8 @@ export default function Architecture() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
                 <p>Recent firmware versions for Siemens S7-1500 (starting with v2.9 and v3.0+) introduced full communication encryption based on TLS certificates and hardware correlation (Secure Communication architecture).</p>
-                <p><strong className="text-rose-300">The Real Problem:</strong> If the application claims to perform deep packet inspection (DPI) on the adaptive layer to analyze telemetry, it cannot do so natively on an encrypted stream without holding the private keys of the PLC or the engineering station (TIA Portal).</p>
-                <p><strong className="text-rose-300">Functional Failure:</strong> In the absence of these keys, the adaptive layer becomes completely blind, only able to analyze network metadata (IPs, ports, timings), drastically reducing Machine Learning accuracy. Any claim related to detailed external register parsing on new firmware is technically false without an explicit Key Management System.</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> If the application claims to perform deep packet inspection (DPI) on the adaptive layer to analyse telemetry, it cannot do so natively on an encrypted stream without holding the private keys of the PLC or the engineering station (TIA Portal).</p>
+                <p><strong className="text-rose-300">Functional Failure:</strong> In the absence of these keys, the adaptive layer becomes completely blind, only able to analyse network metadata (IPs, ports, timings), drastically reducing Machine Learning accuracy. Any claim related to detailed external register parsing on new firmware is technically false without an explicit Key Management System.</p>
               </CardContent>
             </Card>
 
@@ -408,7 +408,7 @@ export default function Architecture() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
                 <p>The Innate Layer relies on code integrity verification by running SHA-256 hashes on program blocks (OBs, FBs).</p>
-                <p><strong className="text-rose-300">The Real Problem:</strong> The processing resources of an S7-1500 PLC are optimized for real-time boolean logic execution, not for intensive cryptographic operations. If the security module runs natively in the PLC and frequently calculates the hash of large code blocks, the scan cycle (OB1 scan time) will be massively prolonged.</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> The processing resources of an S7-1500 PLC are optimised for real-time boolean logic execution, not for intensive cryptographic operations. If the security module runs natively in the PLC and frequently calculates the hash of large code blocks, the scan cycle (OB1 scan time) will be massively prolonged.</p>
                 <p><strong className="text-rose-300">Functional Failure:</strong> Exceeding the maximum allocated cycle time (e.g., 150ms) will automatically throw the PLC into the STOP state for safety reasons. Thus, the security module itself becomes the instrument through which an attacker causes a Denial of Service on the industrial process, with the production halt being self-inflicted by the integrity check algorithm.</p>
               </CardContent>
             </Card>
@@ -430,7 +430,7 @@ export default function Architecture() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
                 <p>The system aims to continuously learn data streams to adapt to factory changes.</p>
-                <p><strong className="text-rose-300">The Real Problem:</strong> If an attacker gains network access and injects small anomalies exactly during startup phases or during a maintenance procedure, the system will absorb this data as legitimate operational behavior.</p>
+                <p><strong className="text-rose-300">The Real Problem:</strong> If an attacker gains network access and injects small anomalies exactly during startup phases or during a maintenance procedure, the system will absorb this data as legitimate operational behaviour.</p>
                 <p><strong className="text-rose-300">Functional Failure:</strong> This poisons the model (Model Poisoning). In the subsequent stable phase, the system will consider the actual attack as the normal state of the factory, completely nullifying the utility of the adaptive layer.</p>
               </CardContent>
             </Card>

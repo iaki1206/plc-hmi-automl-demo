@@ -257,7 +257,7 @@ export default function Explainability() {
         <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>
             <strong className="text-foreground">Algorithm:</strong> TreeExplainer for Random Forest classifier 
-            (optimized for tree-based models with polynomial time complexity).
+            (optimised for tree-based models with polynomial time complexity).
           </p>
           <p>
             <strong className="text-foreground">Interpretation:</strong> Positive SHAP values push the prediction 

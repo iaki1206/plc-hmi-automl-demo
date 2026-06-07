@@ -161,7 +161,7 @@ export default function EdgePerformance() {
             High Volume Latency & Security (Stress Test)
           </CardTitle>
           <CardDescription className="text-orange-200/60">
-            Behavior analysis under extreme loads and edge model resilience
+            Behaviour analysis under extreme loads and edge model resilience
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6 space-y-4">
