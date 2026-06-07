@@ -57,12 +57,12 @@ jobs:
 
             echo "⏳ Waiting for app to start..."
             for i in 1 2 3 4 5 6 7 8 9 10; do
-              curl -sf http://localhost:3000/api/neo/status && break
+              curl -sf http://localhost:3000/health && break
               echo "Retrying in 5 seconds... ($i/10)"
               sleep 5
             done
             
-            if ! curl -sf http://localhost:3000/api/neo/status; then
+            if ! curl -sf http://localhost:3000/health; then
               echo "❌ Healthcheck failed. Docker logs:"
               docker logs --tail 100 neoflame-app
               exit 1

@@ -22,7 +22,7 @@ services:
     networks:
       - neoflame-net
 
-    command: ["sh", "-lc", "npx drizzle-kit migrate || true; node dist/index.js"]
+    command: ["sh", "-lc", "npx drizzle-kit push || true; node dist/index.js"]
 
   db:
     image: mysql:8
