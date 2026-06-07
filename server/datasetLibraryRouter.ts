@@ -1,4 +1,4 @@
-import { protectedProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { exec } from "child_process";
 import util from "util";
@@ -8,7 +8,7 @@ import fs from "fs";
 const execPromise = util.promisify(exec);
 
 export const datasetLibraryRouter = router({
-  listAvailable: protectedProcedure.query(async () => {
+  listAvailable: publicProcedure.query(async () => {
     const datasetDir = path.join(process.cwd(), "datasets");
     if (!fs.existsSync(datasetDir))
       fs.mkdirSync(datasetDir, { recursive: true });

@@ -23,12 +23,10 @@ const HERMES_API_KEY =
 function requireHermesKey(req: Request, res: Response): boolean {
   const key = req.headers["x-hermes-key"] ?? req.query.key;
   if (key !== HERMES_API_KEY) {
-    res
-      .status(401)
-      .json({
-        error: "Invalid Hermes API key",
-        hint: "Set X-Hermes-Key header",
-      });
+    res.status(401).json({
+      error: "Invalid Hermes API key",
+      hint: "Set X-Hermes-Key header",
+    });
     return false;
   }
   return true;
@@ -440,12 +438,10 @@ hermesRouter.post("/scan", async (req: Request, res: Response) => {
   }
 
   if (!/^[0-9a-zA-Z./,\-]+$/.test(target)) {
-    res
-      .status(400)
-      .json({
-        ok: false,
-        error: "Invalid target — accepted: IP/CIDR/Hostname",
-      });
+    res.status(400).json({
+      ok: false,
+      error: "Invalid target — accepted: IP/CIDR/Hostname",
+    });
     return;
   }
 

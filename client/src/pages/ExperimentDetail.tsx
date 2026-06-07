@@ -346,13 +346,11 @@ export default function ExperimentDetail() {
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
-                        data={[...runs]
-                          .reverse()
-                          .map((r, i) => ({
-                            name: `Run ${i + 1}`,
-                            f1: (r.f1Score || 0) * 100,
-                            auc: ((r.rocAuc as number) || 0) * 100,
-                          }))}
+                        data={[...runs].reverse().map((r, i) => ({
+                          name: `Run ${i + 1}`,
+                          f1: (r.f1Score || 0) * 100,
+                          auc: ((r.rocAuc as number) || 0) * 100,
+                        }))}
                       >
                         <defs>
                           <linearGradient

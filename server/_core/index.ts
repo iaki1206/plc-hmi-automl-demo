@@ -241,12 +241,10 @@ async function startServer() {
         return;
       }
 
-      res
-        .status(429)
-        .json({
-          error:
-            "Too many requests from this IP, please try again after 15 minutes",
-        });
+      res.status(429).json({
+        error:
+          "Too many requests from this IP, please try again after 15 minutes",
+      });
     },
   });
 

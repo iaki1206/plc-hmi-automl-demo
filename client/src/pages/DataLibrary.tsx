@@ -29,7 +29,7 @@ export default function DataLibrary() {
     }
   );
 
-  const { data: libraryDatasets, refetch } =
+  const { data: libraryDatasets, refetch, isLoading: isDatasetsLoading } =
     trpc.datasetLibrary.listAvailable.useQuery(undefined, {
       refetchInterval: 2000,
     });
@@ -115,7 +115,24 @@ export default function DataLibrary() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {libraryDatasets?.map((ds, i) => (
+                {isDatasetsLoading ? (
+                  <div className="space-y-4">
+                    {[1, 2].map((i) => (
+                      <div key={i} className="flex items-center justify-between p-4 rounded-lg border bg-card animate-pulse">
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-full bg-primary/10" />
+                          <div className="space-y-2">
+                            <div className="h-4 w-48 bg-primary/20 rounded" />
+                            <div className="h-3 w-64 bg-muted rounded" />
+                            <div className="h-3 w-32 bg-muted rounded" />
+                          </div>
+                        </div>
+                        <div className="h-8 w-24 bg-primary/20 rounded" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  libraryDatasets?.map((ds, i) => (
                   <div
                     key={ds.id}
                     className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
@@ -195,7 +212,8 @@ export default function DataLibrary() {
                       )}
                     </div>
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
