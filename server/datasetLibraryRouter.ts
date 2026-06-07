@@ -18,58 +18,63 @@ export const datasetLibraryRouter = router({
         name: "BATADAL Water System",
         desc: "Cyber-Physical Water Distribution Dataset",
         tags: ["ICS", "Water"],
+        defaultSize: "5.2 GB",
       },
       Blaq_0: {
         name: "Blaq Botnet",
         desc: "IoT malware network traffic captures",
         tags: ["IoT", "Malware"],
+        defaultSize: "2.1 GB",
       },
       CISS: {
         name: "CISS Power Grid",
         desc: "SCADA Power Grid testbed data",
         tags: ["ICS", "Power"],
+        defaultSize: "1.5 GB",
       },
       EPIC: {
         name: "EPIC Power Generation",
         desc: "Electric Power Generation Dataset",
         tags: ["ICS", "Power"],
+        defaultSize: "3.8 GB",
       },
       IoT: {
         name: "IoT Network Captures",
         desc: "General IoT Network Traffic",
         tags: ["IoT", "Network"],
+        defaultSize: "8.4 GB",
       },
       Swat: {
         name: "SWaT Water Treatment",
         desc: "Singapore Water Trust dataset (Full)",
         tags: ["ICS", "Water"],
+        defaultSize: "14 GB",
       },
       WADI: {
         name: "WADI Water Distribution",
         desc: "Water Distribution (WADI) dataset",
         tags: ["ICS", "Water"],
+        defaultSize: "10 GB",
       },
     };
 
     const datasets = [];
 
-    // Check actual folders
-    const items = fs.readdirSync(datasetDir, { withFileTypes: true });
-    for (const item of items) {
-      if (item.isDirectory() && metadataMap[item.name]) {
-        datasets.push({
-          id: item.name,
-          name: metadataMap[item.name].name,
-          description: metadataMap[item.name].desc,
-          size: "Available Locally",
-          tags: metadataMap[item.name].tags,
-          status: "Ready",
-        });
-      }
+    // Always push the main datasets
+    for (const key of Object.keys(metadataMap)) {
+      const isLocal = fs.existsSync(path.join(datasetDir, key));
+      datasets.push({
+        id: key,
+        name: metadataMap[key].name,
+        description: metadataMap[key].desc,
+        size: isLocal ? "Available Locally" : metadataMap[key].defaultSize,
+        tags: metadataMap[key].tags,
+        status: isLocal ? "Ready" : "Condensing (Cloud)",
+      });
     }
 
     // Add mini fallbacks if the user is on VPS without the heavy folders
-    if (!datasets.find(d => d.id === "Swat")) {
+    if (!fs.existsSync(path.join(datasetDir, "Swat"))) {
       const isSwatReady = fs.existsSync(path.join(datasetDir, "swat-mini.csv"));
       datasets.push({
         id: "swat-mini",
@@ -82,7 +87,7 @@ export const datasetLibraryRouter = router({
       });
     }
 
-    if (!datasets.find(d => d.id === "IoT")) {
+    if (!fs.existsSync(path.join(datasetDir, "IoT"))) {
       const isIotReady = fs.existsSync(path.join(datasetDir, "iot-mini.csv"));
       datasets.push({
         id: "iot-mini",
