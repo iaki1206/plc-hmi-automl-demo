@@ -23,13 +23,15 @@ export default function DataLibrary() {
   
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
   const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
+  const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
 
   const localNodeStatus = isLoading ? "checking" : (nodeData?.status || "offline");
 
-  const handleTrain = async (datasetName: string) => {
+  const handleStartAgent = async () => {
+    if (!selectedDataset) return;
     try {
-      setTrainingDataset(datasetName);
-      await trainMutation.mutateAsync({ datasetName });
+      setTrainingDataset(selectedDataset);
+      await trainMutation.mutateAsync({ datasetName: selectedDataset });
       // The mutation returns immediately while Python runs in the background.
     } catch (err) {
       console.error("Failed to start training", err);
@@ -98,9 +100,9 @@ export default function DataLibrary() {
                       </Badge>
                       <Button 
                         size="sm" 
-                        variant="secondary" 
+                        variant={selectedDataset === ds.name ? "default" : "secondary"} 
                         className="gap-2"
-                        onClick={() => handleTrain(ds.name)}
+                        onClick={() => setSelectedDataset(ds.name)}
                         disabled={trainingDataset !== null}
                       >
                         {trainingDataset === ds.name ? (
@@ -108,7 +110,7 @@ export default function DataLibrary() {
                         ) : (
                           <Play className="w-4 h-4" />
                         )}
-                        {trainingDataset === ds.name ? "Agent Coding..." : "Train"}
+                        {trainingDataset === ds.name ? "Agent Coding..." : (selectedDataset === ds.name ? "Selected" : "Select")}
                       </Button>
                     </div>
                   </div>
@@ -145,8 +147,17 @@ export default function DataLibrary() {
                 )}
               </div>
 
-              <Button className="w-full gap-2 mt-4" size="lg">
-                <Network className="w-5 h-5" /> Start AutoML Agent
+              <Button 
+                className="w-full gap-2 mt-4" 
+                size="lg"
+                disabled={!selectedDataset || trainingDataset !== null}
+                onClick={handleStartAgent}
+              >
+                {trainingDataset !== null ? (
+                  <><RefreshCw className="w-5 h-5 animate-spin" /> Agent is Running...</>
+                ) : (
+                  <><Network className="w-5 h-5" /> Start AutoML Agent</>
+                )}
               </Button>
             </CardContent>
           </Card>
