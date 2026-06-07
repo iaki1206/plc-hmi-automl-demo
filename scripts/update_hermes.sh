@@ -4,32 +4,32 @@ set -e
 # ==========================================
 # Auto-Update Script for Hermes Agent
 # ==========================================
-# Acest script este acum rulat automat din containerul "hermes-updater"
+# This script is now automatically run from the "hermes-updater" container
 
 PROJECT_DIR="/app"
 HERMES_DIR="$PROJECT_DIR/hermes-agent"
 
-echo "[$(date -u +%Y%m%dT%H%M%SZ)] Începere actualizare Hermes Agent..."
+echo "[$(date -u +%Y%m%dT%H%M%SZ)] Starting Hermes Agent update..."
 
 cd "$HERMES_DIR"
 
-# Salvează hash-ul commit-ului curent
+# Save current commit hash
 CURRENT_COMMIT=$(git rev-parse HEAD)
 
-# Preia ultimele modificări
+# Fetch latest changes
 git fetch origin main
 LATEST_COMMIT=$(git rev-parse origin/main)
 
 if [ "$CURRENT_COMMIT" = "$LATEST_COMMIT" ]; then
-    echo "Hermes Agent este deja la ultima versiune ($CURRENT_COMMIT)."
+    echo "Hermes Agent is already at the latest version ($CURRENT_COMMIT)."
 else
-    echo "Actualizare disponibilă! ($CURRENT_COMMIT -> $LATEST_COMMIT)"
+    echo "Update available! ($CURRENT_COMMIT -> $LATEST_COMMIT)"
     git pull origin main
     
-    echo "Recompilare și relansare container Docker..."
+    echo "Rebuilding and restarting Docker container..."
     cd "$PROJECT_DIR"
     docker compose build hermes
     docker compose up -d hermes
     
-    echo "Actualizare finalizată cu succes!"
+    echo "Update completed successfully!"
 fi
