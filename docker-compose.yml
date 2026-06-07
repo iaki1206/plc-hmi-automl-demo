@@ -12,6 +12,8 @@ services:
       - JWT_SECRET=${JWT_SECRET:-change-me}
       - OLLAMA_BASE_URL=http://ollama:11434
       - HERMES_MODEL=qwen2.5:1.5b
+      # Limit Node.js heap to 512MB to prevent OOM
+      - NODE_OPTIONS=--max-old-space-size=512
     depends_on:
       db:
         condition: service_healthy
@@ -28,6 +30,8 @@ services:
     image: mysql:8
     container_name: neoflame-db
     restart: always
+    # Limit InnoDB buffer to 128MB (default is 128M but good to be explicit for small VPS)
+    command: --innodb-buffer-pool-size=128M --max-connections=100
     environment:
       - MYSQL_DATABASE=${MYSQL_DATABASE:-neoflame}
       - MYSQL_USER=${MYSQL_USER:-neoflame}
@@ -159,25 +163,29 @@ services:
         target: /var/run/docker.sock
         bind: {}
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: neoflame-ollama
-    restart: always
-    volumes:
-      - ollama_models:/root/.ollama
-    networks:
-      - neoflame-net
-
-  ollama-init:
-    image: ollama/ollama:latest
-    container_name: neoflame-ollama-init
-    environment:
-      - OLLAMA_HOST=http://ollama:11434
-    depends_on:
-      - ollama
-    networks:
-      - neoflame-net
-    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5:1.5b"]
+  # ─── OLLAMA AI ENGINE (Commented out to save 1.5GB+ RAM on VPS) ───
+  # If you upgrade your VPS with more RAM (4GB+), uncomment these 2 services.
+  # The Copilot will automatically fallback to 'Simulated Mode' when these are disabled.
+  #
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: neoflame-ollama
+  #   restart: always
+  #   volumes:
+  #     - ollama_models:/root/.ollama
+  #   networks:
+  #     - neoflame-net
+  #
+  # ollama-init:
+  #   image: ollama/ollama:latest
+  #   container_name: neoflame-ollama-init
+  #   environment:
+  #     - OLLAMA_HOST=http://ollama:11434
+  #   depends_on:
+  #     - ollama
+  #   networks:
+  #     - neoflame-net
+  #   entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5:1.5b"]
 
 networks:
   neoflame-net:
