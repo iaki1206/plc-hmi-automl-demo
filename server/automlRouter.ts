@@ -51,7 +51,7 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "qwen2.5-coder:7b",
+            model: ENV.hermesModel,
             prompt: prompt,
             stream: false
           })
