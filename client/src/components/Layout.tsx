@@ -254,18 +254,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ],
       },
 
-      // ── HERMES AI AGENT ───────────────────────────────────────────
-      {
-        title: "HERMES AI AGENT",
-        icon: Brain,
-        borderAccent: "border-violet-500/40",
-        dotAccent: "bg-violet-400",
-        items: [
-          { href: "/hermes", icon: LayoutDashboard, label: "Hermes Dashboard" },
-          { href: "/hermes/memory", icon: Database, label: "Memory Browser" },
-          { href: "/hermes/logs", icon: FileText, label: "Decision Logs" },
-        ],
-      },
+
 
       // ── GOVERNANCE ──────────────────────────────────────────────────
       {
@@ -511,55 +500,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
           
           <div className="flex items-center gap-4">
-            {/* Hermes AI Agent status dropdown */}
-            <div className="relative">
-              <button 
-                onClick={() => setHermesDropdownOpen(!hermesDropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border bg-slate-900/50 hover:bg-slate-900/80 transition-all font-mono text-xs select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className={cn("w-2 h-2 rounded-full animate-pulse", hermesStatus?.isOllamaActive ? "bg-emerald-500 shadow-[0_0_8px_#10b981]" : "bg-rose-500 shadow-[0_0_8px_#f43f5e]")} />
-                  <span className="font-bold text-white">Hermes {hermesStatus?.isOllamaActive ? 'Active' : 'Offline'}</span>
-                </div>
-                <span className="text-slate-500">|</span>
-                <span className="text-indigo-400 font-semibold">{hermesStatus?.decisionsCount ?? 0} decisions today</span>
-                <ChevronDown className={cn("w-3.5 h-3.5 text-slate-500 transition-transform", hermesDropdownOpen ? "rotate-180" : "")} />
-              </button>
 
-              {hermesDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-800 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-xl z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="flex items-center justify-between pb-2 border-b border-white/5 mb-3">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Last Decision</span>
-                    <Link href="/hermes/logs" onClick={() => setHermesDropdownOpen(false)}>
-                      <span className="text-[10px] text-indigo-400 hover:text-indigo-300 font-bold cursor-pointer hover:underline">View Logs →</span>
-                    </Link>
-                  </div>
-                  {hermesStatus?.lastDecision ? (
-                    <Link href="/hermes/logs" onClick={() => setHermesDropdownOpen(false)}>
-                      <div className="space-y-2 cursor-pointer hover:bg-white/5 p-2 rounded-lg transition-colors text-left">
-                        <div className="flex justify-between items-center text-[10px]">
-                          <span className="text-slate-400 font-mono">
-                            Just now
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400 font-mono text-[9px]">
-                            {hermesStatus.lastDecision.action}
-                          </span>
-                        </div>
-                        <p className="text-xs text-white font-medium line-clamp-2 leading-tight">
-                          {hermesStatus.lastDecision.trigger}
-                        </p>
-                        <div className="pt-1.5 border-t border-white/5 flex justify-between items-center text-[10px] mt-1">
-                          <span className="text-slate-500">Tool/Skill:</span>
-                          <code className="text-indigo-400 text-[9px] font-mono">{hermesStatus.lastDecision.tool}</code>
-                        </div>
-                      </div>
-                    </Link>
-                  ) : (
-                    <p className="text-xs text-slate-500 italic">No decisions recorded today.</p>
-                  )}
-                </div>
-              )}
-            </div>
 
             {/* Notifications & Chat */}
             <div className="flex items-center gap-2 mr-2">
@@ -574,11 +515,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </a>
             </div>
 
-            <div className="hidden md:block text-right">
-              <p className="text-xs text-muted-foreground font-mono">CURRENT TARGET</p>
-              <p className="text-sm font-bold text-primary font-display">SIEMENS S7-1500</p>
-            </div>
-            <div className="h-8 w-px bg-border mx-2 hidden md:block"></div>
+
             <Whiteboard />
           </div>
         </header>

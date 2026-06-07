@@ -737,44 +737,42 @@ export default function Home() {
           </Card>
         </Link>
 
-        {/* Card 5: Hermes Logs */}
-        <Link href="/hermes/logs">
-          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-purple-500/50 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-purple-500 via-pink-500 to-purple-500" />
+        {/* Card 5: Data Library */}
+        <Link href="/data-library">
+          <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-violet-500/50 hover:shadow-[0_0_30px_rgba(139,92,246,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-violet-500 via-fuchsia-500 to-violet-500" />
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">🔮</span>
-                  <CardTitle className="text-lg font-bold text-white group-hover:text-purple-400 transition-colors font-display">Hermes Logs</CardTitle>
+                  <span className="text-2xl">📚</span>
+                  <CardTitle className="text-lg font-bold text-white group-hover:text-violet-400 transition-colors font-display">Data Library</CardTitle>
                 </div>
-                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-purple-500/10 border-purple-500/30 text-purple-300">
-                  Agent Decisions
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider bg-violet-500/10 border-violet-500/30 text-violet-300">
+                  Datasets
                 </Badge>
               </div>
-              <CardDescription className="text-xs text-slate-400">Real-time decisions, reasoning & context memory logs</CardDescription>
+              <CardDescription className="text-xs text-slate-400">Manage PCAP, CSV datasets and trigger AutoML pipelines</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col justify-between pt-2">
               <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Agent Status:</span>
-                  <span className="text-purple-400 font-bold">{hermesState?.agentStatus || 'Monitoring'}</span>
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Ready Datasets:</span>
+                  <span className="text-violet-400 font-bold">Available</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Quarantine:</span>
-                  <span className={hermesState?.quarantineMode ? 'text-rose-400 font-bold' : 'text-slate-400'}>
-                    {hermesState?.quarantineMode ? 'ENABLED' : 'DISABLED'}
-                  </span>
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">AutoML Status:</span>
+                  <span className="text-emerald-400 font-bold">Ready</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Active Alerts:</span>
-                  <span className="text-white">{hermesState?.activeAlerts ?? 0}</span>
+                  <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Access:</span>
+                  <span className="text-white">Full</span>
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                <span className="text-xs text-purple-400 font-bold group-hover:underline flex items-center gap-1">
-                  [View Logs]
+                <span className="text-xs text-violet-400 font-bold group-hover:underline flex items-center gap-1">
+                  [View Library]
                 </span>
-                <ArrowRight className="w-3.5 h-3.5 text-purple-400 transform group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 text-violet-400 transform group-hover:translate-x-1 transition-transform" />
               </div>
             </CardContent>
           </Card>
