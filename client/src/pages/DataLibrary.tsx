@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw, ChevronRight } from "lucide-react";
-import { motion } from "framer-motion";
+import { Database, Server, Cpu, HardDrive, Network, Play, RefreshCw } from "lucide-react";
 
 // Datele mockate extrase din scanarea folderului tau Resurse
 const MOCK_DATASETS = [
@@ -68,12 +67,10 @@ export default function DataLibrary() {
             <CardContent>
               <div className="space-y-4">
                 {MOCK_DATASETS.map((ds, i) => (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.1 }}
+                  <div 
                     key={ds.name} 
-                    className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
+                    className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
+                    style={{ animationDelay: `${i * 100}ms`, animationFillMode: 'both' }}
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -92,7 +89,7 @@ export default function DataLibrary() {
                         <Play className="w-4 h-4" /> Train
                       </Button>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </CardContent>
