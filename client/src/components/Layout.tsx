@@ -245,11 +245,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         borderAccent: "border-indigo-500/40",
         dotAccent: "bg-indigo-400",
         items: [
-          { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
           { href: "/data-library", icon: Database, label: "Universal Data Library", badge: "NEW" },
-          { href: "/experiments", icon: FlaskConical, label: "ML Experiments", badge: "AI" },
           { href: "/data-ingestion", icon: HardDriveUpload, label: "Data Ingestion" },
           { href: "/dataset-loader", icon: Database, label: "Dataset Manager" },
+          { href: "/automl", icon: Server, label: "AutoML Engine", badge: "SHAP" },
+          { href: "/experiments", icon: FlaskConical, label: "ML Experiments", badge: "AI" },
           { href: "/edge-optimization", icon: Radio, label: "Edge Agents" },
         ],
       },
