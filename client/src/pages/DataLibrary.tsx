@@ -114,8 +114,7 @@ export default function DataLibrary() {
               </CardTitle>
               <CardDescription>
                 <div className="text-sm text-slate-400">
-                  <span className="text-emerald-400 font-bold">ColdData</span> /{" "}
-                  <span className="text-amber-400 font-bold">RawData</span>
+                  <span className="text-emerald-400 font-bold">Cold-Data</span>
                   <br />
                   Massive ICS security datasets available for AutoML Training.
                 </div>
