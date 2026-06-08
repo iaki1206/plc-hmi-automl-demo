@@ -99,6 +99,21 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
         detached: true,
         stdio: "ignore", // Ignore stdout/err to let it run in background safely
       });
+
+      child.on("error", (err) => {
+        logger.error(`[AutoML] Failed to spawn python process: ${err.message}. Trying python3...`);
+        // Fallback to python3
+        const child3 = spawn("python3", [scriptPath], {
+          cwd: process.cwd(),
+          detached: true,
+          stdio: "ignore",
+        });
+        child3.on("error", (err3) => {
+           logger.error(`[AutoML] Failed to spawn python3 process: ${err3.message}`);
+        });
+        child3.unref();
+      });
+
       child.unref();
 
       return {
