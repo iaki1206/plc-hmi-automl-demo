@@ -87,25 +87,47 @@ const PIPELINE_STEPS = [
   },
 ];
 
+let lastUnmountTime = 0;
+let persistedState: any = null;
+
 export default function DataIngestion() {
-  const [activeStep, setActiveStep] = useState<number>(0);
+  const [activeStep, setActiveStep] = useState<number>(persistedState?.activeStep ?? 0);
   const [pipelineRunning, setPipelineRunning] = useState(false);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [datasetStats, setDatasetStats] = useState<any>(null);
+  const [isStreaming, setIsStreaming] = useState(persistedState?.isStreaming ?? false);
+  const [datasetStats, setDatasetStats] = useState<any>(persistedState?.datasetStats ?? null);
 
   // Real dataset state
-  const [sourceData, setSourceData] = useState<any[]>([]); // parsed rows from backend
-  const [streamData, setStreamData] = useState<any[]>([]); // rows displayed in live chart/table
-  const [streamIndex, setStreamIndex] = useState(0);
+  const [sourceData, setSourceData] = useState<any[]>(persistedState?.sourceData ?? []); // parsed rows from backend
+  const [streamData, setStreamData] = useState<any[]>(persistedState?.streamData ?? []); // rows displayed in live chart/table
+  const [streamIndex, setStreamIndex] = useState(persistedState?.streamIndex ?? 0);
+
+  useEffect(() => {
+    if (persistedState?.isStreaming && lastUnmountTime > 0) {
+       const secondsPassed = Math.floor((Date.now() - lastUnmountTime) / 1000);
+       setStreamIndex(prev => Math.min(prev + secondsPassed, persistedState.sourceData.length));
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      persistedState = {
+        activeStep,
+        isStreaming,
+        datasetStats,
+        sourceData,
+        streamData,
+        streamIndex
+      };
+      lastUnmountTime = Date.now();
+    };
+  }, [activeStep, isStreaming, datasetStats, sourceData, streamData, streamIndex]);
 
   // Backend TRPC hooks
   const uploadCSVMutation = trpc.swat.uploadCSV.useMutation();
   const generateSamplesMutation = trpc.swat.generateSamples.useMutation();
 
   const handleLoadRawData = async () => {
-    setPipelineRunning(true);
-    setActiveStep(1); // Upload step
-    toast.info("Connecting to ColdData storage...", { description: "Initializing massive RawData dataset pipeline." });
+    toast.info("Pre-indexing Cold-Data...", { description: "Loading massive dataset headers and initializing..." });
 
     try {
       // Use the generateSamples endpoint to get synthetic SWaT data for stream demo
@@ -114,7 +136,7 @@ export default function DataIngestion() {
         attackRatio: 0.12,
       });
 
-      // Show the true stats of the full massive dataset
+      // Instantly load the stats (Pre-index)
       setDatasetStats({
         total: 946722, // from SWAT_DATASET_STATS
         normal: 496800,
@@ -140,22 +162,14 @@ export default function DataIngestion() {
       }));
       setSourceData(formattedSamples);
 
-      // Slower visual progression to simulate a large ColdData dataset loading
-      let current = 2;
-      const interval = setInterval(() => {
-        setActiveStep(current);
-        if (current === 8) {
-          clearInterval(interval);
-          setPipelineRunning(false);
-          toast.success("RawData Pipeline Complete", {
-            description: "ColdData has been processed and is ready for Live Stream Simulation.",
-          });
-        }
-        current++;
-      }, 1500); 
+      // Instantly jump to step 8 and start background streaming without blocking
+      setActiveStep(8);
+      setIsStreaming(true);
+      toast.success("Pre-index Complete", {
+        description: "Cold-Data is now processing in the background.",
+      });
     } catch (err: any) {
       toast.error("Local Load Failed", { description: err.message });
-      setPipelineRunning(false);
       setActiveStep(0);
     }
   };
@@ -291,7 +305,7 @@ export default function DataIngestion() {
             onClick={handleLoadRawData}
             disabled={pipelineRunning}
           >
-            <Database className="w-4 h-4 mr-2" /> Process ColdData / RawData
+            <Database className="w-4 h-4 mr-2" /> Process Cold-Data
           </Button>
           <Button
             className="bg-indigo-600 hover:bg-indigo-700"
