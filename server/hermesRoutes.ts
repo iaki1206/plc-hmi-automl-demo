@@ -906,6 +906,16 @@ hermesRouter.post("/ask", async (req: Request, res: Response) => {
   const t0 = Date.now();
 
   try {
+    // Fast ping check to see if Ollama is online (prevents 60s lag when offline)
+    try {
+      const pingCtrl = new AbortController();
+      const pingTimeout = setTimeout(() => pingCtrl.abort(), 2000);
+      await fetch(ENV.ollamaBaseUrl, { method: "GET", signal: pingCtrl.signal });
+      clearTimeout(pingTimeout);
+    } catch (pingErr) {
+      throw new Error("Ollama server unreachable (Ping failed)");
+    }
+
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 60_000);
 
@@ -1051,6 +1061,16 @@ hermesRouter.post("/asset-suggest", async (req: Request, res: Response) => {
   );
 
   try {
+    // Fast ping check
+    try {
+      const pingCtrl = new AbortController();
+      const pingTimeout = setTimeout(() => pingCtrl.abort(), 2000);
+      await fetch(ENV.ollamaBaseUrl, { method: "GET", signal: pingCtrl.signal });
+      clearTimeout(pingTimeout);
+    } catch (pingErr) {
+      throw new Error("Ollama server unreachable");
+    }
+
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 300_000);
 
@@ -1202,6 +1222,16 @@ hermesRouter.post("/drift-explain", async (req: Request, res: Response) => {
   const t0 = Date.now();
 
   try {
+    // Fast ping check
+    try {
+      const pingCtrl = new AbortController();
+      const pingTimeout = setTimeout(() => pingCtrl.abort(), 2000);
+      await fetch(ENV.ollamaBaseUrl, { method: "GET", signal: pingCtrl.signal });
+      clearTimeout(pingTimeout);
+    } catch (pingErr) {
+      throw new Error("Ollama server unreachable");
+    }
+
     const ctrl = new AbortController();
     const timeout = setTimeout(() => ctrl.abort(), 300_000);
 
