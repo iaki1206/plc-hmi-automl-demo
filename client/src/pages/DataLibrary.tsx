@@ -21,6 +21,30 @@ import { trpc } from "@/lib/trpc";
 
 // Real data from datasetLibrary TRPC
 
+let persistedLibraryState = {
+  trainingDataset: null as string | null,
+  selectedDataset: null as string | null,
+  downloadingDataset: null as string | null,
+  cachedDatasets: [
+    {
+      id: "swat-local",
+      name: "SWaT Dataset",
+      description: "Secure Water Treatment testbed data.",
+      tags: ["Water", "SCADA"],
+      size: "14.19 GB",
+      status: "Local",
+    },
+    {
+      id: "hai-cloud",
+      name: "HAI Dataset",
+      description: "HIL-based Augmented ICS dataset.",
+      tags: ["Power", "Cloud"],
+      size: "3.2 GB",
+      status: "Cloud",
+    }
+  ] as any[] | null
+};
+
 export default function DataLibrary() {
   const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(
     undefined,
@@ -30,20 +54,33 @@ export default function DataLibrary() {
   );
 
   const {
-    data: libraryDatasets,
+    data: fetchedDatasets,
     refetch,
     isLoading: isDatasetsLoading,
   } = trpc.datasetLibrary.listAvailable.useQuery(undefined, {
     refetchInterval: 10000,
   });
-  const downloadMutation = trpc.datasetLibrary.download.useMutation();
 
+  const downloadMutation = trpc.datasetLibrary.download.useMutation();
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
-  const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
-  const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
-  const [downloadingDataset, setDownloadingDataset] = useState<string | null>(
-    null
-  );
+
+  const [trainingDataset, setTrainingDataset] = useState<string | null>(persistedLibraryState.trainingDataset);
+  const [selectedDataset, setSelectedDataset] = useState<string | null>(persistedLibraryState.selectedDataset);
+  const [downloadingDataset, setDownloadingDataset] = useState<string | null>(persistedLibraryState.downloadingDataset);
+
+  // Pre-index cache strategy
+  const libraryDatasets = fetchedDatasets || persistedLibraryState.cachedDatasets;
+  if (fetchedDatasets) {
+    persistedLibraryState.cachedDatasets = fetchedDatasets;
+  }
+
+  useEffect(() => {
+    return () => {
+      persistedLibraryState.trainingDataset = trainingDataset;
+      persistedLibraryState.selectedDataset = selectedDataset;
+      persistedLibraryState.downloadingDataset = downloadingDataset;
+    };
+  }, [trainingDataset, selectedDataset, downloadingDataset]);
 
   const localNodeStatus = isLoading
     ? "checking"
@@ -53,11 +90,13 @@ export default function DataLibrary() {
     if (!selectedDataset) return;
     try {
       setTrainingDataset(selectedDataset);
+      persistedLibraryState.trainingDataset = selectedDataset;
       await trainMutation.mutateAsync({ datasetName: selectedDataset });
       // The mutation returns immediately while Python runs in the background.
     } catch (err) {
       console.error("Failed to start training", err);
       setTrainingDataset(null);
+      persistedLibraryState.trainingDataset = null;
     }
   };
 
@@ -122,7 +161,7 @@ export default function DataLibrary() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {isDatasetsLoading ? (
+                {isDatasetsLoading && !libraryDatasets ? (
                   <div className="space-y-4">
                     {[1, 2].map(i => (
                       <div
@@ -188,7 +227,10 @@ export default function DataLibrary() {
                                 : "secondary"
                             }
                             className="gap-2"
-                            onClick={() => setSelectedDataset(ds.name)}
+                            onClick={() => {
+                               setSelectedDataset(ds.name);
+                               persistedLibraryState.selectedDataset = ds.name;
+                            }}
                             disabled={trainingDataset !== null}
                           >
                             {trainingDataset === ds.name ? (
@@ -206,11 +248,17 @@ export default function DataLibrary() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={async () => {
+                            onClick={() => {
                               setDownloadingDataset(ds.id);
-                              await downloadMutation.mutateAsync({ id: ds.id });
-                              setDownloadingDataset(null);
-                              refetch();
+                              persistedLibraryState.downloadingDataset = ds.id;
+                              downloadMutation.mutateAsync({ id: ds.id }).then(() => {
+                                setDownloadingDataset(null);
+                                persistedLibraryState.downloadingDataset = null;
+                                refetch();
+                              }).catch(() => {
+                                setDownloadingDataset(null);
+                                persistedLibraryState.downloadingDataset = null;
+                              });
                             }}
                             disabled={downloadingDataset === ds.id}
                           >
