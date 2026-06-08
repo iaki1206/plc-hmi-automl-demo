@@ -102,10 +102,10 @@ export default function DataIngestion() {
   const uploadCSVMutation = trpc.swat.uploadCSV.useMutation();
   const generateSamplesMutation = trpc.swat.generateSamples.useMutation();
 
-  const handleLoadLocal14GB = async () => {
+  const handleLoadRawData = async () => {
     setPipelineRunning(true);
     setActiveStep(1); // Upload step
-    toast.info("Connecting to local storage...", { description: "Initializing 14.19 GB massive dataset pipeline." });
+    toast.info("Connecting to ColdData storage...", { description: "Initializing massive RawData dataset pipeline." });
 
     try {
       // Use the generateSamples endpoint to get synthetic SWaT data for stream demo
@@ -140,15 +140,15 @@ export default function DataIngestion() {
       }));
       setSourceData(formattedSamples);
 
-      // Slower visual progression to simulate a large 14GB dataset loading
+      // Slower visual progression to simulate a large ColdData dataset loading
       let current = 2;
       const interval = setInterval(() => {
         setActiveStep(current);
         if (current === 8) {
           clearInterval(interval);
           setPipelineRunning(false);
-          toast.success("14.19 GB Pipeline Complete", {
-            description: "Local data has been processed and is ready for Live Stream Simulation.",
+          toast.success("RawData Pipeline Complete", {
+            description: "ColdData has been processed and is ready for Live Stream Simulation.",
           });
         }
         current++;
@@ -288,10 +288,10 @@ export default function DataIngestion() {
           <Button
             variant="outline"
             className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/10"
-            onClick={handleLoadLocal14GB}
+            onClick={handleLoadRawData}
             disabled={pipelineRunning}
           >
-            <Database className="w-4 h-4 mr-2" /> Process 14GB Local Library
+            <Database className="w-4 h-4 mr-2" /> Process ColdData / RawData
           </Button>
           <Button
             className="bg-indigo-600 hover:bg-indigo-700"
