@@ -922,7 +922,7 @@ hermesRouter.post("/ask", async (req: Request, res: Response) => {
     const ollamaRes = await fetch(ollamaUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, stream: false }),
+      body: JSON.stringify({ model, messages, stream: false, keep_alive: "24h" }),
       signal: ctrl.signal,
     });
     clearTimeout(timeout);

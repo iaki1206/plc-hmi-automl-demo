@@ -63,6 +63,7 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
             model: ENV.hermesModel,
             prompt: prompt,
             stream: false,
+            keep_alive: "24h"
           }),
         });
 
