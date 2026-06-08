@@ -16,6 +16,7 @@ import {
   Network,
   Play,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -63,6 +64,7 @@ export default function DataLibrary() {
 
   const downloadMutation = trpc.datasetLibrary.download.useMutation();
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
+  const deleteMutation = trpc.datasetLibrary.deleteDataset.useMutation();
 
   const [trainingDataset, setTrainingDataset] = useState<string | null>(persistedLibraryState.trainingDataset);
   const [selectedDataset, setSelectedDataset] = useState<string | null>(persistedLibraryState.selectedDataset);
@@ -268,6 +270,22 @@ export default function DataLibrary() {
                             Pull to VPS
                           </Button>
                         )}
+                        
+                        {/* DELETE BUTTON */}
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="text-red-500/70 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          disabled={deleteMutation.isLoading}
+                          onClick={async () => {
+                            if (window.confirm(`Are you sure you want to permanently delete the ${ds.name} dataset? This will remove it from the database and the application folder.`)) {
+                               await deleteMutation.mutateAsync({ id: ds.id });
+                               refetch();
+                            }
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
                       </div>
                     </div>
                   ))

@@ -161,7 +161,46 @@ export const datasetLibraryRouter = router({
 
         return { success: true };
       } catch (e) {
-        throw new Error("Download failed: " + String(e));
+        console.error("[Download] rsync failed:", e);
+        throw new Error("Download failed");
       }
+    }),
+
+  deleteDataset: protectedProcedure
+    .input(
+      z.object({
+        id: z.string(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const { id } = input;
+
+      // 1. Delete from local filesystem if it exists
+      const targetDir = path.join(process.cwd(), "datasets", id);
+      if (fs.existsSync(targetDir)) {
+        fs.rmSync(targetDir, { recursive: true, force: true });
+      }
+      
+      // Also handle mini-files
+      const miniFile = path.join(process.cwd(), "datasets", `${id}.csv`);
+      if (fs.existsSync(miniFile)) {
+        fs.unlinkSync(miniFile);
+      }
+
+      // 2. Delete from database if it's an ingested dataset
+      try {
+        const { getDb } = await import("./db");
+        const { sql } = await import("drizzle-orm");
+        const db = await getDb();
+        if (db) {
+          await db.execute(
+            sql`DELETE FROM ingested_datasets WHERE filename = ${id}`
+          );
+        }
+      } catch (err) {
+        console.error("Failed to delete dataset from DB:", err);
+      }
+
+      return { success: true };
     }),
 });
