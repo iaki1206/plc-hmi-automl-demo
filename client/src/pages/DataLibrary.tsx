@@ -276,7 +276,7 @@ export default function DataLibrary() {
                           size="icon"
                           variant="ghost"
                           className="text-red-500/70 hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                          disabled={deleteMutation.isLoading}
+                          disabled={deleteMutation.isPending}
                           onClick={async () => {
                             if (window.confirm(`Are you sure you want to permanently delete the ${ds.name} dataset? This will remove it from the database and the application folder.`)) {
                                await deleteMutation.mutateAsync({ id: ds.id });
