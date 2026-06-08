@@ -131,13 +131,13 @@ export default function Home() {
     undefined,
     {
       enabled: mode === "hai",
-      refetchInterval: 1000,
+      refetchInterval: 10000,
     }
   );
 
   // Fetch Hermes system state for dynamic status representation
   const { data: hermesState } = trpc.hermes.getSystemState.useQuery(undefined, {
-    refetchInterval: 5000,
+    refetchInterval: 15000,
   });
 
   // AutoML Sessions
@@ -407,7 +407,7 @@ export default function Home() {
       setUptimeStr(
         `${String(d).padStart(2, "0")}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`
       );
-    }, 1000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [stats?.serverStartTime]);
 
@@ -456,7 +456,7 @@ export default function Home() {
         fit: +(prev.fit + (Math.random() - 0.5) * 0.1).toFixed(2),
         lit: Math.floor(prev.lit + (Math.random() - 0.5) * 5),
       }));
-    }, 2000);
+    }, 10000);
     return () => clearInterval(intv);
   }, []);
 

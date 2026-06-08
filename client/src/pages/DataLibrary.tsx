@@ -34,7 +34,7 @@ export default function DataLibrary() {
     refetch,
     isLoading: isDatasetsLoading,
   } = trpc.datasetLibrary.listAvailable.useQuery(undefined, {
-    refetchInterval: 2000,
+    refetchInterval: 10000,
   });
   const downloadMutation = trpc.datasetLibrary.download.useMutation();
 
