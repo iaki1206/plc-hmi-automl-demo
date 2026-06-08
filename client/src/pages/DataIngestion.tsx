@@ -104,7 +104,7 @@ export default function DataIngestion() {
   useEffect(() => {
     if (persistedState?.isStreaming && lastUnmountTime > 0) {
        const secondsPassed = Math.floor((Date.now() - lastUnmountTime) / 1000);
-       setStreamIndex(prev => Math.min(prev + secondsPassed, persistedState.sourceData.length));
+       setStreamIndex((prev: number) => Math.min(prev + secondsPassed, persistedState.sourceData.length));
     }
   }, []);
 
@@ -239,7 +239,7 @@ export default function DataIngestion() {
     let interval: NodeJS.Timeout;
     if (isStreaming && sourceData.length > 0) {
       interval = setInterval(() => {
-        setStreamIndex(prev => {
+        setStreamIndex((prev: number) => {
           if (prev >= sourceData.length) {
             setIsStreaming(false);
             toast.info("Stream Completed", {
