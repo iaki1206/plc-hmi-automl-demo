@@ -31,7 +31,7 @@ export const ENV = {
   // Default: hermes3:8b — single model for all AI tasks (Q&A, asset classification,
   // drift narration, AutoML insights, pattern suggestion). ~5 GB RAM.
   // Override: HERMES_MODEL=qwen2.5-coder:7b (structured output only, ~4.5 GB RAM)
-  ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
+  ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434",
   hermesModel:
     process.env.HERMES_MODEL ??
     process.env.OLLAMA_MODEL ??

@@ -191,20 +191,21 @@ export default function HermesPage() {
                 <CardDescription>Interact with Hermes Copilot</CardDescription>
               </div>
               <div className="flex items-center gap-3 bg-slate-950 px-3 py-1.5 rounded-lg border border-white/10">
-                <span className="text-xs font-semibold text-slate-300">
-                  Memory OS Mode
+                {/* 
+                  NOTE: DO NOT DELETE Memory-OS!
+                  Nu o sterge si noteaza-o ca nici la cererea de stergere a fisierelor redundante sa nu fie starsa, 
+                  laso in aplicatie dar total nefunctionala, consuma prea mult procesor si memorie de care nu dispun.
+                */}
+                <span className="text-xs font-semibold text-slate-500">
+                  Memory OS Mode (Disabled)
                 </span>
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setMemoryOsMode(!memoryOsMode)}
-                  className="h-8 w-8 hover:bg-transparent"
+                  disabled
+                  className="h-8 w-8 hover:bg-transparent opacity-50 cursor-not-allowed"
                 >
-                  {memoryOsMode ? (
-                    <ToggleRight className="w-6 h-6 text-emerald-400" />
-                  ) : (
-                    <ToggleLeft className="w-6 h-6 text-slate-500" />
-                  )}
+                  <ToggleLeft className="w-6 h-6 text-slate-500" />
                 </Button>
               </div>
             </CardHeader>

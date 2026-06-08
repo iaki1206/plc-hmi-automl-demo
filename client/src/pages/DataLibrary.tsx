@@ -165,7 +165,7 @@ export default function DataLibrary() {
                         <Badge
                           variant="outline"
                           className={
-                            ds.status === "Ready"
+                            ds.status === "Local"
                               ? "border-green-500 text-green-500"
                               : "border-amber-500 text-amber-500"
                           }
@@ -175,7 +175,7 @@ export default function DataLibrary() {
                             : ds.status}
                         </Badge>
 
-                        {ds.status === "Ready" ? (
+                        {ds.status === "Local" ? (
                           <Button
                             size="sm"
                             variant={
