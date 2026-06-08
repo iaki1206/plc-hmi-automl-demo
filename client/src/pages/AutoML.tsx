@@ -563,13 +563,12 @@ export default function AutoMLPage() {
                       Ingestion — ICS Datasets
                     </CardTitle>
                     <CardDescription>
-                      Seturi de date reale SWaT A12 &amp; BATADAL importate din
-                      Docker
+                      Real SWaT A12 &amp; BATADAL datasets imported from Docker
                     </CardDescription>
                   </div>
                   <Button
                     onClick={simulateIngestionPipeline}
-                    disabled={isIngesting || isDatasetsLoading}
+                    disabled={isIngesting || isDatasetsLoading || !datasetList || datasetList.length === 0}
                     className="bg-indigo-600 hover:bg-indigo-700 shadow-[0_0_15px_rgba(79,70,229,0.3)]"
                   >
                     {isIngesting ? (
