@@ -113,7 +113,7 @@ export default function DataLibrary() {
                 <HardDrive className="w-5 h-5" /> Available Datasets
               </CardTitle>
               <CardDescription>
-                Over 30GB of ICS security data available for AutoML Training.
+                Over 14GB of ICS security data available for AutoML Training.
               </CardDescription>
             </CardHeader>
             <CardContent>
