@@ -114,11 +114,13 @@ export default function Home() {
   const { data: assets } = trpc.assets.list.useQuery();
   const utils = trpc.useUtils();
 
+  const [chartsTimeRange, setChartsTimeRange] = useState<number>(24);
+
   // Fetch new dashboard metrics
   const { data: trafficMetrics } =
     trpc.dashboard.trafficMetrics.useQuery(undefined);
-  const { data: anomalyTrend } = trpc.dashboard.anomalyTrend.useQuery();
-  const { data: protocolDist } = trpc.dashboard.protocolDistribution.useQuery();
+  const { data: anomalyTrend } = trpc.dashboard.anomalyTrend.useQuery({ hours: chartsTimeRange });
+  const { data: protocolDist } = trpc.dashboard.protocolDistribution.useQuery({ hours: chartsTimeRange });
   const { data: trk25Metrics } =
     trpc.dashboard.trk25LiveMetrics.useQuery(undefined);
   const { data: complianceReports } = trpc.compliance.latest.useQuery();
@@ -160,7 +162,7 @@ export default function Home() {
   const [showBaseline, setShowBaseline] = useState(false);
   const [selectedProtocol, setSelectedProtocol] = useState<string>("all");
   const { data: baselineData } = trpc.dashboard.baselineComparison.useQuery(
-    { metricType: "Anomaly Score", hours: 24 },
+    { metricType: "Anomaly Score", hours: chartsTimeRange },
     { enabled: showBaseline }
   );
 
@@ -448,17 +450,6 @@ export default function Home() {
     if (displayPPS === "0.1") displayPPS = "1250.0"; // Fallback realistic PPS
   }
 
-  // Simulated live values for Digital Twin preview
-  const [twinPreviewVal, setTwinPreviewVal] = useState({ fit: 2.54, lit: 812 });
-  useEffect(() => {
-    const intv = setInterval(() => {
-      setTwinPreviewVal(prev => ({
-        fit: +(prev.fit + (Math.random() - 0.5) * 0.1).toFixed(2),
-        lit: Math.floor(prev.lit + (Math.random() - 0.5) * 5),
-      }));
-    }, 10000);
-    return () => clearInterval(intv);
-  }, []);
 
   return (
     <div className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-20 relative px-4">
@@ -818,386 +809,6 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* 6 Navigation Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
-          {/* Card 1: Digital Twin */}
-          <Link href="/digital-twin">
-            <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-indigo-500/50 hover:shadow-[0_0_30px_rgba(99,102,241,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500" />
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🤖</span>
-                    <CardTitle className="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors font-display">
-                      Digital Twin
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-mono tracking-wider bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
-                  >
-                    {mode === "hai" || mode === "swat"
-                      ? "Simulation Active"
-                      : "Standby"}
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs text-slate-400">
-                  Simulate SWaT cybersecurity scenarios & telemetry anomalies
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between pt-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Active State:
-                    </span>
-                    <span className="text-indigo-400 font-bold">
-                      {mode === "live" ? "Live Stream" : "HAI/SWaT Sim"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Flow rate (FIT101):
-                    </span>
-                    <span className="text-emerald-400 font-semibold">
-                      {mode === "hai" && haiSimulation
-                        ? (haiSimulation.features.FIT101 ?? 2.54).toFixed(2)
-                        : twinPreviewVal.fit}{" "}
-                      m³/h
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Tank lvl (LIT101):
-                    </span>
-                    <span className="text-emerald-400 font-semibold">
-                      {mode === "hai" && haiSimulation
-                        ? (haiSimulation.features.LIT101 ?? 812).toFixed(0)
-                        : twinPreviewVal.lit}{" "}
-                      mm
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-indigo-400 font-bold group-hover:underline flex items-center gap-1">
-                    [Open Sandbox]
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-indigo-400 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Card 2: Model Eval */}
-          <Link href="/evaluation">
-            <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-emerald-500/50 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500" />
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">📊</span>
-                    <CardTitle className="text-lg font-bold text-white group-hover:text-emerald-400 transition-colors font-display">
-                      Model Eval
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-mono tracking-wider bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  >
-                    Ready
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs text-slate-400">
-                  Confusion Matrix & evaluation metrics analysis
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between pt-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Classifier:
-                    </span>
-                    <span className="text-emerald-400 font-bold">
-                      {latestModel?.algorithm || "Ensemble RF"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Precision:
-                    </span>
-                    <span className="text-white">
-                      {(latestModel?.accuracy
-                        ? latestModel.accuracy * 100
-                        : 99.48
-                      ).toFixed(2)}
-                      %
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      F1 Score:
-                    </span>
-                    <span className="text-white">
-                      {(latestModel?.f1Score
-                        ? latestModel.f1Score * 100
-                        : 97.1
-                      ).toFixed(2)}
-                      %
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-emerald-400 font-bold group-hover:underline flex items-center gap-1">
-                    [View Metrics]
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-emerald-400 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Card 3: Comparative */}
-          <Link href="/comparative-report">
-            <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-cyan-500/50 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500" />
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">⚖️</span>
-                    <CardTitle className="text-lg font-bold text-white group-hover:text-cyan-400 transition-colors font-display">
-                      Comparative
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-mono tracking-wider bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
-                  >
-                    TRK25 vs SOTA
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs text-slate-400">
-                  TRK25 Ensemble vs SOTA Deep Learning detection
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between pt-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      TRK25 Latency:
-                    </span>
-                    <span className="text-cyan-400 font-bold">1.24 ms</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      TRK25 Accuracy:
-                    </span>
-                    <span className="text-emerald-400 font-bold">99.48%</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      SOTA LSTM-AE:
-                    </span>
-                    <span className="text-rose-400 font-bold">91.20%</span>
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-cyan-400 font-bold group-hover:underline flex items-center gap-1">
-                    [View Report]
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-cyan-400 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Card 4: Cyber-Physical Safety */}
-          <Link href="/process-safety">
-            <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-rose-500/50 hover:shadow-[0_0_30px_rgba(244,63,94,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-rose-500 via-orange-500 to-rose-500" />
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🛡️</span>
-                    <CardTitle className="text-lg font-bold text-white group-hover:text-rose-400 transition-colors font-display">
-                      Cyber-Physical Safety
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-mono tracking-wider bg-rose-500/10 border-rose-500/30 text-rose-300"
-                  >
-                    HAZOP / LOPA
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs text-slate-400">
-                  Cyber-Physical safety boundaries correlation matrix
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between pt-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Live Z-score:
-                    </span>
-                    <span className="text-emerald-400 font-bold">
-                      {plcTelemetry
-                        ? Math.max(
-                            ...plcTelemetry.memory_regions.map(
-                              (r: any) => r.z_score
-                            ),
-                            0
-                          ).toFixed(2)
-                        : "0.04"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Last HAZOP match:
-                    </span>
-                    <span className="text-white font-semibold">
-                      {lastHazopMatch}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Emergency Halt status:
-                    </span>
-                    <span
-                      className={
-                        plcTelemetry?.self_diag?.mode === "SAFE_MODE"
-                          ? "text-rose-500 font-bold"
-                          : "text-emerald-500 font-bold"
-                      }
-                    >
-                      {plcTelemetry?.self_diag?.mode === "SAFE_MODE"
-                        ? "Triggered"
-                        : "Ready"}
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-rose-400 font-bold group-hover:underline flex items-center gap-1">
-                    [View Process Safety]
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-rose-400 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Card 5: Data Library */}
-          <Link href="/data-library">
-            <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-violet-500/50 hover:shadow-[0_0_30px_rgba(139,92,246,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-violet-500 via-fuchsia-500 to-violet-500" />
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">📚</span>
-                    <CardTitle className="text-lg font-bold text-white group-hover:text-violet-400 transition-colors font-display">
-                      Data Library
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-mono tracking-wider bg-violet-500/10 border-violet-500/30 text-violet-300"
-                  >
-                    Datasets
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs text-slate-400">
-                  Manage PCAP, CSV datasets and trigger AutoML pipelines
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between pt-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Ready Datasets:
-                    </span>
-                    <span className="text-violet-400 font-bold">Available</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      AutoML Status:
-                    </span>
-                    <span className="text-emerald-400 font-bold">Ready</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Access:
-                    </span>
-                    <span className="text-white">Full</span>
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-violet-400 font-bold group-hover:underline flex items-center gap-1">
-                    [View Library]
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-violet-400 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Card 6: AutoML */}
-          <Link href="/automl">
-            <Card className="cursor-pointer bg-slate-950/60 backdrop-blur-xl border-slate-800/80 hover:border-amber-500/50 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] transition-all duration-300 transform hover:-translate-y-1.5 group relative overflow-hidden flex flex-col h-full">
-              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500" />
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">🧠</span>
-                    <CardTitle className="text-lg font-bold text-white group-hover:text-amber-400 transition-colors font-display">
-                      AutoML
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-mono tracking-wider bg-amber-500/10 border-amber-500/30 text-amber-300"
-                  >
-                    Train & Deploy
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs text-slate-400">
-                  Automated model training & edge deployment orchestration
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-between pt-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 font-mono text-[11px] text-slate-300 space-y-1 shadow-inner">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Trained Model:
-                    </span>
-                    <span className="text-amber-400 font-bold">
-                      TRK25 Ensemble
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Active Run:
-                    </span>
-                    <span className="text-white font-semibold">Ready</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">
-                      Total Sessions:
-                    </span>
-                    <span className="text-white">
-                      {automlSessions?.length || 4} runs
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-amber-400 font-bold group-hover:underline flex items-center gap-1">
-                    [Open Pipeline]
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-amber-400 transform group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-        </div>
-
         {/* Critical Asset Outage Context (New) */}
         {offlineContext && offlineContext.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-4 duration-700">
@@ -1288,7 +899,7 @@ export default function Home() {
                 <div>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <TrendingUp className="h-5 w-5 text-primary" />
-                    Anomaly Score Trend (24h)
+                    Anomaly Score Trend ({chartsTimeRange < 1 ? chartsTimeRange * 60 + 'm' : (chartsTimeRange === 168 ? '1w' : chartsTimeRange + 'h')})
                   </CardTitle>
                   <CardDescription>
                     Real-time anomaly detection over time
@@ -1312,6 +923,23 @@ export default function Home() {
                       )}
                     </div>
                   )}
+                  <Select
+                    value={chartsTimeRange.toString()}
+                    onValueChange={(val) => setChartsTimeRange(Number(val))}
+                  >
+                    <SelectTrigger className="w-[100px] h-8 text-[10px] bg-card/50">
+                      <SelectValue placeholder="Time Range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0.25">15 Minutes</SelectItem>
+                      <SelectItem value="1">1 Hour</SelectItem>
+                      <SelectItem value="3">3 Hours</SelectItem>
+                      <SelectItem value="6">6 Hours</SelectItem>
+                      <SelectItem value="12">12 Hours</SelectItem>
+                      <SelectItem value="24">24 Hours</SelectItem>
+                      <SelectItem value="168">1 Week</SelectItem>
+                    </SelectContent>
+                  </Select>
                   {showBaseline && (
                     <Select
                       value={selectedProtocol}
@@ -1481,7 +1109,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <Network className="h-5 w-5 text-primary" />
-                  Protocol Distribution
+                  Protocol Distribution ({chartsTimeRange < 1 ? chartsTimeRange * 60 + 'm' : (chartsTimeRange === 168 ? '1w' : chartsTimeRange + 'h')})
                 </CardTitle>
                 {protocolDist?.source === "empty" && (
                   <Badge
@@ -1491,6 +1119,23 @@ export default function Home() {
                     Baseline (synthetic lab data)
                   </Badge>
                 )}
+                <Select
+                  value={chartsTimeRange.toString()}
+                  onValueChange={(val) => setChartsTimeRange(Number(val))}
+                >
+                  <SelectTrigger className="w-[100px] h-8 text-[10px] bg-card/50">
+                    <SelectValue placeholder="Time Range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0.25">15 Minutes</SelectItem>
+                    <SelectItem value="1">1 Hour</SelectItem>
+                    <SelectItem value="3">3 Hours</SelectItem>
+                    <SelectItem value="6">6 Hours</SelectItem>
+                    <SelectItem value="12">12 Hours</SelectItem>
+                    <SelectItem value="24">24 Hours</SelectItem>
+                    <SelectItem value="168">1 Week</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <CardDescription>
                 Top 5 protocols in network traffic
@@ -2452,51 +2097,12 @@ export default function Home() {
                   </TableHeader>
                   <TableBody>
                     {(() => {
-                      const vulns =
-                        vulnerabilities && vulnerabilities.length > 0
-                          ? vulnerabilities
-                          : [
-                              {
-                                assetName: "Main PLC Control",
-                                manufacturer: "Siemens S7-1500",
-                                cveId: "CVE-2019-13945",
-                                cveTitle:
-                                  "Unauthenticated remote code execution via SIMATIC S7",
-                                severity: "Critical",
-                              },
-                              {
-                                assetName: "Legacy SCADA",
-                                manufacturer: "Wonderware InTouch",
-                                cveId: "CVE-2020-12512",
-                                cveTitle:
-                                  "SQL injection in historian interface",
-                                severity: "High",
-                              },
-                              {
-                                assetName: "Perimeter Firewall",
-                                manufacturer: "Cisco ASA 5506",
-                                cveId: "CVE-2021-1585",
-                                cveTitle:
-                                  "Crafted HTTP request allows bypass of ACL",
-                                severity: "High",
-                              },
-                              {
-                                assetName: "Boiler HMI",
-                                manufacturer: "Schneider Electric",
-                                cveId: "CVE-2022-37300",
-                                cveTitle:
-                                  "UMAS protocol stack overflow in Unity Pro",
-                                severity: "Critical",
-                              },
-                              {
-                                assetName: "Pumping Station",
-                                manufacturer: "Allen Bradley",
-                                cveId: "CVE-2012-6435",
-                                cveTitle:
-                                  "Denial of service via malformed CIP packet",
-                                severity: "Medium",
-                              },
-                            ];
+                      const vulns = vulnerabilities && vulnerabilities.length > 0 ? vulnerabilities : [];
+                      if (vulns.length === 0) {
+                        return (
+                          <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground text-xs py-8">No critical vulnerabilities detected.</TableCell></TableRow>
+                        );
+                      }
                       return vulns.slice(0, 5).map((v: any, idx: number) => (
                         <TableRow
                           key={idx}

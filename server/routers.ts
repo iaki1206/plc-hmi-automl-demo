@@ -396,15 +396,19 @@ export const appRouter = router({
       return await db.getDashboardTrafficMetrics();
     }),
 
-    // Anomaly trend for last 24h
-    anomalyTrend: protectedProcedure.query(async () => {
-      return await db.getDashboardAnomalyTrend();
-    }),
+    // Anomaly trend
+    anomalyTrend: protectedProcedure
+      .input(z.object({ hours: z.number().default(24) }).optional())
+      .query(async ({ input }) => {
+        return await db.getDashboardAnomalyTrend(input?.hours ?? 24);
+      }),
 
     // Protocol distribution
-    protocolDistribution: protectedProcedure.query(async () => {
-      return await db.getDashboardProtocolDistribution();
-    }),
+    protocolDistribution: protectedProcedure
+      .input(z.object({ hours: z.number().default(24) }).optional())
+      .query(async ({ input }) => {
+        return await db.getDashboardProtocolDistribution(input?.hours ?? 24);
+      }),
 
     // TRK25 live metrics
     trk25LiveMetrics: protectedProcedure.query(async () => {

@@ -944,14 +944,15 @@ function getModbusFCLabel(fc: string | number): string {
   return codes[String(fc)] || `FC ${fc}`;
 }
 
-export async function getDashboardAnomalyTrend() {
+export async function getDashboardAnomalyTrend(hours = 24) {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
-    const hours = 24;
     const data = [];
-    for (let i = hours; i >= 0; i--) {
+    const count = hours < 1 ? 4 : hours; // If less than 1 hour (e.g. 15m), show 4 data points anyway
+    for (let i = count; i >= 0; i--) {
       const hour = new Date();
-      hour.setHours(hour.getHours() - i);
+      hour.setMinutes(hour.getMinutes() - (hours * 60 * i) / count);
+
       data.push({
         time: hour.toLocaleTimeString("en-US", {
           hour: "2-digit",
@@ -965,7 +966,20 @@ export async function getDashboardAnomalyTrend() {
   }
 
   const now = Date.now();
-  const start = new Date(now - 24 * 60 * 60_000);
+  const start = new Date(now - hours * 60 * 60_000);
+  
+  let count = 24;
+  if (hours <= 0.25) count = 15;
+  else if (hours <= 1) count = 30;
+  else if (hours <= 3) count = 36;
+  else if (hours <= 6) count = 36;
+  else if (hours <= 12) count = 48;
+  else if (hours <= 24) count = 48;
+  else count = 42;
+
+  const intervalMs = (hours * 60 * 60_000) / count;
+  const getBucketKey = (ts: number) => Math.floor(ts / intervalMs) * intervalMs;
+
   const rows = await drizzleDb
     .select({
       timestamp: trafficLogs.timestamp,
@@ -978,31 +992,23 @@ export async function getDashboardAnomalyTrend() {
     .limit(6000);
 
   if (rows.length === 0) {
-    const hours = 24;
     const data = [];
-    for (let i = hours; i >= 0; i--) {
-      const hour = new Date();
-      hour.setHours(hour.getHours() - i);
-      data.push({
-        time: hour.toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        score: 0,
-        packets: 0,
-      });
+    for (let i = count; i >= 0; i--) {
+      const targetTime = now - (hours * 60 * 60_000 * i) / count;
+      const d = new Date(targetTime);
+      let timeStr = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      if (hours > 24) {
+        timeStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit" });
+      }
+      data.push({ time: timeStr, score: 0, packets: 0 });
     }
     return { source: "empty" as const, data };
   }
 
-  const buckets = new Map<
-    string,
-    { packets: number; scoreSum: number; scoreCount: number }
-  >();
+  const buckets = new Map<number, { packets: number; scoreSum: number; scoreCount: number }>();
   for (const r of rows) {
-    const d = new Date(r.timestamp as any);
-    d.setMinutes(0, 0, 0);
-    const key = d.toISOString();
+    const ts = new Date(r.timestamp as any).getTime();
+    const key = getBucketKey(ts);
     const b = buckets.get(key) ?? { packets: 0, scoreSum: 0, scoreCount: 0 };
     b.packets += 1;
     if (r.anomalyScore != null) {
@@ -1016,18 +1022,20 @@ export async function getDashboardAnomalyTrend() {
   }
 
   const data: Array<{ time: string; score: number; packets: number }> = [];
-  for (let i = 24; i >= 0; i--) {
-    const d = new Date(now - i * 60 * 60_000);
-    d.setMinutes(0, 0, 0);
-    const key = d.toISOString();
+  for (let i = count; i >= 0; i--) {
+    const targetTime = now - (hours * 60 * 60_000 * i) / count;
+    const key = getBucketKey(targetTime);
     const b = buckets.get(key);
-    const avgScore =
-      b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
+    const avgScore = b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
+    
+    const d = new Date(targetTime);
+    let timeStr = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    if (hours > 24) {
+      timeStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit" });
+    }
+
     data.push({
-      time: d.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      time: timeStr,
       score: Math.round(avgScore * 100) / 100,
       packets: b?.packets ?? 0,
     });
@@ -1036,7 +1044,7 @@ export async function getDashboardAnomalyTrend() {
   return { source: "live" as const, data };
 }
 
-export async function getDashboardProtocolDistribution() {
+export async function getDashboardProtocolDistribution(hours = 24) {
   const drizzleDb = await getDb();
   if (!drizzleDb) {
     return {
@@ -1046,7 +1054,7 @@ export async function getDashboardProtocolDistribution() {
   }
 
   const now = Date.now();
-  const lastHour = new Date(now - 60 * 60_000);
+  const start = new Date(now - hours * 60 * 60_000);
 
   const rows = await drizzleDb
     .select({
@@ -1054,7 +1062,7 @@ export async function getDashboardProtocolDistribution() {
       count: sql<number>`count(*)`,
     })
     .from(trafficLogs)
-    .where(gte(trafficLogs.timestamp, lastHour))
+    .where(gte(trafficLogs.timestamp, start))
     .groupBy(trafficLogs.protocol)
     .orderBy(desc(sql`count(*)`))
     .limit(12);
