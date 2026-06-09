@@ -11,7 +11,7 @@ services:
       - NODE_ENV=production
       - JWT_SECRET=${JWT_SECRET:-change-me}
       - OLLAMA_BASE_URL=http://ollama:11434
-      - HERMES_MODEL=hermes3:8b
+      - HERMES_MODEL=qwen2.5-coder:1.5b
       # Limit Node.js heap to 512MB to prevent OOM
       - NODE_OPTIONS=--max-old-space-size=512
     depends_on:
@@ -184,7 +184,7 @@ services:
       - ollama
     networks:
       - neoflame-net
-    entrypoint: ["sh", "-c", "sleep 10 && ollama pull hermes3:8b"]
+    entrypoint: ["sh", "-c", "sleep 10 && ollama pull qwen2.5-coder:1.5b"]
 
 networks:
   neoflame-net:
