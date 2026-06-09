@@ -11,3 +11,4 @@ data
 *.tmp
 *.cache
 hermes-agent
+logs/
