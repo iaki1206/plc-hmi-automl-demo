@@ -1,6 +1,6 @@
 import { router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { searchMemory } from "./memory/qdrantClient";
+import { searchMemory, searchDatasets } from "./memory/qdrantClient";
 import { ENV } from "./_core/env";
 import { logger } from "./logger";
 
@@ -20,25 +20,36 @@ export const hermesMemoryRouter = router({
 
         // 1. Retrieve Semantic Context from Qdrant
         const searchResults = await searchMemory(msg, 3);
+        const datasetResults = await searchDatasets(msg, 2);
+        
         const contextFacts = searchResults
           .map((r: any) => `- ${r.payload?.text || ""}`)
           .join("\n");
+          
+        const datasetFacts = datasetResults
+          .map((r: any) => `- Dataset: ${r.payload?.datasetId}\n  Info: ${r.payload?.text || ""}`)
+          .join("\n");
+
+        const allContext = [
+          contextFacts ? `Memory Facts:\n${contextFacts}` : "",
+          datasetFacts ? `Available ICS Datasets:\n${datasetFacts}` : ""
+        ].filter(Boolean).join("\n\n");
 
         let response = "";
         let reasoning = "";
-        const toolsUsed = ["searchMemory"];
+        const toolsUsed = ["searchMemory", "searchDatasets"];
 
         // 2. Query Ollama with Context
-        if (contextFacts.trim().length > 0) {
-          reasoning = `Found ${searchResults.length} relevant past facts in Qdrant memory. Injecting context into LLM prompt.`;
+        if (allContext.trim().length > 0) {
+          reasoning = `Found ${searchResults.length} memory facts and ${datasetResults.length} dataset records in Qdrant. Injecting context into LLM prompt.`;
 
           const prompt = `
 You are Hermes, an autonomous AI Agent managing OT/ICS environments.
-You must use the following Memory Facts (extracted from past network patterns and incidents) to inform your response.
-If the memory facts are irrelevant, ignore them and answer based on your general knowledge.
+You must use the following Context (extracted from past network patterns, incidents, and available datasets) to inform your response.
+If the context facts are irrelevant, ignore them and answer based on your general knowledge.
 
-Memory Facts:
-${contextFacts}
+Context:
+${allContext}
 
 User Message:
 ${msg}

@@ -8,6 +8,7 @@ export const qdrant = new QdrantClient({
 });
 
 const COLLECTION_NAME = "hermes_memory";
+const DATASET_COLLECTION = "ics_datasets";
 const VECTOR_SIZE = 4096; // Adjust based on embedding model (e.g. nomic-embed-text is 768, llama3 is 4096 depending on variant)
 
 export async function initQdrant() {
@@ -31,6 +32,23 @@ export async function initQdrant() {
     } else {
       console.log(`[Qdrant] Collection ${COLLECTION_NAME} already exists.`);
     }
+
+    const dsExists = collections.collections.some(
+      c => c.name === DATASET_COLLECTION
+    );
+    if (!dsExists) {
+      console.log(`[Qdrant] Creating collection: ${DATASET_COLLECTION}`);
+      await qdrant.createCollection(DATASET_COLLECTION, {
+        vectors: {
+          size: VECTOR_SIZE,
+          distance: "Cosine",
+        },
+      });
+      console.log(`[Qdrant] Collection ${DATASET_COLLECTION} created successfully.`);
+    } else {
+      console.log(`[Qdrant] Collection ${DATASET_COLLECTION} already exists.`);
+    }
+
   } catch (error) {
     console.error(`[Qdrant] Failed to initialize:`, error);
   }
@@ -108,6 +126,52 @@ export async function searchMemory(query: string, limit: number = 3) {
     return results;
   } catch (error) {
     console.error(`[Qdrant] Failed to search memory:`, error);
+    return [];
+  }
+}
+
+export async function indexDatasetMetadata(
+  datasetId: string,
+  text: string,
+  payload: Record<string, any>
+) {
+  try {
+    const vector = await embedText(text);
+    const id = randomUUID();
+    await qdrant.upsert(DATASET_COLLECTION, {
+      wait: true,
+      points: [
+        {
+          id,
+          vector,
+          payload: {
+            ...payload,
+            datasetId,
+            text,
+            timestamp: new Date().toISOString(),
+          },
+        },
+      ],
+    });
+    return id;
+  } catch (error) {
+    console.error(`[Qdrant] Failed to save dataset metadata:`, error);
+    return null;
+  }
+}
+
+export async function searchDatasets(query: string, limit: number = 3) {
+  try {
+    const vector = await embedText(query);
+    const results = await qdrant.search(DATASET_COLLECTION, {
+      vector,
+      limit,
+      with_payload: true,
+      score_threshold: 0.6,
+    });
+    return results;
+  } catch (error) {
+    console.error(`[Qdrant] Failed to search datasets:`, error);
     return [];
   }
 }

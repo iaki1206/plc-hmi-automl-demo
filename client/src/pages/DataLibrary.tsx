@@ -27,22 +27,13 @@ let persistedLibraryState = {
   selectedDataset: null as string | null,
   downloadingDataset: null as string | null,
   cachedDatasets: [
-    {
-      id: "swat-local",
-      name: "SWaT Dataset",
-      description: "Secure Water Treatment testbed data.",
-      tags: ["Water", "SCADA"],
-      size: "14.19 GB",
-      status: "Local",
-    },
-    {
-      id: "hai-cloud",
-      name: "HAI Dataset",
-      description: "HIL-based Augmented ICS dataset.",
-      tags: ["Power", "Cloud"],
-      size: "3.2 GB",
-      status: "Cloud",
-    }
+    { id: "Batadal", name: "BATADAL Water System", description: "Cyber-Physical Water Distribution Dataset", tags: ["ICS", "Water"], size: "4.5 MB", status: "Condensing (Cloud)" },
+    { id: "Blaq_0", name: "Blaq Botnet", description: "IoT malware network traffic captures", tags: ["IoT", "Malware"], size: "104 MB", status: "Condensing (Cloud)" },
+    { id: "CISS", name: "CISS Power Grid", description: "SCADA Power Grid testbed data", tags: ["ICS", "Power"], size: "1.2 GB", status: "Condensing (Cloud)" },
+    { id: "EPIC", name: "EPIC Power Generation", description: "Electric Power Generation Dataset", tags: ["ICS", "Power"], size: "259 MB", status: "Condensing (Cloud)" },
+    { id: "IoT", name: "IoT Network Captures", description: "General IoT Network Traffic", tags: ["IoT", "Network"], size: "3.3 GB", status: "Condensing (Cloud)" },
+    { id: "Swat", name: "SWaT Water Treatment", description: "Singapore Water Trust dataset (Full)", tags: ["ICS", "Water"], size: "7.9 GB", status: "Condensing (Cloud)" },
+    { id: "WADI", name: "WADI Water Distribution", description: "Water Distribution (WADI) dataset", tags: ["ICS", "Water"], size: "1.7 GB", status: "Condensing (Cloud)" }
   ] as any[] | null
 };
 
@@ -50,7 +41,8 @@ export default function DataLibrary() {
   const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(
     undefined,
     {
-      refetchInterval: 10000, // verificam din 10 in 10 secunde
+      refetchInterval: 60000, // verifica din 60 in 60 secunde pentru a nu bloca CPU-ul
+      staleTime: Infinity,
     }
   );
 
@@ -59,7 +51,8 @@ export default function DataLibrary() {
     refetch,
     isLoading: isDatasetsLoading,
   } = trpc.datasetLibrary.listAvailable.useQuery(undefined, {
-    refetchInterval: 10000,
+    refetchInterval: 60000,
+    staleTime: Infinity,
   });
 
   const downloadMutation = trpc.datasetLibrary.download.useMutation();
@@ -183,7 +176,7 @@ export default function DataLibrary() {
                     ))}
                   </div>
                 ) : (
-                  libraryDatasets?.map((ds, i) => (
+                  (libraryDatasets || persistedLibraryState.cachedDatasets)?.map((ds, i) => (
                     <div
                       key={ds.id}
                       className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"

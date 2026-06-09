@@ -1,4 +1,5 @@
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { indexDatasetMetadata } from "./memory/qdrantClient";
 import { z } from "zod";
 import { exec } from "child_process";
 import util from "util";
@@ -133,6 +134,26 @@ export const datasetLibraryRouter = router({
     }
 
     return datasets;
+  }),
+
+  indexLibrary: protectedProcedure.mutation(async () => {
+    const metadataMap: Record<string, any> = {
+      Batadal: { name: "BATADAL Water System", desc: "Cyber-Physical Water Distribution Dataset", tags: ["ICS", "Water"] },
+      Blaq_0: { name: "Blaq Botnet", desc: "IoT malware network traffic captures", tags: ["IoT", "Malware"] },
+      CISS: { name: "CISS Power Grid", desc: "SCADA Power Grid testbed data", tags: ["ICS", "Power"] },
+      EPIC: { name: "EPIC Power Generation", desc: "Electric Power Generation Dataset", tags: ["ICS", "Power"] },
+      IoT: { name: "IoT Network Captures", desc: "General IoT Network Traffic", tags: ["IoT", "Network"] },
+      Swat: { name: "SWaT Water Treatment", desc: "Singapore Water Trust dataset (Full)", tags: ["ICS", "Water"] },
+      WADI: { name: "WADI Water Distribution", desc: "Water Distribution (WADI) dataset", tags: ["ICS", "Water"] },
+    };
+    
+    let count = 0;
+    for (const [id, ds] of Object.entries(metadataMap)) {
+      const text = `Dataset: ${ds.name}\nDescription: ${ds.desc}\nTags: ${ds.tags.join(", ")}`;
+      await indexDatasetMetadata(id, text, ds);
+      count++;
+    }
+    return { success: true, indexed: count };
   }),
 
   download: protectedProcedure
