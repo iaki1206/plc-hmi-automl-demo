@@ -39,22 +39,24 @@ export const automlRouter = router({
         `[AutoML] Initiating training for ${datasetName}. Remote URL: ${remoteUrl}`
       );
 
-      // 1. Ask Hermes to generate the Python script
+      // 1. Ask Hermes to generate hyperparameters
       const prompt = `You are Hermes, an expert in ICS/OT anomaly detection.
-Write a Python script that trains an IsolationForest model on a dataset.
-The dataset is located remotely at: ${remoteUrl}
+We are training a Random Forest + Isolation Forest ensemble on the ${datasetName} dataset.
+Based on your knowledge of the ${datasetName} ICS dataset, suggest the optimal hyperparameters.
 
-Requirements for the Python script:
-1. Try to download and stream the CSV using pandas: \`pd.read_csv("${remoteUrl}")\`.
-2. Assume the dataset has numerical features and might have a label column like 'Normal/Attack' or 'Label' or 'Class' (drop it for training the Isolation Forest).
-3. If \`pandas\` or \`scikit-learn\` or \`joblib\` are missing, use a try-except block to install them via \`subprocess.call(['pip', 'install', 'pandas', 'scikit-learn', 'joblib'])\` at the very beginning of the script.
-4. Train an IsolationForest model.
-5. Save the trained model to "scripts/${datasetName}_model.joblib".
-6. Print out "TRAINING_COMPLETE" at the end of the script so we know it succeeded.
+Output ONLY a raw JSON object with the following schema, no markdown blocks, no explanations:
+{
+  "n_estimators": <int, e.g. 100>,
+  "max_depth": <int, e.g. 10>,
+  "contamination": <string, e.g. "auto" or a float like "0.05">
+}
+`;
 
-ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \`\`\`python. Just the pure code.`;
+      let n_estimators = 100;
+      let max_depth = 10;
+      let contamination = "auto";
+      let codePreview = "";
 
-      let generatedCode = "";
       try {
         const ollamaRes = await fetch(`${ENV.ollamaBaseUrl}/api/generate`, {
           method: "POST",
@@ -67,44 +69,60 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
           }),
         });
 
-        if (!ollamaRes.ok) {
-          throw new Error("Ollama generation failed");
-        }
+        if (!ollamaRes.ok) throw new Error("Ollama generation failed");
 
         const data = await ollamaRes.json();
-        generatedCode = data.response
-          .replace(/```python\n?/g, "")
-          .replace(/```\n?/g, "")
-          .trim();
-        logger.info("[AutoML] Successfully generated Python code via Hermes.");
+        const cleaned = data.response.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        codePreview = cleaned;
+        const params = JSON.parse(cleaned);
+        
+        n_estimators = params.n_estimators || 100;
+        max_depth = params.max_depth || 10;
+        contamination = params.contamination || "auto";
+        
+        logger.info(`[AutoML] Hermes suggested params: n=${n_estimators}, depth=${max_depth}, cont=${contamination}`);
       } catch (err) {
-        logger.error(`[AutoML] Hermes code generation error: ${err}`);
-        throw new Error("Failed to generate code via Hermes");
+        logger.error(`[AutoML] Hermes hyperparameter generation failed, using defaults: ${err}`);
+        codePreview = JSON.stringify({ n_estimators, max_depth, contamination });
       }
 
-      // 2. Save the generated script
       const scriptsDir = path.join(process.cwd(), "scripts");
-      if (!fs.existsSync(scriptsDir)) {
-        fs.mkdirSync(scriptsDir, { recursive: true });
+      const scriptPath = path.join(scriptsDir, `train-hai-model.py`);
+      const outputPath = path.join(process.cwd(), "datasets", `${datasetName}_metrics.json`);
+
+      // Try local path first
+      let localCsv = path.join(process.cwd(), "datasets", datasetName, "data.csv");
+      if (!fs.existsSync(localCsv)) {
+          // If the user uploaded them manually to /datasets/Swat/SWaT_Dataset_Normal_v1.csv
+          localCsv = path.join(process.cwd(), "datasets", datasetName, `${datasetName}.csv`);
       }
+      
+      const csvArg = fs.existsSync(localCsv) ? localCsv : remoteUrl;
 
-      const scriptPath = path.join(scriptsDir, `automl_${datasetName}.py`);
-      fs.writeFileSync(scriptPath, generatedCode, "utf8");
-
-      // 3. Execute the script asynchronously
-      // We don't await the full training here to avoid blocking the HTTP request for 10 minutes.
-      // We start the process and return immediately.
-
-      const child = spawn("python", [scriptPath], {
+      // 3. Execute the vectorized Python pipeline asynchronously
+      const child = spawn("python", [
+          scriptPath, 
+          "--csv", csvArg, 
+          "--output", outputPath,
+          "--n_estimators", n_estimators.toString(),
+          "--max_depth", max_depth.toString(),
+          "--contamination", contamination.toString()
+      ], {
         cwd: process.cwd(),
         detached: true,
-        stdio: "ignore", // Ignore stdout/err to let it run in background safely
+        stdio: "ignore", 
       });
 
       child.on("error", (err) => {
         logger.error(`[AutoML] Failed to spawn python process: ${err.message}. Trying python3...`);
-        // Fallback to python3
-        const child3 = spawn("python3", [scriptPath], {
+        const child3 = spawn("python3", [
+            scriptPath, 
+            "--csv", csvArg, 
+            "--output", outputPath,
+            "--n_estimators", n_estimators.toString(),
+            "--max_depth", max_depth.toString(),
+            "--contamination", contamination.toString()
+        ], {
           cwd: process.cwd(),
           detached: true,
           stdio: "ignore",
@@ -119,9 +137,9 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
 
       return {
         success: true,
-        message: `Agentic training started for ${datasetName}`,
+        message: `Optimized Agentic training started for ${datasetName}`,
         scriptPath: scriptPath,
-        codePreview: generatedCode.substring(0, 300) + "...",
+        codePreview: codePreview,
       };
     }),
 
