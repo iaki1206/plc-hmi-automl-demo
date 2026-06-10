@@ -33,19 +33,19 @@ export const automlRouter = router({
       const tailscaleIp = "100.103.7.46:8080";
       const datasetPath =
         DATASET_URL_MAP[datasetName] || `${datasetName}/${datasetName}.csv`;
-      const remoteUrl = `http://${tailscaleIp}/Resurse_10GB_Cloud/${datasetPath}`;
+      const localDatasetPath = path.join(process.cwd(), "datasets", datasetPath).replace(/\\/g, "/");
 
       logger.info(
-        `[AutoML] Initiating training for ${datasetName}. Remote URL: ${remoteUrl}`
+        `[AutoML] Initiating training for ${datasetName}. Local Path: ${localDatasetPath}`
       );
 
       // 1. Ask Hermes to generate the Python script
       const prompt = `You are Hermes, an expert in ICS/OT anomaly detection.
 Write a Python script that trains an IsolationForest model on a dataset.
-The dataset is located remotely at: ${remoteUrl}
+The dataset is located locally at: ${localDatasetPath}
 
 Requirements for the Python script:
-1. Try to download and stream the CSV using pandas: \`pd.read_csv("${remoteUrl}")\`.
+1. Load the CSV using pandas: \`pd.read_csv(r"${localDatasetPath}")\`.
 2. Assume the dataset has numerical features and might have a label column like 'Normal/Attack' or 'Label' or 'Class' (drop it for training the Isolation Forest).
 3. If \`pandas\` or \`scikit-learn\` or \`joblib\` are missing, use a try-except block to install them via \`subprocess.call(['pip', 'install', 'pandas', 'scikit-learn', 'joblib'])\` at the very beginning of the script.
 4. Train an IsolationForest model.
@@ -123,7 +123,7 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
       );
       try {
         const { stdout } = await execPromise(
-          `python ${scriptPath} ${input.modelPath || ""}`
+          `python "${scriptPath}" "${input.modelPath || ""}"`
         );
         return JSON.parse(stdout.trim());
       } catch (err: any) {

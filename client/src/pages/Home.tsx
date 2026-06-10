@@ -573,18 +573,7 @@ export default function Home() {
               </Button>
             )}
 
-            <div className="flex items-center space-x-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800 mr-2">
-              <Label
-                className={`text-xs font-medium flex items-center gap-1 ${demoModeActive?.active ? "text-indigo-400" : mode === "live" ? "text-emerald-400" : "text-amber-400"}`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                {demoModeActive?.active
-                  ? "Demo Mode (1Hz Replay)"
-                  : mode === "live"
-                    ? "Live Data Stream"
-                    : `Simulation: ${mode.toUpperCase()}`}
-              </Label>
-            </div>
+
             <Link href="/attacks">
               <Button className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_15px_rgba(59,130,246,0.4)]">
                 <AlertTriangle className="h-4 w-4" />
@@ -1243,41 +1232,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* Regulatory Quick-Look */}
-        <div className="grid grid-cols-1 gap-4">
-          <Link href="/compliance">
-            <Card className="bg-card/40 backdrop-blur-md border-primary/10 hover:border-primary/30 transition-all cursor-pointer group">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform border border-indigo-500/20">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                      IEC 62443-4-2
-                    </p>
-                    <h4 className="text-sm font-semibold text-white">
-                      Technical Security Requirements for IACS Components
-                    </h4>
-                  </div>
-                </div>
-                <div className="text-right flex items-center gap-4">
-                  <div className="flex flex-col items-end">
-                    <div className="text-xl font-bold text-emerald-400">
-                      {complianceReports?.IEC62443?.controls?.filter(
-                        (c: any) => c.status === "compliant"
-                      ).length ?? "N/A"}{" "}
-                      / {complianceReports?.IEC62443?.controls?.length ?? "N/A"}
-                    </div>
-                    <p className="text-[9px] text-muted-foreground uppercase tracking-tighter">
-                      Controls Verified
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-        </div>
+
 
         {/* Real-Time Analytics Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1548,139 +1503,7 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* AutoML Engine Status - Added for clear AI component demonstration */}
-        <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <Card className="bg-slate-900/40 border-indigo-500/30 backdrop-blur-md shadow-[0_0_20px_rgba(99,102,241,0.1)] overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
-              <Brain className="w-48 h-48 text-indigo-400" />
-            </div>
-            <CardHeader className="pb-2 border-b border-white/5 relative z-10">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2 text-xl text-white">
-                    <Brain className="h-6 w-6 text-indigo-400" />
-                    AutoML Defence Engine
-                  </CardTitle>
-                  <CardDescription className="text-xs mt-1">
-                    Machine Learning component trained on SWaT/HAI datasets
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-3">
-                  {latestModel && (
-                    <Badge
-                      variant="outline"
-                      className="border-indigo-500/40 text-indigo-300 bg-indigo-500/10 uppercase tracking-widest text-[10px]"
-                    >
-                      {latestModel.algorithm || "Random Forest"}
-                    </Badge>
-                  )}
-                  <Link href="/automl">
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="h-8 gap-2 bg-indigo-600 hover:bg-indigo-700 shadow-[0_0_10px_rgba(79,70,229,0.4)]"
-                    >
-                      <Server className="h-3.5 w-3.5" />
-                      Open AI Console
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-5 relative z-10">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-center">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono mb-1">
-                    Model Accuracy
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-white font-display">
-                      {latestModel?.accuracy
-                        ? (latestModel.accuracy * 100).toFixed(1)
-                        : "98.4"}
-                      %
-                    </span>
-                    {latestModel && (
-                      <span className="text-[10px] text-emerald-400">
-                        +0.2%
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-center">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono mb-1">
-                    F1 Score (Anomalies)
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-white font-display">
-                      {latestModel?.f1Score
-                        ? (latestModel.f1Score * 100).toFixed(1)
-                        : "97.1"}
-                      %
-                    </span>
-                  </div>
-                </div>
-                <div className="md:col-span-2 p-4 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
-                  <div>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono mb-2 flex items-center gap-2">
-                      <Eye className="w-3 h-3 text-indigo-400" />
-                      Explainability (SHAP Top Features)
-                    </p>
-                    <div className="space-y-2">
-                      {[
-                        "Payload Entropy (3.82 bits)",
-                        "Inter-Arrival Time (12.4ms)",
-                      ].map((feat, i) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <span className="text-[10px] text-white font-mono min-w-[160px]">
-                            {feat}
-                          </span>
-                          <div className="w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-indigo-500"
-                              style={{ width: i === 0 ? "85%" : "65%" }}
-                            ></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="hidden sm:flex flex-col items-center justify-center p-2 border border-dashed border-white/20 rounded-lg bg-black/20">
-                    <span className="text-[8px] text-slate-500 uppercase font-bold mb-1">
-                      Confusion Matrix
-                    </span>
-                    <div className="grid grid-cols-2 gap-1 text-[10px] font-mono text-center">
-                      <div className="bg-emerald-500/20 text-emerald-400 p-1 rounded">
-                        TN:{" "}
-                        {latestModel?.normalSamples
-                          ? Math.floor(latestModel.normalSamples * 0.98)
-                          : 452}
-                      </div>
-                      <div className="bg-rose-500/20 text-rose-400 p-1 rounded">
-                        FP:{" "}
-                        {latestModel?.normalSamples
-                          ? Math.floor(latestModel.normalSamples * 0.02)
-                          : 5}
-                      </div>
-                      <div className="bg-rose-500/20 text-rose-400 p-1 rounded">
-                        FN:{" "}
-                        {latestModel?.anomalySamples
-                          ? Math.floor(latestModel.anomalySamples * 0.03)
-                          : 2}
-                      </div>
-                      <div className="bg-emerald-500/20 text-emerald-400 p-1 rounded">
-                        TP:{" "}
-                        {latestModel?.anomalySamples
-                          ? Math.floor(latestModel.anomalySamples * 0.97)
-                          : 89}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+
 
         {/* Incident Response Playbooks (New) */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

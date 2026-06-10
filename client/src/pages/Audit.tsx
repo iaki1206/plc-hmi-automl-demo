@@ -382,7 +382,7 @@ const AuditTrail: React.FC = () => {
                       <div className="p-3 bg-indigo-500/5 border border-indigo-500/20 rounded-lg flex items-center justify-between text-xs text-slate-400">
                         <div className="space-y-0.5">
                           <span className="font-bold text-[9px] text-indigo-400 uppercase tracking-wider block">
-                            PIN-ul tău unic de audit
+                            Your unique audit PIN
                           </span>
                           <span className="font-mono text-sm tracking-wider font-semibold text-indigo-300">
                             {showPin ? user.auditPin : "••••••"}
@@ -395,7 +395,7 @@ const AuditTrail: React.FC = () => {
                           className="h-7 px-2.5 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 font-mono text-[10px] uppercase font-bold"
                           onClick={() => setShowPin(!showPin)}
                         >
-                          {showPin ? "Ascunde" : "Afișează"}
+                          {showPin ? "Hide" : "Show"}
                         </Button>
                       </div>
                     )}

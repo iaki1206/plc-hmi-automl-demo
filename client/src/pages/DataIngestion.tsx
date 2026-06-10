@@ -280,17 +280,17 @@ export default function DataIngestion() {
           />
           <Button
             variant="outline"
-            className="border-indigo-500/30 text-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/10"
+            className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Upload className="w-4 h-4 mr-2" /> Upload SWaT CSV
+            <Upload className="w-4 h-4 mr-2" /> Upload CSV
           </Button>
           <Button
-            className="bg-indigo-600 hover:bg-indigo-700"
+            className="bg-indigo-600 hover:bg-indigo-700 shadow-[0_0_15px_rgba(79,70,229,0.3)]"
             onClick={handleLoadDemo}
             disabled={pipelineRunning}
           >
-            <Database className="w-4 h-4 mr-2" /> Load Built-in SWaT Demo
+            <Database className="w-4 h-4 mr-2" /> Load Built-in
           </Button>
         </div>
       </div>
@@ -499,6 +499,7 @@ export default function DataIngestion() {
                             <ReferenceLine
                               key={i}
                               x={d.timestamp}
+                              yAxisId="left"
                               stroke="#f43f5e"
                               strokeOpacity={0.2}
                               strokeWidth={20}

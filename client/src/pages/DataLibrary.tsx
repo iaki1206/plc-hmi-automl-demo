@@ -16,8 +16,10 @@ import {
   Network,
   Play,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 // Real data from datasetLibrary TRPC
 
@@ -37,6 +39,7 @@ export default function DataLibrary() {
     refetchInterval: 2000,
   });
   const downloadMutation = trpc.datasetLibrary.download.useMutation();
+  const deleteMutation = trpc.datasetLibrary.delete.useMutation();
 
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
   const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
@@ -44,6 +47,7 @@ export default function DataLibrary() {
   const [downloadingDataset, setDownloadingDataset] = useState<string | null>(
     null
   );
+  const [showAllDatasets, setShowAllDatasets] = useState(false);
 
   const localNodeStatus = isLoading
     ? "checking"
@@ -54,9 +58,11 @@ export default function DataLibrary() {
     try {
       setTrainingDataset(selectedDataset);
       await trainMutation.mutateAsync({ datasetName: selectedDataset });
-      // The mutation returns immediately while Python runs in the background.
+      toast.success("Agent successfully wrote the code and started training in the background!");
+      setTrainingDataset(null);
     } catch (err) {
       console.error("Failed to start training", err);
+      toast.error("Agent failed to start. Ensure Ollama is running!");
       setTrainingDataset(null);
     }
   };
@@ -138,87 +144,122 @@ export default function DataLibrary() {
                     ))}
                   </div>
                 ) : (
-                  libraryDatasets?.map((ds, i) => (
-                    <div
-                      key={ds.id}
-                      className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
-                      style={{
-                        animationDelay: `${i * 100}ms`,
-                        animationFillMode: "both",
-                      }}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Database className="w-5 h-5 text-primary" />
+                  <>
+                    {(showAllDatasets
+                      ? libraryDatasets
+                      : libraryDatasets?.slice(0, 10)
+                    )?.map((ds, i) => (
+                      <div
+                        key={ds.id}
+                        className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
+                        style={{
+                          animationDelay: `${(i % 10) * 50}ms`,
+                          animationFillMode: "both",
+                        }}
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                            <Database className="w-5 h-5 text-primary" />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold">{ds.name}</h4>
+                            <p className="text-xs text-muted-foreground">
+                              {ds.description}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1 font-mono">
+                              {ds.tags.join(" • ")} • {ds.size}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <h4 className="font-semibold">{ds.name}</h4>
-                          <p className="text-xs text-muted-foreground">
-                            {ds.description}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1 font-mono">
-                            {ds.tags.join(" • ")} • {ds.size}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <Badge
-                          variant="outline"
-                          className={
-                            ds.status === "Ready"
-                              ? "border-green-500 text-green-500"
-                              : "border-amber-500 text-amber-500"
-                          }
-                        >
-                          {downloadingDataset === ds.id
-                            ? "Downloading..."
-                            : ds.status}
-                        </Badge>
-
-                        {ds.status === "Ready" ? (
-                          <Button
-                            size="sm"
-                            variant={
-                              selectedDataset === ds.name
-                                ? "default"
-                                : "secondary"
-                            }
-                            className="gap-2"
-                            onClick={() => setSelectedDataset(ds.name)}
-                            disabled={trainingDataset !== null}
-                          >
-                            {trainingDataset === ds.name ? (
-                              <RefreshCw className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Play className="w-4 h-4" />
-                            )}
-                            {trainingDataset === ds.name
-                              ? "Agent Coding..."
-                              : selectedDataset === ds.name
-                                ? "Selected"
-                                : "Select"}
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
+                        <div className="flex items-center gap-4">
+                          <Badge
                             variant="outline"
-                            onClick={async () => {
-                              setDownloadingDataset(ds.id);
-                              await downloadMutation.mutateAsync({ id: ds.id });
-                              setDownloadingDataset(null);
-                              refetch();
-                            }}
-                            disabled={downloadingDataset === ds.id}
+                            className={
+                              ds.status === "Ready"
+                                ? "border-green-500 text-green-500"
+                                : "border-amber-500 text-amber-500"
+                            }
                           >
-                            {downloadingDataset === ds.id ? (
-                              <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                            ) : null}
-                            Pull to VPS
-                          </Button>
-                        )}
+                            {downloadingDataset === ds.id
+                              ? "Downloading..."
+                              : ds.status}
+                          </Badge>
+
+                          {ds.status === "Ready" ? (
+                            <>
+                              <Button
+                                size="sm"
+                                variant={
+                                  selectedDataset === ds.name
+                                    ? "default"
+                                    : "secondary"
+                                }
+                                className="gap-2"
+                                onClick={() => setSelectedDataset(ds.name)}
+                                disabled={trainingDataset !== null}
+                              >
+                                {trainingDataset === ds.name ? (
+                                  <RefreshCw className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <Play className="w-4 h-4" />
+                                )}
+                                {trainingDataset === ds.name
+                                  ? "Agent Coding..."
+                                  : selectedDataset === ds.name
+                                    ? "Selected"
+                                    : "Select"}
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="destructive"
+                                className="w-8 h-8 opacity-60 hover:opacity-100"
+                                onClick={async () => {
+                                  try {
+                                    await deleteMutation.mutateAsync({ id: ds.id });
+                                    toast.success("Dataset deleted successfully");
+                                    refetch();
+                                  } catch (e) {
+                                    toast.error("Failed to delete dataset");
+                                  }
+                                }}
+                                disabled={deleteMutation.isPending}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={async () => {
+                                setDownloadingDataset(ds.id);
+                                await downloadMutation.mutateAsync({ id: ds.id });
+                                setDownloadingDataset(null);
+                                refetch();
+                              }}
+                              disabled={downloadingDataset === ds.id}
+                            >
+                              {downloadingDataset === ds.id ? (
+                                <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+                              ) : null}
+                              Pull to VPS
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    ))}
+                    {(libraryDatasets?.length ?? 0) > 10 && (
+                      <Button
+                        variant="outline"
+                        className="w-full mt-2 border-primary/20 text-primary hover:bg-primary/10 transition-all"
+                        onClick={() => setShowAllDatasets(!showAllDatasets)}
+                      >
+                        {showAllDatasets
+                          ? "↑ Hide (Show only 10 datasets)"
+                          : `↓ More datasets (show remaining ${(libraryDatasets?.length ?? 0) - 10})`}
+                      </Button>
+                    )}
+                  </>
                 )}
               </div>
             </CardContent>

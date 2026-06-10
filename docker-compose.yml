@@ -10,8 +10,8 @@ services:
       - PORT=${PORT:-3000}
       - NODE_ENV=production
       - JWT_SECRET=${JWT_SECRET:-change-me}
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - HERMES_MODEL=hermes3:8b
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - HERMES_MODEL=qwen2.5-coder:1.5b
       # Limit Node.js heap to 512MB to prevent OOM
       - NODE_OPTIONS=--max-old-space-size=512
     depends_on:
@@ -165,28 +165,9 @@ services:
         source: /var/run/docker.sock
         target: /var/run/docker.sock
         bind: {}
-  # ─── OLLAMA AI ENGINE ───
-  ollama:
-    image: ollama/ollama:latest
-    container_name: neoflame-ollama
-    restart: always
-    volumes:
-      - ollama_models:/root/.ollama
-    networks:
-      - neoflame-net
-
-  ollama-init:
-    image: ollama/ollama:latest
-    container_name: neoflame-ollama-init
-    environment:
-      - OLLAMA_HOST=http://ollama:11434
-    depends_on:
-      - ollama
-    networks:
-      - neoflame-net
-    entrypoint: ["sh", "-c", "sleep 10 && ollama pull hermes3:8b"]
 
 networks:
+
   neoflame-net:
     driver: bridge
 
@@ -199,4 +180,3 @@ volumes:
   caddy_config:
   tailscale_data:
   hermes_data:
-  ollama_models:

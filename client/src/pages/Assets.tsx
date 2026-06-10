@@ -191,7 +191,9 @@ export default function Assets() {
   const [safeProbing, setSafeProbing] = useState(true);
 
   const utils = trpc.useUtils();
-  const { data: assets, isLoading } = trpc.assets.list.useQuery();
+  const { data: assets, isLoading } = trpc.assets.list.useQuery(undefined, {
+    refetchInterval: 2000,
+  });
 
   const createMutation = trpc.assets.create.useMutation({
     onSuccess: () => {

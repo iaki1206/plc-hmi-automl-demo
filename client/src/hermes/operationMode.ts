@@ -16,7 +16,7 @@ export const OPERATION_MODES: Record<OperationModeID, OperationModeDef> = {
     label: "LIVE MODE",
     color: "#ef4444", // roșu
     description:
-      "Conectare directă la echipamentul industrial real. Așteptare date live.",
+      "Direct connection to real industrial equipment. Awaiting live data.",
     hermesStatus: "standby",
     icon: "Radio",
     dataset: null,
@@ -26,7 +26,7 @@ export const OPERATION_MODES: Record<OperationModeID, OperationModeDef> = {
     label: "SIMULATION: HAI",
     color: "#eab308", // galben
     description:
-      "Simulare folosind dataset-ul academic HAI 1.0. Analiză HIL-based.",
+      "Simulation using HAI 1.0 academic dataset. HIL-based analysis.",
     hermesStatus: "active",
     icon: "Database",
     dataset: "hai-1.0",
@@ -36,7 +36,7 @@ export const OPERATION_MODES: Record<OperationModeID, OperationModeDef> = {
     label: "SIMULATION: SWaT",
     color: "#22c55e", // verde
     description:
-      "Simulare folosind dataset-ul SWaT-2015. Securitate tratare apă.",
+      "Simulation using SWaT-2015 dataset. Water treatment security.",
     hermesStatus: "active",
     icon: "Droplet",
     dataset: "swat-2015",

@@ -111,7 +111,7 @@ const DECISION_LOGS: DecisionLog[] = [
   {
     id: "log-005",
     timestamp: new Date(Date.now() - 10800000).toISOString(),
-    trigger: "AutoML Model Drift — F1 Score scăzut de la 0.971 la 0.924",
+    trigger: "AutoML Model Drift — F1 Score dropped from 0.971 to 0.924",
     triggerType: "Threshold",
     reasoning:
       "Model drift detector (ADWIN) detected a significant change in data distribution. The last 500 packets have deviant characteristics compared to the training set. Hermes recommends retraining on recent data.",

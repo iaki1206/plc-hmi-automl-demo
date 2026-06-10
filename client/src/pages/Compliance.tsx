@@ -14,9 +14,9 @@ import {
 import { format } from "date-fns";
 
 export type IndicatorState =
-  | "Evidență Activă"
-  | "Deviație Detectată"
-  | "Necesită Senzor Extern";
+  | "Active Evidence"
+  | "Deviation Detected"
+  | "Requires External Sensor";
 
 export interface NativeTelemetryPayload {
   timestamp: string;
@@ -37,36 +37,36 @@ export interface NativeTelemetryPayload {
 const generateMockTelemetry = (): NativeTelemetryPayload => ({
   timestamp: new Date().toISOString(),
   memoryBlockIntegrity: {
-    status: Math.random() > 0.95 ? "Deviație Detectată" : "Evidență Activă",
+    status: Math.random() > 0.95 ? "Deviation Detected" : "Active Evidence",
     hashMismatchCount: 0,
   },
   cycleTimeDeviation: {
-    status: Math.random() > 0.9 ? "Deviație Detectată" : "Evidență Activă",
+    status: Math.random() > 0.9 ? "Deviation Detected" : "Active Evidence",
     deviationMs: parseFloat((Math.random() * 2).toFixed(2)),
   },
   isolatedLogExport: {
-    status: "Necesită Senzor Extern",
+    status: "Requires External Sensor",
     lastExportTimestamp: new Date(Date.now() - 3600000).toISOString(),
   },
 });
 
 const IndicatorBadge: React.FC<{ status: IndicatorState }> = ({ status }) => {
   switch (status) {
-    case "Evidență Activă":
+    case "Active Evidence":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded">
           <CheckCircle2 className="w-3.5 h-3.5" />
           {status}
         </span>
       );
-    case "Deviație Detectată":
+    case "Deviation Detected":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded animate-pulse shadow-[0_0_10px_rgba(244,63,94,0.3)]">
           <ShieldAlert className="w-3.5 h-3.5" />
           {status}
         </span>
       );
-    case "Necesită Senzor Extern":
+    case "Requires External Sensor":
     default:
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-slate-400 bg-slate-800 border border-slate-700 rounded">
@@ -90,13 +90,13 @@ const CompliancePage: React.FC = () => {
       setTelemetry(prev => {
         const next = generateMockTelemetry();
         // Keep Deviație Detectată state stable for a bit to make it visible
-        if (prev?.memoryBlockIntegrity.status === "Deviație Detectată") {
-          next.memoryBlockIntegrity.status = "Deviație Detectată";
+        if (prev?.memoryBlockIntegrity.status === "Deviation Detected") {
+          next.memoryBlockIntegrity.status = "Deviation Detected";
           next.memoryBlockIntegrity.hashMismatchCount =
             prev.memoryBlockIntegrity.hashMismatchCount + 1;
         }
-        if (prev?.cycleTimeDeviation.status === "Deviație Detectată") {
-          next.cycleTimeDeviation.status = "Deviație Detectată";
+        if (prev?.cycleTimeDeviation.status === "Deviation Detected") {
+          next.cycleTimeDeviation.status = "Deviation Detected";
           next.cycleTimeDeviation.deviationMs = parseFloat(
             (prev.cycleTimeDeviation.deviationMs + Math.random()).toFixed(2)
           );
@@ -104,13 +104,14 @@ const CompliancePage: React.FC = () => {
 
         // Randomly clear deviations
         if (Math.random() > 0.9)
-          next.memoryBlockIntegrity.status = "Evidență Activă";
-        if (Math.random() > 0.9)
-          next.cycleTimeDeviation.status = "Evidență Activă";
+          next.memoryBlockIntegrity.status = "Active Evidence";
+        if (next.cycleTimeDeviation.status === "Deviation Detected" && Math.random() > 0.8) {
+          next.cycleTimeDeviation.status = "Active Evidence";
+        }
 
         return next;
       });
-    }, 1000); // 1s refresh pt efect "real-time"
+    }, 1000); // 1s refresh for real-time effect
 
     return () => clearInterval(interval);
   }, []);
@@ -168,7 +169,7 @@ const CompliancePage: React.FC = () => {
                 <IndicatorBadge
                   status={
                     telemetry?.memoryBlockIntegrity.status ||
-                    "Necesită Senzor Extern"
+                    "Requires External Sensor"
                   }
                 />
               </div>
@@ -226,7 +227,7 @@ const CompliancePage: React.FC = () => {
                 <IndicatorBadge
                   status={
                     telemetry?.cycleTimeDeviation.status ||
-                    "Necesită Senzor Extern"
+                    "Requires External Sensor"
                   }
                 />
               </div>
@@ -237,7 +238,7 @@ const CompliancePage: React.FC = () => {
                     Deviation (ms)
                   </div>
                   <div
-                    className={`text-sm font-mono ${telemetry?.cycleTimeDeviation.status === "Deviație Detectată" ? "text-rose-400" : "text-amber-400"}`}
+                    className={`text-sm font-mono ${telemetry?.cycleTimeDeviation.status === "Deviation Detected" ? "text-rose-400" : "text-amber-400"}`}
                   >
                     ± {telemetry?.cycleTimeDeviation.deviationMs ?? "0.00"}
                   </div>
@@ -284,7 +285,7 @@ const CompliancePage: React.FC = () => {
                 <IndicatorBadge
                   status={
                     telemetry?.isolatedLogExport.status ||
-                    "Necesită Senzor Extern"
+                    "Requires External Sensor"
                   }
                 />
               </div>

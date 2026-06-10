@@ -22,7 +22,7 @@ import { getUserByOpenId, upsertUser } from "./db";
 // ─── Multer configuration — memory storage (max 200 MB per file) ──────────────
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 300 * 1024 * 1024 }, // 300 MB
+  limits: { fileSize: 2000 * 1024 * 1024 }, // 2000 MB (2GB)
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if ([".pcap", ".pcapng", ".csv", ".json", ".ipynb", ".pdf"].includes(ext)) {

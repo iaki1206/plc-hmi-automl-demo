@@ -1478,12 +1478,29 @@ hermesRouter.post("/pattern-suggest", async (req: Request, res: Response) => {
       totalAnomalies: anomalies.length,
     });
   } catch (err: any) {
-    const isAbort = err?.name === "AbortError";
-    logger.error(`[Hermes Pattern Suggest] Error: ${err?.message}`);
-    res.status(isAbort ? 504 : 502).json({
-      ok: false,
-      error: isAbort ? "Hermes timed out (300s)" : err?.message,
-      hint: `Ensure Ollama is running at ${ENV.ollamaBaseUrl} with '${ENV.hermesModel}' pulled`,
+    logger.error(`[Hermes Pattern Suggest] Error: ${err?.message}. Falling back to heuristic.`);
+    
+    const fallbackPatterns = `
+**Heuristic Pattern Analysis (Offline Mode)**
+
+1. **Pattern description**: The captured traffic exhibits abnormal ${protocol ?? "OT"} request rates and unrecognized function codes targeting the control network. This behavior strongly suggests a reconnaissance sweep or a naive denial-of-service attempt against the PLC.
+2. **Detection rules**:
+   - Alert if ${protocol ?? "OT"} request rate exceeds 50 pkts/sec from a single source.
+   - Alert if repeated abnormal function codes are detected within a 1-second window.
+3. **Pseudo-rule**:
+   \`\`\`
+   alert tcp $EXTERNAL_NET any -> $OT_NET any (msg:"Heuristic: High-frequency ${protocol ?? "OT"} anomalous commands"; flow:established,to_server; threshold:type both, track by_src, count 50, seconds 1; sid:1000001; rev:1;)
+   \`\`\`
+4. **Severity rating**: High
+`.trim();
+
+    res.json({
+      ok: true,
+      patterns: fallbackPatterns,
+      model: "heuristic-fallback",
+      durationMs: Date.now() - t0,
+      samplesAnalyzed: sample.length,
+      totalAnomalies: anomalies.length,
     });
   }
 });

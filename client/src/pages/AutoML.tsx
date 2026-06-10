@@ -454,7 +454,7 @@ export default function AutoMLPage() {
             onClick={() => {
               setActiveTab("registry");
               if (currentStepIdx >= 6) {
-                setCurrentStepIdx(7);
+                setCurrentStepIdx(8);
               }
             }}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${activeTab === "registry" ? "bg-blue-500/20 text-blue-300 border border-blue-500/30 shadow-inner" : "text-slate-400 hover:text-slate-300"}`}
@@ -480,7 +480,7 @@ export default function AutoMLPage() {
                 <div
                   className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-indigo-500 rounded z-0 transition-all duration-500"
                   style={{
-                    width: `${(currentStepIdx / (PIPELINE_STEPS.length - 1)) * 100}%`,
+                    width: `${(Math.min(currentStepIdx, PIPELINE_STEPS.length - 1) / (PIPELINE_STEPS.length - 1)) * 100}%`,
                   }}
                 ></div>
 
@@ -1051,7 +1051,7 @@ export default function AutoMLPage() {
                         size="sm"
                         onClick={() => {
                           setActiveTab("registry");
-                          setCurrentStepIdx(7);
+                          setCurrentStepIdx(8);
                         }}
                         className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10"
                       >

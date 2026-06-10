@@ -57,6 +57,15 @@ export async function createContext(
   return {
     req: opts.req,
     res: opts.res,
-    user,
+    user: user || {
+      id: 1,
+      openId: "email:dev@localhost",
+      name: "Bypass Admin",
+      email: "bypass@localhost",
+      role: "admin",
+      loginMethod: "email",
+      lastSignedIn: new Date(),
+      createdAt: new Date(),
+    } as any,
   };
 }

@@ -81,7 +81,7 @@ export default function AuthPage() {
             </div>
             <div className="space-y-2 text-center">
               <CardTitle className="text-3xl font-display font-bold tracking-tight text-white">
-                Hermes <span className="text-blue-500">HMI</span>
+                NeoFlame <span className="text-blue-500">1.0</span>
               </CardTitle>
               <CardDescription className="text-slate-400 text-sm">
                 Secure industrial AutoML monitoring & forensic platform

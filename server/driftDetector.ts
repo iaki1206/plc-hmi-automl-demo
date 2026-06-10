@@ -173,9 +173,9 @@ async function fetchPacketSizes(from: Date, to: Date): Promise<number[]> {
   if (!drizzleDb) return [];
 
   const result = (await drizzleDb.execute(sql`
-    SELECT packet_size FROM traffic_logs
+    SELECT packetSize FROM traffic_logs
     WHERE timestamp BETWEEN ${from} AND ${to}
-      AND packet_size IS NOT NULL
+      AND packetSize IS NOT NULL
     LIMIT 5000
   `)) as any;
 
@@ -184,7 +184,7 @@ async function fetchPacketSizes(from: Date, to: Date): Promise<number[]> {
     : Array.isArray(result)
       ? result
       : [];
-  return rows.map(r => Number(r.packet_size)).filter(v => !isNaN(v));
+  return rows.map(r => Number(r.packetSize)).filter(v => !isNaN(v));
 }
 
 async function fetchCurrentModelPerformance(): Promise<{

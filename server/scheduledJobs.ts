@@ -29,6 +29,7 @@ import {
 import { runDemoTwinEvaluation } from "./digitalTwin";
 import { syncIcsRawData } from "./icsRawDataFetcher";
 import { extractPatternsInBackground } from "./memory/memoryExtractor";
+import { isDemoActive } from "./demoMode";
 
 /**
  * Scheduled Jobs Service
@@ -727,6 +728,7 @@ function rand(min: number, max: number) {
 let trafficGenInterval: ReturnType<typeof setInterval> | null = null;
 
 async function generateTrafficBurst() {
+  if (!isDemoActive()) return;
   try {
     const burst = rand(3, 8); // 3-8 packets per tick
     for (let i = 0; i < burst; i++) {
@@ -779,6 +781,7 @@ export function stopTrafficGeneratorJob() {
 }
 
 async function seedHistoricalTraffic() {
+  if (!isDemoActive()) return;
   try {
     // Only seed if table is empty
     const existing = await db.getRecentTrafficLogs(1);

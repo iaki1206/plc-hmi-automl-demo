@@ -2,7 +2,9 @@ import * as db from "./db";
 import { generateHAISamples, HAISample } from "./haiService";
 import { logger } from "./logger";
 import { sql } from "drizzle-orm";
-
+import fs from "fs";
+import path from "path";
+import readline from "readline";
 let demoInterval: NodeJS.Timeout | null = null;
 let demoSamples: HAISample[] = [];
 let currentIndex = 0;
@@ -21,29 +23,63 @@ export async function startDemoMode(userId: number) {
   currentIndex = 0;
   demoCreatedIncidentIds = [];
 
-  // 1. Generate 1000 samples of HAI 21.03
-  // Contiguous attack windows so that they look like real attack segments
-  const attackWindows = [
-    {
-      start: 5,
-      end: 15,
-      target: "P1_B2004",
-      attackName: "Boiler Pressure Spoofing",
-    },
-    {
-      start: 40,
-      end: 55,
-      target: "P1_B2016",
-      attackName: "Feed Water Flow Manipulation",
-    },
-    {
-      start: 85,
-      end: 100,
-      target: "P2_B2003",
-      attackName: "Turbine Speed Overspeed",
-    },
-  ];
-  demoSamples = generateHAISamples(1000, 0.15, true, attackWindows);
+  // 1. Load actual samples from SWaT CSV dataset
+  const filePath = path.join(process.cwd(), "datasets", "Swat", "SWaT.A10_OTDataset_19-Feb-2026_0930_1735.csv");
+  
+  if (fs.existsSync(filePath)) {
+    const fileStream = fs.createReadStream(filePath);
+    const rl = readline.createInterface({ input: fileStream, crlfDelay: Infinity });
+    let header: string[] | null = null;
+    let lit101Idx = -1, fit101Idx = -1;
+    let tempSamples: any[] = [];
+    
+    for await (const line of rl) {
+      if (!header) {
+        header = line.split(",");
+        lit101Idx = header.indexOf("LIT101.Pv");
+        fit101Idx = header.indexOf("FIT101.Pv");
+        continue;
+      }
+      const parts = line.split(",");
+      if (parts.length === header.length) {
+        tempSamples.push({
+          label: 0,
+          lit101: parseFloat(parts[lit101Idx] || "500"),
+          fit101: parseFloat(parts[fit101Idx] || "0")
+        });
+      }
+      if (tempSamples.length >= 1000) break;
+    }
+    
+    // Add anomalies in the 1000 samples explicitly
+    const attackWindows = [
+      { start: 5, end: 15, attackName: "LIT101 Level Spoofing" },
+      { start: 40, end: 55, attackName: "FIT101 Flow Manipulation" },
+      { start: 85, end: 100, attackName: "Pump Override" },
+    ];
+    for (const w of attackWindows) {
+      for (let i = w.start; i < w.end && i < tempSamples.length; i++) {
+        tempSamples[i].label = 1;
+        tempSamples[i].attackType = w.attackName;
+        tempSamples[i].lit101 += 300; // artificial manipulation
+      }
+    }
+    
+    demoSamples = tempSamples.map(s => ({
+      timestamp: new Date().toISOString(),
+      features: { P1_B2004: s.lit101, P1_B2016: s.fit101 },
+      label: s.label as 0 | 1,
+      attackType: s.attackType
+    }));
+  } else {
+    // Fallback if the CSV is not found
+    const attackWindows = [
+      { start: 5, end: 15, target: "P1_B2004", attackName: "Boiler Pressure Spoofing" },
+      { start: 40, end: 55, target: "P1_B2016", attackName: "Feed Water Flow Manipulation" },
+      { start: 85, end: 100, target: "P2_B2003", attackName: "Turbine Speed Overspeed" },
+    ];
+    demoSamples = generateHAISamples(1000, 0.15, true, attackWindows);
+  }
 
   // Seed assets in MySQL so the inventory is populated
   const drizzleDb = await db.getDb();
@@ -102,7 +138,7 @@ export async function startDemoMode(userId: number) {
           ? "Write Single Register (06)"
           : "Read Holding Registers (03)",
         registerAddress: isAnomaly ? 40001 : 30002,
-        packetSize: isAnomaly ? 1500 : 256,
+        packetSize: sample.features["P1_B2004"] ? Math.floor(sample.features["P1_B2004"]) : (isAnomaly ? 1500 : 256),
         isAnomaly,
         anomalyScore: parseFloat(anomalyScore.toFixed(3)),
       });

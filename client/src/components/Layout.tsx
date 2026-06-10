@@ -641,6 +641,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               SYSTEM STATUS: ONLINE
               <span className="mx-2 text-border">|</span>
+              <div 
+                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-sm border ${hermesStatus?.isOllamaActive ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400' : 'border-slate-500/30 bg-slate-500/10 text-slate-400'}`}
+                title="Hermes Agent (Ollama LLM) connection status"
+              >
+                <Brain className="w-3.5 h-3.5" />
+                <span>HERMES: {hermesStatus?.isOllamaActive ? 'ACTIVE' : 'OFFLINE'}</span>
+              </div>
+              <span className="mx-2 text-border">|</span>
               <OperationModeToggle />
               <span className="mx-2 text-border">|</span>
               <span className="text-primary font-mono">

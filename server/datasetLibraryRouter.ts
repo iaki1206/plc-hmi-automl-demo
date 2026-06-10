@@ -73,6 +73,39 @@ export const datasetLibraryRouter = router({
       });
     }
 
+    // Check MySQL for actually ingested datasets (e.g. from Docker)
+    try {
+      const { getDb } = await import("./db");
+      const { sql } = await import("drizzle-orm");
+      const db = await getDb();
+      if (db) {
+        const [rows] = await db.execute(
+          sql`SELECT filename, status, totalRows FROM ingested_datasets`
+        );
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            const filename = (row as any).filename;
+            const existing = datasets.find((d) => filename.includes(d.id));
+            if (existing) {
+              existing.status = "Ready";
+              existing.size = (row as any).totalRows + " rows (DB)";
+            } else {
+              datasets.push({
+                id: filename,
+                name: filename,
+                description: "Ingested from Docker Importer",
+                size: (row as any).totalRows + " rows (DB)",
+                tags: ["ICS", "Ingested"],
+                status: "Ready",
+              });
+            }
+          }
+        }
+      }
+    } catch (err) {
+      // Ignore if table doesn't exist
+    }
+
     // Add mini fallbacks if the user is on VPS without the heavy folders
     if (!fs.existsSync(path.join(datasetDir, "Swat"))) {
       const isSwatReady = fs.existsSync(path.join(datasetDir, "swat-mini.csv"));
@@ -116,5 +149,36 @@ export const datasetLibraryRouter = router({
       } catch (e) {
         throw new Error("Download failed: " + String(e));
       }
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ input }) => {
+      try {
+        const { getDb } = await import("./db");
+        const { ingestedDatasets } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (db) {
+          await db.delete(ingestedDatasets).where(eq(ingestedDatasets.filename, input.id));
+        }
+      } catch (err) {
+        console.error("Failed to delete from DB", err);
+      }
+
+      try {
+        const datasetPath = path.join(process.cwd(), "datasets", input.id);
+        if (fs.existsSync(datasetPath)) {
+          if (fs.statSync(datasetPath).isDirectory()) {
+            fs.rmSync(datasetPath, { recursive: true, force: true });
+          } else {
+            fs.unlinkSync(datasetPath);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to delete local dataset file", err);
+      }
+
+      return { success: true };
     }),
 });
