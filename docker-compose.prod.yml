@@ -28,6 +28,8 @@ services:
       - OLLAMA_BASE_URL=http://ollama:11434
       - OLLAMA_MODEL=hermes3:8b
       - NEO_MODEL=hermes3:8b
+    volumes:
+      - ./datasets:/app/datasets
     depends_on:
       db:
         condition: service_healthy
