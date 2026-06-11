@@ -144,7 +144,8 @@ export const datasetLibraryRouter = router({
         "dataset_downloader.py"
       );
       try {
-        const child = spawn("python", [scriptPath, input.id], {
+        const pythonCmd = process.platform === "win32" ? "python" : "python3";
+        const child = spawn(pythonCmd, [scriptPath, input.id], {
           detached: true,
           stdio: "ignore",
         });
