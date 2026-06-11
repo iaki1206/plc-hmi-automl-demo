@@ -41,25 +41,25 @@ interface CanvasNode {
 
 const LEVEL_CONFIG = [
   {
-    y: 520,
+    y: 680,
     label: "Level 0 — Field Devices",
     bg: "rgba(16,185,129,0.06)",
     border: "#10b981",
   },
   {
-    y: 390,
+    y: 500,
     label: "Level 1 — Basic Control",
     bg: "rgba(59,130,246,0.06)",
     border: "#3b82f6",
   },
   {
-    y: 260,
+    y: 320,
     label: "Level 2 — Supervisory Control",
     bg: "rgba(139,92,246,0.06)",
     border: "#8b5cf6",
   },
   {
-    y: 130,
+    y: 140,
     label: "Level 3 — Operations / DMZ",
     bg: "rgba(245,158,11,0.06)",
     border: "#f59e0b",
@@ -257,8 +257,8 @@ export default function PurdueTopologyCanvas({
   const [pulseFrame, setPulseFrame] = useState(0);
   const [filterLevel, setFilterLevel] = useState<number | null>(null);
 
-  const W = 900,
-    H = 640;
+  const W = 1200,
+    H = 800;
 
   useEffect(() => {
     const input = rawNodes && rawNodes.length > 0 ? rawNodes : buildDemoNodes();
