@@ -180,10 +180,8 @@ async function startServer() {
     next();
   });
 
-  const apiWindowMs = Number(
-    process.env.RATE_LIMIT_API_WINDOW_MS ?? 15 * 60 * 1000
-  );
-  const apiMax = Number(process.env.RATE_LIMIT_API_MAX ?? 300);
+  const apiWindowMs = Number(process.env.RATE_LIMIT_API_WINDOW_MS ?? 15 * 60 * 1000);
+  const apiMax = Number(process.env.RATE_LIMIT_API_MAX ?? 10000);
   const publicWindowMs = Number(
     process.env.RATE_LIMIT_PUBLIC_WINDOW_MS ?? 60 * 1000
   );
@@ -191,7 +189,7 @@ async function startServer() {
 
   const apiLimiter = rateLimit({
     windowMs: Number.isFinite(apiWindowMs) ? apiWindowMs : 15 * 60 * 1000,
-    limit: Number.isFinite(apiMax) ? apiMax : 300,
+    limit: Number.isFinite(apiMax) ? apiMax : 10000,
     standardHeaders: "draft-7",
     legacyHeaders: false,
     validate: { trustProxy: false },
