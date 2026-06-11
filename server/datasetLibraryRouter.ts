@@ -62,7 +62,7 @@ export const datasetLibraryRouter = router({
 
     // Always push the main datasets
     for (const key of Object.keys(metadataMap)) {
-      const isLocal = fs.existsSync(path.join(datasetDir, key));
+      const isLocal = fs.existsSync(path.join(datasetDir, key)) || fs.existsSync(path.join(datasetDir, `${key}.csv`));
       datasets.push({
         id: key,
         name: metadataMap[key].name,
@@ -132,7 +132,7 @@ export const datasetLibraryRouter = router({
       });
     }
 
-    return datasets;
+    return datasets.filter(d => d.status !== "Condensing (Cloud)");
   }),
 
   download: protectedProcedure
