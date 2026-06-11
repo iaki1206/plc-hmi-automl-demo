@@ -47,43 +47,43 @@ import {
 const PIPELINE_STEPS = [
   {
     id: 1,
-    label: "Upload CSV (51 columns)",
-    desc: "Load raw ICS dataset (SWaT)",
+    label: "Data Upload",
+    desc: "Securely transfer raw dataset file to ingestion queue",
   },
   {
     id: 2,
-    label: "Schema Validation",
-    desc: "Validate required columns (FIT101, LIT101, AIT201, etc.)",
+    label: "Format Identification",
+    desc: "Detect file format (PCAP, CSV, JSON, etc.)",
   },
   {
     id: 3,
-    label: "Preprocessing",
-    desc: "Drop first 2160 samples (Testbed stabilization period)",
+    label: "Schema Validation & Parsing",
+    desc: "Parse structural layout and extract rows/packets",
   },
   {
     id: 4,
-    label: "Normalization",
-    desc: "Apply MinMax / StandardScaler per feature",
+    label: "TRK25 Feature Extraction",
+    desc: "Map raw fields to the internal TRK25 standard features",
   },
   {
     id: 5,
-    label: "Sliding Window",
-    desc: "Create temporal sequences (60 timesteps, stride 1)",
+    label: "Normalization",
+    desc: "Apply statistical normalization where necessary",
   },
   {
     id: 6,
-    label: "Label Encoding",
-    desc: "Map string labels (Normal=0, Anomaly=1)",
+    label: "Anomaly Label Identification",
+    desc: "Detect existing ground-truth labels for evaluation",
   },
   {
     id: 7,
-    label: "Train/Test Split",
-    desc: "Stratified split: 47,515 Train / 44,986 Test",
+    label: "Database Persistence",
+    desc: "Store indexed dataset records for rapid querying",
   },
   {
     id: 8,
-    label: "Stream Simulation",
-    desc: "Emit 1 sample/sec for Inference Demo",
+    label: "Stream Ready",
+    desc: "Data ingestion complete. Ready for live simulation.",
   },
 ];
 
@@ -100,9 +100,15 @@ export default function DataIngestion() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [activeDatasetId, setActiveDatasetId] = useState<number | null>(null);
+
   // Backend TRPC hooks
   const uploadCSVMutation = trpc.swat.uploadCSV.useMutation();
   const generateSamplesMutation = trpc.swat.generateSamples.useMutation();
+  const getRecordsQuery = trpc.datasetImporter.getRecords.useQuery(
+    { datasetId: activeDatasetId ?? undefined, limit: 1000 },
+    { enabled: false }
+  );
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -110,6 +116,8 @@ export default function DataIngestion() {
 
     setPipelineRunning(true);
     setActiveStep(1); // Upload step
+    setActiveDatasetId(null);
+    setDatasetStats(null);
 
     try {
       const formData = new FormData();
@@ -126,19 +134,8 @@ export default function DataIngestion() {
       }
 
       const result = await res.json();
-
       toast.success("Upload successful", { description: result.message });
-
-      // Simulate pipeline since real parsing runs via WebSocket/background
-      setDatasetStats({
-        total: 1000,
-        normal: 800,
-        attack: 200,
-        features: 10,
-        detectedFeatures: ["IAT_Mean", "Byte_Rate", "Payload_Entropy", "TRK25"],
-      });
-
-      runPipelineVisuals();
+      setActiveDatasetId(result.datasetId);
     } catch (err: any) {
       toast.error("Upload Failed", { description: err.message });
       setPipelineRunning(false);
@@ -147,6 +144,7 @@ export default function DataIngestion() {
   };
 
   const handleLoadDemo = async () => {
+    setActiveDatasetId(null);
     setPipelineRunning(true);
     setActiveStep(1); // Upload step
 
@@ -205,6 +203,68 @@ export default function DataIngestion() {
       current++;
     }, 800); // 800ms per visual step
   };
+
+  // Poll for actual ingestion status when uploading
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (activeDatasetId && pipelineRunning && activeStep < 8) {
+      interval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/ingest/status/${activeDatasetId}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.status) {
+            if (data.status === "uploading") {
+              setActiveStep(2);
+            } else if (data.status === "parsing") {
+              setActiveStep(prev => (prev < 3 ? 3 : prev < 7 ? prev + 1 : 7));
+            } else if (data.status === "ready") {
+              setActiveStep(8);
+              setPipelineRunning(false);
+              setDatasetStats({
+                total: data.totalRows || 0,
+                normal: data.normalRows || 0,
+                attack: data.attackRows || 0,
+                features: 25,
+                detectedFeatures: ["Payload_Entropy", "Packet_Rate", "Byte_Rate", "IAT_Mean", "and 21 more..."],
+              });
+
+              const recordsRes = await getRecordsQuery.refetch();
+              if (recordsRes.data && recordsRes.data.rows) {
+                const formatted = recordsRes.data.rows.map((r: any, i: number) => ({
+                  index: i,
+                  timestamp: r.timestamp
+                    ? new Date(r.timestamp).toLocaleTimeString()
+                    : new Date().toLocaleTimeString(),
+                  fit101: r.payloadEntropy || 0,
+                  lit101: r.packetRate || 0,
+                  label: r.isAttack ? 1 : 0,
+                  attackType: r.attackType || "Anomaly",
+                }));
+                // Real data is queried DESC, so we reverse to stream chronologically
+                setSourceData(formatted.reverse());
+              }
+
+              toast.success("Ingestion Complete", {
+                description: "Real dataset successfully processed and stored.",
+              });
+              clearInterval(interval);
+            } else if (data.status === "error") {
+              setPipelineRunning(false);
+              setActiveStep(0);
+              toast.error("Ingestion Failed", {
+                description: data.errorMessage || "Unknown error",
+              });
+              clearInterval(interval);
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [activeDatasetId, pipelineRunning, activeStep, getRecordsQuery]);
 
   // Live stream effect
   useEffect(() => {
@@ -511,7 +571,7 @@ export default function DataIngestion() {
                           yAxisId="left"
                           type="monotone"
                           dataKey="fit101"
-                          name="FIT101 (Flow)"
+                          name={activeDatasetId ? "Payload Entropy" : "FIT101 (Flow)"}
                           stroke="#3b82f6"
                           strokeWidth={2}
                           dot={false}
@@ -521,7 +581,7 @@ export default function DataIngestion() {
                           yAxisId="right"
                           type="monotone"
                           dataKey="lit101"
-                          name="LIT101 (Level)"
+                          name={activeDatasetId ? "Packet Rate" : "LIT101 (Level)"}
                           stroke="#eab308"
                           strokeWidth={2}
                           dot={false}
@@ -540,10 +600,10 @@ export default function DataIngestion() {
                             Timestamp
                           </TableHead>
                           <TableHead className="text-xs font-mono text-slate-400">
-                            FIT101
+                            {activeDatasetId ? "Entropy" : "FIT101"}
                           </TableHead>
                           <TableHead className="text-xs font-mono text-slate-400">
-                            LIT101
+                            {activeDatasetId ? "PktRate" : "LIT101"}
                           </TableHead>
                           <TableHead className="text-xs font-mono text-right text-slate-400">
                             Model Prediction
