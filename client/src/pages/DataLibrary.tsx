@@ -126,7 +126,7 @@ export default function DataLibrary() {
         </div>
 
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20 min-w-[280px]">
-          <CardContent className="p-4 flex items-center justify-between">
+          <CardContent className="p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div
                 className={`p-2 rounded-full ${localNodeStatus === "online" ? "bg-green-500/20 text-green-500" : "bg-destructive/20 text-destructive"}`}
@@ -142,16 +142,23 @@ export default function DataLibrary() {
                 <p className="text-xs text-muted-foreground">Tailscale VPN</p>
               </div>
             </div>
-            <Badge
-              variant={localNodeStatus === "online" ? "default" : "destructive"}
-              className={
-                localNodeStatus === "online"
-                  ? "bg-green-500 hover:bg-green-600"
-                  : ""
-              }
-            >
-              {localNodeStatus.toUpperCase()}
-            </Badge>
+            <div className="flex items-center gap-3">
+              <Badge
+                variant={localNodeStatus === "online" ? "default" : "destructive"}
+                className={
+                  localNodeStatus === "online"
+                    ? "bg-green-500 hover:bg-green-600"
+                    : ""
+                }
+              >
+                {localNodeStatus.toUpperCase()}
+              </Badge>
+              {localNodeStatus !== "online" && (
+                <Button size="sm" variant="outline" onClick={() => toast.info("Connecting via Tailscale...", { description: "Desktop Node is starting up. Please wait." })}>
+                  Connect Node
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -196,33 +203,33 @@ export default function DataLibrary() {
                     )?.map((ds, i) => (
                       <div
                         key={ds.id}
-                        className="flex items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
+                        className="flex flex-col xl:flex-row items-start xl:items-center justify-between p-4 rounded-lg border bg-card hover:bg-accent/50 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 gap-4"
                         style={{
                           animationDelay: `${(i % 10) * 50}ms`,
                           animationFillMode: "both",
                         }}
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <div className="flex items-start xl:items-center gap-4 flex-1 min-w-0 w-full">
+                          <div className="w-10 h-10 rounded-full shrink-0 bg-primary/10 flex items-center justify-center mt-1 xl:mt-0">
                             <Database className="w-5 h-5 text-primary" />
                           </div>
-                          <div>
-                            <h4 className="font-semibold">{ds.name}</h4>
-                            <p className="text-xs text-muted-foreground">
+                          <div className="min-w-0 flex-1 pr-2">
+                            <h4 className="font-semibold truncate">{ds.name}</h4>
+                            <p className="text-xs text-muted-foreground whitespace-normal break-words line-clamp-2 mt-0.5">
                               {ds.description}
                             </p>
-                            <p className="text-xs text-muted-foreground mt-1 font-mono">
+                            <p className="text-xs text-muted-foreground mt-1 font-mono truncate">
                               {ds.tags.join(" • ")} • {ds.size}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-4 shrink-0 w-full xl:w-auto justify-end">
                           <Badge
                             variant="outline"
                             className={
                               ds.status === "Ready"
-                                ? "border-green-500 text-green-500"
-                                : "border-amber-500 text-amber-500"
+                                ? "border-green-500 text-green-500 whitespace-nowrap"
+                                : "border-amber-500 text-amber-500 whitespace-nowrap"
                             }
                           >
                             {ds.status}
@@ -237,7 +244,7 @@ export default function DataLibrary() {
                                     ? "default"
                                     : "secondary"
                                 }
-                                className="gap-2"
+                                className="gap-2 whitespace-nowrap"
                                 onClick={() => setSelectedDataset(ds.name)}
                                 disabled={trainingDataset !== null}
                               >
@@ -248,9 +255,7 @@ export default function DataLibrary() {
                                 )}
                                 {trainingDataset === ds.name
                                   ? "Agent Coding..."
-                                  : selectedDataset === ds.name
-                                    ? "Selected"
-                                    : "Select"}
+                                  : "Start AutoML"}
                               </Button>
                               <Button
                                 size="icon"
