@@ -255,36 +255,47 @@ function normaliseRow(
 // ─── CSV Parser ───────────────────────────────────────────────────────────────
 
 export async function parseCSV(
-  content: string,
-  datasetId: number
+  filePath: string,
+  datasetId: number,
+  onBatchParsed?: (records: Record<string, any>[]) => Promise<void>
 ): Promise<{
-  records: Record<string, any>[];
+  recordsInserted: number;
   attackCount: number;
   normalCount: number;
   protocols: Set<string>;
   ips: Set<string>;
 }> {
-  const lines = content.split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2)
-    throw new Error(
-      "CSV file must have a header row and at least one data row."
-    );
+  const fs = await import("fs");
+  const readline = await import("readline");
 
-  const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
-  const records: Record<string, any>[] = [];
+  const fileStream = fs.createReadStream(filePath, "utf-8");
+  const rl = readline.createInterface({
+    input: fileStream,
+    crlfDelay: Infinity,
+  });
+
   let attackCount = 0;
   let normalCount = 0;
+  let recordsInserted = 0;
   const protocols = new Set<string>();
   const ips = new Set<string>();
 
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    // Handle quoted fields
+  let headers: string[] | null = null;
+  let chunk: Record<string, any>[] = [];
+
+  for await (const line of rl) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    if (!headers) {
+      headers = trimmed.split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+      continue;
+    }
+
     const values: string[] = [];
     let current = "";
     let inQuotes = false;
-    for (const ch of line) {
+    for (const ch of trimmed) {
       if (ch === '"') {
         inQuotes = !inQuotes;
         continue;
@@ -311,10 +322,22 @@ export async function parseCSV(
     if (record.protocol) protocols.add(record.protocol);
     if (record.srcIp) ips.add(record.srcIp);
     if (record.dstIp) ips.add(record.dstIp);
-    records.push(record);
+    
+    chunk.push(record);
+    
+    if (chunk.length >= 5000) {
+      if (onBatchParsed) await onBatchParsed(chunk);
+      recordsInserted += chunk.length;
+      chunk = [];
+    }
   }
 
-  return { records, attackCount, normalCount, protocols, ips };
+  if (chunk.length > 0) {
+    if (onBatchParsed) await onBatchParsed(chunk);
+    recordsInserted += chunk.length;
+  }
+
+  return { recordsInserted, attackCount, normalCount, protocols, ips };
 }
 
 // ─── JSON Parser ──────────────────────────────────────────────────────────────
@@ -943,7 +966,7 @@ export async function insertRecordsBatch(
 export async function parseAndPersistIngestedDataset(params: {
   drizzleDb: any;
   datasetId: number;
-  buffer: Buffer;
+  filePath: string;
   fileType: "pcap" | "csv" | "json" | "pdf";
   filename: string;
   onProgress?: (msg: {
@@ -959,7 +982,7 @@ export async function parseAndPersistIngestedDataset(params: {
   attackCount: number;
   normalCount: number;
 }> {
-  const { drizzleDb, datasetId, buffer, fileType, filename } = params;
+  const { drizzleDb, datasetId, filePath, fileType, filename } = params;
   const emit =
     params.onProgress ??
     (m =>
@@ -987,15 +1010,48 @@ export async function parseAndPersistIngestedDataset(params: {
       status: "parsing",
     });
 
-    let result: Awaited<ReturnType<typeof parseCSV>>;
+    let attackCount = 0;
+    let normalCount = 0;
+    let recordsInserted = 0;
+    let protocols = new Set<string>();
+    let ips = new Set<string>();
+    let captureStart: Date | null = null;
+    let captureEnd: Date | null = null;
+
+    const processBatch = async (batch: Record<string, any>[]) => {
+      if (batch.length === 0) return;
+      await insertRecordsBatch(batch, drizzleDb);
+      recordsInserted += batch.length;
+      
+      for (const r of batch) {
+        if (r.timestamp && r.timestamp instanceof Date && !isNaN(r.timestamp.getTime())) {
+          if (!captureStart || r.timestamp < captureStart) captureStart = r.timestamp;
+          if (!captureEnd || r.timestamp > captureEnd) captureEnd = r.timestamp;
+        }
+      }
+      
+      emit({
+        datasetId,
+        progress: Math.min(90, 60 + Math.round((recordsInserted / Math.max(1, recordsInserted + 1000)) * 30)),
+        message: `Inserting into database… ${recordsInserted.toLocaleString()} rows`,
+        rowsParsed: recordsInserted,
+        totalRows: recordsInserted,
+        status: "parsing",
+      });
+    };
+
     if (fileType === "csv") {
       emit({
         datasetId,
         progress: 20,
-        message: "Reading CSV columns…",
+        message: "Streaming CSV rows…",
         status: "parsing",
       });
-      result = await parseCSV(buffer.toString("utf-8"), datasetId);
+      const result = await parseCSV(filePath, datasetId, processBatch);
+      attackCount = result.attackCount;
+      normalCount = result.normalCount;
+      protocols = result.protocols;
+      ips = result.ips;
     } else if (fileType === "json") {
       emit({
         datasetId,
@@ -1003,7 +1059,14 @@ export async function parseAndPersistIngestedDataset(params: {
         message: "Parsing JSON structure…",
         status: "parsing",
       });
-      result = await parseJSON(buffer.toString("utf-8"), datasetId);
+      const fs = await import("fs");
+      const content = await fs.promises.readFile(filePath, "utf-8");
+      const result = await parseJSON(content, datasetId);
+      attackCount = result.attackCount;
+      normalCount = result.normalCount;
+      protocols = result.protocols;
+      ips = result.ips;
+      await processBatch(result.records);
     } else {
       emit({
         datasetId,
@@ -1011,65 +1074,40 @@ export async function parseAndPersistIngestedDataset(params: {
         message: "Decoding capture frames…",
         status: "parsing",
       });
+      const fs = await import("fs");
+      const buffer = await fs.promises.readFile(filePath);
       const magic = buffer.length >= 4 ? buffer.readUInt32LE(0) : 0;
-      if (magic === 0x0a0d0d0a) {
-        result = await parsePCAPNG(buffer, datasetId);
-      } else {
-        result = await parsePCAP(buffer, datasetId);
-      }
-    }
-
-    const { records, attackCount, normalCount, protocols, ips } = result;
-    emit({
-      datasetId,
-      progress: 60,
-      message: `Extracted ${records.length.toLocaleString()} records. Inserting into database…`,
-      rowsParsed: records.length,
-      totalRows: records.length,
-      status: "parsing",
-    });
-
-    if (records.length > 0) {
-      await insertRecordsBatch(records, drizzleDb, {
-        onProgress: (inserted, total) => {
-          const pct = 60 + Math.round((inserted / Math.max(1, total)) * 30);
-          emit({
-            datasetId,
-            progress: Math.min(90, Math.max(60, pct)),
-            message: `Inserting into database… ${inserted.toLocaleString()}/${total.toLocaleString()}`,
-            rowsParsed: inserted,
-            totalRows: total,
-            status: "parsing",
-          });
-        },
-      });
+      const result = magic === 0x0a0d0d0a 
+        ? await parsePCAPNG(buffer, datasetId)
+        : await parsePCAP(buffer, datasetId);
+      
+      attackCount = result.attackCount;
+      normalCount = result.normalCount;
+      protocols = result.protocols;
+      ips = result.ips;
+      await processBatch(result.records);
     }
 
     emit({
       datasetId,
       progress: 90,
       message: "Finalising metadata…",
-      rowsParsed: records.length,
-      totalRows: records.length,
+      rowsParsed: recordsInserted,
+      totalRows: recordsInserted,
       status: "parsing",
     });
-
-    const timestamps = records
-      .map(r => r.timestamp as Date | null)
-      .filter((t): t is Date => t instanceof Date && !isNaN(t.getTime()))
-      .sort((a, b) => a.getTime() - b.getTime());
 
     await drizzleDb
       .update(ingestedDatasets)
       .set({
         status: "ready",
-        totalRows: records.length,
+        totalRows: recordsInserted,
         attackRows: attackCount,
         normalRows: normalCount,
         protocols: Array.from(protocols).slice(0, 10).join(", "),
         sourceIps: Array.from(ips).slice(0, 20).join(", "),
-        captureStart: timestamps[0] ?? null,
-        captureEnd: timestamps[timestamps.length - 1] ?? null,
+        captureStart,
+        captureEnd,
         parsedAt: new Date(),
       })
       .where(eq(ingestedDatasets.id, datasetId));

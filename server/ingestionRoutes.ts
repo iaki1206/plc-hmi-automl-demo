@@ -8,6 +8,7 @@ import { type Express, Request, Response } from "express";
 import multer from "multer";
 import path from "path";
 import crypto from "crypto";
+import fs from "fs";
 import { getDb } from "./db";
 import { ingestedDatasets } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -19,9 +20,20 @@ import { logger } from "./logger";
 import { ENV } from "./_core/env";
 import { getUserByOpenId, upsertUser } from "./db";
 
-// ─── Multer configuration — memory storage (max 200 MB per file) ──────────────
+// ─── Multer configuration — disk storage for large files ──────────────
+const uploadDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
 const upload = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({
+    destination: uploadDir,
+    filename: (req, file, cb) => {
+      const suffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      cb(null, suffix + "-" + file.originalname);
+    },
+  }),
   limits: { fileSize: 2000 * 1024 * 1024 }, // 2000 MB (2GB)
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
@@ -71,7 +83,7 @@ async function requireAuth(
 
 type IngestionJob = {
   datasetId: number;
-  buffer: Buffer;
+  filePath: string;
   fileType: "pcap" | "csv" | "json" | "pdf";
   filename: string;
 };
@@ -141,7 +153,7 @@ async function runIngestionJob(job: IngestionJob) {
     await parseAndPersistIngestedDataset({
       drizzleDb,
       datasetId: job.datasetId,
-      buffer: job.buffer,
+      filePath: job.filePath,
       fileType: job.fileType,
       filename: job.filename,
       onProgress: ({
@@ -175,6 +187,8 @@ async function runIngestionJob(job: IngestionJob) {
       message: String(err?.message ?? err),
       durationMs: Date.now() - startedAt,
     });
+  } finally {
+    fs.promises.unlink(job.filePath).catch(() => {});
   }
 }
 
@@ -193,13 +207,18 @@ export function registerIngestionRoutes(app: Express) {
         return;
       }
 
-      const { originalname, buffer, size } = req.file;
+      const { originalname, path: filePath, size } = req.file;
       const ext = path.extname(originalname).toLowerCase().replace(".", "");
       // .ipynb is a JSON superset — treat as json for parsing purposes
       const fileType = (
         ext === "pcapng" ? "pcap" : ext === "ipynb" ? "json" : ext
       ) as "pcap" | "csv" | "json" | "pdf";
-      const fileHash = crypto.createHash("sha256").update(buffer).digest("hex");
+      // For huge files, only hash the first 1MB to avoid memory limits
+      const fd = await fs.promises.open(filePath, "r");
+      const hashBuffer = Buffer.alloc(1024 * 1024);
+      const { bytesRead } = await fd.read(hashBuffer, 0, 1024 * 1024, 0);
+      await fd.close();
+      const fileHash = crypto.createHash("sha256").update(hashBuffer.slice(0, bytesRead)).digest("hex");
 
       const drizzleDb = await getDb();
       if (!drizzleDb) {
@@ -208,23 +227,29 @@ export function registerIngestionRoutes(app: Express) {
       }
 
       try {
-        // Upload raw file to S3 for archival
+        // Upload raw file to S3 for archival (only if < 50MB to save memory/bandwidth)
         let s3Key: string | undefined;
         let s3Url: string | undefined;
-        try {
-          const suffix = Date.now().toString(36);
-          s3Key = `ingestion/${userId}-${suffix}-${originalname}`;
-          const stored = await storagePut(
-            s3Key,
-            buffer,
-            req.file.mimetype || "application/octet-stream"
-          );
-          s3Url = stored.url;
-        } catch (s3Err) {
-          logger.warn(
-            "[Ingestion] S3 upload failed, continuing without archival:",
-            s3Err
-          );
+        
+        if (size <= 50 * 1024 * 1024) {
+          try {
+            const suffix = Date.now().toString(36);
+            s3Key = `ingestion/${userId}-${suffix}-${originalname}`;
+            const fileBuffer = await fs.promises.readFile(filePath);
+            const stored = await storagePut(
+              s3Key,
+              fileBuffer,
+              req.file.mimetype || "application/octet-stream"
+            );
+            s3Url = stored.url;
+          } catch (s3Err) {
+            logger.warn(
+              "[Ingestion] S3 upload failed, continuing without archival:",
+              s3Err
+            );
+          }
+        } else {
+          logger.info(`[Ingestion] Skipping S3 archival for large file (${(size/1024/1024).toFixed(1)}MB)`);
         }
 
         // Create dataset record
@@ -260,7 +285,7 @@ export function registerIngestionRoutes(app: Express) {
         setTimeout(() => {
           enqueueIngestion({
             datasetId,
-            buffer,
+            filePath,
             fileType,
             filename: originalname,
           });
