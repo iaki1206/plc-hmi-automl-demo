@@ -94,7 +94,8 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
       // We don't await the full training here to avoid blocking the HTTP request for 10 minutes.
       // We start the process and return immediately.
 
-      const child = spawn("python", [scriptPath], {
+      const pythonCmd = process.platform === "win32" ? "python" : "python3";
+      const child = spawn(pythonCmd, [scriptPath], {
         cwd: process.cwd(),
         detached: true,
         stdio: "ignore", // Ignore stdout/err to let it run in background safely
