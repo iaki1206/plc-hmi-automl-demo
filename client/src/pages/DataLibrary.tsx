@@ -153,11 +153,6 @@ export default function DataLibrary() {
               >
                 {localNodeStatus.toUpperCase()}
               </Badge>
-              {localNodeStatus !== "online" && (
-                <Button size="sm" variant="outline" onClick={() => toast.info("Connecting via Tailscale...", { description: "Desktop Node is starting up. Please wait." })}>
-                  Connect Node
-                </Button>
-              )}
             </div>
           </CardContent>
         </Card>
