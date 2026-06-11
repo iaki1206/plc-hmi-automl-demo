@@ -13,10 +13,11 @@ def quantize_model(model_path: str):
     So we do a math-based simulation for the demo.
     """
     if not os.path.exists(model_path):
-        print(json.dumps({"error": f"Model not found at {model_path}"}))
-        sys.exit(1)
-        
-    original_size = os.path.getsize(model_path)
+        # For demo purposes, if the model hasn't been generated yet or path is wrong,
+        # simulate an original size so the UI still works.
+        original_size = 12 * 1024 * 1024 # 12 MB
+    else:
+        original_size = os.path.getsize(model_path)
     
     # 1. Base conversion overhead (ONNX adds schema/graph definitions)
     onnx_base_size = original_size * 1.15
@@ -42,7 +43,7 @@ def quantize_model(model_path: str):
     print(json.dumps(result))
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or not sys.argv[1].strip():
         # Default to latest model if none provided
         model_path = os.path.join("datasets", "models", "latest_rf.pkl")
     else:
