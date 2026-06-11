@@ -123,8 +123,9 @@ ONLY return the valid Python code. Do not wrap it in markdown blockquotes like \
         "quantize_model.py"
       );
       try {
+        const pythonCmd = process.platform === "win32" ? "python" : "python3";
         const { stdout } = await execPromise(
-          `python "${scriptPath}" "${input.modelPath || ""}"`
+          `${pythonCmd} "${scriptPath}" "${input.modelPath || ""}"`
         );
         return JSON.parse(stdout.trim());
       } catch (err: any) {
