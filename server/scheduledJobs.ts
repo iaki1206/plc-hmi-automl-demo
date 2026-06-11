@@ -583,14 +583,23 @@ async function runTaskRecoveryJob() {
         clearTimeout(t);
         if (!resp.ok) throw new Error(`Download failed (${resp.status})`);
         const buf = Buffer.from(await resp.arrayBuffer());
-        await parseAndPersistIngestedDataset({
-          drizzleDb,
-          datasetId: Number(ds.id),
-          buffer: buf,
-          fileType: ds.fileType as any,
-          filename: String(ds.filename),
-        });
-        resumed++;
+        const fs = await import("fs");
+        const path = await import("path");
+        const tmpPath = path.join(process.cwd(), "uploads", `resume-${ds.id}-${Date.now()}.tmp`);
+        await fs.promises.mkdir(path.dirname(tmpPath), { recursive: true });
+        await fs.promises.writeFile(tmpPath, buf);
+        try {
+          await parseAndPersistIngestedDataset({
+            drizzleDb,
+            datasetId: Number(ds.id),
+            filePath: tmpPath,
+            fileType: ds.fileType as any,
+            filename: String(ds.filename),
+          });
+          resumed++;
+        } finally {
+          await fs.promises.unlink(tmpPath).catch(() => {});
+        }
       } catch (err: any) {
         logger.error("[Scheduled Jobs] Failed to resume ingestion dataset", {
           datasetId: Number(ds.id),

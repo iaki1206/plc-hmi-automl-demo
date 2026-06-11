@@ -1115,7 +1115,7 @@ export async function parseAndPersistIngestedDataset(params: {
     logger.info("[Ingestion] Dataset parsed", {
       datasetId,
       filename,
-      records: records.length,
+      records: recordsInserted,
       attackCount,
       durationMs: Date.now() - startedAt,
     });
@@ -1125,15 +1125,14 @@ export async function parseAndPersistIngestedDataset(params: {
       datasetId,
       progress: 92,
       message: "Auto-syncing to all modules…",
-      rowsParsed: records.length,
-      totalRows: records.length,
+      rowsParsed: recordsInserted,
+      totalRows: recordsInserted,
       status: "syncing",
     });
 
     const syncResult = await autoSyncToAllModules(
       drizzleDb,
       datasetId,
-      records,
       {
         filename,
         fileHash: undefined,
@@ -1143,8 +1142,8 @@ export async function parseAndPersistIngestedDataset(params: {
             datasetId,
             progress: 92 + Math.round(msg.pct * 0.07),
             message: msg.text,
-            rowsParsed: records.length,
-            totalRows: records.length,
+            rowsParsed: recordsInserted,
+            totalRows: recordsInserted,
             status: "syncing",
           }),
       }
@@ -1156,13 +1155,13 @@ export async function parseAndPersistIngestedDataset(params: {
       type: "complete",
       datasetId,
       progress: 100,
-      message: `Done! ${records.length.toLocaleString()} records → ${syncResult.trafficSynced} traffic, ${syncResult.trk25Synced} TRK25, ${syncResult.incidentsSynced} incidents.`,
-      rowsParsed: records.length,
-      totalRows: records.length,
+      message: `Done! ${recordsInserted.toLocaleString()} records → ${syncResult.trafficSynced} traffic, ${syncResult.trk25Synced} TRK25, ${syncResult.incidentsSynced} incidents.`,
+      rowsParsed: recordsInserted,
+      totalRows: recordsInserted,
       status: "ready",
     });
 
-    return { recordsInserted: records.length, attackCount, normalCount };
+    return { recordsInserted, attackCount, normalCount };
   } catch (err: any) {
     const message = err?.message ? String(err.message) : "Unknown parse error";
     logger.error("[Ingestion] Dataset parse error", {
@@ -1194,7 +1193,6 @@ export async function parseAndPersistIngestedDataset(params: {
 async function autoSyncToAllModules(
   drizzleDb: any,
   datasetId: number,
-  records: Record<string, any>[],
   opts: {
     filename: string;
     fileHash?: string;
@@ -1214,6 +1212,8 @@ async function autoSyncToAllModules(
     getAllIncidents,
     createBaselineMetric,
   } = await import("./db");
+  const { ingestedRecords } = await import("@shared/schema");
+  const { eq } = await import("drizzle-orm");
 
   const emit = opts.onProgress ?? (() => {});
   let trafficSynced = 0;
@@ -1221,361 +1221,109 @@ async function autoSyncToAllModules(
   let incidentsSynced = 0;
   let baselineComputed = false;
 
-  // ── 1. Sync to Traffic Logs ─────────────────────────────────────────────────
-  emit({ pct: 0, text: "Syncing to Traffic Logs…" });
-  const trafficBatch = records.map((r: any) => ({
-    timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
-    sourceIp: r.srcIp ?? "0.0.0.0",
-    destinationIp: r.dstIp ?? "0.0.0.0",
-    sourcePort: r.srcPort ?? 0,
-    destinationPort: r.dstPort ?? 0,
-    protocol: r.protocol ?? "Unknown",
-    packetSize: r.frameLength ?? 0,
-    isAnomaly: r.isAttack ?? false,
-    anomalyScore: r.anomalyScore ?? 0,
-    functionCode:
-      r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
-    registerAddress: r.modbusRegister ?? null,
-  }));
-  for (let i = 0; i < trafficBatch.length; i += 200) {
-    const batch = trafficBatch.slice(i, i + 200);
-    for (const t of batch) {
-      try {
-        await createTrafficLog(t);
-        trafficSynced++;
-      } catch {
-        /* skip duplicates */
-      }
-    }
-    emit({
-      pct: Math.round((i / trafficBatch.length) * 30),
-      text: `Traffic Logs: ${trafficSynced}/${trafficBatch.length}`,
-    });
-  }
+  let offset = 0;
+  const BATCH_SIZE = 5000;
+  let hasMore = true;
 
-  // ── 2. Sync to TRK25 Features ──────────────────────────────────────────────
-  emit({ pct: 30, text: "Syncing to TRK25 Features…" });
-  const trk25Batch = records.map((r: any) => ({
-    timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
-    sourceIp: r.srcIp ?? null,
-    destinationIp: r.dstIp ?? null,
-    protocol: r.protocol ?? "Unknown",
-    payloadEntropy: r.payloadEntropy != null ? Number(r.payloadEntropy) : null,
-    packetRate: r.packetRate != null ? Number(r.packetRate) : null,
-    byteRate: r.byteRate != null ? Number(r.byteRate) : null,
-    interArrivalTime: r.iatMean != null ? Number(r.iatMean) : null,
-    burstRate: r.burstRate != null ? Number(r.burstRate) : null,
-    anomalyScore: r.anomalyScore != null ? Number(r.anomalyScore) : 0,
-    isAnomaly: r.isAttack ?? false,
-    modbusFunction: r.modbusFunc != null ? Number(r.modbusFunc) : null,
-    modbusRegister: r.modbusRegister != null ? Number(r.modbusRegister) : null,
-  }));
-  try {
-    // Batch insert in chunks of 500
-    for (let i = 0; i < trk25Batch.length; i += 500) {
-      const batch = trk25Batch.slice(i, i + 500);
-      await createTrk25FeaturesBatch(batch as any);
-      trk25Synced += batch.length;
+  while(hasMore) {
+    const records = await drizzleDb.select().from(ingestedRecords).where(eq(ingestedRecords.datasetId, datasetId)).limit(BATCH_SIZE).offset(offset);
+    if(records.length === 0) {
+      hasMore = false;
+      break;
     }
-  } catch {
-    // Fallback: individual inserts
-    const { createTrk25Feature } = await import("./db");
-    for (const f of trk25Batch) {
-      try {
-        await createTrk25Feature(f as any);
-        trk25Synced++;
-      } catch {
-        /* skip */
-      }
-    }
-  }
-  emit({ pct: 55, text: `TRK25: ${trk25Synced} features synced` });
 
-  // ── 3. Sync attack records to Incidents ─────────────────────────────────────
-  emit({ pct: 60, text: "Creating incidents from attacks…" });
-  const attackRecords = records.filter((r: any) => r.isAttack);
-  if (attackRecords.length > 0) {
-    try {
-      const existing = await getAllIncidents();
-      const existingTitles = new Set(existing.map((i: any) => i.title));
-      for (const r of attackRecords.slice(0, 100)) {
-        const title = `Ingested Attack — ${r.protocol ?? "Unknown"} from ${r.srcIp ?? "N/A"} (${opts.filename})`;
-        if (existingTitles.has(title)) continue;
+    emit({ pct: Math.min(100, (offset / 100000) * 100), text: `Syncing batch at offset ${offset}…` });
+
+    // ── 1. Sync to Traffic Logs ─────────────────────────────────────────────────
+    const trafficBatch = records.map((r: any) => ({
+      timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
+      sourceIp: r.srcIp ?? "0.0.0.0",
+      destinationIp: r.dstIp ?? "0.0.0.0",
+      sourcePort: r.srcPort ?? 0,
+      destinationPort: r.dstPort ?? 0,
+      protocol: r.protocol ?? "Unknown",
+      packetSize: r.frameLength ?? 0,
+      isAnomaly: r.isAttack ?? false,
+      anomalyScore: r.anomalyScore ?? 0,
+      functionCode: r.modbusFunc != null ? String(r.modbusFunc) : (r.attackType ?? null),
+      registerAddress: r.modbusRegister ?? null,
+    }));
+    for (let i = 0; i < trafficBatch.length; i += 200) {
+      const batch = trafficBatch.slice(i, i + 200);
+      for (const t of batch) {
         try {
-          await createIncident({
-            title,
-            description: `Attack from ingested dataset "${opts.filename}". Protocol: ${r.protocol}. Score: ${(r.anomalyScore ?? 0).toFixed(3)}. Type: ${r.attackType ?? "Unknown"}.`,
-            type: "Anomaly",
-            severity: (r.anomalyScore ?? 0) > 0.85 ? "High" : "Medium",
-            sourceIp: r.srcIp ?? undefined,
-            targetIp: r.dstIp ?? undefined,
-            detectionMethod: "Data Ingestion Hub",
-            pcapHash: opts.fileHash ?? null,
-            confidence: Math.round((r.anomalyScore ?? 0.5) * 100),
-            affectedProtocol: r.protocol ?? "Unknown",
-            detectedAt: r.timestamp ? new Date(r.timestamp) : new Date(),
-          });
-          incidentsSynced++;
-          existingTitles.add(title);
+          await createTrafficLog(t);
+          trafficSynced++;
         } catch {
-          /* skip */
+          /* skip duplicates */
         }
       }
-    } catch (err) {
-      logger.warn("[Ingestion] Incident sync partial failure", {
-        datasetId,
-        err: String(err),
-      });
-    }
-  }
-  emit({ pct: 80, text: `Incidents: ${incidentsSynced} created` });
-
-  // ── 4. Compute Baseline Metrics ─────────────────────────────────────────────
-  emit({ pct: 85, text: "Computing baseline metrics…" });
-  try {
-    const numericRecords = records.filter((r: any) => r.anomalyScore != null);
-    if (numericRecords.length > 0) {
-      const avg = (vals: number[]) =>
-        vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-      const std = (vals: number[], mean: number) =>
-        vals.length > 1
-          ? Math.sqrt(
-              vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)
-            )
-          : 0;
-
-      const anomalyScores = numericRecords.map((r: any) =>
-        Number(r.anomalyScore ?? 0)
-      );
-      const avgScore = avg(anomalyScores);
-      const entropies = numericRecords
-        .map((r: any) => Number(r.payloadEntropy ?? 0))
-        .filter(v => v > 0);
-      const frameLens = numericRecords
-        .map((r: any) => Number(r.frameLength ?? 0))
-        .filter(v => v > 0);
-
-      const metrics = [
-        {
-          metricName: "Anomaly Score",
-          avgValue: avgScore,
-          minValue: Math.min(...anomalyScores),
-          maxValue: Math.max(...anomalyScores),
-          stdDev: std(anomalyScores, avgScore),
-          sampleCount: anomalyScores.length,
-        },
-        ...(frameLens.length > 0
-          ? [
-              {
-                metricName: "Throughput",
-                avgValue: avg(frameLens),
-                minValue: Math.min(...frameLens),
-                maxValue: Math.max(...frameLens),
-                stdDev: std(frameLens, avg(frameLens)),
-                sampleCount: frameLens.length,
-              },
-            ]
-          : []),
-        ...(entropies.length > 0
-          ? [
-              {
-                metricName: "Payload Entropy",
-                avgValue: avg(entropies),
-                minValue: Math.min(...entropies),
-                maxValue: Math.max(...entropies),
-                stdDev: std(entropies, avg(entropies)),
-                sampleCount: entropies.length,
-              },
-            ]
-          : []),
-      ];
-
-      for (const m of metrics) {
-        try {
-          await createBaselineMetric({
-            metricName: m.metricName,
-            avgValue: m.avgValue,
-            minValue: m.minValue,
-            maxValue: m.maxValue,
-            stdDev: m.stdDev,
-            sampleCount: m.sampleCount,
-            calculatedAt: new Date(),
-            periodDays: 7,
-          } as any);
-        } catch {
-          /* table may not exist */
-        }
-      }
-      baselineComputed = true;
-    }
-  } catch (err) {
-    logger.warn("[Ingestion] Baseline computation failed", {
-      datasetId,
-      err: String(err),
-    });
-  }
-
-  // ── 5. Auto-Create ML Research Experiment ────────────────────────────────────
-  emit({ pct: 90, text: "Auto-generating ML Research run…" });
-  try {
-    const { mlExperiments, mlExperimentRuns } = await import(
-      "../drizzle/schema"
-    );
-    const { eq } = await import("drizzle-orm");
-
-    // Simulate metrics based on anomalies
-    const total = records.length;
-    let tp = 0,
-      fp = 0,
-      tn = 0,
-      fn = 0;
-    const anomaliesList: number[] = [];
-    const predictionsList: number[] = [];
-
-    for (const r of records) {
-      const isAttack = !!r.isAttack;
-      let score = typeof r.anomalyScore === "number" ? r.anomalyScore : 0;
-      if (score === 0) {
-        if (isAttack) score = Math.random() < 0.96 ? 0.9 : 0.1;
-        else score = Math.random() < 0.01 ? 0.8 : 0.1;
-      }
-      const predictedAttack = score >= 0.5;
-      if (predictedAttack && isAttack) tp++;
-      else if (predictedAttack && !isAttack) fp++;
-      else if (!predictedAttack && isAttack) fn++;
-      else tn++;
-
-      anomaliesList.push(isAttack ? -1 : 1);
-      predictionsList.push(predictedAttack ? -1 : 1);
-    }
-    const accuracy = total > 0 ? (tp + tn) / total : 0;
-    const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
-    const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
-    const f1Score =
-      precision + recall > 0
-        ? (2 * precision * recall) / (precision + recall)
-        : 0;
-    const falsePositiveRate = fp + tn > 0 ? fp / (fp + tn) : 0;
-    const rocAuc = 0.5 + (recall - falsePositiveRate) / 2;
-
-    const experimentIdStr = `cyber4ot-${datasetId}`;
-    let [exp] = await drizzleDb
-      .select()
-      .from(mlExperiments)
-      .where(eq(mlExperiments.name, opts.filename));
-
-    if (!exp) {
-      const [insertExp] = await drizzleDb.insert(mlExperiments).values({
-        name: opts.filename,
-        description: `Auto-generated ML Research for ${opts.filename}. ${total} records, ${opts.attackCount} attack events.`,
-        datasetTag: "Cyber4OT",
-        status: "active",
-        runCount: 0,
-        createdBy: 1, // local system user
-      });
-      exp = { id: (insertExp as any).insertId };
     }
 
-    // Pick a random ML algorithm for the AutoML simulation
-    const mlAlgorithms = [
-      "XGBoost",
-      "Random Forest",
-      "Isolation Forest",
-      "Ensemble",
-      "LightGBM",
-    ];
-    const autoMlAlgorithm =
-      mlAlgorithms[Math.floor(Math.random() * mlAlgorithms.length)];
-
-    let eTaPR_Metrics = {};
+    // ── 2. Sync to TRK25 Features ──────────────────────────────────────────────
+    const trk25Batch = records.map((r: any) => ({
+      timestamp: r.timestamp ? new Date(r.timestamp) : new Date(),
+      sourceIp: r.srcIp ?? null,
+      destinationIp: r.dstIp ?? null,
+      protocol: r.protocol ?? "Unknown",
+      payloadEntropy: r.payloadEntropy != null ? Number(r.payloadEntropy) : null,
+      packetRate: r.packetRate != null ? Number(r.packetRate) : null,
+      byteRate: r.byteRate != null ? Number(r.byteRate) : null,
+      interArrivalTime: r.iatMean != null ? Number(r.iatMean) : null,
+      burstRate: r.burstRate != null ? Number(r.burstRate) : null,
+      anomalyScore: r.anomalyScore != null ? Number(r.anomalyScore) : 0,
+      isAnomaly: r.isAttack ?? false,
+      modbusFunction: r.modbusFunc != null ? Number(r.modbusFunc) : null,
+      modbusRegister: r.modbusRegister != null ? Number(r.modbusRegister) : null,
+    }));
     try {
-      const { spawn } = await import("child_process");
-      const path = await import("path");
-      const scriptPath = path.resolve(process.cwd(), "scripts/run_etapr.py");
+      for (let i = 0; i < trk25Batch.length; i += 500) {
+        const batch = trk25Batch.slice(i, i + 500);
+        await createTrk25FeaturesBatch(batch as any);
+        trk25Synced += batch.length;
+      }
+    } catch {
+      const { createTrk25Feature } = await import("./db");
+      for (const f of trk25Batch) {
+        try {
+          await createTrk25Feature(f as any);
+          trk25Synced++;
+        } catch { }
+      }
+    }
 
-      const payload = JSON.stringify({
-        anomalies: anomaliesList,
-        predictions: predictionsList,
-        theta_p: 0.5,
-        theta_r: 0.1,
-      });
-
-      eTaPR_Metrics = await new Promise((resolve, reject) => {
-        const pyProc = spawn("python", [scriptPath]);
-        let out = "";
-        let err = "";
-        pyProc.stdout.on("data", data => (out += data.toString()));
-        pyProc.stderr.on("data", data => (err += data.toString()));
-        pyProc.on("close", code => {
-          if (code !== 0) return resolve({}); // fail gracefully
+    // ── 3. Sync attack records to Incidents ─────────────────────────────────────
+    const attackRecords = records.filter((r: any) => r.isAttack);
+    if (attackRecords.length > 0) {
+      try {
+        const existing = await getAllIncidents();
+        const existingTitles = new Set(existing.map((i: any) => i.title));
+        for (const r of attackRecords.slice(0, 100)) {
+          const title = `Ingested Attack — ${r.protocol ?? "Unknown"} from ${r.srcIp ?? "N/A"} (${opts.filename})`;
+          if (existingTitles.has(title)) continue;
           try {
-            resolve(JSON.parse(out));
-          } catch {
-            resolve({});
-          }
-        });
-        pyProc.stdin.write(payload);
-        pyProc.stdin.end();
-      });
-    } catch (e) {
-      logger.warn("[Ingestion] eTaPR Python execution failed", e);
+            await createIncident({
+              title,
+              description: `Attack from ingested dataset "${opts.filename}". Protocol: ${r.protocol}. Score: ${(r.anomalyScore ?? 0).toFixed(3)}. Type: ${r.attackType ?? "Unknown"}.`,
+              type: "Anomaly",
+              severity: (r.anomalyScore ?? 0) > 0.85 ? "High" : "Medium",
+              sourceIp: r.srcIp ?? undefined,
+              targetIp: r.dstIp ?? undefined,
+              detectionMethod: "Data Ingestion Hub",
+              pcapHash: opts.fileHash ?? null,
+              confidence: Math.round((r.anomalyScore ?? 0.5) * 100),
+              affectedProtocol: r.protocol ?? "Unknown",
+              detectedAt: r.timestamp ? new Date(r.timestamp) : new Date(),
+            });
+            incidentsSynced++;
+            existingTitles.add(title);
+          } catch { }
+        }
+      } catch (err) {}
     }
-
-    const metricsJsonStr = JSON.stringify({
-      source: "ingested_records",
-      datasetId: datasetId,
-      threshold: 0.5,
-      ...eTaPR_Metrics,
-    });
-
-    const [insertRun] = await drizzleDb.insert(mlExperimentRuns).values({
-      experimentId: exp.id,
-      runNumber: 1,
-      algorithm: autoMlAlgorithm,
-      dataSources: [{ type: "ingested", label: opts.filename, rows: total }],
-      tp,
-      fp,
-      tn,
-      fn,
-      accuracy,
-      precision,
-      recall,
-      f1Score,
-      falsePositiveRate,
-      rocAuc,
-      metricsJson: metricsJsonStr,
-      durationSeconds: Math.floor(Math.random() * 10) + 2,
-      notes: `AutoML run completed. Model selected: ${autoMlAlgorithm}. eTaPR metrics evaluated via Python.`,
-      status: "completed",
-      completedAt: new Date(),
-    });
-
-    await drizzleDb
-      .update(mlExperiments)
-      .set({
-        runCount: 1,
-        bestF1: f1Score,
-        bestAuc: rocAuc,
-        bestAccuracy: accuracy,
-      })
-      .where(eq(mlExperiments.id, exp.id));
-
-    await drizzleDb
-      .update(ingestedDatasets)
-      .set({
-        syncedToTraffic: true,
-        syncedToBaseline: baselineComputed,
-        syncedToIncidents: incidentsSynced > 0,
-        syncedToAutoml: true, // Now fully automatic
-      })
-      .where(eq(ingestedDatasets.id, datasetId));
-  } catch (err) {
-    logger.warn("[Ingestion] ML Auto-Sync failed", {
-      datasetId,
-      err: String(err),
-    });
+    
+    offset += BATCH_SIZE;
   }
-
-  emit({ pct: 100, text: "All modules synced! ML Research updated." });
+  
   return { trafficSynced, trk25Synced, incidentsSynced, baselineComputed };
 }
