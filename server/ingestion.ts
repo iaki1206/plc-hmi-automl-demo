@@ -1212,7 +1212,7 @@ async function autoSyncToAllModules(
     getAllIncidents,
     createBaselineMetric,
   } = await import("./db");
-  const { ingestedRecords } = await import("@shared/schema");
+  const { ingestedRecords } = await import("../drizzle/schema");
   const { eq } = await import("drizzle-orm");
 
   const emit = opts.onProgress ?? (() => {});
