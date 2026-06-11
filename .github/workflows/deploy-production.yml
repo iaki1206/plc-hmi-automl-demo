@@ -60,6 +60,12 @@ jobs:
               echo "Cloning hermes-agent..."
               git clone https://github.com/NousResearch/hermes-agent.git
             fi
+            
+            echo "🔧 Forcing local database (cleaning .env)..."
+            if [ -f .env ]; then
+              sed -i '/DATABASE_URL/d' .env
+            fi
+            
             docker compose -f docker-compose.prod.yml build app
             
             docker compose -f docker-compose.prod.yml stop app || true
