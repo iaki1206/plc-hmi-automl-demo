@@ -337,8 +337,8 @@ export default function Research() {
               },
               {
                 name: "SWaT Real Dataset Import",
-                status: "planned",
-                note: "S1 roadmap",
+                status: "done",
+                note: "Working via Data Library",
               },
               {
                 name: "GitHub Repository Public",
@@ -468,7 +468,7 @@ export default function Research() {
                     sprint: "S1",
                     dur: "1-2 wks",
                     del: "Data ingestion, importable SWaT, real Hermes metrics",
-                    done: false,
+                    done: true,
                   },
                   {
                     sprint: "S2",
