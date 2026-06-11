@@ -228,6 +228,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           { href: "/", icon: LayoutDashboard, label: "Dashboard" },
           { href: "/traffic", icon: Activity, label: "Live Traffic" },
           { href: "/assets", icon: Package, label: "Asset Inventory" },
+          { href: "/ot-topology", icon: GitBranch, label: "OT Topology" },
           {
             href: "/ot-discovery",
             icon: Network,
