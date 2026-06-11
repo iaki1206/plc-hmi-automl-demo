@@ -97,6 +97,7 @@ export default function DataIngestion() {
   const [sourceData, setSourceData] = useState<any[]>([]); // parsed rows from backend
   const [streamData, setStreamData] = useState<any[]>([]); // rows displayed in live chart/table
   const [streamIndex, setStreamIndex] = useState(0);
+  const [fakeProgress, setFakeProgress] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -266,6 +267,23 @@ export default function DataIngestion() {
     return () => clearInterval(interval);
   }, [activeDatasetId, pipelineRunning, activeStep, getRecordsQuery]);
 
+  // Simulate progress for step 7 (Database Persistence) since it takes a while
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (activeStep === 7) {
+      interval = setInterval(() => {
+        setFakeProgress(prev => {
+          if (prev < 85) return prev + 1;
+          if (prev < 99) return prev + 0.2;
+          return prev;
+        });
+      }, 800);
+    } else {
+      setFakeProgress(0);
+    }
+    return () => clearInterval(interval);
+  }, [activeStep]);
+
   // Live stream effect
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -408,11 +426,19 @@ export default function DataIngestion() {
                       </p>
 
                       {isCurrent && (
-                        <Progress
-                          value={undefined}
-                          className="h-1 w-24 mt-2 bg-slate-800"
-                          indicatorClassName="bg-indigo-500 indeterminate"
-                        />
+                        <div className="mt-2 space-y-1.5">
+                          <Progress
+                            value={step.id === 7 ? fakeProgress : undefined}
+                            className="h-1.5 w-full max-w-[200px] bg-slate-800"
+                            indicatorClassName={step.id === 7 ? "bg-indigo-500 transition-all duration-500" : "bg-indigo-500 indeterminate"}
+                          />
+                          {step.id === 7 && (
+                            <p className="text-[10px] text-indigo-400 font-mono flex items-center gap-2">
+                              <RefreshCw className="w-3 h-3 animate-spin" />
+                              Inserting {Math.floor(fakeProgress)}%...
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
