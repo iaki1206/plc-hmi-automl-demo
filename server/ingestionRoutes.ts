@@ -249,21 +249,22 @@ export function registerIngestionRoutes(app: Express) {
 
         const datasetId = (insertResult as any).insertId as number;
 
-        // Parse in background (non-blocking)
-        setImmediate(() =>
-          enqueueIngestion({
-            datasetId,
-            buffer,
-            fileType,
-            filename: originalname,
-          })
-        );
-
         res.json({
           success: true,
           datasetId,
           message: `File "${originalname}" uploaded. Parsing in progress...`,
         });
+
+        // Parse in background after 500ms to ensure the HTTP response flushes
+        // to the client before the heavy CPU parsing blocks the event loop.
+        setTimeout(() => {
+          enqueueIngestion({
+            datasetId,
+            buffer,
+            fileType,
+            filename: originalname,
+          }).catch(err => console.error("Background ingestion error:", err));
+        }, 500);
       } catch (err: any) {
         logger.error("[Ingestion] Upload error:", err);
         res.status(500).json({ error: err.message ?? "Upload failed." });

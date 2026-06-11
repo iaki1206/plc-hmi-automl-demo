@@ -219,9 +219,9 @@ async function fetchCurrentModelPerformance(): Promise<{
 
   // Fallback to automl_sessions
   const result = (await drizzleDb.execute(sql`
-    SELECT f1_score, auc FROM automl_sessions
+    SELECT f1Score, rocAuc FROM automl_sessions
     WHERE status = 'Completed'
-    ORDER BY completed_at DESC LIMIT 1
+    ORDER BY completedAt DESC LIMIT 1
   `)) as any;
 
   const rows: any[] = Array.isArray(result[0])
@@ -230,8 +230,8 @@ async function fetchCurrentModelPerformance(): Promise<{
       ? result
       : [];
   return {
-    f1: Number(rows[0]?.f1_score ?? 0.8571),
-    auc: Number(rows[0]?.auc ?? 0.9453),
+    f1: Number(rows[0]?.f1Score ?? 0.8571),
+    auc: Number(rows[0]?.rocAuc ?? 0.9453),
   };
 }
 
