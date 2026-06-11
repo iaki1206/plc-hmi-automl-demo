@@ -263,7 +263,7 @@ export function registerIngestionRoutes(app: Express) {
             buffer,
             fileType,
             filename: originalname,
-          }).catch(err => console.error("Background ingestion error:", err));
+          });
         }, 500);
       } catch (err: any) {
         logger.error("[Ingestion] Upload error:", err);
