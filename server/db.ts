@@ -2872,7 +2872,7 @@ export async function getOtTopologyNodes(): Promise<any[]> {
     });
 
     const vendors = ["Siemens", "Schneider", "Rockwell", "ABB", "Omron"];
-    const deviceTypes = ["PLC", "HMI", "RTU", "Sensor", "Actuator"];
+    const deviceTypes = ["PLC", "HMI", "RTU", "Sensor", "Actuator", "SCADA", "Historian"];
     const protocols = ["S7comm", "Modbus TCP", "EtherNet/IP", "DNP3", "FINS"];
     const levels = ["Level 0", "Level 1", "Level 2"];
 

@@ -30,6 +30,8 @@ interface CanvasNode {
     | "historian"
     | "firewall"
     | "switch"
+    | "sensor"
+    | "actuator"
     | "unknown";
   level: 0 | 1 | 2 | 3;
   riskScore: number;
@@ -74,6 +76,8 @@ const DEVICE_ICONS: Record<string, string> = {
   historian: "💾",
   firewall: "🔥",
   switch: "🔀",
+  sensor: "🌡️",
+  actuator: "⚡",
   unknown: "❓",
 };
 
@@ -95,10 +99,13 @@ function classifyDevice(node: TopologyNode): CanvasNode["type"] {
   if (t.includes("historian")) return "historian";
   if (t.includes("firewall")) return "firewall";
   if (t.includes("switch")) return "switch";
+  if (t.includes("sensor")) return "sensor";
+  if (t.includes("actuator")) return "actuator";
   return "unknown";
 }
 
 function levelForType(type: CanvasNode["type"]): 0 | 1 | 2 | 3 {
+  if (type === "sensor" || type === "actuator") return 0;
   if (type === "plc" || type === "rtu") return 1;
   if (type === "hmi") return 2;
   if (type === "scada" || type === "historian") return 3;
