@@ -2872,13 +2872,18 @@ export async function getOtTopologyNodes(): Promise<any[]> {
     });
 
     const vendors = ["Siemens", "Schneider", "Rockwell", "ABB", "Omron"];
-    const deviceTypes = ["PLC", "HMI", "RTU", "Sensor", "Actuator", "SCADA", "Historian"];
     const protocols = ["S7comm", "Modbus TCP", "EtherNet/IP", "DNP3", "FINS"];
     const levels = ["Level 0", "Level 1", "Level 2"];
 
     for (let i = 3; i <= 130; i++) {
       const isRogue = Math.random() > 0.95;
-      const dType = deviceTypes[i % deviceTypes.length];
+      let dType = "Sensor";
+      if (i === 3 || i === 4) dType = "SCADA";
+      else if (i === 5) dType = "Historian";
+      else if (i < 10) dType = "HMI";
+      else if (i < 35) dType = "PLC";
+      else if (i < 60) dType = "RTU";
+      else if (i < 90) dType = "Actuator";
       const vendor = vendors[i % vendors.length];
       const octet4 = (i % 250) + 2;
 
