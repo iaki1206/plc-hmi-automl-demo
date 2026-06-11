@@ -399,7 +399,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="min-w-0">
               <div className="text-sm font-display font-bold tracking-wider text-foreground">
-                NEOFLAME
+                NEOFLAME <span className="text-indigo-500">1.0</span>
               </div>
               <div className="text-[10px] text-muted-foreground font-mono truncate">
                 ICS Security Research
