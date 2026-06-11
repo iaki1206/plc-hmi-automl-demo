@@ -69,6 +69,9 @@ jobs:
             echo "🧠 Pulling AI model (qwen2.5-coder:1.5b)..."
             docker exec neoflame-ollama ollama pull qwen2.5-coder:1.5b || true
 
+            echo "📦 Pushing Database Schema..."
+            docker exec neoflame-app npm run db:push || true
+
             echo "⏳ Waiting for app to start..."
             for i in 1 2 3 4 5 6 7 8 9 10; do
               curl -sf http://localhost:3000/health && break
