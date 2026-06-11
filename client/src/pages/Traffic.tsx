@@ -957,6 +957,14 @@ export default function Traffic() {
             Export PCAP
           </Button>
           <Button
+            variant="outline"
+            onClick={() => window.location.href = "/reports"}
+            className="gap-2 border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10 hover:text-indigo-300"
+          >
+            <BookOpen className="h-4 w-4" />
+            Forensics Reports
+          </Button>
+          <Button
             variant={isSimulating ? "destructive" : "default"}
             onClick={() => setIsSimulating(!isSimulating)}
             className="gap-2"
