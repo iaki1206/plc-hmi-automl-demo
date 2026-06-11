@@ -2854,6 +2854,8 @@ export async function getOtTopologyNodes(): Promise<any[]> {
       lastSeen: new Date().toISOString(),
       riskScore: 0.1,
       location: "DMZ",
+      connectedToSwitch: null,
+      switchPort: "WAN",
     });
     mockNodes.push({
       id: 2,
@@ -2869,11 +2871,15 @@ export async function getOtTopologyNodes(): Promise<any[]> {
       lastSeen: new Date().toISOString(),
       riskScore: 0.5,
       location: "Level 2",
+      connectedToSwitch: "pfSense-FW",
+      switchPort: "LAN",
     });
 
     const vendors = ["Siemens", "Schneider", "Rockwell", "ABB", "Omron"];
     const protocols = ["S7comm", "Modbus TCP", "EtherNet/IP", "DNP3", "FINS"];
-    const levels = ["Level 0", "Level 1", "Level 2"];
+    
+    // Track controllers so Level 0 Field Devices can connect to them
+    const controllers = [];
 
     for (let i = 3; i <= 130; i++) {
       const isRogue = Math.random() > 0.95;
@@ -2884,8 +2890,33 @@ export async function getOtTopologyNodes(): Promise<any[]> {
       else if (i < 35) dType = "PLC";
       else if (i < 60) dType = "RTU";
       else if (i < 90) dType = "Actuator";
+
       const vendor = vendors[i % vendors.length];
       const octet4 = (i % 250) + 2;
+      const hostname = isRogue ? "Unknown-Node" : `${vendor}-${dType}-${i}`;
+
+      if (!isRogue && (dType === "PLC" || dType === "RTU")) {
+        controllers.push(hostname);
+      }
+
+      let parentNode = "Core-SW-01";
+      let port = `Fa0/${(i % 48) + 1}`;
+      let level = "Level 1";
+
+      if (dType === "SCADA" || dType === "Historian") {
+        parentNode = "pfSense-FW";
+        port = `DMZ-Port-${i}`;
+        level = "Level 3";
+      } else if (dType === "HMI") {
+        parentNode = "Core-SW-01";
+        level = "Level 2";
+      } else if (dType === "Sensor" || dType === "Actuator") {
+        parentNode = controllers.length > 0 ? controllers[i % controllers.length] : "Core-SW-01";
+        port = `IO-${(i % 8) + 1}`;
+        level = "Level 0";
+      } else if (isRogue) {
+        parentNode = "Core-SW-01"; // Rouges connect at switch level
+      }
 
       mockNodes.push({
         id: i,
@@ -2897,14 +2928,14 @@ export async function getOtTopologyNodes(): Promise<any[]> {
           .padStart(2, "0")}:${Math.floor(Math.random() * 255)
           .toString(16)
           .padStart(2, "0")}`,
-        hostname: isRogue ? "Unknown-Node" : `${vendor}-${dType}-${i}`,
+        hostname,
         deviceType: isRogue ? "Unknown" : dType,
         vendor: isRogue ? "Generic" : vendor,
         protocol: isRogue ? "HTTP, SSH" : protocols[i % protocols.length],
         isAuthorized: !isRogue,
         isActive: Math.random() > 0.1,
-        connectedToSwitch: "Core-SW-01",
-        switchPort: `Fa0/${(i % 48) + 1}`,
+        connectedToSwitch: parentNode,
+        switchPort: port,
         firstSeen: new Date(
           Date.now() - Math.random() * 30 * 24 * 3600000
         ).toISOString(),
@@ -2912,7 +2943,7 @@ export async function getOtTopologyNodes(): Promise<any[]> {
           Date.now() - Math.random() * 2 * 3600000
         ).toISOString(),
         riskScore: isRogue ? 7.5 + Math.random() * 2.5 : Math.random() * 2,
-        location: levels[i % levels.length],
+        location: level,
       });
     }
     return mockNodes;
