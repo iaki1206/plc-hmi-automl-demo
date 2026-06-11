@@ -22,7 +22,7 @@ _Developed as a Master's Dissertation Project in Operational Technology Cybersec
 
 NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `hermes3:8b` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend. It features a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards.
 
-To ensure industrial-grade security, the production VPS instance is secured via strict SSH policies using dedicated GitHub Deploy Keys, eliminating password-based authentication. The application is served securely over HTTPS using a Caddy reverse proxy, ensuring that all administrative channels remain protected while providing high-performance access to the platform.
+To ensure industrial-grade security, the production and staging VPS instances are isolated and accessible only via a private **Tailscale VPN** overlay network. This configuration guarantees that deployment and administrative SSH channels are never exposed to the public internet.
 
 ---
 
@@ -289,13 +289,12 @@ A build utility compiles the database benchmarks into compile-ready LaTeX source
 
 ### 10. Deployment Strategy
 
-The deployment pipeline is configured for speed and safety using GitHub Actions.
+The deployment pipeline is configured for speed and safety.
 
 - **Deployment Branch:** `main`.
-- **Pre-deployment Verification:** Automated execution of type checks (`tsc --noEmit`), Vitest, and Playwright tests.
-- **Deployment Mechanism:** Direct SSH execution using GitHub Deploy Keys, triggering Docker Compose builds automatically.
-- **Deployment Speed:** Updates are pushed and compiled on the production Hostinger VPS in under 10 minutes.
-- **Rollback:** Fully versioned rollback capabilities through Git commit histories and Docker image caching.
+- **Pre-deployment Verification:** Automated execution of type checks (`tsc --noEmit`), Vitest, and Playwright.
+- **Deployment Speed:** Updates are pushed and compiled on the production VPS under 10 minutes.
+- **Rollback:** Fully versioned rollback capabilities through Git commit histories.
 
 ---
 
