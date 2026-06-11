@@ -173,11 +173,29 @@ function buildDemoNodes(): TopologyNode[] {
     {
       id: 7,
       ipAddress: "192.168.1.50",
-      hostname: "FW-OT-DMZ",
+      hostname: "FW-EXTERNAL",
       deviceType: "Firewall",
       isActive: true,
       isAuthorized: true,
       riskScore: 0.1,
+    },
+    {
+      id: 777,
+      ipAddress: "192.168.1.51",
+      hostname: "FW-INTERNAL",
+      deviceType: "Firewall",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.2,
+    },
+    {
+      id: 888,
+      ipAddress: "192.168.1.60",
+      hostname: "DMZ-BRIDGE",
+      deviceType: "Switch",
+      isActive: true,
+      isAuthorized: true,
+      riskScore: 0.0,
     },
     {
       id: 8,
@@ -324,17 +342,55 @@ export default function PurdueTopologyCanvas({
 
   // Fallback connections for nodes that don't have switch connectivity (or if we have very few edges)
   if (edges.length === 0) {
-    for (let lvl = 0; lvl < 3; lvl++) {
-      const upper = displayNodes.filter(n => n.level === lvl + 1);
-      const lower = displayNodes.filter(n => n.level === lvl);
-      upper.forEach(u =>
-        lower.forEach(l => {
-          const key = [u.id, l.id].sort().join("-");
-          if (edges.length < 25 && !switchConnectionsMap.has(key)) {
-            edges.push([u, l, undefined]);
-          }
-        })
-      );
+    const firewalls = displayNodes.filter(n => n.type === "firewall");
+    const bridges = displayNodes.filter(n => n.type === "switch" || n.label.toLowerCase().includes("bridge"));
+
+    if (firewalls.length >= 1) {
+      // Implement Sandwich architecture OT layout
+      const fwExternal = firewalls[0];
+      const fwInternal = firewalls.length > 1 ? firewalls[1] : firewalls[0];
+      const bridge = bridges.length > 0 ? bridges[0] : null;
+
+      // 1. Level 3 nodes connect only to external firewall
+      displayNodes.filter(n => n.level === 3 && n.type !== "firewall").forEach(n => edges.push([n, fwExternal, undefined]));
+
+      // 2. External Firewall -> Bridge -> Internal Firewall
+      if (fwExternal !== fwInternal) {
+        if (bridge) {
+          edges.push([fwExternal, bridge, undefined]);
+          edges.push([bridge, fwInternal, undefined]);
+        } else {
+          edges.push([fwExternal, fwInternal, undefined]);
+        }
+      } else if (bridge) {
+        edges.push([fwExternal, bridge, undefined]);
+      }
+
+      // 3. Internal Firewall connects to Level 2 (Supervisory)
+      const level2 = displayNodes.filter(n => n.level === 2 && n.type !== "firewall" && n.type !== "switch");
+      level2.forEach(n => edges.push([fwInternal, n, undefined]));
+
+      // 4. Level 2 connects to Level 1
+      const level1 = displayNodes.filter(n => n.level === 1);
+      level2.forEach(u => level1.forEach(l => edges.push([u, l, undefined])));
+
+      // 5. Level 1 connects to Level 0
+      const level0 = displayNodes.filter(n => n.level === 0);
+      level1.forEach(u => level0.forEach(l => edges.push([u, l, undefined])));
+    } else {
+      // Classic mesh logic if no firewall is present
+      for (let lvl = 0; lvl < 3; lvl++) {
+        const upper = displayNodes.filter(n => n.level === lvl + 1);
+        const lower = displayNodes.filter(n => n.level === lvl);
+        upper.forEach(u =>
+          lower.forEach(l => {
+            const key = [u.id, l.id].sort().join("-");
+            if (edges.length < 25 && !switchConnectionsMap.has(key)) {
+              edges.push([u, l, undefined]);
+            }
+          })
+        );
+      }
     }
   }
 
