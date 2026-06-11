@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import {
   Database,
   Server,
@@ -22,6 +23,53 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
 // Real data from datasetLibrary TRPC
+
+function DatasetDownloadControls({ ds, onReady }: { ds: any, onReady: () => void }) {
+  const downloadMutation = trpc.datasetLibrary.download.useMutation();
+  const { data: progressData } = trpc.datasetLibrary.getDownloadProgress.useQuery(
+    { id: ds.id },
+    { refetchInterval: 1000 }
+  );
+
+  const isDownloading =
+    progressData?.progress !== undefined &&
+    progressData.progress >= 0 &&
+    progressData.progress < 100;
+
+  useEffect(() => {
+    if (progressData?.progress === 100) {
+      onReady();
+    }
+  }, [progressData?.progress, onReady]);
+
+  return (
+    <div className="flex flex-col items-end gap-2 min-w-[180px]">
+      {isDownloading ? (
+        <div className="w-full flex flex-col gap-1">
+          <div className="flex justify-between text-xs text-muted-foreground uppercase tracking-wider">
+            <span>{progressData?.status}...</span>
+            <span>{progressData?.progress}%</span>
+          </div>
+          <Progress value={progressData?.progress} className="h-2 w-full bg-primary/20" />
+        </div>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={async () => {
+            await downloadMutation.mutateAsync({ id: ds.id });
+          }}
+          disabled={downloadMutation.isPending}
+        >
+          {downloadMutation.isPending ? (
+            <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+          ) : null}
+          Pull to VPS
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export default function DataLibrary() {
   const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(
@@ -44,9 +92,6 @@ export default function DataLibrary() {
   const trainMutation = trpc.agenticAutoml.trainDataset.useMutation();
   const [trainingDataset, setTrainingDataset] = useState<string | null>(null);
   const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
-  const [downloadingDataset, setDownloadingDataset] = useState<string | null>(
-    null
-  );
   const [showAllDatasets, setShowAllDatasets] = useState(false);
 
   const localNodeStatus = isLoading
@@ -180,13 +225,11 @@ export default function DataLibrary() {
                                 : "border-amber-500 text-amber-500"
                             }
                           >
-                            {downloadingDataset === ds.id
-                              ? "Downloading..."
-                              : ds.status}
+                            {ds.status}
                           </Badge>
 
                           {ds.status === "Ready" ? (
-                            <>
+                            <div className="flex items-center gap-2">
                               <Button
                                 size="sm"
                                 variant={
@@ -226,24 +269,9 @@ export default function DataLibrary() {
                               >
                                 <Trash2 className="w-4 h-4" />
                               </Button>
-                            </>
+                            </div>
                           ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={async () => {
-                                setDownloadingDataset(ds.id);
-                                await downloadMutation.mutateAsync({ id: ds.id });
-                                setDownloadingDataset(null);
-                                refetch();
-                              }}
-                              disabled={downloadingDataset === ds.id}
-                            >
-                              {downloadingDataset === ds.id ? (
-                                <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                              ) : null}
-                              Pull to VPS
-                            </Button>
+                            <DatasetDownloadControls ds={ds} onReady={refetch} />
                           )}
                         </div>
                       </div>

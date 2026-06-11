@@ -1,6 +1,6 @@
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
-import { exec } from "child_process";
+import { exec, spawn } from "child_process";
 import util from "util";
 import path from "path";
 import fs from "fs";
@@ -144,11 +144,37 @@ export const datasetLibraryRouter = router({
         "dataset_downloader.py"
       );
       try {
-        await execPromise(`python ${scriptPath} ${input.id}`);
+        const child = spawn("python", [scriptPath, input.id], {
+          detached: true,
+          stdio: "ignore",
+        });
+        child.unref();
         return { success: true };
       } catch (e) {
         throw new Error("Download failed: " + String(e));
       }
+    }),
+
+  getDownloadProgress: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      const progressPath = path.join(process.cwd(), "datasets", `${input.id}_progress.json`);
+      if (fs.existsSync(progressPath)) {
+        try {
+          const content = fs.readFileSync(progressPath, "utf-8");
+          const data = JSON.parse(content);
+          if (data.status === "done" || data.progress === 100) {
+            try {
+              fs.unlinkSync(progressPath);
+            } catch (e) {}
+            return { progress: 100, status: "Ready" };
+          }
+          return { progress: data.progress || 0, status: data.status || "downloading" };
+        } catch (e) {
+          return { progress: 0, status: "unknown" };
+        }
+      }
+      return { progress: -1, status: "not_started" };
     }),
 
   delete: protectedProcedure
