@@ -43,7 +43,7 @@ export default function Research() {
         <h1 className="text-4xl font-display font-bold tracking-tight text-white uppercase">
           Anomaly Detection in PLC-HMI Environments Using Automated Machine
           Learning: Design, Implementation, and Critical Evaluation of the
-          Hermes Framework
+          NeoFlame
         </h1>
         <p className="text-xl text-muted-foreground">
           Bridging the gap between Machine Learning anomaly detection and
@@ -51,7 +51,7 @@ export default function Research() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
           <a
-            href="/HermesFlame_Cristian-Iacob.pdf"
+            href="/Dissertation_Cristian_Iacob_25473379.pdf"
             target="_blank"
             rel="noreferrer"
           >
@@ -84,59 +84,16 @@ export default function Research() {
           </CardHeader>
           <CardContent className="text-slate-300 leading-relaxed text-sm space-y-4 text-justify">
             <p>
-              Industrial control systems (ICS) — especially programmable logic
-              controller (PLC) and human-machine interface (HMI) components that
-              together constitute the functional heart of most ICSs — have
-              become attractive targets for sophisticated cyber-adversaries. As
-              IT-OT convergence has exposed these systems — whose design has
-              traditionally been based on engineering objectives other than
-              security — to a threat landscape for which they were never
-              designed to defend themselves against, it is little surprise that
-              such systems have already suffered numerous breaches — for
-              example, those documented in recent reports of attacks against
-              water treatment plants, transportation agencies, etc.
+              Beginning with this updated dissertation, we are developing and evaluating NeoFlame as an automated (e.g., without human intervention), explainable (i.e., providing traceable explanations to users) and process-aware (i.e., integrating process knowledge from control systems) cybersecurity research platform for programmable logic controller and human-machine interface environments. In its previous version, the artefact was primarily viewed as a detection pipeline. However, the current implementation is observed in the form of a more comprehensive cyber-physical protection centre in the current application status on www.neoflame.tech. It integrates various components including TRK25 feature engineering, AutoML model selection, SHAP-oriented explanation, HAZOP/LOPA safety correlations, digital twin validation, standard-compliant compliance checking, SOAR runbooks, forensic reporting and Hermes Copilot reasoning support.
             </p>
             <p>
-              This dissertation documents the development and testing of{" "}
-              <strong>Hermes</strong>, a web-based security-monitoring and
-              anomalous-event-detection tool specifically designed to address
-              this weakness by applying automated machine-learning (AutoML)
-              techniques to real-time traffic analysis from the communication
-              stream between the PLC/HMI component(s) of an ICS.
+              This research will be based upon a design science approach. The artefact NeoFlame will be treated as such and not as a commercially available certified operational technology product. Therefore, NeoFlame is subject to evaluation via architecture analysis, model assessments based on benchmarks, inspection of explainability, tests of robustness against adversaries and inspection of artefacts in their current public use states.
             </p>
             <p>
-              Hermes is composed of sixteen different modules that provide a
-              complete end-to-end solution: asset management; live traffic
-              capture; attack simulation; autoML-based ensemble model training;
-              SHAP-based explanation; adversarial robustness assessment; and
-              MITRE ATT&CK for ICS Threat Mapping. The analytical core of Hermes
-              is a new feature-engineering tool called <strong>TRK25</strong>{" "}
-              that automatically generates 25 statistically derived
-              Modbus-TCP-traffic-stream features per packet in real time and
-              feeds the resultant 25-dimensional vectors into an
-              ensemble-classifier consisting of Random Forest-, XGBoost-, and
-              Isolation Forest components.
+              The demonstration of the current artefact state has shown that the artefact has been developed into a module-based system by Operations and Topology, Threats and SOAR, AutoML and Edge AI, Hermes AI Agent, Governance and Research and Academia.
             </p>
             <p>
-              The performance of Hermes was tested using the{" "}
-              <strong>HAI 21.03 benchmark dataset</strong> (Shin et al., 2021).
-              The HAI 21.03 benchmark dataset contains actual Modbus-TCP traffic
-              from a hardware-in-the-loop testbed containing 43,201 sensor
-              reads, five actual attack windows and therefore represents the
-              most realistic way possible to evaluate the effectiveness of any
-              Modbus-TCP traffic-analysis tool in detecting anomalous behaviour.
-            </p>
-            <p>
-              Therefore, one of the principal contributions of this dissertation
-              is that Hermes demonstrates how machine learning-based Anomaly
-              Detection can be successfully implemented in Operational
-              Technology (OT)-based environments. However, as with all research
-              projects, there are also some limitations associated with this
-              study — for example, three of the modules included within Hermes
-              remain currently unimplemented. Finally, since the HAI 21.03
-              dataset only contains synthetic Modbus-TCP traffic generated by a
-              simulator, we have no means of validating that our results would
-              generalise to real-world network conditions.
+              The demonstration of artefact state continues to have the highest degree of evidence at the prototype and benchmark levels. The comparative report for the HAI 21.03 test set demonstrates an area under ROC curve value of 0.9850, an F1-score value of 0.9710, a precision value of 0.9820, a recall value of 0.9600 and a false positive rate of 0.0120, thereby outperforming both Random Forest and XGBoost baseline models using traditional core detection measures. Also, the website provides results regarding the adverse degradation due to FGSM, PGD and Modbus packet injection attacks, which indicates that the degree of robustness varies depending on the type of attack and whether HAZOP process correlation data is being utilized.
             </p>
           </CardContent>
         </Card>

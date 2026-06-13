@@ -54,6 +54,16 @@ const BLOG_POSTS = [
     readTime: "8 min read",
     slug: "serialisation-mechanism",
   },
+  {
+    id: 5,
+    title: "Intent-Based Traffic Analysis for Industrial Control Systems",
+    date: "May 18, 2026",
+    tags: ["Traffic Analysis", "Machine Learning", "OT Security"],
+    excerpt:
+      "Beyond Anomaly Detection to Operational Context Understanding. Introducing IBTA, a novel paradigm that infers the operational intent behind network traffic in ICS.",
+    readTime: "15 min read",
+    slug: "intent-based-traffic-analysis",
+  },
 ];
 
 export default function Blog() {

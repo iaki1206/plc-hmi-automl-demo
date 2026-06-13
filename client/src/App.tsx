@@ -66,6 +66,9 @@ const BlogPostRustSerialization = lazy(
 const BlogPostSerialisationMechanism = lazy(
   () => import("./pages/BlogPostSerialisationMechanism")
 );
+const BlogPostIntentBasedTrafficAnalysis = lazy(
+  () => import("./pages/BlogPostIntentBasedTrafficAnalysis")
+);
 const Documentation = lazy(() => import("./pages/Documentation"));
 const MitreAttack = lazy(() => import("./pages/MitreAttack"));
 const Roadmap = lazy(() => import("./pages/Roadmap"));
@@ -154,6 +157,10 @@ function Router() {
           <Route
             path="/blog/serialisation-mechanism"
             component={BlogPostSerialisationMechanism}
+          />
+          <Route
+            path="/blog/intent-based-traffic-analysis"
+            component={BlogPostIntentBasedTrafficAnalysis}
           />
           <Route path="/documentation" component={Documentation} />
           <Route path="/mitre" component={MitreAttack} />

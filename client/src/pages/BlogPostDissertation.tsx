@@ -43,7 +43,7 @@ export default function BlogPostDissertation() {
         <h1 className="text-3xl md:text-5xl font-display font-bold tracking-tight text-white mb-6 leading-tight">
           Anomaly Detection in PLC-HMI Environments Using Automated Machine
           Learning: Design, Implementation, and Critical Evaluation of the
-          Hermes Framework
+          NeoFlame
         </h1>
 
         <div className="flex items-center gap-4 text-sm text-slate-400 mb-8 border-b border-white/10 pb-8">
@@ -267,7 +267,7 @@ export default function BlogPostDissertation() {
           </p>
           <div className="flex justify-center">
             <a
-              href="/HermesFlame_Framework_IEEE.pdf"
+              href="/Dissertation_Cristian_Iacob_25473379.pdf"
               target="_blank"
               rel="noopener noreferrer"
             >
