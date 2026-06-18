@@ -213,7 +213,7 @@ async function startServer() {
     limit: 20,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    keyGenerator: (req) => ipKeyGenerator(req),
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
     skipFailedRequests: true,
   });
 
