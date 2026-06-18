@@ -147,11 +147,16 @@ async function startServer() {
     })
   );
   app.set("trust proxy", ENV.trustProxy);
-  app.use(
+  // Apply strict CORS only to API routes to avoid blocking static files and health checks
+  app.use("/api", (req, res, next) => {
     cors({
       origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
         if (!ENV.isProduction) return callback(null, true);
         if (!origin) {
+          // Browsers do not send Origin for same-origin GET/HEAD requests.
+          if (req.method === "GET" || req.method === "HEAD") {
+            return callback(null, true);
+          }
           return callback(new Error("Origin required"), false);
         }
         
@@ -168,8 +173,8 @@ async function startServer() {
         callback(null, true);
       },
       credentials: true,
-    })
-  );
+    })(req, res, next);
+  });
 
   app.use((req, res, next) => {
     if (!ENV.isProduction) {
@@ -334,6 +339,10 @@ async function startServer() {
       _next: express.NextFunction
     ) => {
       logger.error(err.message, { stack: err.stack });
+      if (err.message === "Origin required") {
+        res.status(403).json({ error: "Forbidden: Origin header required" });
+        return;
+      }
       const status = err.status || err.statusCode || 500;
       res.status(status).json({
         error:
