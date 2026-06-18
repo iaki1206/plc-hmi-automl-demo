@@ -26,12 +26,30 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+// Helper function for filename sanitization:
+function sanitizeFilename(name: string): string {
+  // Strip everything except alphanumerics and hyphens/underscores
+  const baseName = name.replace(/[^\x00-\x7F]/g, "").replace(/['"\\/ \[\]\{\}\(\);\*?\t\n\r\v\|]+/g, "-");
+  const extMatch = baseName.match(/\.(pcap|pcapng|csv|json|ipynb|pdf)$/i);
+
+  if (!extMatch) {
+    // If extension was stripped due to sanitization, add a safe default
+    return crypto.randomUUID() + ".bin";
+  }
+
+  const safe = baseName.slice(0, extMatch.index!).replace(/^-+|-+$/g, "") || "file";
+  return safe + extMatch[0].toLowerCase();
+}
+
 const upload = multer({
   storage: multer.diskStorage({
     destination: uploadDir,
     filename: (req, file, cb) => {
-      const suffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-      cb(null, suffix + "-" + file.originalname);
+      const sanitizedName = sanitizeFilename(file.originalname);
+      const safeExtension = path.extname(sanitizedName).toLowerCase();
+      // Generate a crypto-safe random base instead of using timestamp+rand which can be guessed
+      const randomPart = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      cb(null, `${randomPart}${safeExtension}`);
     },
   }),
   limits: { fileSize: 2000 * 1024 * 1024 }, // 2000 MB (2GB)
@@ -42,7 +60,7 @@ const upload = multer({
     } else {
       cb(
         new Error(
-          "Unsupported file type. Only PCAP, PCAPNG, CSV, JSON, IPYNB, and PDF are accepted."
+          `Unsupported file type: ${ext}. Only PCAP/PCAPNG/CSV/JSON/IPYNB/PDF are accepted.`
         )
       );
     }
@@ -208,6 +226,13 @@ export function registerIngestionRoutes(app: Express) {
       }
 
       const { originalname, path: filePath, size } = req.file;
+
+      const realPath = fs.realpathSync(filePath);
+      if (!realPath.startsWith(path.resolve(uploadDir))) {
+        res.status(403).json({ error: "Security violation — file resolved outside upload directory." });
+        return;
+      }
+
       const ext = path.extname(originalname).toLowerCase().replace(".", "");
       // .ipynb is a JSON superset — treat as json for parsing purposes
       const fileType = (

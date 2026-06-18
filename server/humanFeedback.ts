@@ -102,58 +102,63 @@ export async function submitFeedback(input: {
   confidence?: number;
   notes?: string;
 }): Promise<HumanFeedback> {
-  await ready();
-  const db = await getDb();
-  if (!db)
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "DB unavailable",
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db)
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "DB unavailable",
+      });
+
+    const requireApproval = process.env.FEEDBACK_REQUIRE_APPROVAL !== "0";
+    const autoApprove = !requireApproval;
+
+    await db.execute(sql`
+      INSERT INTO ${sql.raw(FEEDBACK_TABLE)}
+        (traffic_log_id, analyst_id, label, status, confidence, notes)
+      VALUES
+        (${input.trafficLogId}, ${input.analystId}, ${input.label},
+         ${autoApprove ? "approved" : "pending"},
+         ${input.confidence ?? 0.8}, ${input.notes ?? null})
+      ON DUPLICATE KEY UPDATE
+        label = ${input.label}, confidence = ${input.confidence ?? 0.8},
+        notes = ${input.notes ?? null}, status = ${autoApprove ? "approved" : "pending"},
+        created_at = NOW()
+    `);
+
+    // If auto-approved or label is definitive, add to retrain queue
+    if (autoApprove && input.label !== "uncertain") {
+      await db.execute(sql`
+        INSERT IGNORE INTO ${sql.raw(RETRAIN_QUEUE)}
+          (traffic_log_id, label, source, analyst_id)
+        VALUES
+          (${input.trafficLogId}, ${input.label}, 'human_feedback', ${input.analystId})
+      `);
+    }
+
+    logger.info("[Human Feedback] Label submitted", {
+      trafficLogId: input.trafficLogId,
+      analystId: input.analystId,
+      label: input.label,
+      autoApproved: autoApprove,
     });
 
-  const requireApproval = process.env.FEEDBACK_REQUIRE_APPROVAL !== "0";
-  const autoApprove = !requireApproval;
-
-  await db.execute(sql`
-    INSERT INTO ${sql.raw(FEEDBACK_TABLE)}
-      (traffic_log_id, analyst_id, label, status, confidence, notes)
-    VALUES
-      (${input.trafficLogId}, ${input.analystId}, ${input.label},
-       ${autoApprove ? "approved" : "pending"},
-       ${input.confidence ?? 0.8}, ${input.notes ?? null})
-    ON DUPLICATE KEY UPDATE
-      label = ${input.label}, confidence = ${input.confidence ?? 0.8},
-      notes = ${input.notes ?? null}, status = ${autoApprove ? "approved" : "pending"},
-      created_at = NOW()
-  `);
-
-  // If auto-approved or label is definitive, add to retrain queue
-  if (autoApprove && input.label !== "uncertain") {
-    await db.execute(sql`
-      INSERT IGNORE INTO ${sql.raw(RETRAIN_QUEUE)}
-        (traffic_log_id, label, source, analyst_id)
-      VALUES
-        (${input.trafficLogId}, ${input.label}, 'human_feedback', ${input.analystId})
-    `);
+    const result = (await db.execute(sql`
+      SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
+      WHERE traffic_log_id = ${input.trafficLogId} AND analyst_id = ${input.analystId}
+      LIMIT 1
+    `)) as any;
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return rowToFeedback(rows[0]);
+  } catch (err: any) {
+    logger.error("[Human Feedback] submitFeedback error:", err);
+    throw err;
   }
-
-  logger.info("[Human Feedback] Label submitted", {
-    trafficLogId: input.trafficLogId,
-    analystId: input.analystId,
-    label: input.label,
-    autoApproved: autoApprove,
-  });
-
-  const result = (await db.execute(sql`
-    SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
-    WHERE traffic_log_id = ${input.trafficLogId} AND analyst_id = ${input.analystId}
-    LIMIT 1
-  `)) as any;
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return rowToFeedback(rows[0]);
 }
 
 // ─── Review (supervisor approval) ────────────────────────────────────────────
@@ -162,43 +167,48 @@ export async function reviewFeedback(
   reviewerId: number,
   approve: boolean
 ): Promise<void> {
-  await ready();
-  const db = await getDb();
-  if (!db)
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "DB unavailable",
-    });
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db)
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "DB unavailable",
+      });
 
-  const status: FeedbackStatus = approve ? "approved" : "rejected";
+    const status: FeedbackStatus = approve ? "approved" : "rejected";
 
-  await db.execute(sql`
-    UPDATE ${sql.raw(FEEDBACK_TABLE)}
-    SET status = ${status}, reviewed_at = NOW(), reviewed_by = ${reviewerId}
-    WHERE id = ${feedbackId}
-  `);
+    await db.execute(sql`
+      UPDATE ${sql.raw(FEEDBACK_TABLE)}
+      SET status = ${status}, reviewed_at = NOW(), reviewed_by = ${reviewerId}
+      WHERE id = ${feedbackId}
+    `);
 
-  if (approve) {
-    const r = (await db.execute(sql`
-      SELECT traffic_log_id, label, analyst_id FROM ${sql.raw(FEEDBACK_TABLE)}
-      WHERE id = ${feedbackId} AND label IN ('false_positive','true_positive')
-    `)) as any;
-    const rows: any[] = Array.isArray(r[0]) ? r[0] : Array.isArray(r) ? r : [];
-    if (rows[0]) {
-      await db.execute(sql`
-        INSERT IGNORE INTO ${sql.raw(RETRAIN_QUEUE)}
-          (traffic_log_id, label, source, analyst_id)
-        VALUES
-          (${rows[0].traffic_log_id}, ${rows[0].label}, 'human_feedback', ${rows[0].analyst_id})
-      `);
+    if (approve) {
+      const r = (await db.execute(sql`
+        SELECT traffic_log_id, label, analyst_id FROM ${sql.raw(FEEDBACK_TABLE)}
+        WHERE id = ${feedbackId} AND label IN ('false_positive','true_positive')
+      `)) as any;
+      const rows: any[] = Array.isArray(r[0]) ? r[0] : Array.isArray(r) ? r : [];
+      if (rows[0]) {
+        await db.execute(sql`
+          INSERT IGNORE INTO ${sql.raw(RETRAIN_QUEUE)}
+            (traffic_log_id, label, source, analyst_id)
+          VALUES
+            (${rows[0].traffic_log_id}, ${rows[0].label}, 'human_feedback', ${rows[0].analyst_id})
+        `);
+      }
     }
-  }
 
-  logger.info("[Human Feedback] Review complete", {
-    feedbackId,
-    reviewerId,
-    approved: approve,
-  });
+    logger.info("[Human Feedback] Review complete", {
+      feedbackId,
+      reviewerId,
+      approved: approve,
+    });
+  } catch (err: any) {
+    logger.error("[Human Feedback] reviewFeedback error:", err);
+    throw err;
+  }
 }
 
 // ─── Get labeled training data (for retraining pipeline) ─────────────────────
@@ -212,134 +222,164 @@ export async function getLabeledTrainingData(
     analystId: number | null;
   }[]
 > {
-  await ready();
-  const db = await getDb();
-  if (!db) return [];
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db) return [];
 
-  const result = (await db.execute(sql`
-    SELECT traffic_log_id, label, analyst_id FROM ${sql.raw(RETRAIN_QUEUE)}
-    WHERE used_in_run_id IS NULL
-    ORDER BY approved_at ASC
-    LIMIT ${limit}
-  `)) as any;
+    const result = (await db.execute(sql`
+      SELECT traffic_log_id, label, analyst_id FROM ${sql.raw(RETRAIN_QUEUE)}
+      WHERE used_in_run_id IS NULL
+      ORDER BY approved_at ASC
+      LIMIT ${limit}
+    `)) as any;
 
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return rows.map(r => ({
-    trafficLogId: Number(r.traffic_log_id),
-    label: r.label as "false_positive" | "true_positive",
-    analystId: r.analyst_id ? Number(r.analyst_id) : null,
-  }));
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return rows.map(r => ({
+      trafficLogId: Number(r.traffic_log_id),
+      label: r.label as "false_positive" | "true_positive",
+      analystId: r.analyst_id ? Number(r.analyst_id) : null,
+    }));
+  } catch (err: any) {
+    logger.error("[Human Feedback] getLabeledTrainingData error:", err);
+    throw err;
+  }
 }
 
 export async function markTrainingDataUsed(runId: string): Promise<void> {
-  await ready();
-  const db = await getDb();
-  if (!db) return;
-  await db.execute(sql`
-    UPDATE ${sql.raw(RETRAIN_QUEUE)} SET used_in_run_id = ${runId}
-    WHERE used_in_run_id IS NULL
-  `);
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db) return;
+    await db.execute(sql`
+      UPDATE ${sql.raw(RETRAIN_QUEUE)} SET used_in_run_id = ${runId}
+      WHERE used_in_run_id IS NULL
+    `);
+  } catch (err: any) {
+    logger.error("[Human Feedback] markTrainingDataUsed error:", err);
+    throw err;
+  }
 }
 
 // ─── Analyst stats ────────────────────────────────────────────────────────────
 export async function getAnalystStats(
   analystId?: number
 ): Promise<AnalystStats[]> {
-  await ready();
-  const db = await getDb();
-  if (!db) return [];
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db) return [];
 
-  const result = (await db.execute(sql`
-    SELECT
-      analyst_id,
-      COUNT(*) as total,
-      SUM(status = 'approved') as approved,
-      SUM(status = 'rejected') as rejected,
-      SUM(label = 'false_positive') as fp_count,
-      SUM(label = 'true_positive') as tp_count,
-      MAX(created_at) as last_label
-    FROM ${sql.raw(FEEDBACK_TABLE)}
-    ${analystId ? sql`WHERE analyst_id = ${analystId}` : sql``}
-    GROUP BY analyst_id
-    ORDER BY approved DESC
-    LIMIT 50
-  `)) as any;
+    const result = (await db.execute(sql`
+      SELECT
+        analyst_id,
+        COUNT(*) as total,
+        SUM(status = 'approved') as approved,
+        SUM(status = 'rejected') as rejected,
+        SUM(label = 'false_positive') as fp_count,
+        SUM(label = 'true_positive') as tp_count,
+        MAX(created_at) as last_label
+      FROM ${sql.raw(FEEDBACK_TABLE)}
+      ${analystId ? sql`WHERE analyst_id = ${analystId}` : sql``}
+      GROUP BY analyst_id
+      ORDER BY approved DESC
+      LIMIT 50
+    `)) as any;
 
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return rows.map(r => ({
-    analystId: Number(r.analyst_id),
-    totalLabels: Number(r.total),
-    approved: Number(r.approved),
-    rejected: Number(r.rejected),
-    accuracyRate:
-      Number(r.total) > 0 ? Number(r.approved) / Number(r.total) : 0,
-    falsePositiveLabels: Number(r.fp_count),
-    truePositiveLabels: Number(r.tp_count),
-    lastLabelAt: r.last_label ? new Date(r.last_label) : undefined,
-  }));
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return rows.map(r => ({
+      analystId: Number(r.analyst_id),
+      totalLabels: Number(r.total),
+      approved: Number(r.approved),
+      rejected: Number(r.rejected),
+      accuracyRate:
+        Number(r.total) > 0 ? Number(r.approved) / Number(r.total) : 0,
+      falsePositiveLabels: Number(r.fp_count),
+      truePositiveLabels: Number(r.tp_count),
+      lastLabelAt: r.last_label ? new Date(r.last_label) : undefined,
+    }));
+  } catch (err: any) {
+    logger.error("[Human Feedback] getAnalystStats error:", err);
+    throw err;
+  }
 }
 
 export async function getFeedbackForLog(
   trafficLogId: number
 ): Promise<HumanFeedback[]> {
-  await ready();
-  const db = await getDb();
-  if (!db) return [];
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db) return [];
 
-  const result = (await db.execute(sql`
-    SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
-    WHERE traffic_log_id = ${trafficLogId}
-    ORDER BY created_at DESC
-  `)) as any;
+    const result = (await db.execute(sql`
+      SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
+      WHERE traffic_log_id = ${trafficLogId}
+      ORDER BY created_at DESC
+    `)) as any;
 
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return rows.map(rowToFeedback);
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return rows.map(rowToFeedback);
+  } catch (err: any) {
+    logger.error("[Human Feedback] getFeedbackForLog error:", err);
+    throw err;
+  }
 }
 
 export async function getPendingFeedback(limit = 50): Promise<HumanFeedback[]> {
-  await ready();
-  const db = await getDb();
-  if (!db) return [];
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db) return [];
 
-  const result = (await db.execute(sql`
-    SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
-    WHERE status = 'pending' ORDER BY created_at DESC LIMIT ${limit}
-  `)) as any;
+    const result = (await db.execute(sql`
+      SELECT * FROM ${sql.raw(FEEDBACK_TABLE)}
+      WHERE status = 'pending' ORDER BY created_at DESC LIMIT ${limit}
+    `)) as any;
 
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return rows.map(rowToFeedback);
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return rows.map(rowToFeedback);
+  } catch (err: any) {
+    logger.error("[Human Feedback] getPendingFeedback error:", err);
+    throw err;
+  }
 }
 
 export async function getRetrainingQueueSize(): Promise<number> {
-  await ready();
-  const db = await getDb();
-  if (!db) return 0;
+  try {
+    await ready();
+    const db = await getDb();
+    if (!db) return 0;
 
-  const result = (await db.execute(sql`
-    SELECT COUNT(*) as n FROM ${sql.raw(RETRAIN_QUEUE)} WHERE used_in_run_id IS NULL
-  `)) as any;
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return Number(rows[0]?.n ?? 0);
+    const result = (await db.execute(sql`
+      SELECT COUNT(*) as n FROM ${sql.raw(RETRAIN_QUEUE)} WHERE used_in_run_id IS NULL
+    `)) as any;
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return Number(rows[0]?.n ?? 0);
+  } catch (err: any) {
+    logger.error("[Human Feedback] getRetrainingQueueSize error:", err);
+    return 0;
+  }
 }
 
 // ─── Helper ───────────────────────────────────────────────────────────────────

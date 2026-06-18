@@ -1,7 +1,9 @@
+import crypto from "crypto";
+
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "hermes-platform",
   cookieSecret:
-    process.env.JWT_SECRET || "hermes-fallback-secret-for-jwt-signing-32-chars",
+    process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex"),
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",

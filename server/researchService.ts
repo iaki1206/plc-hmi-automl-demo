@@ -11,48 +11,68 @@ import { logger } from "./logger";
  */
 
 export async function createNote(note: InsertResearchNote) {
-  const drizzleDb = await db.getDb();
-  if (!drizzleDb) throw new Error("Database not available");
+  try {
+    const drizzleDb = await db.getDb();
+    if (!drizzleDb) throw new Error("Database not available");
 
-  logger.info(`[Research Service] Creating new research note: ${note.title}`);
-  return await drizzleDb.insert(researchNotes).values({
-    ...note,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
+    logger.info(`[Research Service] Creating new research note: ${note.title}`);
+    return await drizzleDb.insert(researchNotes).values({
+      ...note,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  } catch (err: any) {
+    logger.error("[Research Service] createNote error:", err);
+    throw err;
+  }
 }
 
 export async function getNotes(userId?: number) {
-  const drizzleDb = await db.getDb();
-  if (!drizzleDb) return [];
+  try {
+    const drizzleDb = await db.getDb();
+    if (!drizzleDb) return [];
 
-  let query = drizzleDb
-    .select()
-    .from(researchNotes)
-    .orderBy(desc(researchNotes.isPinned), desc(researchNotes.createdAt));
+    let query = drizzleDb
+      .select()
+      .from(researchNotes)
+      .orderBy(desc(researchNotes.isPinned), desc(researchNotes.createdAt));
 
-  if (userId) {
-    // In a real multi-tenant app, we'd filter by userId
-    // query = query.where(eq(researchNotes.createdBy, userId));
+    if (userId) {
+      // In a real multi-tenant app, we'd filter by userId
+      // query = query.where(eq(researchNotes.createdBy, userId));
+    }
+
+    return await query;
+  } catch (err: any) {
+    logger.error("[Research Service] getNotes error:", err);
+    return [];
   }
-
-  return await query;
 }
 
 export async function deleteNote(id: number) {
-  const drizzleDb = await db.getDb();
-  if (!drizzleDb) return;
+  try {
+    const drizzleDb = await db.getDb();
+    if (!drizzleDb) return;
 
-  logger.info(`[Research Service] Deleting research note ID: ${id}`);
-  await drizzleDb.delete(researchNotes).where(eq(researchNotes.id, id));
+    logger.info(`[Research Service] Deleting research note ID: ${id}`);
+    await drizzleDb.delete(researchNotes).where(eq(researchNotes.id, id));
+  } catch (err: any) {
+    logger.error("[Research Service] deleteNote error:", err);
+    throw err;
+  }
 }
 
 export async function togglePin(id: number, isPinned: boolean) {
-  const drizzleDb = await db.getDb();
-  if (!drizzleDb) return;
+  try {
+    const drizzleDb = await db.getDb();
+    if (!drizzleDb) return;
 
-  await drizzleDb
-    .update(researchNotes)
-    .set({ isPinned, updatedAt: new Date() })
-    .where(eq(researchNotes.id, id));
+    await drizzleDb
+      .update(researchNotes)
+      .set({ isPinned, updatedAt: new Date() })
+      .where(eq(researchNotes.id, id));
+  } catch (err: any) {
+    logger.error("[Research Service] togglePin error:", err);
+    throw err;
+  }
 }

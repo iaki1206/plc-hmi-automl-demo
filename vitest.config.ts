@@ -21,6 +21,9 @@ export default defineConfig({
       "client/**/*.test.tsx",
       "client/**/*.spec.ts",
       "client/**/*.spec.tsx",
+      // NIA packages (RFC-001)
+      "packages/**/*.test.ts",
+      "packages/**/*.spec.ts",
     ],
   },
 });

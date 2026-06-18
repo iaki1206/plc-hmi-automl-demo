@@ -231,30 +231,35 @@ async function ensureTwinTable() {
 }
 
 export async function saveTwinReport(report: TwinReport): Promise<void> {
-  await ensureTwinTable();
-  const db = await getDb();
-  if (!db) return;
+  try {
+    await ensureTwinTable();
+    const db = await getDb();
+    if (!db) return;
 
-  await db.execute(sql`
-    INSERT INTO ${sql.raw(TWIN_TABLE)}
-      (asset_id, process_type, overall_deviation, is_anomaly, anomalous_tags, predictions_json, summary, timestamp)
-    VALUES
-      (${report.assetId},
-       ${report.predictions[0]?.processType ?? "unknown"},
-       ${report.overallDeviation},
-       ${report.isAnomaly ? 1 : 0},
-       ${report.anomalousTagCount},
-       ${JSON.stringify(report.predictions)},
-       ${report.summary},
-       ${report.timestamp})
-  `);
+    await db.execute(sql`
+      INSERT INTO ${sql.raw(TWIN_TABLE)}
+        (asset_id, process_type, overall_deviation, is_anomaly, anomalous_tags, predictions_json, summary, timestamp)
+      VALUES
+        (${report.assetId},
+         ${report.predictions[0]?.processType ?? "unknown"},
+         ${report.overallDeviation},
+         ${report.isAnomaly ? 1 : 0},
+         ${report.anomalousTagCount},
+         ${JSON.stringify(report.predictions)},
+         ${report.summary},
+         ${report.timestamp})
+    `);
 
-  if (report.isAnomaly) {
-    logger.warn("[Digital Twin] Anomaly detected", {
-      assetId: report.assetId,
-      deviation: report.overallDeviation,
-      anomalousTags: report.anomalousTagCount,
-    });
+    if (report.isAnomaly) {
+      logger.warn("[Digital Twin] Anomaly detected", {
+        assetId: report.assetId,
+        deviation: report.overallDeviation,
+        anomalousTags: report.anomalousTagCount,
+      });
+    }
+  } catch (err: any) {
+    logger.error("[Digital Twin] saveTwinReport error:", err);
+    throw err;
   }
 }
 
@@ -262,85 +267,95 @@ export async function getLatestTwinReports(
   assetId?: string,
   limit = 20
 ): Promise<TwinReport[]> {
-  await ensureTwinTable();
-  const db = await getDb();
-  if (!db) return [];
+  try {
+    await ensureTwinTable();
+    const db = await getDb();
+    if (!db) return [];
 
-  const result = (await db.execute(
-    assetId
-      ? sql`SELECT * FROM ${sql.raw(TWIN_TABLE)} WHERE asset_id = ${assetId} ORDER BY timestamp DESC LIMIT ${limit}`
-      : sql`SELECT * FROM ${sql.raw(TWIN_TABLE)} ORDER BY timestamp DESC LIMIT ${limit}`
-  )) as any;
+    const result = (await db.execute(
+      assetId
+        ? sql`SELECT * FROM ${sql.raw(TWIN_TABLE)} WHERE asset_id = ${assetId} ORDER BY timestamp DESC LIMIT ${limit}`
+        : sql`SELECT * FROM ${sql.raw(TWIN_TABLE)} ORDER BY timestamp DESC LIMIT ${limit}`
+    )) as any;
 
-  const rows: any[] = Array.isArray(result[0])
-    ? result[0]
-    : Array.isArray(result)
-      ? result
-      : [];
-  return rows.map(r => ({
-    assetId: String(r.asset_id),
-    timestamp: new Date(r.timestamp),
-    predictions: JSON.parse(r.predictions_json ?? "[]"),
-    overallDeviation: Number(r.overall_deviation),
-    isAnomaly: !!r.is_anomaly,
-    anomalousTagCount: Number(r.anomalous_tags),
-    summary: String(r.summary ?? ""),
-  }));
+    const rows: any[] = Array.isArray(result[0])
+      ? result[0]
+      : Array.isArray(result)
+        ? result
+        : [];
+    return rows.map(r => ({
+      assetId: String(r.asset_id),
+      timestamp: new Date(r.timestamp),
+      predictions: JSON.parse(r.predictions_json ?? "[]"),
+      overallDeviation: Number(r.overall_deviation),
+      isAnomaly: !!r.is_anomaly,
+      anomalousTagCount: Number(r.anomalous_tags),
+      summary: String(r.summary ?? ""),
+    }));
+  } catch (err: any) {
+    logger.error("[Digital Twin] getLatestTwinReports error:", err);
+    throw err;
+  }
 }
 
 // ─── Demo run for testing ─────────────────────────────────────────────────────
 export async function runDemoTwinEvaluation(): Promise<TwinReport> {
-  if (process.env.DIGITAL_TWIN_ENABLED !== "1") {
-    logger.info("[Digital Twin] Disabled (DIGITAL_TWIN_ENABLED != 1)");
-    return generateTwinReport(
-      "DEMO-PLC-01",
-      "motor_current",
+  try {
+    if (process.env.DIGITAL_TWIN_ENABLED !== "1") {
+      logger.info("[Digital Twin] Disabled (DIGITAL_TWIN_ENABLED != 1)");
+      return generateTwinReport(
+        "DEMO-PLC-01",
+        "motor_current",
+        [
+          {
+            tag: "motor_current_A",
+            value: 85.2,
+            unit: "A",
+            timestamp: new Date(),
+          },
+          {
+            tag: "motor_current_B",
+            value: 84.8,
+            unit: "A",
+            timestamp: new Date(),
+          },
+          {
+            tag: "motor_current_C",
+            value: 142.5,
+            unit: "A",
+            timestamp: new Date(),
+          }, // anomalous
+        ],
+        { powerKw: 45, voltage: 400 }
+      );
+    }
+
+    // When enabled, fetch real sensor data from TimescaleDB or feature store
+    const report = generateTwinReport(
+      "PROCESS-01",
+      "linear_pid",
       [
         {
-          tag: "motor_current_A",
-          value: 85.2,
-          unit: "A",
+          tag: "flow_rate_L_min",
+          value: 52.3,
+          unit: "L/min",
           timestamp: new Date(),
         },
+        { tag: "pressure_bar", value: 4.1, unit: "bar", timestamp: new Date() },
         {
-          tag: "motor_current_B",
-          value: 84.8,
-          unit: "A",
+          tag: "valve_position_pct",
+          value: 78.0,
+          unit: "%",
           timestamp: new Date(),
         },
-        {
-          tag: "motor_current_C",
-          value: 142.5,
-          unit: "A",
-          timestamp: new Date(),
-        }, // anomalous
       ],
-      { powerKw: 45, voltage: 400 }
+      { setpoint: 50.0 }
     );
+
+    await saveTwinReport(report);
+    return report;
+  } catch (err: any) {
+    logger.error("[Digital Twin] runDemoTwinEvaluation error:", err);
+    throw err;
   }
-
-  // When enabled, fetch real sensor data from TimescaleDB or feature store
-  const report = generateTwinReport(
-    "PROCESS-01",
-    "linear_pid",
-    [
-      {
-        tag: "flow_rate_L_min",
-        value: 52.3,
-        unit: "L/min",
-        timestamp: new Date(),
-      },
-      { tag: "pressure_bar", value: 4.1, unit: "bar", timestamp: new Date() },
-      {
-        tag: "valve_position_pct",
-        value: 78.0,
-        unit: "%",
-        timestamp: new Date(),
-      },
-    ],
-    { setpoint: 50.0 }
-  );
-
-  await saveTwinReport(report);
-  return report;
 }

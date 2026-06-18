@@ -2,6 +2,7 @@ import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { ForbiddenError } from "@shared/_core/errors";
 import axios, { type AxiosInstance } from "axios";
 import { parse as parseCookieHeader } from "cookie";
+import crypto from "crypto";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
@@ -47,13 +48,16 @@ class OAuthService {
 
   async getTokenByCode(
     code: string,
-    state: string
+    stateWithVerifier: string
   ): Promise<ExchangeTokenResponse> {
+    const [state, codeVerifier] = stateWithVerifier.split("-");
+
     const payload: ExchangeTokenRequest = {
       clientId: ENV.appId,
       grantType: "authorization_code",
       code,
       redirectUri: this.decodeState(state),
+      ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
     };
 
     const { data } = await this.client.post<ExchangeTokenResponse>(
@@ -116,15 +120,38 @@ class SDKServer {
   }
 
   /**
+   * Initialize OAuth PKCE flow
+   */
+  async initiateAuth(sessionState: string, redirectUri: string): Promise<{ authorizationUrl: string; codeVerifier: string }> {
+    const codeVerifier = crypto.randomBytes(32).toString("base64url");
+    const codeChallenge = crypto.createHash("sha256").update(codeVerifier).digest("base64url");
+
+    const authParams = new URLSearchParams({
+      client_id: ENV.appId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "openid profile email",
+      code_challenge: codeChallenge,
+      code_challenge_method: "S256",
+      state: sessionState + "-" + codeVerifier
+    });
+
+    return {
+      authorizationUrl: `${this.client.defaults.baseURL}/authorize?${authParams.toString()}`,
+      codeVerifier
+    };
+  }
+
+  /**
    * Exchange OAuth authorization code for access token
    * @example
    * const tokenResponse = await sdk.exchangeCodeForToken(code, state);
    */
   async exchangeCodeForToken(
     code: string,
-    state: string
+    stateWithVerifier: string
   ): Promise<ExchangeTokenResponse> {
-    return this.oauthService.getTokenByCode(code, state);
+    return this.oauthService.getTokenByCode(code, stateWithVerifier);
   }
 
   /**
@@ -180,12 +207,24 @@ class SDKServer {
     );
   }
 
+  /**
+   * Rotate session token to prevent long-lived active tokens
+   */
+  async rotateSession(openId: string): Promise<{ accessToken: string; refreshTokenExpiry: Date }> {
+    const newToken = await this.createSessionToken(openId);
+    // Real implementation would add the old token to a blacklist
+    return {
+      accessToken: newToken,
+      refreshTokenExpiry: new Date(Date.now() + 8 * 3600 * 1000)
+    };
+  }
+
   async signSession(
     payload: SessionPayload,
     options: { expiresInMs?: number } = {}
   ): Promise<string> {
     const issuedAt = Date.now();
-    const expiresInMs = options.expiresInMs ?? ONE_YEAR_MS;
+    const expiresInMs = options.expiresInMs ?? 8 * 3600 * 1000; // 8 hours default instead of 1 year
     const expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1000);
     const secretKey = this.getSessionSecret();
 

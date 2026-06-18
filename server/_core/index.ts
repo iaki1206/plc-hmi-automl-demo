@@ -25,6 +25,15 @@ import { visitorTrackingMiddleware } from "../hermesNotifier";
 import { startPlcCollector, stopPlcCollector } from "../plcCollector";
 import { bootstrapEnsembleCalibration } from "../adaptive/ensembleEngine";
 
+process.on("uncaughtException", (err) => {
+  logger.error("[UNCAUGHT EXCEPTION]", err);
+  process.exit(1);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  logger.error("[UNHANDLED REJECTION]", reason);
+});
+
 function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise(resolve => {
     const server = net.createServer();
@@ -140,11 +149,23 @@ async function startServer() {
   app.set("trust proxy", ENV.trustProxy);
   app.use(
     cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
+      origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+        if (!origin) {
+          return callback(new Error("Origin required"), false);
+        }
         if (!ENV.isProduction) return callback(null, true);
-        if (ENV.corsAllowlist.length === 0) return callback(null, false);
-        return callback(null, ENV.corsAllowlist.includes(origin));
+        
+        const allowlist = ENV.corsAllowlist || [];
+        if (allowlist.length === 0) {
+          return callback(null, false);
+        }
+
+        const allowed = new Set<string>(allowlist);
+        if (!allowed.has(origin)) {
+          logger.warn(`[CORS] Blocked request from forbidden origin: ${origin}`);
+          return callback(null, false);
+        }
+        callback(null, true);
       },
       credentials: true,
     })
@@ -181,11 +202,20 @@ async function startServer() {
   });
 
   const apiWindowMs = Number(process.env.RATE_LIMIT_API_WINDOW_MS ?? 15 * 60 * 1000);
-  const apiMax = Number(process.env.RATE_LIMIT_API_MAX ?? 10000);
+  const apiMax = Number(process.env.RATE_LIMIT_API_MAX) || 300;
   const publicWindowMs = Number(
     process.env.RATE_LIMIT_PUBLIC_WINDOW_MS ?? 60 * 1000
   );
-  const publicMax = Number(process.env.RATE_LIMIT_PUBLIC_MAX ?? 60);
+  const publicMax = Number(process.env.RATE_LIMIT_PUBLIC_MAX) || 60;
+
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: (req) => req.ip || (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || "unknown",
+    skipFailedRequests: true,
+  });
 
   const apiLimiter = rateLimit({
     windowMs: Number.isFinite(apiWindowMs) ? apiWindowMs : 15 * 60 * 1000,
@@ -261,17 +291,57 @@ async function startServer() {
 
   app.use("/api/trpc", apiLimiter);
   app.use("/api/ingest", apiLimiter);
+  app.use("/api/oauth/callback", authLimiter);
   app.use("/api/oauth", apiLimiter);
   app.use("/api/hermes", apiLimiter);
   app.use("/health", publicLimiter);
   app.use("/metrics", publicLimiter);
 
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "300mb" }));
-  app.use(express.urlencoded({ limit: "300mb", extended: true }));
+  // General API limits — 5MB max
+  app.use(express.json({ limit: "5mb" }));
+  app.use(express.urlencoded({ limit: "8mb", extended: true }));
   // OAuth callback disabled
   logger.info("[Auth] Native Email verification system active");
+
+  // Global Express auth middleware
+  const PUBLIC_ROUTES = new Set([
+    "/api/oauth/callback",
+    "/api/test/cors" // allow for CORS testing explicitly if needed, but not typically public
+  ]);
+
+  app.use("/api", async (req, res, next) => {
+    if (PUBLIC_ROUTES.has(req.path)) return next();
+    if (req.path.startsWith("/oauth")) return next(); // some oauth routes
+
+    let maybeSessionToken = null;
+    const cookieHeader = req.headers.cookie;
+    if (cookieHeader) {
+      const parsed = require("cookie").parse(cookieHeader);
+      maybeSessionToken = parsed["session"];
+    }
+    if (!maybeSessionToken) {
+      const authHeader = req.headers["authorization"];
+      if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+        maybeSessionToken = authHeader.substring(7);
+      }
+    }
+
+    if (!maybeSessionToken) {
+      res.status(401).json({ error: "Authentication required" });
+      return;
+    }
+
+    const sessionPayload = await sdk.verifySession(maybeSessionToken);
+    if (!sessionPayload) {
+      res.status(403).json({ error: "Invalid or expired session token." });
+      return;
+    }
+
+    (req as any)._authzUser = sessionPayload;
+    next();
+  });
+
   // Data Ingestion Hub — file upload endpoint
   registerIngestionRoutes(app);
   // Hermes Bot Integration API

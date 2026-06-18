@@ -7,6 +7,7 @@
 import { getDb } from "./db";
 import { datasets } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
+import { logger } from "./logger";
 
 export interface DatasetStatistics {
   totalSamples: number;
@@ -170,101 +171,111 @@ export async function uploadDataset(
   datasetType: "nsl-kdd" | "cicids2017",
   filename: string
 ): Promise<UploadResult> {
-  // Parse dataset
-  const { features, labels, classNames } =
-    datasetType === "nsl-kdd"
-      ? parseNSLKDD(csvContent)
-      : parseCICIDS2017(csvContent);
+  try {
+    // Parse dataset
+    const { features, labels, classNames } =
+      datasetType === "nsl-kdd"
+        ? parseNSLKDD(csvContent)
+        : parseCICIDS2017(csvContent);
 
-  if (features.length === 0) {
-    throw new Error("No valid samples found in CSV file");
-  }
+    if (features.length === 0) {
+      throw new Error("No valid samples found in CSV file");
+    }
 
-  // Map to TRK25 features
-  const trk25Features = mapToTRK25(features, datasetType);
+    // Map to TRK25 features
+    const trk25Features = mapToTRK25(features, datasetType);
 
-  // Calculate statistics
-  const normalSamples = labels.filter(l => l === 0).length;
-  const attackSamples = labels.filter(l => l === 1).length;
+    // Calculate statistics
+    const normalSamples = labels.filter(l => l === 0).length;
+    const attackSamples = labels.filter(l => l === 1).length;
 
-  const classDistribution: Record<string, number> = {};
-  classNames.forEach(className => {
-    classDistribution[className] = (classDistribution[className] || 0) + 1;
-  });
+    const classDistribution: Record<string, number> = {};
+    classNames.forEach(className => {
+      classDistribution[className] = (classDistribution[className] || 0) + 1;
+    });
 
-  // Store in database (simplified - in production would use batch insert)
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
+    // Store in database (simplified - in production would use batch insert)
+    const db = await getDb();
+    if (!db) {
+      throw new Error("Database not available");
+    }
 
-  const result = await db.insert(datasets).values({
-    datasetType,
-    filename,
-    totalSamples: features.length,
-    normalSamples,
-    attackSamples,
-    classDistribution: JSON.stringify(classDistribution),
-    features: JSON.stringify(trk25Features),
-    labels: JSON.stringify(labels),
-    uploadedAt: new Date(),
-  });
-
-  const datasetId = Number((result as any).insertId || 1);
-
-  return {
-    samplesProcessed: features.length,
-    datasetId,
-    statistics: {
+    const result = await db.insert(datasets).values({
+      datasetType,
+      filename,
       totalSamples: features.length,
       normalSamples,
       attackSamples,
-      datasetType,
-      classDistribution,
-    },
-  };
+      classDistribution: JSON.stringify(classDistribution),
+      features: JSON.stringify(trk25Features),
+      labels: JSON.stringify(labels),
+      uploadedAt: new Date(),
+    });
+
+    const datasetId = Number((result as any).insertId || 1);
+
+    return {
+      samplesProcessed: features.length,
+      datasetId,
+      statistics: {
+        totalSamples: features.length,
+        normalSamples,
+        attackSamples,
+        datasetType,
+        classDistribution,
+      },
+    };
+  } catch (err: any) {
+    logger.error("[datasetService] uploadDataset error:", err);
+    throw err;
+  }
 }
 
 /**
  * Get dataset statistics
  */
 export async function getDatasetStatistics(): Promise<DatasetStatistics> {
-  const db = await getDb();
-  if (!db) {
+  try {
+    const db = await getDb();
+    if (!db) {
+      return {
+        totalSamples: 0,
+        normalSamples: 0,
+        attackSamples: 0,
+        datasetType: null,
+        classDistribution: {},
+      };
+    }
+
+    const result = await db
+      .select()
+      .from(datasets)
+      .orderBy(desc(datasets.uploadedAt))
+      .limit(1);
+
+    if (result.length === 0) {
+      return {
+        totalSamples: 0,
+        normalSamples: 0,
+        attackSamples: 0,
+        datasetType: null,
+        classDistribution: {},
+      };
+    }
+
+    const dataset = result[0];
+
     return {
-      totalSamples: 0,
-      normalSamples: 0,
-      attackSamples: 0,
-      datasetType: null,
-      classDistribution: {},
+      totalSamples: dataset.totalSamples,
+      normalSamples: dataset.normalSamples,
+      attackSamples: dataset.attackSamples,
+      datasetType: dataset.datasetType,
+      classDistribution: JSON.parse(dataset.classDistribution || "{}"),
     };
+  } catch (err: any) {
+    logger.error("[datasetService] getDatasetStatistics error:", err);
+    throw err;
   }
-
-  const result = await db
-    .select()
-    .from(datasets)
-    .orderBy(desc(datasets.uploadedAt))
-    .limit(1);
-
-  if (result.length === 0) {
-    return {
-      totalSamples: 0,
-      normalSamples: 0,
-      attackSamples: 0,
-      datasetType: null,
-      classDistribution: {},
-    };
-  }
-
-  const dataset = result[0];
-
-  return {
-    totalSamples: dataset.totalSamples,
-    normalSamples: dataset.normalSamples,
-    attackSamples: dataset.attackSamples,
-    datasetType: dataset.datasetType,
-    classDistribution: JSON.parse(dataset.classDistribution || "{}"),
-  };
 }
 
 /**
@@ -274,31 +285,36 @@ export async function getLatestDataset(): Promise<{
   features: number[][];
   labels: number[];
 } | null> {
-  const db = await getDb();
-  if (!db) {
-    return null;
+  try {
+    const db = await getDb();
+    if (!db) {
+      return null;
+    }
+
+    const result = await db
+      .select()
+      .from(datasets)
+      .orderBy(desc(datasets.uploadedAt))
+      .limit(1);
+
+    if (result.length === 0) {
+      return null;
+    }
+
+    const dataset = result[0];
+
+    if (!dataset.features || !dataset.labels) {
+      return null;
+    }
+
+    return {
+      features: JSON.parse(dataset.features),
+      labels: JSON.parse(dataset.labels),
+    };
+  } catch (err: any) {
+    logger.error("[datasetService] getLatestDataset error:", err);
+    throw err;
   }
-
-  const result = await db
-    .select()
-    .from(datasets)
-    .orderBy(desc(datasets.uploadedAt))
-    .limit(1);
-
-  if (result.length === 0) {
-    return null;
-  }
-
-  const dataset = result[0];
-
-  if (!dataset.features || !dataset.labels) {
-    return null;
-  }
-
-  return {
-    features: JSON.parse(dataset.features),
-    labels: JSON.parse(dataset.labels),
-  };
 }
 
 export default {
