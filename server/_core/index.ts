@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { logger } from "../logger";
 import { createServer } from "http";
 import net from "net";
@@ -213,7 +213,7 @@ async function startServer() {
     limit: 20,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    keyGenerator: (req) => req.ip || (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || "unknown",
+    keyGenerator: (req) => ipKeyGenerator(req),
     skipFailedRequests: true,
   });
 
