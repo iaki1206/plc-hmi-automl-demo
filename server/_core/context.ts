@@ -57,7 +57,7 @@ export async function createContext(
   return {
     req: opts.req,
     res: opts.res,
-    user: user || {
+    user: user || (process.env.ALLOW_INSECURE_NOAUTH === "1" ? {
       id: 1,
       openId: "email:dev@localhost",
       name: "Bypass Admin",
@@ -66,6 +66,6 @@ export async function createContext(
       loginMethod: "email",
       lastSignedIn: new Date(),
       createdAt: new Date(),
-    } as any,
+    } as any : null),
   };
 }

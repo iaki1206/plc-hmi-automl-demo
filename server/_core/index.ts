@@ -150,10 +150,10 @@ async function startServer() {
   app.use(
     cors({
       origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+        if (!ENV.isProduction) return callback(null, true);
         if (!origin) {
           return callback(new Error("Origin required"), false);
         }
-        if (!ENV.isProduction) return callback(null, true);
         
         const allowlist = ENV.corsAllowlist || [];
         if (allowlist.length === 0) {
@@ -304,43 +304,6 @@ async function startServer() {
   // OAuth callback disabled
   logger.info("[Auth] Native Email verification system active");
 
-  // Global Express auth middleware
-  const PUBLIC_ROUTES = new Set([
-    "/api/oauth/callback",
-    "/api/test/cors" // allow for CORS testing explicitly if needed, but not typically public
-  ]);
-
-  app.use("/api", async (req, res, next) => {
-    if (PUBLIC_ROUTES.has(req.path)) return next();
-    if (req.path.startsWith("/oauth")) return next(); // some oauth routes
-
-    let maybeSessionToken = null;
-    const cookieHeader = req.headers.cookie;
-    if (cookieHeader) {
-      const parsed = require("cookie").parse(cookieHeader);
-      maybeSessionToken = parsed["session"];
-    }
-    if (!maybeSessionToken) {
-      const authHeader = req.headers["authorization"];
-      if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
-        maybeSessionToken = authHeader.substring(7);
-      }
-    }
-
-    if (!maybeSessionToken) {
-      res.status(401).json({ error: "Authentication required" });
-      return;
-    }
-
-    const sessionPayload = await sdk.verifySession(maybeSessionToken);
-    if (!sessionPayload) {
-      res.status(403).json({ error: "Invalid or expired session token." });
-      return;
-    }
-
-    (req as any)._authzUser = sessionPayload;
-    next();
-  });
 
   // Data Ingestion Hub — file upload endpoint
   registerIngestionRoutes(app);
