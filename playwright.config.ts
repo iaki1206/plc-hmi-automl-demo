@@ -23,10 +23,11 @@ export default defineConfig({
   ],
   webServer: {
     command: "npx tsx server/_core/index.ts",
-    url: "http://localhost:3000",
+    url: "http://localhost:3000/health",
     env: {
       NODE_ENV: "development",
       SKIP_VITE_MIDDLEWARE: "0",
+      ALLOW_INSECURE_NOAUTH: "1",
     },
     reuseExistingServer: !process.env.CI,
     timeout: 120000,

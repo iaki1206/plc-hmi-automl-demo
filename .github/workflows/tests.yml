@@ -10,6 +10,38 @@ jobs:
   test:
     timeout-minutes: 15
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: sentinelguard_test
+          MYSQL_USER: sguser
+          MYSQL_PASSWORD: sgpassword
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -prootpassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: mysql://sguser:sgpassword@127.0.0.1:3306/sentinelguard_test
+      JWT_SECRET: ci-test-secret-32chars-playwright-ok
+      NODE_ENV: development
+      ALLOW_INSECURE_NOAUTH: "1"
+      VITE_APP_ID: ""
+      OAUTH_SERVER_URL: ""
+      VITE_OAUTH_PORTAL_URL: ""
+      OWNER_OPEN_ID: ""
+      OWNER_NAME: ""
+      BUILT_IN_FORGE_API_URL: ""
+      BUILT_IN_FORGE_API_KEY: ""
+      VITE_FRONTEND_FORGE_API_KEY: ""
+      VITE_FRONTEND_FORGE_API_URL: ""
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,8 +59,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run Type Checks
+      - name: TypeScript type check
         run: pnpm run check
+
+      - name: Push database schema
+        run: pnpm db:push
 
       - name: Run Vitest Unit Tests
         run: pnpm run test
