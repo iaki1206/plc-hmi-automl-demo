@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 /**
  * SWaT (Secure Water Treatment) Dataset Service
  *
@@ -815,6 +817,62 @@ export function extractTRK25FromSWaT(
       label: s.label,
     };
   });
+}
+
+// Cache for SWaT samples to avoid reading file on every tick
+let swatSamplesCache: any[] | null = null;
+
+/**
+ * Stream a random SWaT sample from the actual dataset files.
+ */
+export async function streamSWaTSampleFromFile(): Promise<SWaTSample> {
+  if (swatSamplesCache && swatSamplesCache.length > 0) {
+    const idx = Math.floor(Math.random() * swatSamplesCache.length);
+    return swatSamplesCache[idx];
+  }
+
+  try {
+    const swatDir = path.join(process.cwd(), "datasets", "Swat");
+    if (fs.existsSync(swatDir)) {
+      const files = fs.readdirSync(swatDir).filter(f => f.endsWith(".csv"));
+      if (files.length > 0) {
+        const filePath = path.join(swatDir, files[0]);
+        // Read only first chunk to not block memory for 30MB file
+        const fd = fs.openSync(filePath, 'r');
+        const buffer = Buffer.alloc(1024 * 50); // read 50KB
+        fs.readSync(fd, buffer, 0, buffer.length, 0);
+        fs.closeSync(fd);
+        
+        const content = buffer.toString('utf-8');
+        const parsed = parseSWaTCSV(content, files[0]);
+        
+        if (parsed.sampleRows.length > 0) {
+          // Map to format
+          swatSamplesCache = parsed.sampleRows.map(r => {
+            const features = { ...r };
+            delete features.Timestamp;
+            delete features["Normal/Attack"];
+            delete features.label;
+            
+            const isAttack = (r["Normal/Attack"] || r.label || "").toString().toLowerCase() !== "normal";
+            return {
+              features,
+              label: isAttack ? 1 : 0,
+              attackType: isAttack ? "Unknown Attack" : undefined,
+              timestamp: r.Timestamp || new Date().toISOString()
+            };
+          });
+          
+          const idx = Math.floor(Math.random() * swatSamplesCache.length);
+          return swatSamplesCache[idx];
+        }
+      }
+    }
+  } catch (err) {
+    // ignore and fallback
+  }
+
+  return generateSWaTSamples(1, 0.12)[0];
 }
 
 /**

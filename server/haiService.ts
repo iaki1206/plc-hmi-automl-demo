@@ -1,3 +1,4 @@
+import { getDb } from "./db";
 /**
  * HAI (HIL-based Augmented ICS Security) Dataset Service — Version 22.04
  *
@@ -558,6 +559,44 @@ export function extractTRK25FromHAI(
       label: s.label,
     };
   });
+}
+
+/**
+ * Fetch a random sample directly from the database for the live simulation.
+ */
+export async function streamHAISampleFromDB(): Promise<HAISample> {
+  const db = await getDb();
+  if (!db) return generateHAISamples(1, 0.05)[0];
+
+  // Query a random row from hai_sensor_readings
+  const [rows] = await db.execute(`
+    SELECT * FROM hai_sensor_readings
+    ORDER BY RAND()
+    LIMIT 1
+  `);
+  
+  if (Array.isArray(rows) && rows.length > 0) {
+    const r = rows[0] as any;
+    return {
+      features: {
+        "P1_B2004": Number(r.p1Pressure),
+        "P1_B2016": Number(r.p1Temperature),
+        "P1_FCV01D": Number(r.p1FlowRate),
+        "P2_B2003": Number(r.p2Rpm),
+        "P2_V7322": Number(r.p2Vibration),
+        "P3_B2001": Number(r.p3Level),
+        "P3_LCP01D": Number(r.p3Flow),
+        "P4_HT_FD": Number(r.p4HilLoad),
+        "P4_ST_FD": Number(r.p4StLoad),
+      },
+      label: r.isAttack ? 1 : 0,
+      attackType: r.isAttack ? (r.attackP1 ? "P1 Attack" : r.attackP2 ? "P2 Attack" : "P3 Attack") : undefined,
+      timestamp: r.timestamp
+    };
+  }
+  
+  // Fallback to mathematically generated if table is empty
+  return generateHAISamples(1, 0.05)[0];
 }
 
 /**

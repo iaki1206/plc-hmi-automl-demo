@@ -135,6 +135,14 @@ export default function Home() {
     }
   );
 
+  const { data: swatSimulation } = trpc.dashboard.liveSwatSimulation.useQuery(
+    undefined,
+    {
+      enabled: mode === "swat",
+      refetchInterval: 1000,
+    }
+  );
+
   // Fetch Hermes system state for dynamic status representation
   const { data: hermesState } = trpc.hermes.getSystemState.useQuery(undefined, {
     refetchInterval: 5000,
@@ -435,12 +443,16 @@ export default function Home() {
   let displayThroughput = "0.00";
 
   if (mode === "hai" && haiSimulation) {
-    displayPPS = haiSimulation.features.NET_MODBUS_RATE.toFixed(1);
-    displayLatency = haiSimulation.features.NET_LATENCY.toFixed(2);
+    displayPPS = (haiSimulation.features.NET_MODBUS_RATE ?? (basePPS + 10)).toFixed(1);
+    displayLatency = (haiSimulation.features.NET_LATENCY ?? 1.2).toFixed(2);
     displayThroughput = (
-      (haiSimulation.features.NET_OPC_RATE * 8) /
+      ((haiSimulation.features.NET_OPC_RATE ?? 50) * 8) /
       1000
     ).toFixed(2);
+  } else if (mode === "swat" && swatSimulation) {
+    displayPPS = (basePPS + 20).toFixed(1);
+    displayLatency = "1.15";
+    displayThroughput = "0.45";
   } else if (mode !== "live") {
     displayPPS = assetMetrics.traffic.pps.toFixed(1);
     displayLatency = assetMetrics.traffic.latency.toFixed(2);
@@ -863,8 +875,8 @@ export default function Home() {
                       Flow rate (FIT101):
                     </span>
                     <span className="text-emerald-400 font-semibold">
-                      {mode === "hai" && haiSimulation
-                        ? (haiSimulation.features.FIT101 ?? 2.54).toFixed(2)
+                      {mode === "swat" && swatSimulation
+                        ? (swatSimulation.features.FIT101 ?? 2.54).toFixed(2)
                         : twinPreviewVal.fit}{" "}
                       m³/h
                     </span>
@@ -874,8 +886,8 @@ export default function Home() {
                       Tank lvl (LIT101):
                     </span>
                     <span className="text-emerald-400 font-semibold">
-                      {mode === "hai" && haiSimulation
-                        ? (haiSimulation.features.LIT101 ?? 812).toFixed(0)
+                      {mode === "swat" && swatSimulation
+                        ? (swatSimulation.features.LIT101 ?? 812).toFixed(0)
                         : twinPreviewVal.lit}{" "}
                       mm
                     </span>
