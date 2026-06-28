@@ -143,9 +143,13 @@ export const hermesRouter = router({
     let isOllamaActive = false;
     try {
       const res = await fetch(`${ENV.ollamaBaseUrl}/api/tags`, {
-        signal: AbortSignal.timeout(1000),
+        signal: AbortSignal.timeout(5000),
       });
-      if (res.ok) isOllamaActive = true;
+      if (res.ok) {
+        const json: any = await res.json().catch(() => ({}));
+        const models: any[] = json?.models ?? [];
+        isOllamaActive = models.length > 0; // Only active if a model is actually loaded
+      }
     } catch (e) {
       isOllamaActive = false;
     }

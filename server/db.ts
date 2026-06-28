@@ -966,63 +966,44 @@ export async function getDashboardAnomalyTrend() {
 
   const now = Date.now();
   const start = new Date(now - 24 * 60 * 60_000);
-  const rows = await drizzleDb
-    .select({
-      timestamp: trafficLogs.timestamp,
-      isAnomaly: trafficLogs.isAnomaly,
-      anomalyScore: trafficLogs.anomalyScore,
-    })
-    .from(trafficLogs)
-    .where(gte(trafficLogs.timestamp, start))
-    .orderBy(desc(trafficLogs.timestamp))
-    .limit(6000);
+  start.setMinutes(0, 0, 0);
 
-  if (rows.length === 0) {
-    const hours = 24;
-    const data = [];
-    for (let i = hours; i >= 0; i--) {
-      const hour = new Date();
-      hour.setHours(hour.getHours() - i);
-      data.push({
-        time: hour.toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        score: 0,
-        packets: 0,
-      });
-    }
-    return { source: "empty" as const, data };
+  let rows: any[] = [];
+  try {
+    const [result] = (await drizzleDb.execute(sql`
+      SELECT 
+        FLOOR(UNIX_TIMESTAMP(timestamp) / 3600) as hourKey, 
+        COUNT(*) as packets,
+        SUM(COALESCE(anomalyScore, IF(isAnomaly, 0.75, 0))) as scoreSum,
+        SUM(IF(anomalyScore IS NOT NULL OR isAnomaly, 1, 0)) as scoreCount
+      FROM traffic_logs 
+      WHERE timestamp >= ${start}
+      GROUP BY hourKey
+    `)) as any;
+    rows = Array.isArray(result) ? result : [result];
+  } catch (err: any) {
+    logger.error(`Error in getDashboardAnomalyTrend: ${err?.message}`);
   }
 
-  const buckets = new Map<
-    string,
-    { packets: number; scoreSum: number; scoreCount: number }
-  >();
+  const buckets = new Map<number, { packets: number; scoreSum: number; scoreCount: number }>();
   for (const r of rows) {
-    const d = new Date(r.timestamp as any);
-    d.setMinutes(0, 0, 0);
-    const key = d.toISOString();
-    const b = buckets.get(key) ?? { packets: 0, scoreSum: 0, scoreCount: 0 };
-    b.packets += 1;
-    if (r.anomalyScore != null) {
-      b.scoreSum += Number(r.anomalyScore);
-      b.scoreCount += 1;
-    } else if (r.isAnomaly) {
-      b.scoreSum += 0.75;
-      b.scoreCount += 1;
+    if (r && r.hourKey !== undefined) {
+      buckets.set(Number(r.hourKey), {
+        packets: Number(r.packets || 0),
+        scoreSum: Number(r.scoreSum || 0),
+        scoreCount: Number(r.scoreCount || 0)
+      });
     }
-    buckets.set(key, b);
   }
 
   const data: Array<{ time: string; score: number; packets: number }> = [];
   for (let i = 24; i >= 0; i--) {
     const d = new Date(now - i * 60 * 60_000);
     d.setMinutes(0, 0, 0);
-    const key = d.toISOString();
-    const b = buckets.get(key);
-    const avgScore =
-      b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
+    const hourKey = Math.floor(d.getTime() / 3600_000);
+    const b = buckets.get(hourKey);
+    const avgScore = b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
+    
     data.push({
       time: d.toLocaleTimeString("en-US", {
         hour: "2-digit",

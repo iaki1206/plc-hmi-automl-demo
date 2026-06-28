@@ -1483,6 +1483,7 @@ export default function Home() {
                       tickLine={false}
                     />
                     <Tooltip
+                      cursor={{ fill: "transparent" }}
                       contentStyle={{
                         backgroundColor: "#0f172a",
                         border: "1px solid #1e293b",
