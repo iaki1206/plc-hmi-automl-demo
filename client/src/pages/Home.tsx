@@ -152,8 +152,22 @@ export default function Home() {
         new Date(a.completedAt || 0).getTime()
     )[0];
 
-  const anomalyTrendData = anomalyTrend?.data ?? [];
-  const protocolDistData = protocolDist?.data ?? [];
+  const anomalyTrendData = React.useMemo(() => {
+    const rawData = anomalyTrend?.data ?? [];
+    if (mode === "live" && anomalyTrend?.source === "empty") {
+      // Flatten the synthetic data to 0 since we're in live mode with no traffic
+      return rawData.map((d: any) => ({ ...d, score: 0, packets: 0 }));
+    }
+    return rawData;
+  }, [anomalyTrend, mode]);
+
+  const protocolDistData = React.useMemo(() => {
+    const rawData = protocolDist?.data ?? [];
+    if (mode === "live" && protocolDist?.source === "empty") {
+      return []; // Return truly empty for live mode
+    }
+    return rawData;
+  }, [protocolDist, mode]);
   const trk25Live = trk25Metrics?.data;
 
   // Baseline comparison state
@@ -1250,7 +1264,7 @@ export default function Home() {
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-3">
-                  {anomalyTrend?.source === "empty" && (
+                  {anomalyTrend?.source === "empty" && mode !== "live" && (
                     <Badge
                       variant="outline"
                       className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground"
@@ -1438,7 +1452,7 @@ export default function Home() {
                   <Network className="h-5 w-5 text-primary" />
                   Protocol Distribution
                 </CardTitle>
-                {protocolDist?.source === "empty" && (
+                {protocolDist?.source === "empty" && mode !== "live" && (
                   <Badge
                     variant="outline"
                     className="text-[10px] py-0 h-4 border-muted-foreground/30 text-muted-foreground"
