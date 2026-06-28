@@ -9,6 +9,7 @@ import {
   Shield,
   BrainCircuit,
   Activity,
+  Loader2,
 } from "lucide-react";
 import {
   Card,
@@ -21,10 +22,34 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import { Link } from "wouter";
 
 export default function DigitalTwin() {
   const [simulationRunning, setSimulationRunning] = useState(false);
   const [simProgress, setSimProgress] = useState(0);
+
+  const simulateMutation = trpc.adversarial.simulateThreatProfile.useMutation({
+    onSuccess: (data: any) => {
+      toast.success(data.message, {
+        description: `Adversarial dataset (ID: ${data.datasetId}) saved to library.`,
+        action: {
+          label: "View Dataset",
+          onClick: () => window.location.href = "/dataset-importer",
+        },
+      });
+    },
+    onError: (error: any) => {
+      toast.error("Simulation failed", {
+        description: error.message,
+      });
+    }
+  });
+
+  const handleSimulateAttack = (profileId: "sandworm" | "xenotime" | "stuxnet" | "dragos") => {
+    simulateMutation.mutate({ profileId });
+  };
 
   const runSimulation = () => {
     setSimulationRunning(true);
@@ -196,9 +221,18 @@ export default function DigitalTwin() {
             <TabsContent value="attack">
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Button variant="outline" className="justify-start h-auto p-4 gap-4 hover:border-rose-500/50 hover:bg-rose-500/5">
+                  <Button 
+                    variant="outline" 
+                    className="justify-start h-auto p-4 gap-4 hover:border-rose-500/50 hover:bg-rose-500/5"
+                    onClick={() => handleSimulateAttack("sandworm")}
+                    disabled={simulateMutation.isPending}
+                  >
                     <div className="p-2 rounded-full bg-rose-500/10">
-                      <Terminal className="w-5 h-5 text-rose-400" />
+                      {simulateMutation.isPending && simulateMutation.variables?.profileId === "sandworm" ? (
+                        <Loader2 className="w-5 h-5 text-rose-400 animate-spin" />
+                      ) : (
+                        <Terminal className="w-5 h-5 text-rose-400" />
+                      )}
                     </div>
                     <div className="text-left">
                       <div className="font-bold text-white mb-1">Sandworm (APT44)</div>
@@ -206,9 +240,18 @@ export default function DigitalTwin() {
                     </div>
                   </Button>
                   
-                  <Button variant="outline" className="justify-start h-auto p-4 gap-4 hover:border-orange-500/50 hover:bg-orange-500/5">
+                  <Button 
+                    variant="outline" 
+                    className="justify-start h-auto p-4 gap-4 hover:border-orange-500/50 hover:bg-orange-500/5"
+                    onClick={() => handleSimulateAttack("xenotime")}
+                    disabled={simulateMutation.isPending}
+                  >
                     <div className="p-2 rounded-full bg-orange-500/10">
-                      <Activity className="w-5 h-5 text-orange-400" />
+                      {simulateMutation.isPending && simulateMutation.variables?.profileId === "xenotime" ? (
+                        <Loader2 className="w-5 h-5 text-orange-400 animate-spin" />
+                      ) : (
+                        <Activity className="w-5 h-5 text-orange-400" />
+                      )}
                     </div>
                     <div className="text-left">
                       <div className="font-bold text-white mb-1">Xenotime (Triton)</div>
@@ -216,9 +259,18 @@ export default function DigitalTwin() {
                     </div>
                   </Button>
 
-                  <Button variant="outline" className="justify-start h-auto p-4 gap-4 hover:border-amber-500/50 hover:bg-amber-500/5">
+                  <Button 
+                    variant="outline" 
+                    className="justify-start h-auto p-4 gap-4 hover:border-amber-500/50 hover:bg-amber-500/5"
+                    onClick={() => handleSimulateAttack("stuxnet")}
+                    disabled={simulateMutation.isPending}
+                  >
                     <div className="p-2 rounded-full bg-amber-500/10">
-                      <AlertOctagon className="w-5 h-5 text-amber-400" />
+                      {simulateMutation.isPending && simulateMutation.variables?.profileId === "stuxnet" ? (
+                        <Loader2 className="w-5 h-5 text-amber-400 animate-spin" />
+                      ) : (
+                        <AlertOctagon className="w-5 h-5 text-amber-400" />
+                      )}
                     </div>
                     <div className="text-left">
                       <div className="font-bold text-white mb-1">Stuxnet Profile</div>
@@ -226,9 +278,18 @@ export default function DigitalTwin() {
                     </div>
                   </Button>
 
-                  <Button variant="outline" className="justify-start h-auto p-4 gap-4 hover:border-blue-500/50 hover:bg-blue-500/5">
+                  <Button 
+                    variant="outline" 
+                    className="justify-start h-auto p-4 gap-4 hover:border-blue-500/50 hover:bg-blue-500/5"
+                    onClick={() => handleSimulateAttack("dragos")}
+                    disabled={simulateMutation.isPending}
+                  >
                     <div className="p-2 rounded-full bg-blue-500/10">
-                      <Server className="w-5 h-5 text-blue-400" />
+                      {simulateMutation.isPending && simulateMutation.variables?.profileId === "dragos" ? (
+                        <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+                      ) : (
+                        <Server className="w-5 h-5 text-blue-400" />
+                      )}
                     </div>
                     <div className="text-left">
                       <div className="font-bold text-white mb-1">Dragos Electrum</div>

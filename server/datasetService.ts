@@ -317,6 +317,62 @@ export async function getLatestDataset(): Promise<{
   }
 }
 
+export async function saveSimulatedDataset(
+  features: number[][],
+  labels: number[],
+  profileId: string
+): Promise<UploadResult> {
+  try {
+    if (features.length === 0) {
+      throw new Error("No features provided for simulation dataset.");
+    }
+    const filename = `Simulated_${profileId}_Attack.csv`;
+    const datasetType = "nsl-kdd"; // default mapping for now
+    
+    const normalSamples = labels.filter(l => l === 0).length;
+    const attackSamples = labels.filter(l => l === 1).length;
+    
+    const classDistribution = {
+      normal: normalSamples,
+      [profileId]: attackSamples,
+    };
+    
+    const db = await getDb();
+    if (!db) {
+      throw new Error("Database not available");
+    }
+    
+    const result = await db.insert(datasets).values({
+      datasetType,
+      filename,
+      totalSamples: features.length,
+      normalSamples,
+      attackSamples,
+      classDistribution: JSON.stringify(classDistribution),
+      features: JSON.stringify(features),
+      labels: JSON.stringify(labels),
+      uploadedAt: new Date(),
+    });
+    
+    const datasetId = Number((result as any).insertId || 1);
+    
+    return {
+      samplesProcessed: features.length,
+      datasetId,
+      statistics: {
+        totalSamples: features.length,
+        normalSamples,
+        attackSamples,
+        datasetType,
+        classDistribution,
+      },
+    };
+  } catch (err: any) {
+    logger.error("[datasetService] saveSimulatedDataset error:", err);
+    throw err;
+  }
+}
+
 export default {
   uploadDataset,
   getDatasetStatistics,
@@ -324,4 +380,5 @@ export default {
   parseNSLKDD,
   parseCICIDS2017,
   mapToTRK25,
+  saveSimulatedDataset,
 };
