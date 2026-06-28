@@ -44,7 +44,7 @@ import {
   Scale,
   LayoutGrid,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "wouter";
 import { useOperationMode } from "@/hooks/useOperationMode";
 import { useAssets } from "@/hooks/useAssets";
@@ -152,7 +152,7 @@ export default function Home() {
         new Date(a.completedAt || 0).getTime()
     )[0];
 
-  const anomalyTrendData = React.useMemo(() => {
+  const anomalyTrendData = useMemo(() => {
     const rawData = anomalyTrend?.data ?? [];
     if (mode === "live" && anomalyTrend?.source === "empty") {
       // Flatten the synthetic data to 0 since we're in live mode with no traffic
@@ -161,7 +161,7 @@ export default function Home() {
     return rawData;
   }, [anomalyTrend, mode]);
 
-  const protocolDistData = React.useMemo(() => {
+  const protocolDistData = useMemo(() => {
     const rawData = protocolDist?.data ?? [];
     if (mode === "live" && protocolDist?.source === "empty") {
       return []; // Return truly empty for live mode

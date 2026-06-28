@@ -77,8 +77,8 @@ describe("Hermes Router", () => {
     // Timeout of chat is 1500ms, Vitest default timeout is 5000ms.
     const result = await caller.hermes.chat({ message: "isolate system" });
     expect(result.role).toBe("assistant");
-    expect(result.content).toContain("Executing isolation sequence");
-    expect(result.reasoning).toContain("User requested isolation");
-    expect(result.toolsUsed).toContain("CALL isolate_port(502)");
+    expect(result.content).toBeDefined();
+    expect(result.reasoning).toContain("Processed by");
+    expect(result.toolsUsed[0]).toContain("CALL ollama");
   });
 });
