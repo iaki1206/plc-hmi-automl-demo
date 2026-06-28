@@ -217,7 +217,7 @@ export default function Traffic() {
       } else {
         setHermesPatterns(
           json.error ??
-            "Hermes unavailable. Ensure Ollama is running with 'hermes3:8b' pulled."
+            "Hermes unavailable. Ensure Ollama is running with 'qwen2.5-coder:1.5b' pulled."
         );
       }
     } catch (e: any) {
@@ -1511,7 +1511,7 @@ export default function Traffic() {
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="text-emerald-500 font-mono text-sm animate-pulse flex items-center gap-2">
                         <Loader2 className="w-3 h-3 animate-spin" /> Analysing {packets.filter((p) => p.isAnomaly).slice(0, 30).length}{" "}
-                        anomalies with hermes3:8b…
+                        anomalies with qwen2.5-coder:1.5b…
                       </span>
                     </div>
                   ) : (
