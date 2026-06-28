@@ -28,15 +28,16 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 
 ## 🧩 Modules Overview
 
-| Module                 | Route             | Description                                                                                                    |
-| ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**          | `/`               | Real-time overview of the system state, assets, and active anomaly alerts.                                     |
-| **Data Ingestion**     | `/data-ingestion` | 8-step rigorous SWaT ingestion pipeline, real CSV parsing, and live Inference Playback (1 sample/sec).         |
-| **Hermes Copilot**     | `/hermes`         | AI Agent interface with dynamic Skill Registry and the **Hermes State Inspector** for JSON system state diffs. |
-| **AutoML Engine**      | `/automl`         | Train and optimise detection models using automated machine learning workflows.                                |
-| **Experiments**        | `/experiments`    | Execute controlled cyber-physical perturbations and evaluate model inference overhead.                         |
-| **OT Topology**        | `/ot-topology`    | Interactive Purdue Model visualization with live asset risks and switch port mapping.                          |
-| **System Audit Trail** | `/audit`          | Comprehensive tracking of system events, configuration changes, and compliance checks.                         |
+| Module                 | Route                 | Description                                                                                                    |
+| ---------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**          | `/`                   | Real-time overview of the system state, assets, and active anomaly alerts.                                     |
+| **Baseline Analytics** | `/baseline-analytics` | 49-baseline matrix view with heatmap visualization for metric and protocol deviations.                         |
+| **Data Ingestion**     | `/data-ingestion`     | 8-step rigorous SWaT ingestion pipeline, real CSV parsing, and live Inference Playback (1 sample/sec).         |
+| **Hermes Copilot**     | `/hermes`             | AI Agent interface with dynamic Skill Registry and the **Hermes State Inspector** for JSON system state diffs. |
+| **AutoML Engine**      | `/automl`             | Train and optimise detection models using automated machine learning workflows.                                |
+| **Experiments**        | `/experiments`        | Execute controlled cyber-physical perturbations and evaluate model inference overhead.                         |
+| **OT Topology**        | `/ot-topology`        | Interactive Purdue Model visualization with live asset risks and switch port mapping.                          |
+| **System Audit Trail** | `/audit`              | Comprehensive tracking of system events, configuration changes, and compliance checks.                         |
 
 ---
 
