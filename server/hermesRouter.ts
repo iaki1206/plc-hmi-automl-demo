@@ -45,8 +45,8 @@ export const hermesRouter = router({
         const ast = assets.status === "fulfilled" ? (assets.value as any[]) : [];
         const openInc = inc.filter((i: any) => ["Open", "Investigating"].includes(i.status));
         liveCtx = [
-          s ? `Dashboard: ${s.totalAssets} assets, ${s.activeIncidents} active incidents, ${s.anomalyDetectionRate}% anomaly rate.` : "",
-          t ? `Traffic: ${t.packetsPerSecond} pkt/s, ${t.bandwidth} Mbps.` : "",
+          s ? `Dashboard: ${s.totalAssets} assets, ${s.activeIncidents} active incidents, ${s.anomalyRate}% anomaly rate, detection rate: ${s.detectionRate}%.` : "",
+          t ? `Traffic: ${t.packetsLastHour} pkts/hr, throughput: ${t.currentThroughput} Mbps, anomaly rate: ${t.anomalyRate}.` : "",
           openInc.length > 0 ? `Open Incidents (${openInc.length}): ${openInc.slice(0, 3).map((i: any) => `${i.title} [${i.severity}]`).join("; ")}.` : "No open incidents.",
           `Assets online: ${ast.filter((a: any) => a.status === "Online").length}/${ast.length}.`,
         ].filter(Boolean).join(" ");
