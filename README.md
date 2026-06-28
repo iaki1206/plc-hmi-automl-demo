@@ -7,7 +7,7 @@
 [![Live Demo](https://img.shields.io/badge/Live_Demo-neoflame.tech-indigo?style=for-the-badge&logo=shield)](https://neoflame.tech)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](https://neoflame.tech)
 [![Hermes AI](https://img.shields.io/badge/Agent-Hermes_AI-blue?style=for-the-badge&logo=openai)](https://neoflame.tech)
-[![Model](https://img.shields.io/badge/Model-hermes3:8b-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
+[![Model](https://img.shields.io/badge/Model-qwen2.5--coder:1.5b-amber?style=for-the-badge&logo=ollama)](https://ollama.ai)
 [![Tests](https://github.com/iaki1206/plc-hmi-automl-demo/workflows/CI%20Test%20Suite/badge.svg)](https://github.com/iaki1206/plc-hmi-automl-demo/actions)
 
 ---
@@ -20,7 +20,7 @@ _Developed as a Master's Dissertation Project in Operational Technology Cybersec
 
 ## 📖 Introduction
 
-NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `hermes3:8b` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend. It features a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards.
+NeoFlame is an advanced, research-oriented Operational Technology (OT) cybersecurity platform for detecting anomalies in Industrial Control Systems (ICS). Powered by the **Hermes AI Copilot** running a local `qwen2.5-coder:1.5b` model via Ollama, NeoFlame orchestrates complex inference data through a custom tRPC backend. It features a handcrafted UI tailored for rigorous cyber-physical security analysis and international compliance standards.
 
 To ensure industrial-grade security, the production and staging VPS instances are isolated and accessible only via a private **Tailscale VPN** overlay network. This configuration guarantees that deployment and administrative SSH channels are never exposed to the public internet.
 
@@ -46,7 +46,7 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 | Component             | Technology                | Description                                                                                          |
 | --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
 | **AI Agent**          | Hermes Copilot            | Autonomous agent orchestrating anomaly workflows, tool calling, and active OT compliance evaluation. |
-| **LLM Model**         | Ollama (`hermes3:8b`) | Local, deterministic language model optimised for agentic tool calling.                |
+| **LLM Model**         | Ollama (`qwen2.5-coder:1.5b`) | Local, deterministic language model optimised for agentic tool calling.                |
 | **Backend API**       | tRPC & Express            | End-to-end type-safe API for serving ML models and handling Hermes agent inference state.            |
 | **Frontend Strategy** | React & Tailwind          | Fully handcrafted UI emphasising real-time Recharts visualisations and strict algorithmic adherence. |
 | **Training Data**     | HAI 1.0 & SWaT            | Rigorous, peer-reviewed industrial datasets for model validation.                                    |
@@ -59,7 +59,7 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 ┌─────────────────────────────────────────┐
 │         Ollama Server                   │
 │    ┌─────────────────────────────┐      │
-│    │   hermes3:8b                │      │
+│    │   qwen2.5-coder:1.5b        │      │
 │    │   (custom Modelfile)        │      │
 │    │   - num_ctx: 64000          │      │
 │    └─────────────────────────────┘      │
@@ -119,11 +119,11 @@ To run the Hermes AI engine locally, you must configure Ollama, pull the require
    ```
 2. **Pull the Base Model:** Download the Hermes model.
    ```bash
-   ollama pull hermes3:8b
+   ollama pull qwen2.5-coder:1.5b
    ```
 3. **Create the Custom 64k Context Model:** Hermes Agent requires a minimum of 64,000 tokens of context. The default Ollama configuration is insufficient. Create a custom `Modelfile`:
    ```bash
-   echo -e "FROM hermes3:8b\nPARAMETER num_ctx 64000" > Modelfile
+   echo -e "FROM qwen2.5-coder:1.5b\nPARAMETER num_ctx 64000" > Modelfile
    ollama create hermes3-8b-64k -f Modelfile
    ```
 4. **Serve the Model:** Start the local Ollama API server.
