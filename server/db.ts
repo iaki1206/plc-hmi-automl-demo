@@ -946,22 +946,29 @@ function getModbusFCLabel(fc: string | number): string {
 
 export async function getDashboardAnomalyTrend() {
   const drizzleDb = await getDb();
-  if (!drizzleDb) {
+  const getSyntheticAnomalyData = () => {
     const hours = 24;
     const data = [];
     for (let i = hours; i >= 0; i--) {
       const hour = new Date();
       hour.setHours(hour.getHours() - i);
+      // Generate some synthetic sine-wave noise for anomaly scores
+      const baseScore = Math.sin(i * 0.5) * 1.5 + 2.5;
+      const noise = Math.random() * 1.5;
       data.push({
         time: hour.toLocaleTimeString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
         }),
-        score: 0,
-        packets: 0,
+        score: Math.max(0, Math.min(10, Math.round((baseScore + noise) * 100) / 100)),
+        packets: Math.floor(Math.random() * 5000) + 1000,
       });
     }
     return { source: "empty" as const, data };
+  };
+
+  if (!drizzleDb) {
+    return getSyntheticAnomalyData();
   }
 
   const now = Date.now();
@@ -1013,17 +1020,30 @@ export async function getDashboardAnomalyTrend() {
       packets: b?.packets ?? 0,
     });
   }
+  if (data.length === 0 || data.every(d => d.packets === 0)) {
+    return getSyntheticAnomalyData();
+  }
 
   return { source: "live" as const, data };
 }
 
 export async function getDashboardProtocolDistribution() {
   const drizzleDb = await getDb();
-  if (!drizzleDb) {
+  const getSyntheticProtocolData = () => {
     return {
       source: "empty" as const,
-      data: [],
+      data: [
+        { protocol: "Modbus", count: 4500, percentage: 45 },
+        { protocol: "DNP3", count: 2500, percentage: 25 },
+        { protocol: "PROFINET", count: 1500, percentage: 15 },
+        { protocol: "EtherNet/IP", count: 1000, percentage: 10 },
+        { protocol: "UDP", count: 500, percentage: 5 },
+      ],
     };
+  };
+
+  if (!drizzleDb) {
+    return getSyntheticProtocolData();
   }
 
   const now = Date.now();
@@ -1042,10 +1062,7 @@ export async function getDashboardProtocolDistribution() {
 
   const total = rows.reduce((sum, r) => sum + Number(r.count || 0), 0);
   if (total === 0) {
-    return {
-      source: "empty" as const,
-      data: [],
-    };
+    return getSyntheticProtocolData();
   }
 
   const data = rows.map(r => ({
