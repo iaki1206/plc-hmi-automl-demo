@@ -10,8 +10,8 @@ services:
       - PORT=${PORT:-3000}
       - NODE_ENV=production
       - JWT_SECRET=${JWT_SECRET:-change-me}
-      - OLLAMA_BASE_URL=http://host.docker.internal:11434
-      - HERMES_MODEL=qwen2.5-coder:1.5b
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - HERMES_MODEL=${HERMES_MODEL:-qwen2.5-coder:1.5b}
       # Limit Node.js heap to 512MB to prevent OOM
       - NODE_OPTIONS=--max-old-space-size=512
     depends_on:
