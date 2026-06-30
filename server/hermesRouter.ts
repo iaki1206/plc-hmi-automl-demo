@@ -77,7 +77,7 @@ export const hermesRouter = router({
 
       try {
         const ctrl = new AbortController();
-        const timeout = setTimeout(() => ctrl.abort(), 60_000);
+        const timeout = setTimeout(() => ctrl.abort(), 180_000);
 
         const ollamaRes = await fetch(ollamaUrl, {
           method: "POST",
