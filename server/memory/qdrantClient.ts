@@ -8,7 +8,8 @@ export const qdrant = new QdrantClient({
 });
 
 const COLLECTION_NAME = "hermes_memory";
-const VECTOR_SIZE = 4096; // Adjust based on embedding model (e.g. nomic-embed-text is 768, llama3 is 4096 depending on variant)
+const EMBED_MODEL = process.env.HERMES_EMBED_MODEL || "nomic-embed-text";
+const VECTOR_SIZE = 768; // nomic-embed-text produces 768-dim vectors
 
 export async function initQdrant() {
   try {
@@ -42,7 +43,7 @@ export async function embedText(text: string): Promise<number[]> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ENV.hermesModel, // Using the same model for embeddings, or ideally a specialized embedding model
+        model: EMBED_MODEL,
         prompt: text,
       }),
     });
