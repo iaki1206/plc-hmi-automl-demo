@@ -12,7 +12,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "db:push": "yes '' | drizzle-kit push --force",
+    "db:push": "printf 'y\\ny\\ny\\ny\\ny\\ny\\ny\\ny\\ny\\ny\\n' | drizzle-kit push --force",
     "db:seed": "node scripts/seed.mjs",
     "paper:build": "tsx scripts/build_paper.ts"
   },
