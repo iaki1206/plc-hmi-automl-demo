@@ -178,14 +178,14 @@ services:
         ollama serve &
         OLLAMA_PID=$$!
         echo "[Ollama] Waiting for server..."
-        until curl -sf http://localhost:11434/api/tags > /dev/null; do sleep 2; done
+        until ollama list > /dev/null 2>&1; do sleep 2; done
         echo "[Ollama] Server ready. Pulling models..."
         ollama pull qwen2.5-coder:1.5b || echo "[Ollama] WARN: pull qwen2.5-coder:1.5b failed"
         ollama pull nomic-embed-text   || echo "[Ollama] WARN: pull nomic-embed-text failed"
         echo "[Ollama] All models ready."
         wait $$OLLAMA_PID
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      test: ["CMD-SHELL", "ollama list || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 10
