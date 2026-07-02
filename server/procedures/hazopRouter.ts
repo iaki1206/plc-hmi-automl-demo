@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { publicProcedure, protectedProcedure, router } from "../routers";
+import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
 import { getAllHazopNodes, evaluateHazopRisk } from "../hazopEngine";
 
 export const hazopRouter = router({

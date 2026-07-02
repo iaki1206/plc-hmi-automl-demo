@@ -8,10 +8,7 @@ import { eq } from "drizzle-orm";
 import { ingestedDatasets } from "../drizzle/schema";
 import { logger } from "./logger";
 import { broadcastProgress } from "./wsProgress";
-import { generateTimeSeriesBaseline } from "./driftDetector";
 import { evaluateHazopRisk } from "./hazopEngine";
-
-const BATCH_SIZE = 1000;
 
 // ─── TRK25 Feature Extraction ─────────────────────────────────────────────────
 
