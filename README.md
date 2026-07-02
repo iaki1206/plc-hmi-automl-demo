@@ -336,7 +336,7 @@ Guidelines for pre-defence preparation:
 ## ✉️ Contact
 
 - **Website:** [https://neoflame.tech](https://neoflame.tech)
-- **Email:** cristian.iacob@neotech.tech
+- **Email:** cristian.iacob@neoflame.tech
 
 ---
 
