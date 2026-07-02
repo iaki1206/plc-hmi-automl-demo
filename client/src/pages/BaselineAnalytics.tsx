@@ -1,4 +1,4 @@
-import { useAuth } from "@/_core/hooks/useAuth";
+﻿import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
   Card,
@@ -10,12 +10,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Activity,
   Download,
   RefreshCw,
   TrendingUp,
   TrendingDown,
   Minus,
+  AlertCircle,
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -34,7 +34,7 @@ const METRICS = [
   "TCP Window Size",
   "Packet Length",
   "Anomaly Score",
-];
+] as const;
 
 const PROTOCOLS = [
   "Global",
@@ -44,73 +44,71 @@ const PROTOCOLS = [
   "UDP",
   "ICMP",
   "ARP",
-];
+] as const;
+
+type Metric = (typeof METRICS)[number];
+type Protocol = (typeof PROTOCOLS)[number];
 
 export default function BaselineAnalytics() {
-  const { user, loading, error, isAuthenticated } = useAuth();
-  const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
-  const [selectedProtocol, setSelectedProtocol] = useState<string | null>(null);
+  const { loading: authLoading } = useAuth();
+  const [selectedMetric, setSelectedMetric] = useState<Metric | null>(null);
+  const [selectedProtocol, setSelectedProtocol] = useState<Protocol | null>(null);
+  const [filterMetric, setFilterMetric] = useState<string | null>(null);
+  const [filterProtocol, setFilterProtocol] = useState<string | null>(null);
 
-  // Fetch all baselines
+  // Real data from DB via tRPC
   const {
-    data: baselines,
-    isLoading,
-    refetch,
-  } = trpc.dashboard.baselineComparison.useQuery({
-    metricType: "Anomaly Score", // Fetch all, we'll filter client-side
-    hours: 24,
+    data: matrix,
+    isLoading: matrixLoading,
+    refetch: refetchMatrix,
+  } = trpc.dashboard.baselineMatrix.useQuery(undefined, {
+    refetchInterval: 60_000,
   });
 
-  // Calculate deviation color for heatmap
-  const getDeviationColor = (value: number, baseline: number): string => {
-    if (!baseline || baseline === 0) return "bg-gray-700";
+  const { data: cellDetail, isLoading: cellLoading } =
+    trpc.dashboard.baselineCellDetail.useQuery(
+      { metric: selectedMetric ?? "", protocol: selectedProtocol ?? "Global" },
+      { enabled: !!selectedMetric && !!selectedProtocol }
+    );
 
-    const deviation = Math.abs((value - baseline) / baseline) * 100;
-
-    if (deviation < 5) return "bg-green-900/50"; // Normal
-    if (deviation < 15) return "bg-yellow-900/50"; // Slight deviation
-    if (deviation < 30) return "bg-orange-900/50"; // Moderate deviation
-    return "bg-red-900/50"; // High deviation
+  // Helpers
+  const getDeviationColorByPct = (cv: number, hasData: boolean): string => {
+    if (!hasData) return "bg-gray-800/60";
+    const abs = Math.abs(cv);
+    if (abs < 5) return "bg-green-900/50";
+    if (abs < 15) return "bg-yellow-900/50";
+    if (abs < 30) return "bg-orange-900/50";
+    return "bg-red-900/50";
   };
 
-  const getDeviationIcon = (value: number, baseline: number) => {
-    if (!baseline || baseline === 0) return <Minus className="h-3 w-3" />;
-
-    const diff = value - baseline;
-    if (Math.abs(diff) < baseline * 0.05)
-      return <Minus className="h-3 w-3 text-green-400" />;
-    if (diff > 0) return <TrendingUp className="h-3 w-3 text-red-400" />;
+  const getDeviationIcon = (cv: number, hasData: boolean) => {
+    if (!hasData) return <Minus className="h-3 w-3 text-gray-500" />;
+    if (Math.abs(cv) < 5) return <Minus className="h-3 w-3 text-green-400" />;
+    if (cv > 0) return <TrendingUp className="h-3 w-3 text-red-400" />;
     return <TrendingDown className="h-3 w-3 text-blue-400" />;
   };
 
+  const getCell = (metric: string, protocol: string) =>
+    matrix?.find(c => c.metric === metric && c.protocol === protocol);
+
   const exportBaselineData = () => {
-    if (!baselines) return;
-
-    // Create CSV content
+    if (!matrix || matrix.length === 0) return;
     const headers = [
-      "Metric",
-      "Protocol",
-      "Baseline Value",
-      "Current Value",
-      "Deviation %",
-      "Last Updated",
+      "Metric","Protocol","Baseline Avg","Min Value","Max Value","Std Dev","Sample Count","Calculated At","Has Data",
     ];
-    const rows = baselines.map(b => [
-      "Anomaly Score",
-      "Global",
-      b.baselineValue.toFixed(2),
-      b.currentValue.toFixed(2),
-      "10.00",
-      b.time,
+    const rows = matrix.map(c => [
+      c.metric,
+      c.protocol,
+      c.avgValue.toFixed(4),
+      c.minValue.toFixed(4),
+      c.maxValue.toFixed(4),
+      c.stdDev.toFixed(4),
+      String(c.sampleCount),
+      c.calculatedAt ? new Date(c.calculatedAt).toLocaleString() : "N/A",
+      c.hasData ? "Yes" : "No",
     ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map(row => row.join(",")),
-    ].join("\n");
-
-    // Download CSV
-    const blob = new Blob([csvContent], { type: "text/csv" });
+    const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -121,35 +119,34 @@ export default function BaselineAnalytics() {
     URL.revokeObjectURL(url);
   };
 
-  const renderContent = () => {
-    if (loading || isLoading) {
-      return (
-        <div className="flex flex-col gap-4 py-8">
-          <div className="h-[200px] bg-card/20 animate-pulse rounded-xl border border-border/50"></div>
-          <div className="h-[400px] bg-card/20 animate-pulse rounded-xl border border-border/50"></div>
-        </div>
-      );
-    }
-    return null;
-  };
+  const isLoading = authLoading || matrixLoading;
+  const hasAnyData = matrix?.some(c => c.hasData) ?? false;
+  const visibleMetrics = filterMetric ? METRICS.filter(m => m === filterMetric) : [...METRICS];
+  const visibleProtocols = filterProtocol ? PROTOCOLS.filter(p => p === filterProtocol) : [...PROTOCOLS];
 
   return (
     <div className="space-y-6 p-6">
+      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">
             Baseline Analytics
           </h1>
           <p className="text-muted-foreground mt-1">
-            49-baseline matrix view with heatmap visualization
+            Matrice 49 baseline (7 metrici x 7 protocoale) — date reale din traficul scanat
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => refetch()} className="gap-2">
-            <RefreshCw className="h-4 w-4" />
+          <Button
+            variant="outline"
+            onClick={() => void refetchMatrix()}
+            className="gap-2"
+            disabled={matrixLoading}
+          >
+            <RefreshCw className={`h-4 w-4 ${matrixLoading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button onClick={exportBaselineData} className="gap-2">
+          <Button onClick={exportBaselineData} className="gap-2" disabled={!hasAnyData}>
             <Download className="h-4 w-4" />
             Export CSV
           </Button>
@@ -160,16 +157,14 @@ export default function BaselineAnalytics() {
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
           <CardTitle>Filter Options</CardTitle>
-          <CardDescription>
-            Filter baselines by metric or protocol
-          </CardDescription>
+          <CardDescription>Filtreaza matricea dupa metric sau protocol</CardDescription>
         </CardHeader>
         <CardContent className="flex gap-4">
           <div className="flex-1">
             <label className="text-sm font-medium mb-2 block">Metric</label>
             <Select
-              value={selectedMetric || "all"}
-              onValueChange={v => setSelectedMetric(v === "all" ? null : v)}
+              value={filterMetric || "all"}
+              onValueChange={v => setFilterMetric(v === "all" ? null : v)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="All Metrics" />
@@ -177,9 +172,7 @@ export default function BaselineAnalytics() {
               <SelectContent>
                 <SelectItem value="all">All Metrics</SelectItem>
                 {METRICS.map(m => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
+                  <SelectItem key={m} value={m}>{m}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -187,8 +180,8 @@ export default function BaselineAnalytics() {
           <div className="flex-1">
             <label className="text-sm font-medium mb-2 block">Protocol</label>
             <Select
-              value={selectedProtocol || "all"}
-              onValueChange={v => setSelectedProtocol(v === "all" ? null : v)}
+              value={filterProtocol || "all"}
+              onValueChange={v => setFilterProtocol(v === "all" ? null : v)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="All Protocols" />
@@ -196,9 +189,7 @@ export default function BaselineAnalytics() {
               <SelectContent>
                 <SelectItem value="all">All Protocols</SelectItem>
                 {PROTOCOLS.map(p => (
-                  <SelectItem key={p} value={p}>
-                    {p}
-                  </SelectItem>
+                  <SelectItem key={p} value={p}>{p}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -206,197 +197,257 @@ export default function BaselineAnalytics() {
         </CardContent>
       </Card>
 
-      {renderContent()}
+      {/* Loading skeleton */}
+      {isLoading && (
+        <div className="flex flex-col gap-4 py-4">
+          <div className="h-[200px] bg-card/20 animate-pulse rounded-xl border border-border/50" />
+          <div className="h-[400px] bg-card/20 animate-pulse rounded-xl border border-border/50" />
+        </div>
+      )}
 
-      {!loading && !isLoading && (
-        <>
-          {/* 49-Baseline Matrix Heatmap */}
-          <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-            <CardHeader>
-              <CardTitle>Baseline Matrix Heatmap</CardTitle>
-              <CardDescription>
-                7 metrics × 7 protocol variants = 49 baselines
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr>
-                      <th className="border border-border p-3 text-left bg-muted/50 font-semibold">
-                        Metric
+      {/* No data notice */}
+      {!isLoading && !hasAnyData && (
+        <Card className="bg-card/50 border-yellow-500/30">
+          <CardContent className="flex items-center gap-3 py-6">
+            <AlertCircle className="h-5 w-5 text-yellow-400 shrink-0" />
+            <div>
+              <p className="font-medium text-yellow-300">Nu exista date de baseline</p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Baseline-urile se calculeaza automat la pornire si zilnic la miezul noptii
+                din datele din trk25_features si traffic_logs.
+                Asigura-te ca aplicatia a scanat trafic in ultimele 7 zile.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Heatmap Matrix */}
+      {!isLoading && (
+        <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+          <CardHeader>
+            <CardTitle>Baseline Matrix Heatmap</CardTitle>
+            <CardDescription>
+              Valori medii pe 7 zile din date reale — click pe o celula pentru detalii
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr>
+                    <th className="border border-border p-3 text-left bg-muted/50 font-semibold whitespace-nowrap">
+                      Metric
+                    </th>
+                    {visibleProtocols.map(protocol => (
+                      <th
+                        key={protocol}
+                        className="border border-border p-3 text-center bg-muted/50 font-semibold whitespace-nowrap"
+                      >
+                        {protocol}
                       </th>
-                      {PROTOCOLS.map(protocol => (
-                        <th
-                          key={protocol}
-                          className="border border-border p-3 text-center bg-muted/50 font-semibold"
-                        >
-                          {protocol}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {METRICS.map(metric => (
-                      <tr key={metric}>
-                        <td className="border border-border p-3 font-medium bg-muted/30">
-                          {metric}
-                        </td>
-                        {PROTOCOLS.map(protocol => {
-                          // Mock baseline data for demonstration
-                          const baselineValue = Math.random() * 100;
-                          const currentValue =
-                            baselineValue * (1 + (Math.random() - 0.5) * 0.4);
-                          const deviation =
-                            Math.abs(
-                              (currentValue - baselineValue) / baselineValue
-                            ) * 100;
-
-                          return (
-                            <td
-                              key={`${metric}-${protocol}`}
-                              className={`border border-border p-3 text-center ${getDeviationColor(currentValue, baselineValue)} cursor-pointer hover:opacity-80 transition-opacity`}
-                              onClick={() => {
-                                setSelectedMetric(metric);
-                                setSelectedProtocol(protocol);
-                              }}
-                            >
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleMetrics.map(metric => (
+                    <tr key={metric}>
+                      <td className="border border-border p-3 font-medium bg-muted/30 whitespace-nowrap">
+                        {metric}
+                      </td>
+                      {visibleProtocols.map(protocol => {
+                        const cell = getCell(metric, protocol);
+                        const hasData = cell?.hasData ?? false;
+                        const avg = cell?.avgValue ?? 0;
+                        const stdDev = cell?.stdDev ?? 0;
+                        const cv = avg > 0 ? (stdDev / avg) * 100 : 0;
+                        return (
+                          <td
+                            key={`${metric}-${protocol}`}
+                            className={`border border-border p-3 text-center cursor-pointer hover:opacity-80 transition-opacity ${getDeviationColorByPct(cv, hasData)}`}
+                            onClick={() => {
+                              setSelectedMetric(metric as Metric);
+                              setSelectedProtocol(protocol as Protocol);
+                            }}
+                            title={
+                              hasData
+                                ? `Avg: ${avg.toFixed(4)} | StdDev: ${stdDev.toFixed(4)} | n=${cell?.sampleCount}`
+                                : "Fara date"
+                            }
+                          >
+                            {hasData ? (
                               <div className="flex flex-col items-center gap-1">
                                 <div className="flex items-center gap-1">
-                                  {getDeviationIcon(
-                                    currentValue,
-                                    baselineValue
-                                  )}
-                                  <span className="text-sm font-mono">
-                                    {baselineValue.toFixed(1)}
+                                  {getDeviationIcon(cv, hasData)}
+                                  <span className="text-xs font-mono">
+                                    {avg < 1 ? avg.toFixed(4) : avg < 1000 ? avg.toFixed(2) : avg.toFixed(0)}
                                   </span>
                                 </div>
                                 <Badge
-                                  variant={
-                                    deviation > 30
-                                      ? "destructive"
-                                      : deviation > 15
-                                        ? "default"
-                                        : "secondary"
-                                  }
+                                  variant={cv > 30 ? "destructive" : cv > 15 ? "default" : "secondary"}
                                   className="text-xs"
                                 >
-                                  {deviation > 0 ? "+" : ""}
-                                  {deviation.toFixed(1)}%
+                                  CV {cv.toFixed(1)}%
                                 </Badge>
+                                {cell?.dataSource?.includes("training") && (
+                                  <span className="text-[10px] text-amber-400/80 font-medium">
+                                    training
+                                  </span>
+                                )}
                               </div>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground italic">N/A</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-              {/* Legend */}
-              <div className="mt-6 flex items-center gap-6 justify-center">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-green-900/50 border border-border"></div>
-                  <span className="text-sm text-muted-foreground">
-                    &lt;5% deviation (Normal)
-                  </span>
+            {/* Legend */}
+            <div className="mt-6 flex flex-wrap items-center gap-6 justify-center">
+              {[
+                { bg: "bg-green-900/50", label: "<5% CV (Stabil)" },
+                { bg: "bg-yellow-900/50", label: "5-15% CV (Usor)" },
+                { bg: "bg-orange-900/50", label: "15-30% CV (Moderat)" },
+                { bg: "bg-red-900/50", label: ">30% CV (Ridicat)" },
+                { bg: "bg-gray-800/60", label: "Fara date" },
+              ].map(({ bg, label }) => (
+                <div key={label} className="flex items-center gap-2">
+                  <div className={`w-4 h-4 ${bg} border border-border`} />
+                  <span className="text-sm text-muted-foreground">{label}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-yellow-900/50 border border-border"></div>
-                  <span className="text-sm text-muted-foreground">
-                    5-15% deviation (Slight)
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-orange-900/50 border border-border"></div>
-                  <span className="text-sm text-muted-foreground">
-                    15-30% deviation (Moderate)
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-red-900/50 border border-border"></div>
-                  <span className="text-sm text-muted-foreground">
-                    &gt;30% deviation (High)
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-          {/* Selected Baseline Detail */}
-          {selectedMetric && selectedProtocol && (
-            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
-              <CardHeader>
-                <CardTitle>
-                  Baseline Detail: {selectedMetric} - {selectedProtocol}
-                </CardTitle>
-                <CardDescription>
-                  Detailed information for selected baseline
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+      {/* Baseline Detail Panel */}
+      {selectedMetric && selectedProtocol && (
+        <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+          <CardHeader>
+            <CardTitle>
+              Detaliu: {selectedMetric} &mdash; {selectedProtocol}
+            </CardTitle>
+            <CardDescription>
+              Valoarea curenta (ultima ora) vs. baseline stocat (rolling 7 zile)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {cellLoading ? (
+              <div className="h-20 bg-card/20 animate-pulse rounded-lg" />
+            ) : cellDetail ? (
+              <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <p className="text-sm text-muted-foreground">
-                      Baseline Value
-                    </p>
+                    <p className="text-sm text-muted-foreground">Baseline Avg (7 zile)</p>
                     <p className="text-2xl font-bold font-mono">
-                      {(Math.random() * 100).toFixed(2)}
+                      {cellDetail.baselineAvg === 0 ? (
+                        <span className="text-muted-foreground text-base">N/A</span>
+                      ) : cellDetail.baselineAvg < 1 ? (
+                        cellDetail.baselineAvg.toFixed(6)
+                      ) : (
+                        cellDetail.baselineAvg.toFixed(4)
+                      )}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">
-                      Current Value
-                    </p>
+                    <p className="text-sm text-muted-foreground">Valoare Curenta (1h)</p>
                     <p className="text-2xl font-bold font-mono">
-                      {(Math.random() * 110).toFixed(2)}
+                      {cellDetail.sampleCount === 0 ? (
+                        <span className="text-muted-foreground text-base italic">Fara trafic recent</span>
+                      ) : cellDetail.currentValue < 1 ? (
+                        cellDetail.currentValue.toFixed(6)
+                      ) : (
+                        cellDetail.currentValue.toFixed(4)
+                      )}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Deviation</p>
-                    <p className="text-2xl font-bold font-mono text-orange-400">
-                      +{(Math.random() * 20).toFixed(2)}%
+                    <p className="text-sm text-muted-foreground">Deviatie</p>
+                    <p
+                      className={`text-2xl font-bold font-mono ${
+                        Math.abs(cellDetail.deviation) > 30
+                          ? "text-red-400"
+                          : Math.abs(cellDetail.deviation) > 15
+                          ? "text-orange-400"
+                          : Math.abs(cellDetail.deviation) > 5
+                          ? "text-yellow-400"
+                          : "text-green-400"
+                      }`}
+                    >
+                      {cellDetail.baselineAvg === 0 || cellDetail.sampleCount === 0
+                        ? "-"
+                        : `${cellDetail.deviation >= 0 ? "+" : ""}${cellDetail.deviation.toFixed(2)}%`}
                     </p>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-border">
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-border">
                   <div>
-                    <p className="text-sm text-muted-foreground">
-                      Calculated Date
-                    </p>
-                    <p className="text-sm font-medium">
-                      {new Date().toLocaleString()}
+                    <p className="text-sm text-muted-foreground">Min (7 zile)</p>
+                    <p className="text-sm font-medium font-mono">
+                      {(cellDetail.minValue ?? 0).toFixed(4)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">
-                      Sample Count
-                    </p>
-                    <p className="text-sm font-medium">
-                      {Math.floor(Math.random() * 10000 + 1000)} packets
+                    <p className="text-sm text-muted-foreground">Max (7 zile)</p>
+                    <p className="text-sm font-medium font-mono">
+                      {(cellDetail.maxValue ?? 0).toFixed(4)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">
-                      Standard Deviation
-                    </p>
-                    <p className="text-sm font-medium">
-                      {(Math.random() * 10).toFixed(2)}
+                    <p className="text-sm text-muted-foreground">Std Dev</p>
+                    <p className="text-sm font-medium font-mono">
+                      {(cellDetail.stdDev ?? 0).toFixed(4)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Period</p>
+                    <p className="text-sm text-muted-foreground">Esantioane (1h)</p>
                     <p className="text-sm font-medium">
-                      7 days rolling average
+                      {cellDetail.sampleCount.toLocaleString()} pachete
                     </p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-sm text-muted-foreground">Baseline calculat la</p>
+                    <p className="text-sm font-medium">
+                      {cellDetail.calculatedAt
+                        ? new Date(cellDetail.calculatedAt).toLocaleString("ro-RO")
+                        : "Niciodata"}
+                    </p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-sm text-muted-foreground">Sursa date</p>
+                    <p className="text-sm font-medium">
+                      {cellDetail.dataSource ? (
+                        <span className={cellDetail.dataSource.includes("training") ? "text-amber-400" : "text-green-400"}>
+                          {cellDetail.dataSource.includes("training") ? "Date antrenament (ingested_records)" : "Trafic live (trk25_features / traffic_logs)"}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground italic">Necunoscut</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-sm text-muted-foreground">Perioada rolling</p>
+                    <p className="text-sm font-medium">7 zile</p>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-        </>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <AlertCircle className="h-4 w-4" />
+                <span className="text-sm">Nu exista date pentru aceasta celula.</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
     </div>
   );
 }
+

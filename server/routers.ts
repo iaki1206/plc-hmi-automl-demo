@@ -82,6 +82,7 @@ import { researchInlineRouter } from "./procedures/researchRouter";
 import { hermesEdgeInlineRouter } from "./procedures/hermesEdgeRouter";
 import { dpiInlineRouter } from "./procedures/dpiRouter";
 import { demoInlineRouter } from "./procedures/demoRouter";
+import { hazopRouter } from "./procedures/hazopRouter";
 
 export const appRouter = router({
   system: systemRouter,
@@ -127,7 +128,8 @@ export const appRouter = router({
   dpi: dpiInlineRouter,
   demo: demoInlineRouter,
   hermes: hermesRouter,
-  hermesMemory: hermesMemoryRouter
+  hermesMemory: hermesMemoryRouter,
+  hazop: hazopRouter
 });
 
 export type AppRouter = typeof appRouter;

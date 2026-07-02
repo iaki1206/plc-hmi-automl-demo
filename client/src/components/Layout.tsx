@@ -644,11 +644,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               SYSTEM STATUS: ONLINE
               <span className="mx-2 text-border">|</span>
               <div 
-                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-sm border ${hermesStatus?.isOllamaActive ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400' : 'border-slate-500/30 bg-slate-500/10 text-slate-400'}`}
+                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-sm border font-semibold ${hermesStatus?.isOllamaActive ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500' : 'border-yellow-500/50 bg-yellow-500/10 text-yellow-500'}`}
                 title="Hermes Agent (Ollama LLM) connection status"
               >
                 <Brain className="w-3.5 h-3.5" />
-                <span>HERMES: {hermesStatus?.isOllamaActive ? 'ACTIVE' : 'OFFLINE'}</span>
+                <span>HERMES: {hermesStatus?.isOllamaActive ? 'ACTIVE' : 'INACTIVE'}</span>
               </div>
               <span className="mx-2 text-border">|</span>
               <OperationModeToggle />

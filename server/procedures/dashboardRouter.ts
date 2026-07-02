@@ -231,6 +231,193 @@ export const dashboardInlineRouter = router({
         );
       }),
 
+    /**
+     * Returns the full 7×7 baseline matrix (7 metrics × 7 protocols incl. Global)
+     * from the baseline_metrics table. Each cell contains the latest stored baseline
+     * (avgValue, minValue, maxValue, stdDev, sampleCount, calculatedAt).
+     * No hardcoded / simulated values.
+     */
+    baselineMatrix: protectedProcedure.query(async () => {
+      const drizzleDb = await db.getDb();
+      if (!drizzleDb) return [];
+
+      const METRICS = [
+        "Payload Entropy",
+        "Inter-Arrival Time",
+        "Packet Rate",
+        "Byte Rate",
+        "TCP Window Size",
+        "Packet Length",
+        "Anomaly Score",
+      ] as const;
+
+      const PROTOCOLS = [
+        "Global",
+        "Modbus",
+        "DNP3",
+        "PROFINET",
+        "UDP",
+        "ICMP",
+        "ARP",
+      ] as const;
+
+      try {
+        // Fetch the single most-recent row for every (metricName, protocol) combination
+        const [rows] = (await drizzleDb.execute(
+          sql`
+            SELECT bm.*
+            FROM baseline_metrics bm
+            INNER JOIN (
+              SELECT metricName, COALESCE(protocol, 'Global') AS protocol, MAX(calculatedAt) AS latestAt
+              FROM baseline_metrics
+              GROUP BY metricName, COALESCE(protocol, 'Global')
+            ) latest
+            ON bm.metricName = latest.metricName
+              AND COALESCE(bm.protocol, 'Global') = latest.protocol
+              AND bm.calculatedAt = latest.latestAt
+          `
+        )) as any;
+
+        const dbRows: any[] = Array.isArray(rows) ? rows : (rows ? [rows] : []);
+
+        // Index by "metric::protocol" for O(1) lookup
+        const lookup = new Map<string, any>();
+        for (const r of dbRows) {
+          const proto = r.protocol ?? "Global";
+          lookup.set(`${r.metricName}::${proto}`, r);
+        }
+
+        // Build the matrix
+        type MatrixCell = {
+          metric: string;
+          protocol: string;
+          avgValue: number;
+          minValue: number;
+          maxValue: number;
+          stdDev: number;
+          sampleCount: number;
+          calculatedAt: string | null;
+          hasData: boolean;
+          /** e.g. "source:trk25_features | period:7d" or "source:ingested_records (training)" */
+          dataSource: string | null;
+        };
+
+        const matrix: MatrixCell[] = [];
+        for (const metric of METRICS) {
+          for (const protocol of PROTOCOLS) {
+            const row = lookup.get(`${metric}::${protocol}`);
+            matrix.push({
+              metric,
+              protocol,
+              avgValue: row ? Number(row.avgValue ?? 0) : 0,
+              minValue: row ? Number(row.minValue ?? 0) : 0,
+              maxValue: row ? Number(row.maxValue ?? 0) : 0,
+              stdDev: row ? Number(row.stdDev ?? 0) : 0,
+              sampleCount: row ? Number(row.sampleCount ?? 0) : 0,
+              calculatedAt: row?.calculatedAt
+                ? new Date(row.calculatedAt).toISOString()
+                : null,
+              hasData: !!row,
+              dataSource: row?.notes ?? null,
+            });
+          }
+        }
+
+        return matrix;
+      } catch (err: any) {
+        logger.error(`[baselineMatrix] Query error: ${err?.message}`);
+        return [];
+      }
+    }),
+
+    /**
+     * Fetch real "current" (last-hour) value for one metric+protocol cell,
+     * for use in the Baseline Detail panel.
+     */
+    baselineCellDetail: protectedProcedure
+      .input(
+        z.object({
+          metric: z.string(),
+          protocol: z.string(),
+        })
+      )
+      .query(async ({ input }) => {
+        const drizzleDb = await db.getDb();
+        if (!drizzleDb)
+          return { currentValue: 0, baselineAvg: 0, deviation: 0, sampleCount: 0 };
+
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+        const protocolClause =
+          input.protocol !== "Global"
+            ? sql`AND protocol = ${input.protocol}`
+            : sql``;
+
+        // Column mapping for trk25_features
+        const TRK25_COL: Record<string, string> = {
+          "Payload Entropy": "payloadEntropy",
+          "Inter-Arrival Time": "interArrivalTime",
+          "Packet Rate": "packetRate",
+          "Byte Rate": "byteRate",
+          "TCP Window Size": "windowSize",
+          "Packet Length": "packetLength",
+        };
+
+        let currentValue = 0;
+        let sampleCount = 0;
+
+        try {
+          if (input.metric === "Anomaly Score") {
+            const [rows] = (await drizzleDb.execute(
+              sql`SELECT AVG(anomalyScore) AS val, COUNT(*) AS cnt
+                  FROM traffic_logs
+                  WHERE timestamp >= ${oneHourAgo} AND anomalyScore IS NOT NULL
+                  ${protocolClause}`
+            )) as any;
+            const r = Array.isArray(rows) ? rows[0] : rows;
+            currentValue = Number(r?.val ?? 0);
+            sampleCount = Number(r?.cnt ?? 0);
+          } else {
+            const col = TRK25_COL[input.metric];
+            if (col) {
+              const [rows] = (await drizzleDb.execute(
+                sql`SELECT AVG(${sql.raw(col)}) AS val, COUNT(*) AS cnt
+                    FROM trk25_features
+                    WHERE timestamp >= ${oneHourAgo} AND ${sql.raw(col)} IS NOT NULL
+                    ${protocolClause}`
+              )) as any;
+              const r = Array.isArray(rows) ? rows[0] : rows;
+              currentValue = Number(r?.val ?? 0);
+              sampleCount = Number(r?.cnt ?? 0);
+            }
+          }
+        } catch (err: any) {
+          logger.error(`[baselineCellDetail] Query error: ${err?.message}`);
+        }
+
+        // Get the stored baseline avg for this cell
+        const baselineRow = await db.getLatestBaselineForComparison(input.metric);
+        const baselineAvg = baselineRow?.avgValue ?? 0;
+        const deviation =
+          baselineAvg > 0
+            ? ((currentValue - baselineAvg) / baselineAvg) * 100
+            : 0;
+
+        return {
+          currentValue: Math.round(currentValue * 10000) / 10000,
+          baselineAvg: Math.round(baselineAvg * 10000) / 10000,
+          deviation: Math.round(deviation * 100) / 100,
+          sampleCount,
+          stdDev: baselineRow?.stdDev ?? 0,
+          minValue: baselineRow?.minValue ?? 0,
+          maxValue: baselineRow?.maxValue ?? 0,
+          calculatedAt: baselineRow?.calculatedAt
+            ? new Date(baselineRow.calculatedAt).toISOString()
+            : null,
+          /** e.g. "source:trk25_features | period:7d" or "source:ingested_records (training)" */
+          dataSource: (baselineRow as any)?.notes ?? null,
+        };
+      }),
+
     runDiscovery: protectedProcedure.mutation(async () => {
       return await db.runAutomatedAssetDiscovery();
     }),

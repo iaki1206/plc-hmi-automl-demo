@@ -827,8 +827,10 @@ async function getLiveApplicationContext(): Promise<string> {
         ? openIncidents
             .slice(0, 5)
             .map(
-              (i: any) =>
-                `  * [ID: ${i.id}, Severity: ${i.severity}] ${i.title} (${i.status})`
+              (i: any) => {
+                const hazopInfo = i.description?.includes("HAZOP Validation") ? i.description.substring(i.description.indexOf("HAZOP Validation")) : "";
+                return `  * [ID: ${i.id}, Severity: ${i.severity}] ${i.title} (${i.status})\n    Info: ${hazopInfo || i.description?.substring(0,100)}...`;
+              }
             )
             .join("\n")
         : "  * No active/open security incidents.";

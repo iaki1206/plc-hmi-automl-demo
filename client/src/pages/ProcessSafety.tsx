@@ -99,7 +99,8 @@ export default function ProcessSafety() {
   const [searchTerm, setSearchTerm] = useState("");
   const [telemetry, setTelemetry] = useState<OtTelemetrySnapshot | null>(null);
   const [wsClient, setWsClient] = useState<WebSocket | null>(null);
-  const [hazopNodes, setHazopNodes] = useState(INITIAL_HAZOP);
+  const { data: serverHazopNodes, isLoading: isHazopLoading } = trpc.hazop.getNodes.useQuery();
+  const [hazopNodes, setHazopNodes] = useState<any[]>([]);
   const [chartData, setChartData] = useState<
     { time: string; cyberRisk: number; safetyRisk: number; combined: number }[]
   >([]);
@@ -150,21 +151,20 @@ export default function ProcessSafety() {
           });
 
           // Update HAZOP Nodes activity
-          setHazopNodes(prev =>
-            prev.map(node => {
+          if (serverHazopNodes) {
+            setHazopNodes(serverHazopNodes.map((node: any) => {
               const region = snap.memory_regions.find(
                 r =>
-                  r.region_id === node.regionId ||
+                  r.region_id === node.processVariable ||
                   r.region_id === "DB1" ||
-                  r.region_id === "HR0" ||
-                  r.region_id === "N7:0"
+                  r.region_id === "HR0"
               );
               const active = region
-                ? region.z_score > node.thresholdZ || !region.checksum_valid
+                ? region.z_score > 2.0 || !region.checksum_valid
                 : false;
               return { ...node, active };
-            })
-          );
+            }));
+          }
         }
       } catch (err) {
         console.error("Failed to parse PLC telemetry", err);
@@ -173,7 +173,7 @@ export default function ProcessSafety() {
 
     setWsClient(ws);
     return () => ws.close();
-  }, []);
+  }, [serverHazopNodes]);
 
   const handleEmergencyHalt = () => {
     if (!telemetry?.device_id || !wsClient) return;
@@ -516,34 +516,34 @@ export default function ProcessSafety() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {hazopNodes
+                {isHazopLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                      Loading Live HAZOP Engine Matrix...
+                    </TableCell>
+                  </TableRow>
+                ) : hazopNodes
                   .filter(n =>
-                    n.process.toLowerCase().includes(searchTerm.toLowerCase())
+                    n.description
+                      .toLowerCase()
+                      .includes(searchTerm.toLowerCase())
                   )
                   .map(node => (
                     <TableRow
                       key={node.id}
-                      className={`border-white/5 transition-colors ${node.active ? "bg-rose-500/10" : ""}`}
+                      className={`transition-colors ${node.active ? "bg-rose-500/10 border-l-4 border-l-rose-500" : ""}`}
                     >
-                      <TableCell className="font-mono text-xs flex flex-col gap-1">
+                      <TableCell className="font-mono text-xs">
                         {node.id}
-                        {node.active && (
-                          <Badge
-                            variant="destructive"
-                            className="w-fit text-[10px] animate-pulse"
-                          >
-                            ALARM
-                          </Badge>
-                        )}
                       </TableCell>
                       <TableCell>
                         <div
                           className={`font-medium ${node.active ? "text-rose-400" : ""}`}
                         >
-                          {node.process}
+                          {node.description} ({node.processVariable})
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {node.deviation}
+                          {node.active ? (node.deviations?.[0]?.type + " than " + node.deviations?.[0]?.threshold) : "Within Normal Range"}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -551,7 +551,7 @@ export default function ProcessSafety() {
                           variant="outline"
                           className={`border-indigo-500/30 ${node.active ? "bg-rose-500/20 text-rose-400" : "bg-indigo-500/10 text-indigo-400"}`}
                         >
-                          {node.cyberTrigger}
+                          {node.active ? "Anomaly Detected" : "Stable"}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -560,7 +560,7 @@ export default function ProcessSafety() {
                           <span
                             className={`text-sm font-medium ${node.active ? "text-rose-500 font-bold" : "text-rose-400"}`}
                           >
-                            {node.consequence}
+                            {node.deviations?.[0]?.consequence || "None"}
                           </span>
                         </div>
                       </TableCell>
@@ -568,7 +568,7 @@ export default function ProcessSafety() {
                         <div
                           className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded w-fit ${node.active ? "text-amber-400 bg-amber-400/20" : "text-emerald-400 bg-emerald-400/10"}`}
                         >
-                          <Shield className="w-3 h-3" /> {node.safeguard}
+                          <Shield className="w-3 h-3" /> {node.deviations?.[0]?.safeguards.join(", ") || "None"}
                         </div>
                       </TableCell>
                     </TableRow>
