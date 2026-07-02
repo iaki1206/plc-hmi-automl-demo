@@ -29,6 +29,7 @@ import {
   Filler,
   Tooltip,
   Legend,
+  RadarController,
 } from "chart.js";
 import { Radar } from "react-chartjs-2";
 
@@ -38,7 +39,8 @@ ChartJS.register(
   LineElement,
   Filler,
   Tooltip,
-  Legend
+  Legend,
+  RadarController
 );
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
