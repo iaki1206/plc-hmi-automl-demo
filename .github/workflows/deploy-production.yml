@@ -55,41 +55,44 @@ jobs:
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
             cd /root/plc-hmi-automl-demo
 
-            echo "🔄 Docker compose rebuild app..."
-            if [ ! -d "hermes-agent" ]; then
-              echo "Cloning hermes-agent..."
-              git clone https://github.com/NousResearch/hermes-agent.git
-            fi
-            
             echo "🔧 Forcing local database (cleaning .env)..."
             if [ -f .env ]; then
               sed -i '/DATABASE_URL/d' .env
             fi
-            
+
+            echo "🔄 Building NeoFlame app container..."
             docker compose -f docker-compose.prod.yml build app
-            
-            docker compose -f docker-compose.prod.yml stop app || true
-            docker rm -f neoflame-app || true
+
+            echo "🚀 Starting all services (db, redis, qdrant, ollama first)..."
+            docker compose -f docker-compose.prod.yml up -d db redis qdrant ollama
+            echo "⏳ Waiting 15s for infrastructure services..."
+            sleep 15
+
+            echo "🔄 Starting app + caddy + tailscale..."
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
-            echo "🧠 Pulling AI model (qwen2.5-coder:1.5b)..."
+            echo "🧠 Ensuring AI models are pulled (qwen2.5-coder:1.5b + nomic-embed-text)..."
             docker exec neoflame-ollama ollama pull qwen2.5-coder:1.5b || true
+            docker exec neoflame-ollama ollama pull nomic-embed-text || true
 
             echo "📦 Pushing Database Schema..."
             docker exec neoflame-app npm run db:push || true
 
-            echo "⏳ Waiting for app to start..."
+            echo "⏳ Waiting for app to be healthy..."
             for i in 1 2 3 4 5 6 7 8 9 10; do
               curl -sf http://localhost:3000/health && break
               echo "Retrying in 5 seconds... ($i/10)"
               sleep 5
             done
-            
+
             if ! curl -sf http://localhost:3000/health; then
               echo "❌ Healthcheck failed. Docker logs:"
               docker logs --tail 100 neoflame-app
               exit 1
             fi
+
+            echo "📊 Service status:"
+            docker compose -f docker-compose.prod.yml ps
 
             echo "🎉 Deployment successful!"
           EOF

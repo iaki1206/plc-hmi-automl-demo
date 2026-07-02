@@ -1,4 +1,8 @@
 services:
+
+  # ══════════════════════════════════════════════════════════════════
+  # 1. NeoFlame Application (Node.js)
+  # ══════════════════════════════════════════════════════════════════
   app:
     build: .
     container_name: neoflame-app
@@ -10,32 +14,47 @@ services:
       - HOST=0.0.0.0
       - PORT=3000
       - TRUST_PROXY=true
+      # Database
       - DATABASE_URL=mysql://${MYSQL_USER:-neoflame}:${MYSQL_PASSWORD:-neoflame}@db:3306/${MYSQL_DATABASE:-neoflame}
+      # Auth
       - JWT_SECRET=${JWT_SECRET:-change-me}
       - COOKIE_SAMESITE=${COOKIE_SAMESITE:-lax}
-      - OAUTH_SERVER_URL=${OAUTH_SERVER_URL:-}
       - ALLOW_INSECURE_NOAUTH=${ALLOW_INSECURE_NOAUTH:-1}
-      - SENTRY_DSN=${SENTRY_DSN:-}
-      - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-production}
-      - SENTRY_RELEASE=${SENTRY_RELEASE:-}
+      # Email
       - SMTP_HOST=smtp.gmail.com
       - SMTP_PORT=465
-      - SMTP_USER=cristian.iaco6@gmail.com
-      - SMTP_PASS=fjqr qije mbvo pnyx
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
       - SMTP_SECURE=true
-      - EMAIL_FROM=NeoFlame Security <cristian.iaco6@gmail.com>
+      - EMAIL_FROM=${EMAIL_FROM:-NeoFlame Security <noreply@neoflame.tech>}
+      # Hermes AI (Ollama — serviciu intern Docker)
       - OLLAMA_ENABLED=true
       - OLLAMA_BASE_URL=http://ollama:11434
       - OLLAMA_MODEL=qwen2.5-coder:1.5b
-      - NEO_MODEL=qwen2.5-coder:1.5b
-    volumes:
-      - ./datasets:/app/datasets
+      - HERMES_MODEL=qwen2.5-coder:1.5b
+      - HERMES_EMBED_MODEL=nomic-embed-text
+      # Memory-OS (Qdrant — serviciu intern Docker)
+      - QDRANT_URL=http://qdrant:6333
+      # Cache / Queue (Redis — serviciu intern Docker)
+      - REDIS_URL=redis://redis:6379
+      # Node.js heap limit (512MB din 8GB RAM)
+      - NODE_OPTIONS=--max-old-space-size=512
+    mem_limit: 512m
     depends_on:
       db:
         condition: service_healthy
-    command: ["node", "dist/index.js"]
+      ollama:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+    volumes:
+      - ./datasets:/app/datasets
+      - ./logs:/app/logs
     networks:
       - neoflame-net
+    command: ["node", "dist/index.js"]
     healthcheck:
       test:
         [
@@ -43,9 +62,13 @@ services:
           'node -e "fetch(''http://localhost:3000/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
         ]
       interval: 15s
-      timeout: 5s
+      timeout: 10s
       retries: 10
+      start_period: 30s
 
+  # ══════════════════════════════════════════════════════════════════
+  # 2. MySQL 8 (OLTP — incidents, assets, config, baseline_metrics)
+  # ══════════════════════════════════════════════════════════════════
   db:
     image: mysql:8
     container_name: neoflame-db
@@ -55,21 +78,33 @@ services:
       - MYSQL_USER=${MYSQL_USER:-neoflame}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-neoflame}
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root}
+    # 512MB InnoDB buffer + max 150 conexiuni
+    command: >
+      --innodb-buffer-pool-size=512M
+      --max-connections=150
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    mem_limit: 768m
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          'mysql -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} -e "SELECT 1" >/dev/null',
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent",
         ]
-      timeout: 20s
+      interval: 10s
+      timeout: 5s
       retries: 15
+      start_period: 30s
     networks:
       - neoflame-net
 
+  # ══════════════════════════════════════════════════════════════════
+  # 3. MySQL Backup automat (zilnic → /backups)
+  # ══════════════════════════════════════════════════════════════════
   db-backup:
     image: mysql:8
     container_name: neoflame-db-backup
@@ -85,6 +120,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backups:/backups
+    mem_limit: 128m
     networks:
       - neoflame-net
     command:
@@ -94,8 +130,11 @@ services:
         'set -euo pipefail; mkdir -p /backups; while true; do ts=$$(date -u +%Y%m%dT%H%M%SZ); file=/backups/neoflame-$$ts.sql.gz; echo "[backup] writing $$file"; if mysqldump -h "$$MYSQL_HOST" -uroot -p"$$MYSQL_ROOT_PASSWORD" --databases "$$MYSQL_DATABASE" --single-transaction --quick --routines --events --triggers --set-gtid-purged=OFF | gzip -c > "$$file"; then find /backups -type f -name "*.sql.gz" -mtime "+$$BACKUP_RETENTION_DAYS" -delete || true; sleep "$$(( $$BACKUP_INTERVAL_MINUTES * 60 ))"; else echo "[backup] failed; retrying in 30s"; rm -f "$$file" || true; sleep 30; fi; done',
       ]
 
+  # ══════════════════════════════════════════════════════════════════
+  # 4. Caddy (Reverse Proxy + HTTPS automat Let's Encrypt)
+  # ══════════════════════════════════════════════════════════════════
   caddy:
-    image: caddy:latest
+    image: caddy:2-alpine
     container_name: neoflame-proxy
     restart: always
     environment:
@@ -104,39 +143,130 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"   # HTTP/3 QUIC
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
       - caddy_config:/config
+    mem_limit: 128m
     depends_on:
       app:
         condition: service_healthy
     networks:
       - neoflame-net
 
+  # ══════════════════════════════════════════════════════════════════
+  # 5. Ollama — LLM local (Hermes AI Agent)
+  #    Model: qwen2.5-coder:1.5b  (~0.9GB RAM)
+  #    Embed: nomic-embed-text    (~300MB RAM, pentru Qdrant Memory-OS)
+  #    Pull automat la startup dacă lipsesc
+  # ══════════════════════════════════════════════════════════════════
   ollama:
     image: ollama/ollama:latest
     container_name: neoflame-ollama
     restart: always
     volumes:
       - ollama_data:/root/.ollama
+    mem_limit: 2560m   # 2.5GB — suficient pt. ambele modele
     networks:
       - neoflame-net
-    # Auto-pull the model on startup if not already downloaded
-    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5 && ollama pull qwen2.5-coder:1.5b; wait"]
+    # Pornește serverul, așteaptă să fie gata, pull ambele modele
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        ollama serve &
+        OLLAMA_PID=$$!
+        echo "[Ollama] Waiting for server..."
+        until curl -sf http://localhost:11434/api/tags > /dev/null; do sleep 2; done
+        echo "[Ollama] Server ready. Pulling models..."
+        ollama pull qwen2.5-coder:1.5b || echo "[Ollama] WARN: pull qwen2.5-coder:1.5b failed"
+        ollama pull nomic-embed-text   || echo "[Ollama] WARN: pull nomic-embed-text failed"
+        echo "[Ollama] All models ready."
+        wait $$OLLAMA_PID
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
       interval: 30s
       timeout: 10s
-      retries: 5
-      start_period: 60s
+      retries: 10
+      start_period: 120s   # 2min — timp pt. download modele la primul start
 
+  # ══════════════════════════════════════════════════════════════════
+  # 6. Qdrant — Vector DB (Memory-OS pentru Hermes)
+  #    Colecție: hermes_memory (768-dim, cosine similarity)
+  # ══════════════════════════════════════════════════════════════════
+  qdrant:
+    image: qdrant/qdrant:v1.9.0
+    container_name: neoflame-qdrant
+    restart: always
+    volumes:
+      - qdrant_data:/qdrant/storage
+    mem_limit: 256m
+    networks:
+      - neoflame-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:6333/collections || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+
+  # ══════════════════════════════════════════════════════════════════
+  # 7. Redis — Cache + Job Queue
+  # ══════════════════════════════════════════════════════════════════
+  redis:
+    image: redis:7-alpine
+    container_name: neoflame-redis
+    restart: always
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    mem_limit: 320m
+    networks:
+      - neoflame-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ══════════════════════════════════════════════════════════════════
+  # 8. Tailscale — VPN privat (acces SSH securizat de pe orice device)
+  # ══════════════════════════════════════════════════════════════════
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: neoflame-tailscale
+    hostname: neoflame-platform
+    restart: always
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_EXTRA_ARGS=--advertise-tags=tag:neoflame-vps
+    volumes:
+      - tailscale_data:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    mem_limit: 128m
+    networks:
+      - neoflame-net
+
+# ══════════════════════════════════════════════════════════════════
+# Rețea internă Docker (serviciile comunică prin nume)
+# ══════════════════════════════════════════════════════════════════
 networks:
   neoflame-net:
     driver: bridge
 
+# ══════════════════════════════════════════════════════════════════
+# Volume-uri persistente (100GB SSD Hostinger)
+# ══════════════════════════════════════════════════════════════════
 volumes:
-  mysql_data:
-  caddy_data:
-  caddy_config:
-  ollama_data:
+  mysql_data:       # MySQL — date aplicație
+  ollama_data:      # Ollama — modele LLM descărcate (~1.2GB)
+  qdrant_data:      # Qdrant — memoria semantică Hermes
+  redis_data:       # Redis — cache persistent
+  caddy_data:       # Caddy — certificate TLS
+  caddy_config:     # Caddy — configurație
+  tailscale_data:   # Tailscale — chei VPN
