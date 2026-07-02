@@ -856,7 +856,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     </li>
                     <li>
                       <a
-                        href="mailto:cristian.iacob@hermes.tech"
+                        href="mailto:cristian.iacob@neotech.tech"
                         className="text-slate-400 hover:text-white transition-colors"
                       >
                         Email
