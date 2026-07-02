@@ -96,7 +96,7 @@ export default function About() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-300 leading-relaxed">
               <p>
-                Hermes started out as my MSc research project — basically an
+                NeoFlame started out as my MSc research project — basically an
                 attempt to bridge AI and old-school engineering safety without
                 overcomplicating things. The idea we kept coming back to was
                 pretty straightforward: anomalies only matter if they can
@@ -110,7 +110,7 @@ export default function About() {
                 full platform we’re working with now.
               </p>
               <p>
-                Right now, Hermes sits in two worlds at once. It’s still a
+                Right now, NeoFlame sits in two worlds at once. It’s still a
                 rigorously tested academic testbed that underpins our research,
                 but it’s also becoming a real product that we’re preparing to
                 pilot with industrial partners.
@@ -165,9 +165,9 @@ export default function About() {
                       </li>
                       <li className="flex gap-2 text-sm text-slate-300 leading-relaxed">
                         <span className="text-emerald-500/60 shrink-0 mt-0.5">
-                          –
+                          —
                         </span>
-                        Developing the Hermes framework, combining Isolation
+                        Developing the NeoFlame platform, combining Isolation
                         Forests with HAZOP/LOPA safety correlations to eliminate
                         false positives in OT anomaly detection.
                       </li>

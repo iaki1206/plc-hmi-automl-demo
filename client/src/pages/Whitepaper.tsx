@@ -81,7 +81,7 @@ const PERFORMANCE_DATA = [
 const FEATURES_MATRIX = [
   { feature: "Real-time ML Detection", nf: true, cl: true, no: true, dr: true },
   {
-    feature: "Astraea Ensemble Architecture",
+    feature: "NeoFlame Ensemble Architecture",
     nf: true,
     cl: false,
     no: false,
@@ -161,7 +161,7 @@ function calcRoi(input: RoiInput): {
 } {
   const licenseCost = 35000; // Annual Hermes license
   const implementCost = 5000;
-  const incidentSavings = input.incidentsPerYear * input.costPerIncident * 0.85; // 85% reduction with Astraea
+  const incidentSavings = input.incidentsPerYear * input.costPerIncident * 0.85; // 85% reduction with NeoFlame
   const fteSavings = input.fteSaved * input.analystSalary * 0.6; // 60% efficiency gain with XAI
   const annual = incidentSavings + fteSavings - licenseCost;
   const threeYear = annual * 3 - implementCost;
@@ -282,9 +282,10 @@ export default function Whitepaper() {
                 Multi-Layer Heuristic & Statistical Defence
               </h2>
               <p className="text-sm leading-relaxed text-slate-400">
-                Unlike generic IDS solutions that rely on single-model
-                inference, Hermes utilizes the <strong>Astraea Ensemble</strong>
-                . This architecture combines three distinct mathematical
+                To mitigate the high false-positive rates typical of anomaly
+                inference, Hermes utilizes the <strong>NeoFlame Ensemble</strong>
+                architecture combined with the <strong>HAZOP Safety Physics Engine</strong>.
+                This architecture combines three distinct mathematical
                 approaches to validate every network packet:
               </p>
               <ul className="space-y-3">

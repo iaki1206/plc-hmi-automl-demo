@@ -43,7 +43,7 @@ import {
 
 const ABLATION_DATA = [
   {
-    configuration: "1. Full Hermes Framework",
+    configuration: "1. Full NeoFlame Platform",
     f1: 0.965,
     precision: 0.972,
     recall: 0.958,

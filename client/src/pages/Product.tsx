@@ -145,7 +145,7 @@ export default function Product() {
             </CardHeader>
             <CardContent>
               <p className="text-slate-400 text-sm">
-                Kernel-space eBPF collector and Astraea DPI engine supporting
+                Kernel-space eBPF collector and NeoFlame DPI engine supporting
                 Modbus TCP, DNP3, OPC-UA, and Siemens S7.
               </p>
             </CardContent>

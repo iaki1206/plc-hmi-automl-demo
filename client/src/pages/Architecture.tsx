@@ -227,7 +227,7 @@ export default function Architecture() {
                 Microservices Architecture
               </CardTitle>
               <CardDescription>
-                Hermes is built on a scalable Node.js/React stack utilising tRPC
+                NeoFlame is built on a scalable Node.js/React stack utilising tRPC
                 for end-to-end type safety, backed by a Drizzle ORM layer
                 connecting to MySQL. Traffic ingestion is handled by an isolated
                 eBPF C++ collector.
@@ -674,7 +674,7 @@ export default function Architecture() {
             <Shield className="w-8 h-8 text-rose-500" />
             <div>
               <h2 className="text-2xl font-bold text-rose-500">
-                Critical Points of Failure in Hermes Architecture
+                Critical Points of Failure in NeoFlame Architecture
               </h2>
               <p className="text-rose-200/60">
                 Analysis of structural limitations and exploit vectors induced
