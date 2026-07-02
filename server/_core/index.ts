@@ -207,7 +207,7 @@ async function startServer() {
   });
 
   const apiWindowMs = Number(process.env.RATE_LIMIT_API_WINDOW_MS ?? 15 * 60 * 1000);
-  const apiMax = Number(process.env.RATE_LIMIT_API_MAX) || 300;
+  const apiMax = Number(process.env.RATE_LIMIT_API_MAX) || 10000;
   const publicWindowMs = Number(
     process.env.RATE_LIMIT_PUBLIC_WINDOW_MS ?? 60 * 1000
   );
