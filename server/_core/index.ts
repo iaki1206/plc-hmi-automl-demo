@@ -24,6 +24,7 @@ import { hermesRouter } from "../hermesRoutes";
 import { visitorTrackingMiddleware } from "../hermesNotifier";
 import { startPlcCollector, stopPlcCollector } from "../plcCollector";
 import { bootstrapEnsembleCalibration } from "../adaptive/ensembleEngine";
+import { initQdrant } from "../memory/qdrantClient";
 
 process.on("uncaughtException", (err) => {
   logger.error("[UNCAUGHT EXCEPTION]", err);
@@ -416,6 +417,8 @@ async function startServer() {
       startPlcCollector();
       // Calibrare praguri adaptive per echipament OT (LSTM F1 + IEC 62443)
       bootstrapEnsembleCalibration();
+      // Init Hermes Memory (Qdrant)
+      initQdrant();
     });
   } else {
     server.listen(port, ENV.host, () => {
@@ -425,6 +428,8 @@ async function startServer() {
       initializeScheduledJobs();
       // LMF-TR: Start PLC telemetry collector
       startPlcCollector();
+      // Init Hermes Memory (Qdrant)
+      initQdrant();
     });
   }
 

@@ -2,6 +2,7 @@ import { router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { ENV } from "./_core/env";
+import { searchMemory, saveMemoryFact } from "./memory/qdrantClient";
 
 // Simulated memory state to allow the state inspector to show changes
 let internalSystemState = {
@@ -52,6 +53,17 @@ export const hermesRouter = router({
         ].filter(Boolean).join(" ");
       } catch { /* non-critical — continue without live context */ }
 
+      // Gather long-term memory context
+      let longTermCtx = "";
+      try {
+        const memoryResults = await searchMemory(input.message, 3);
+        if (memoryResults && memoryResults.length > 0) {
+          longTermCtx = memoryResults
+            .map((r: any) => `- ${r.payload.text}`)
+            .join("\n");
+        }
+      } catch { /* non-critical — continue without long-term memory */ }
+
       const systemPrompt = [
         "You are Hermes, an intelligent OT/ICS security AI assistant integrated into NeoFlame — a local-first industrial network security platform.",
         "You specialize in OT Cybersecurity, SCADA, PLC security, HMI hardening, and ICS threat analysis.",
@@ -61,6 +73,7 @@ export const hermesRouter = router({
         "Keep responses concise, technically accurate, and use markdown where appropriate.",
         "Language: Default to English. Reply in Romanian only if the user writes in Romanian.",
         liveCtx ? `\nLive Platform State: ${liveCtx}` : "",
+        longTermCtx ? `\nRelevant Past Memories (Context from previous conversations):\n${longTermCtx}` : "",
         `\nInternal Sensor State: FIT101=${internalSystemState.sensors.FIT101}, LIT101=${internalSystemState.sensors.LIT101}, QuarantineMode=${internalSystemState.quarantineMode}, AgentStatus=${internalSystemState.agentStatus}.`,
       ].filter(Boolean).join("\n");
 
@@ -106,6 +119,13 @@ export const hermesRouter = router({
         } else {
           responseText = `⚠️ Hermes AI (${model}) is currently offline. Start Ollama locally: \`ollama serve\` then \`ollama run ${model}\`.`;
         }
+      }
+
+      if (ollamaAvailable && responseText) {
+        // Save the interaction to long-term memory asynchronously
+        saveMemoryFact(`User: ${input.message}\nHermes: ${responseText}`, { source: "chat", model }).catch(err => {
+          console.error("[Hermes] Failed to save memory", err);
+        });
       }
 
       // Update agent state based on content keywords (works with real or fallback responses)
