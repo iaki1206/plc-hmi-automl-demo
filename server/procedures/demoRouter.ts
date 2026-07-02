@@ -54,36 +54,39 @@ export const demoInlineRouter = router({
     loadLabScenario: protectedProcedure.mutation(async ({ ctx }) => {
       // Seed a few demo incidents if none exist
       const existing = await db.getAllIncidents();
+      const existingTitles = new Set(existing.map((i: any) => i.title));
       let seeded = 0;
-      if (existing.length < 3) {
-        const scenarios = [
-          {
-            title: "Modbus Write Coil â€” Unauthorized Command",
-            type: "MITM Attack" as const,
-            severity: "High" as const,
-            sourceIp: "192.168.1.101",
-            targetIp: "10.0.0.50",
-            affectedProtocol: "Modbus TCP",
-          },
-          {
-            title: "DNP3 Replay Attack â€” Device Spoofing",
-            type: "Unauthorized Access" as const,
-            severity: "Critical" as const,
-            sourceIp: "192.168.1.55",
-            targetIp: "10.0.0.10",
-            affectedProtocol: "DNP3",
-          },
-          {
-            title: "EtherNet/IP Scan â€” Port Sweep Detected",
-            type: "Anomaly" as const,
-            severity: "Medium" as const,
-            sourceIp: "192.168.2.20",
-            targetIp: "10.0.0.100",
-            affectedProtocol: "EtherNet/IP",
-          },
-        ];
-        for (const s of scenarios) {
-          await db.createIncident({
+      
+      const scenarios = [
+        {
+          title: "Modbus Write Coil â€” Unauthorized Command",
+          type: "MITM Attack" as const,
+          severity: "High" as const,
+          sourceIp: "192.168.1.101",
+          targetIp: "10.0.0.50",
+          affectedProtocol: "Modbus TCP",
+        },
+        {
+          title: "DNP3 Replay Attack â€” Device Spoofing",
+          type: "Unauthorized Access" as const,
+          severity: "Critical" as const,
+          sourceIp: "192.168.1.55",
+          targetIp: "10.0.0.10",
+          affectedProtocol: "DNP3",
+        },
+        {
+          title: "EtherNet/IP Scan â€” Port Sweep Detected",
+          type: "Anomaly" as const,
+          severity: "Medium" as const,
+          sourceIp: "192.168.2.20",
+          targetIp: "10.0.0.100",
+          affectedProtocol: "EtherNet/IP",
+        },
+      ];
+      
+      for (const s of scenarios) {
+        if (!existingTitles.has(s.title)) {
+          const insertResult = await db.createIncident({
             ...s,
             description: `Lab scenario: ${s.title}`,
             detectionMethod: "AutoML-Ensemble",
@@ -91,9 +94,20 @@ export const demoInlineRouter = router({
             detectedAt: new Date(),
             createdBy: ctx.user.id,
           });
+          
+          const incidentId = Number((insertResult as any)?.[0]?.insertId ?? 0);
+          if (incidentId) {
+            const drizzleDb = await db.getDb();
+            const { incidents } = await import("../../drizzle/schema");
+            const { eq } = await import("drizzle-orm");
+            await drizzleDb?.update(incidents)
+              .set({ researchNote: "Demo lab scenario generated for forensic review." } as any)
+              .where(eq(incidents.id, incidentId));
+          }
           seeded++;
         }
       }
+      
       return {
         seeded,
         message: `Lab scenario loaded â€” ${seeded} demo incident(s) created.`,
