@@ -243,17 +243,67 @@ export const incidentsInlineRouter = router({
       const drizzleDb = await db.getDb();
       if (!drizzleDb) throw new Error("Database not available");
 
-      const { SWAT_ATTACK_TAXONOMY } = await import("../swatService");
+      const { eq, and, isNull, desc } = await import("drizzle-orm");
+      const { trafficLogs, incidents } = await import("../../drizzle/schema");
 
       const existing = await db.getAllIncidents();
       const existingTitles = new Set(existing.map((i: any) => i.title));
-
       let created = 0;
-      // We take a subset of taxonomy to simulate recent attacks
+
+      // 1. Try to sync real anomalies from processed/training data first
+      const anomalousTraffic = await drizzleDb
+        .select()
+        .from(trafficLogs)
+        .where(and(eq(trafficLogs.isAnomaly, true), isNull(trafficLogs.relatedIncidentId)))
+        .orderBy(desc(trafficLogs.timestamp))
+        .limit(20);
+
+      if (anomalousTraffic.length > 0) {
+        for (const log of anomalousTraffic) {
+          const title = `Training Data Anomaly: ${log.protocol} from ${log.sourceIp}`;
+          if (existingTitles.has(title)) continue;
+          
+          try {
+            const insertResult = await db.createIncident({
+              title,
+              description: `Auto-generated incident from synchronized training/processed data.\n\n**Anomaly Score:** ${log.anomalyScore}\n**Function Code:** ${log.functionCode || "N/A"}`,
+              type: "Anomaly",
+              severity: (log.anomalyScore ?? 0) > 0.8 ? "High" : "Medium",
+              sourceIp: log.sourceIp,
+              targetIp: log.destinationIp,
+              detectionMethod: "AutoML Ensemble (Training DB)",
+              confidence: log.anomalyScore ? log.anomalyScore * 100 : 85,
+              affectedProtocol: log.protocol,
+              detectedAt: log.timestamp,
+              createdBy: ctx.user.id,
+            });
+
+            const incidentId = Number((insertResult as any)?.[0]?.insertId ?? 0);
+            if (incidentId) {
+              // Add a research note so it shows up in "Only with Notes"
+              await drizzleDb.update(incidents)
+                .set({ researchNote: "Anomaly imported from processed training data library." } as any)
+                .where(eq(incidents.id, incidentId));
+                
+              await drizzleDb.update(trafficLogs).set({ relatedIncidentId: incidentId }).where(eq(trafficLogs.id, log.id));
+              created++;
+            }
+          } catch (e) {
+             // skip on err
+          }
+        }
+        if (created > 0) {
+          await emitActiveThreatsUpdate();
+          return { synced: created, total: anomalousTraffic.length, skipped: anomalousTraffic.length - created };
+        }
+      }
+
+      // 2. Fallback to mock data if no real anomalies
+      const { SWAT_ATTACK_TAXONOMY } = await import("../swatService");
       const recentAttacks = SWAT_ATTACK_TAXONOMY.slice(0, 5);
 
       for (const attack of recentAttacks) {
-        const title = `SWaT Attack [${attack.id}] â€” ${attack.name}`;
+        const title = `SWaT Attack [${attack.id}] — ${attack.name}`;
         if (existingTitles.has(title)) continue; // skip duplicates
 
         const typeMap: Record<string, string> = {
@@ -285,6 +335,10 @@ export const incidentsInlineRouter = router({
           Number((insertResult as any)?.[0]?.insertId ?? 0) || null;
         if (incidentId) {
           try {
+            await drizzleDb.update(incidents)
+              .set({ researchNote: "Simulated lab scenario attack for forensic review." } as any)
+              .where(eq(incidents.id, incidentId));
+
             // 1. Detection Log
             await db.createIncidentLog({
               incidentId,
