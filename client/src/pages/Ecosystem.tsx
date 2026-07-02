@@ -29,7 +29,7 @@ export default function Ecosystem() {
           </h1>
           <p className="text-muted-foreground mt-1">
             Access developer portals, open-source integrations, certifications,
-            and our technical community.
+            and my technical community.
           </p>
         </div>
       </div>

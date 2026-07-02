@@ -199,7 +199,7 @@ export default function Documentation() {
               Need a PDF Version?
             </h3>
             <p className="text-slate-400 mb-6 text-sm">
-              Download our comprehensive "ICS Security Implementation Guide" for
+              Download my comprehensive "ICS Security Implementation Guide" for
               offline reference.
             </p>
             <div className="flex justify-center">

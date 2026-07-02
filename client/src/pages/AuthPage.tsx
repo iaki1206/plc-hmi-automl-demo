@@ -137,7 +137,7 @@ export default function AuthPage() {
               >
                 <div className="space-y-2 text-center mb-6">
                   <p className="text-sm text-slate-400">
-                    We've sent a 6-digit verification code to
+                    I've sent a 6-digit verification code to
                   </p>
                   <p className="text-sm font-medium text-blue-400">{email}</p>
                 </div>

@@ -343,8 +343,8 @@ export default function Product() {
         <Card className="bg-slate-900/60 border-white/10">
           <CardContent className="p-6 md:p-8">
             <p className="text-slate-300 mb-6">
-              We are actively looking for{" "}
-              <strong>2-3 industrial partners</strong> to pilot the Hermes
+              I am actively looking for{" "}
+              <span className="text-emerald-400">industrial partners</span> to pilot the Hermes
               framework in live, non-critical production environments to gather
               real-world telemetry and harden the platform.
             </p>

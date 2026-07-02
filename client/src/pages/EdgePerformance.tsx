@@ -330,7 +330,7 @@ export default function EdgePerformance() {
             to 115ms.
           </p>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            We recommend implementing a micro-batching mechanism for the input
+            I recommend implementing a micro-batching mechanism for the input
             buffer of both layers to stabilize response times under extreme
             load.
           </p>

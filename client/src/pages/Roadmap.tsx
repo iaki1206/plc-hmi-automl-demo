@@ -167,7 +167,7 @@ export default function Roadmap() {
                 academic research, personal testing, and early adopters.
               </p>
               <p>
-                We are focused on community feedback, hardening the AutoML
+                I am focused on community feedback, hardening the AutoML
                 models, and perfecting the eBPF ingestion pipelines.
               </p>
             </CardContent>

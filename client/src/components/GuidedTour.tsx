@@ -140,7 +140,7 @@ const TOURS: Tour[] = [
         icon: "⚔️",
         title: "Attack Simulation",
         content:
-          "We'll simulate a Modbus FC08 Diagnostics attack — one of the most common ICS reconnaissance techniques.",
+          "I'll simulate a Modbus FC08 Diagnostics attack — one of the most common ICS reconnaissance techniques.",
       },
       {
         id: "traffic",

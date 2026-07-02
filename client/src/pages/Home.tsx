@@ -528,7 +528,7 @@ export default function Home() {
                   {" "}
                   HAZOP/LOPA safety correlations
                 </span>
-                . We alert only when a network anomaly threatens the physical
+                . I alert only when a network anomaly threatens the physical
                 process safety bounds — eliminating "white noise" and focusing
                 SOC response on real cyber-physical consequences.
               </p>

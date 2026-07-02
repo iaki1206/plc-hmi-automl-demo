@@ -57,12 +57,12 @@ export default function Architecture() {
                 Adaptive ICS Engine (AutoML)
               </CardTitle>
               <CardDescription>
-                Unpacking the "Black Box" of our Machine Learning models.
+                Unpacking the "Black Box" of my Machine Learning models.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <p className="text-slate-300 text-sm">
-                Our "AutoML" claim is not a buzzword. It is a multi-stage
+                My "AutoML" claim is not a buzzword. It is a multi-stage
                 deterministic pipeline combining supervised and unsupervised
                 learning specifically trained on the <strong>HAI 21.03</strong>{" "}
                 dataset and live ICS traffic.
@@ -75,7 +75,7 @@ export default function Architecture() {
                     (XGBoost)
                   </h4>
                   <p className="text-xs text-slate-400">
-                    Raw PCAP data is decomposed using Zeek/eBPF. We extract 48
+                    Raw PCAP data is decomposed using Zeek/eBPF. I extract 48
                     physical features (setpoints, holding registers, cycle
                     times). <strong>XGBoost</strong> is used strictly for
                     feature importance weighting, discarding irrelevant IT
@@ -102,7 +102,7 @@ export default function Architecture() {
                     (LSTM)
                   </h4>
                   <p className="text-xs text-slate-400">
-                    Industrial processes are time-series based. We use{" "}
+                    Industrial processes are time-series based. I use{" "}
                     <strong>Long Short-Term Memory (LSTM)</strong> Autoencoders
                     to predict the next expected sensor value. If the actual
                     value deviates by &gt;3σ, an alert is triggered.

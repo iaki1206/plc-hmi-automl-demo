@@ -1151,9 +1151,9 @@ export default function DatasetLoader() {
                 detection methods.
               </p>
               <p>
-                It contains IT network features. Our TRK25 parser maps the
+                It contains IT network features. My TRK25 parser maps the
                 relevant network features (like protocol, flags, service,
-                payload sizes) to our standardized format. You can upload the
+                payload sizes) to my standardized format. You can upload the
                 NSL-KDD CSV files using the Upload tab.
               </p>
             </CardContent>
@@ -1238,7 +1238,7 @@ export default function DatasetLoader() {
               <p>
                 Since it is highly granular on flow statistics (like packet
                 rates, byte rates, inter-arrival times), it perfectly aligns
-                with our TRK25 backend parser network statistical features.
+                with my TRK25 backend parser network statistical features.
                 Upload the generated CSVs from the Upload tab.
               </p>
             </CardContent>
