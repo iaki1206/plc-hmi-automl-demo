@@ -238,6 +238,16 @@ export const incidentsInlineRouter = router({
         return { success: true };
       }),
 
+    deleteBulk: protectedProcedure
+      .input(z.object({ ids: z.array(z.number()) }))
+      .mutation(async ({ input }) => {
+        for (const id of input.ids) {
+          await db.deleteIncident(id);
+        }
+        await emitActiveThreatsUpdate();
+        return { success: true };
+      }),
+
     // Sync real HAI/SWaT attack events into the incidents table
     syncFromHai: protectedProcedure.mutation(async ({ ctx }) => {
       const drizzleDb = await db.getDb();

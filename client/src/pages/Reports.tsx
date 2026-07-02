@@ -219,10 +219,23 @@ export default function Reports() {
     null
   );
   const [onlyWithNotes, setOnlyWithNotes] = useState(false);
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  const [selectedForDeletion, setSelectedForDeletion] = useState<Set<number>>(new Set());
 
   const utils = trpc.useUtils();
   const { data: incidents, isLoading: incidentsLoading } =
     trpc.incidents.list.useQuery();
+
+  const deleteBulkMutation = trpc.incidents.deleteBulk.useMutation({
+    onSuccess: () => {
+      utils.incidents.list.invalidate();
+      setSelectedForDeletion(new Set());
+      setIsSelectMode(false);
+      toast.success("Selected incidents deleted successfully.");
+    },
+    onError: err => toast.error(`Deletion failed: ${err.message}`),
+  });
+
   // ── Server-side PDF generation mutation ──────────────────────────────────
   const generatePdfMutation = trpc.reports.generatePDF.useMutation({
     onSuccess: data => {
@@ -736,11 +749,26 @@ export default function Reports() {
               </Button>
             </div>
             <div className="flex items-center justify-between mt-1">
-              {incidents && incidents.length > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  {sidebarIncidents.length} / {incidents.length} incidents
-                </p>
-              )}
+              <div className="flex gap-2 items-center">
+                {incidents && incidents.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {sidebarIncidents.length} / {incidents.length} incidents
+                  </p>
+                )}
+                {incidents && incidents.length > 20 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-5 text-[9px] px-2 py-0 border-destructive/30 text-destructive hover:bg-destructive/10 leading-none"
+                    onClick={() => {
+                      setIsSelectMode(!isSelectMode);
+                      if (isSelectMode) setSelectedForDeletion(new Set());
+                    }}
+                  >
+                    {isSelectMode ? "Cancel" : "Select to Delete"}
+                  </Button>
+                )}
+              </div>
               <button
                 onClick={() => setOnlyWithNotes(v => !v)}
                 className={`flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
@@ -764,33 +792,70 @@ export default function Reports() {
                 ))}
               </>
             ) : sidebarIncidents && sidebarIncidents.length > 0 ? (
-              sidebarIncidents.map(incident => (
-                <div
-                  key={incident.id}
-                  className={`p-3 rounded-md border cursor-pointer transition-colors ${
-                    selectedIncidentId === incident.id
-                      ? "bg-primary/10 border-primary/30"
-                      : "bg-card/30 border-border hover:bg-card/50 opacity-60"
-                  }`}
-                  onClick={() => setSelectedIncidentId(incident.id)}
-                >
-                  <div className="flex justify-between items-start mb-1">
-                    <Badge
-                      variant="outline"
-                      className={getSeverityColor(incident.severity)}
-                    >
-                      {incident.severity.toUpperCase()}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground font-mono">
-                      {new Date(incident.detectedAt).toLocaleTimeString()}
-                    </span>
+              <>
+                {sidebarIncidents.map(incident => (
+                  <div
+                    key={incident.id}
+                    className={`p-3 rounded-md border cursor-pointer transition-colors ${
+                      selectedIncidentId === incident.id && !isSelectMode
+                        ? "bg-primary/10 border-primary/30"
+                        : "bg-card/30 border-border hover:bg-card/50 opacity-60"
+                    } ${isSelectMode && selectedForDeletion.has(incident.id) ? "border-destructive bg-destructive/10 opacity-100" : ""}`}
+                    onClick={() => {
+                      if (isSelectMode) {
+                        const newSet = new Set(selectedForDeletion);
+                        if (newSet.has(incident.id)) newSet.delete(incident.id);
+                        else newSet.add(incident.id);
+                        setSelectedForDeletion(newSet);
+                      } else {
+                        setSelectedIncidentId(incident.id);
+                      }
+                    }}
+                  >
+                    <div className="flex justify-between items-start mb-1">
+                      <div className="flex items-center gap-2">
+                        {isSelectMode && (
+                          <input
+                            type="checkbox"
+                            checked={selectedForDeletion.has(incident.id)}
+                            readOnly
+                            className="w-3 h-3 accent-destructive cursor-pointer"
+                          />
+                        )}
+                        <Badge
+                          variant="outline"
+                          className={getSeverityColor(incident.severity)}
+                        >
+                          {incident.severity.toUpperCase()}
+                        </Badge>
+                      </div>
+                      <span className="text-xs text-muted-foreground font-mono">
+                        {new Date(incident.detectedAt).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-sm">{incident.title}</h4>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                      {incident.description}
+                    </p>
                   </div>
-                  <h4 className="font-bold text-sm">{incident.title}</h4>
-                  <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
-                    {incident.description}
-                  </p>
-                </div>
-              ))
+                ))}
+                
+                {isSelectMode && (
+                  <div className="pt-2 sticky bottom-0 bg-card/95 backdrop-blur-md p-2 border-t border-border mt-2 rounded-b-lg">
+                    <Button
+                      variant="destructive"
+                      className="w-full h-8 text-xs"
+                      disabled={selectedForDeletion.size === 0 || deleteBulkMutation.isPending}
+                      onClick={() => deleteBulkMutation.mutate({ ids: Array.from(selectedForDeletion) })}
+                    >
+                      {deleteBulkMutation.isPending ? (
+                        <Loader2 className="h-3 w-3 animate-spin mr-2" />
+                      ) : null}
+                      Delete Selected ({selectedForDeletion.size})
+                    </Button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
                 <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mb-3">
