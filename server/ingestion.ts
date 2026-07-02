@@ -1151,6 +1151,11 @@ export async function parseAndPersistIngestedDataset(params: {
 
     logger.info("[Ingestion] Auto-sync complete", { datasetId, ...syncResult });
 
+    await drizzleDb
+      .update(ingestedDatasets)
+      .set({ status: "ready" })
+      .where(eq(ingestedDatasets.id, datasetId));
+
     broadcastProgress({
       type: "complete",
       datasetId,

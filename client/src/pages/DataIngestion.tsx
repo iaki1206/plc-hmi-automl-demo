@@ -217,7 +217,7 @@ export default function DataIngestion() {
           if (data && data.status) {
             if (data.status === "uploading") {
               setActiveStep(2);
-            } else if (data.status === "parsing") {
+            } else if (data.status === "parsing" || data.status === "syncing") {
               setActiveStep(prev => (prev < 3 ? 3 : prev < 7 ? prev + 1 : 7));
             } else if (data.status === "ready") {
               setActiveStep(8);
