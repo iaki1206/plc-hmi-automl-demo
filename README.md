@@ -37,6 +37,7 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 | **AutoML Engine**      | `/automl`             | Train and optimise detection models using automated machine learning workflows.                                |
 | **Experiments**        | `/experiments`        | Execute controlled cyber-physical perturbations and evaluate model inference overhead.                         |
 | **OT Topology**        | `/ot-topology`        | Interactive Purdue Model visualization with live asset risks and switch port mapping.                          |
+| **Process Safety**     | `/process-safety`     | Industrial-grade HAZOP/LOPA Physics Engine mapping cyber anomalies to strict physical constraints.           |
 | **System Audit Trail** | `/audit`              | Comprehensive tracking of system events, configuration changes, and compliance checks.                         |
 
 ---
@@ -93,6 +94,17 @@ Hermes comes natively equipped with a dynamically loaded skill registry ensuring
 - **NIS2 Reporting:** Formats critical OT alerts for EU NIS2 Directive rapid reporting (under 24h).
 - **NIST SP 800-82 Rev.3:** Enforces security controls specifically mapped for Industrial Control Systems.
 - **ISO 27001 OT Audit:** Correlates ICS traffic logs for Information Security Management audits.
+
+---
+
+## ⚙️ Advanced HAZOP/LOPA Safety Physics Engine
+
+NeoFlame bridges the gap between pure network anomaly detection and real physical consequences by integrating a deterministic physics engine.
+
+- **Real-Time HAZOP Matrix:** Explicit process variables (e.g., `LIT101` Tank Level, `FIT201` Dosing Flow) are mapped to strict operational bounds.
+- **LOPA (Layers of Protection Analysis):** Physical safeguards (like Safety Instrumented Systems `SIF` or Pressure Relief Valves `PSV`) are factored in with their Probability of Failure on Demand (PFD).
+- **White-Noise Filtering:** Pure network anomalies with no physical effect are downgraded to "Low" severity. Real physical breaches are mathematically validated and escalated to High/Critical.
+- **Hermes Copilot Awareness:** The Hermes LLM agent natively reads the HAZOP physical validation output and reasons about cyber-physical bypasses during incident response.
 
 ---
 
@@ -163,6 +175,8 @@ All academic features required for the dissertation evaluation are fully impleme
 | **Paper LaTeX Generator**        | `scripts/build_paper.ts`              | ✅ Active | Compiles database benchmarks to `paper/main.tex`.        |
 | **Test Coverage**                | Vitest & Playwright E2E               | ✅ Passed | 42/42 unit tests passing, E2E flow fully verified.       |
 | **Deploy Pipeline**              | GitHub Actions                        | ✅ Active | Fast deployments under 10 minutes, blocked on failure.   |
+| **Bulk Incident Deletion**       | `/reports`                            | ✅ Active | Clear >20 incidents seamlessly to focus on key events.   |
+| **Live AI Header States**        | Global Header                         | ✅ Active | Dynamic green (ACTIVE) and yellow (INACTIVE) Hermes UI.  |
 
 ---
 
