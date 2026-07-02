@@ -98,21 +98,21 @@ export default function About() {
               <p>
                 NeoFlame started out as my MSc research project — basically an
                 attempt to bridge AI and old-school engineering safety without
-                overcomplicating things. The idea we kept coming back to was
+                overcomplicating things. The idea I kept coming back to was
                 pretty straightforward: anomalies only matter if they can
                 actually break physics. Everything else is just noise.
               </p>
               <p>
-                We spent months building the core tech from scratch — writing
+                I spent months building the core tech from scratch — writing
                 eBPF probes and DPI parsers, then running everything against the
                 HAI 21.03 dataset to see if the theory held up in practice. What
                 began as a narrow research experiment gradually evolved into the
-                full platform we’re working with now.
+                full platform I'm working with now.
               </p>
               <p>
                 Right now, NeoFlame sits in two worlds at once. It’s still a
-                rigorously tested academic testbed that underpins our research,
-                but it’s also becoming a real product that we’re preparing to
+                rigorously tested academic testbed that underpins my research,
+                but it’s also becoming a real product that I'm preparing to
                 pilot with industrial partners.
               </p>
             </CardContent>
