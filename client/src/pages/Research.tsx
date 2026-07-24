@@ -51,7 +51,7 @@ export default function Research() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
           <a
-            href="/Dissertation_Cristian_Iacob_25473379.pdf"
+            href="/Dissertation_Cristian_Iacob_25473379_2026.pdf"
             target="_blank"
             rel="noreferrer"
           >
@@ -84,16 +84,13 @@ export default function Research() {
           </CardHeader>
           <CardContent className="text-slate-300 leading-relaxed text-sm space-y-4 text-justify">
             <p>
-              Beginning with this updated dissertation, I am developing and evaluating NeoFlame as an automated (e.g., without human intervention), explainable (i.e., providing traceable explanations to users) and process-aware (i.e., integrating process knowledge from control systems) cybersecurity research platform for programmable logic controller and human-machine interface environments. In its previous version, the artefact was primarily viewed as a detection pipeline. However, the current implementation is observed in the form of a more comprehensive cyber-physical protection centre in the current application status on www.neoflame.tech. It integrates various components including TRK25 feature engineering, AutoML model selection, SHAP-oriented explanation, HAZOP/LOPA safety correlations, digital twin validation, standard-compliant compliance checking, SOAR runbooks, forensic reporting and Hermes Copilot reasoning support.
+              Industrial control systems (ICS) face increasing exposure to complex cyber physical threats arising from the integration of information technology (IT) with operational technology (OT). Most traditional anomaly detection methods utilize static, rule-based signatures or require ongoing manual support by experts to identify dynamic, adaptive threat vectors targeted towards programmable logic controllers (PLCs) and human-machine interfaces (HMI's). In this study, we describe the design, implementation and assessment of NeoFlame; a Cyber Security Research Prototype developed for use at neoflame.tech, which is used to investigate the effectiveness of ensemble-based anomaly detection within industrial control system (ICS) environments.
             </p>
             <p>
-              This research will be based upon a design science approach. The artefact NeoFlame will be treated as such and not as a commercially available certified operational technology product. Therefore, NeoFlame is subject to evaluation via architecture analysis, model assessments based on benchmarks, inspection of explainability, tests of robustness against adversaries and inspection of artefacts in their current public use states.
+              The primary contribution of this work is that it provides empirical evidence to show that hybrid ensemble machine learning architectures combining supervised classification techniques (e.g., Random Forest, XGBoost) and unsupervised outlier detection techniques (e.g., Isolation Forest) can improve the ability to detect anomalies that have been previously seen and those that are new to Modbus/TCP traffic when compared to individual baseline models. Additionally, it is demonstrated that the hybrid ensemble model has a level of resistance to gradient-based adversarial evasion attacks under simulated conditions. As part of evaluating these claims, this research utilizes the NeoFlame prototype as an experimental vehicle along with the inclusion of several supplementary modules (i.e., AutoML, TRK25 feature extraction, SHAP) solely to provide a means to test the central hypothesis related to the proposed ensemble architecture.
             </p>
             <p>
-              The demonstration of the current artefact state has shown that the artefact has been developed into a module-based system by Operations and Topology, Threats and SOAR, AutoML and Edge AI, Hermes AI Agent, Governance and Research and Academia.
-            </p>
-            <p>
-              The demonstration of artefact state continues to have the highest degree of evidence at the prototype and benchmark levels. The comparative report for the HAI 21.03 test set demonstrates an area under ROC curve value of 0.9850, an F1-score value of 0.9710, a precision value of 0.9820, a recall value of 0.9600 and a false positive rate of 0.0120, thereby outperforming both Random Forest and XGBoost baseline models using traditional core detection measures. Also, the website provides results regarding the adverse degradation due to FGSM, PGD and Modbus packet injection attacks, which indicates that the degree of robustness varies depending on the type of attack and whether HAZOP process correlation data is being utilized.
+              This research employs a design science research methodology to evaluate the artifact against two common benchmark datasets, i.e., HAI 21.03 and SWaT. Under the evaluated conditions, the NeoFlame ensemble model had an AUC-ROC value of .9850, an F1-score of .9710 and false positive rate (FPR) of .0120. These results indicate that there is a significant difference in terms of performance relative to the stand-alone baseline models. Testing for adversarial robustness also indicated increased resistance to FGSM, PGD and Modbus injection attacks. Although the prototype indicates potential for standardized monitoring (as per IEC 62443 and NIS2), the evaluation identified several key limitations including external validity, high levels of computational overhead associated with deployment of such models into real-time non-simulated operational environments.
             </p>
           </CardContent>
         </Card>
