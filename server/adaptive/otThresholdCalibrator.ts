@@ -1,20 +1,20 @@
 /**
  * OT Vendor Threshold Calibrator
  * ---------------------------------------------------------------------------
- * Calculează pragul adaptiv de detecție anomalii per echipament OT,
+ * Computes the adaptive anomaly detection threshold per OT device,
  * bazat pe:
  *   - Scorul F1 al modelului LSTM antrenat
  *   - Nivelul IEC 62443 al echipamentului (din otDeviceRegistry)
  *   - equipment_noise_factor (calibrat automat din istoricul Welford)
- *   - Clasa de dispozitiv (Safety controllers au toleranță zero)
+ *   - Device class (Safety controllers have zero tolerance)
  *
- * Formula adaptivă (derivată din arhitectura LMF-TR):
+ * Adaptive formula (derived from the LMF-TR architecture):
  *   threshold = base_F1 × sl_multiplier × (1 / equipment_noise_factor) × class_penalty
  *
  * Env:
  *   LSTM_F1_SCORE           — F1 al modelului LSTM (ex: "0.937")
  *   LSTM_ACCURACY           — Accuracy (ex: "0.945")
- *   ENSEMBLE_THRESHOLD      — Override global (dacă setat, ignoră calibrarea)
+ *   ENSEMBLE_THRESHOLD      — Global override (if set, skips calibration)
  */
 
 import type { SecurityLevel, OtDeviceClass } from "../otDeviceRegistry";
@@ -25,7 +25,7 @@ export interface DeviceCalibration {
   deviceId: string;
   vendorSlMultiplier: number; // Factor bazat pe nivelul IEC 62443
   equipmentNoiseFactor: number; // Calculat din istoricul Welford (1.0 = echipament stabil)
-  classPenalty: number; // Safety < PLC < HMI < RTU (toleranță crescătoare)
+  classPenalty: number; // Safety < PLC < HMI < RTU (increasing tolerance)
   baseF1: number; // F1 al modelului LSTM antrenat
   computedThreshold: number; // Pragul final calculat
   computedAt: string;
@@ -87,20 +87,20 @@ export function getTrainedModel(
 
 /**
  * SL mai ridicat = echipament mai robust = prag mai strict (multiplicator < 1)
- * SL0 = nicio securitate = prag relaxat (detectăm mai multe)
+ * SL0 = no security = relaxed threshold (we detect more)
  */
 const SL_MULTIPLIER: Record<SecurityLevel, number> = {
-  SL0: 0.7, // Echipament fără securitate — prag foarte scăzut (alertă agresivă)
-  SL1: 0.8, // Protecție de bază
+  SL0: 0.7, // Equipment with no security — very low threshold (aggressive alerting)
+  SL1: 0.8, // Basic protection
   SL2: 0.9, // Standard industrial (cel mai comun)
   SL3: 0.95, // High-security
-  SL4: 0.98, // Critical infrastructure — prag maxim înainte de over-detection
+  SL4: 0.98, // Critical infrastructure — maximum threshold before over-detection
 };
 
 /**
- * Clasa dispozitivului modifică toleranța:
- * Safety = zero toleranță (orice deviație = alertă)
- * HMI/Historian = toleranță mai mare (mai mult zgomot UI)
+ * The device class modifies tolerance:
+ * Safety = zero tolerance (any deviation = alert)
+ * HMI/Historian = higher tolerance (more UI noise)
  */
 const CLASS_PENALTY: Record<OtDeviceClass, number> = {
   Safety: 0.6, // Cel mai strict — falsurile pozitive sunt acceptabile
@@ -117,7 +117,7 @@ const CLASS_PENALTY: Record<OtDeviceClass, number> = {
 // ─── Noise factor din istoricul Welford ──────────────────────────────────────
 
 /**
- * Estimează equipment_noise_factor din deviația standard observată
+ * Estimates equipment_noise_factor from the observed standard deviation
  * per echipament (din plcS7Service.ts / otTelemetryService.ts).
  *
  * Factor > 1: echipament zgomotos (prag relaxat)
@@ -125,14 +125,14 @@ const CLASS_PENALTY: Record<OtDeviceClass, number> = {
  * Factor < 1: echipament extrem de stabil (prag mai strict)
  */
 export function computeNoiseFactor(observedStdDev: number): number {
-  // Referință: σ = 0.02 = echipament industrial stabil tipic
+  // Reference: σ = 0.02 = typical stable industrial equipment
   const REFERENCE_STD = 0.02;
   const ratio = observedStdDev / REFERENCE_STD;
 
   if (ratio < 0.5) return 0.85; // Extrem de stabil → prag mai strict
   if (ratio < 1.0) return 1.0; // Normal stabil
-  if (ratio < 2.0) return 1.3; // Ușor zgomotos (echipament uzat / mediu vibrant)
-  if (ratio < 4.0) return 1.8; // Zgomotos (toleranță crescută)
+  if (ratio < 2.0) return 1.3; // Slightly noisy (worn equipment / vibration-heavy environment)
+  if (ratio < 4.0) return 1.8; // Noisy (increased tolerance)
   return 2.5; // Foarte zgomotos (mediu industrial sever)
 }
 
@@ -143,7 +143,7 @@ export interface ThresholdCalcInput {
   iec62443Level: SecurityLevel;
   deviceClass: OtDeviceClass;
   observedStdDev?: number; // Din Welford state al echipamentului
-  firmwareEol?: boolean; // EoL → prag mai scăzut (mai alert)
+  firmwareEol?: boolean; // EoL → lower threshold (more alert)
   modelOverride?: "LSTM" | "IsolationForest" | "TimeSeries";
 }
 
@@ -157,10 +157,10 @@ export function computeAdaptiveThreshold(
   const classPenalty = CLASS_PENALTY[input.deviceClass] ?? 0.85;
   const noiseFactor = computeNoiseFactor(input.observedStdDev ?? 0.02);
 
-  // Formula principală: threshold = F1 × SL_mult × class_penalty / noise_factor
+  // Main formula: threshold = F1 × SL_mult × class_penalty / noise_factor
   let threshold = (baseF1 * slMult * classPenalty) / noiseFactor;
 
-  // EoL penalty: reducem pragul cu 15% (alertăm mai agresiv)
+  // EoL penalty: reduce threshold by 15% (alert more aggressively)
   if (input.firmwareEol) threshold *= 0.85;
 
   // Clamp: 0.35 – 0.92 (sub 0.35 = prea zgomotos; peste 0.92 = aproape nimic nu trece)
@@ -180,7 +180,7 @@ export function computeAdaptiveThreshold(
   return calibration;
 }
 
-// ─── API publică ──────────────────────────────────────────────────────────────
+// ─── Public API ──────────────────────────────────────────────────────────────
 
 export function getThreshold(deviceId: string): number {
   const override = overridesStore.get(deviceId);
@@ -201,8 +201,8 @@ export function getAllCalibrations(): DeviceCalibration[] {
 }
 
 /**
- * Re-calibrează toate dispozitivele configurate.
- * Se apelează: la startup, după training, sau periodic.
+ * Re-calibrates all configured devices.
+ * Called at: startup, after training, or periodically.
  */
 export function recalibrateAll(
   devices: Array<{
@@ -217,7 +217,7 @@ export function recalibrateAll(
 }
 
 /**
- * Explică de ce pragul a fost calculat la valoarea dată (pentru UI/audit).
+ * Explains why the threshold was computed at the given value (for UI/audit).
  */
 export function explainThreshold(deviceId: string): string {
   const override = overridesStore.get(deviceId);

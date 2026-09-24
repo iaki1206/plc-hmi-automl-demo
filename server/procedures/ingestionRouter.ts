@@ -324,7 +324,7 @@ export const ingestionInlineRouter = router({
           const existing = await db.getAllIncidents();
           const existingTitles = new Set(existing.map((i: any) => i.title));
           for (const r of attackRecords) {
-            const title = `Ingested Attack â€” ${r.protocol ?? "Unknown"} from ${r.srcIp ?? "N/A"} (${dataset.filename})`;
+            const title = `Ingested Attack — ${r.protocol ?? "Unknown"} from ${r.srcIp ?? "N/A"} (${dataset.filename})`;
             if (existingTitles.has(title)) continue;
             await db.createIncident({
               title,
@@ -344,7 +344,7 @@ export const ingestionInlineRouter = router({
           }
         }
 
-        // Sync to TRK25 Features â€” populate from ingested record features
+        // Sync to TRK25 Features — populate from ingested record features
         let trk25Synced = 0;
         if (input.syncTraffic !== false) {
           const trk25Batch = records.slice(0, 2000).map((r: any) => ({
@@ -594,7 +594,7 @@ export const ingestionInlineRouter = router({
           await db.addExperimentRun({
             experimentDbId: experiment.id,
             sourceType: "hai",
-            runName: "HAI 21.03 â€” Baseline",
+            runName: "HAI 21.03 — Baseline",
             moduleType: "TRK25",
             algorithm: "Random Forest",
             datasetName: "HAI 21.03",
@@ -734,7 +734,7 @@ export const ingestionInlineRouter = router({
 
         // Create a model_training record
         const trainingResult = await db.createModelTraining({
-          modelName: `AutoML â€” ${dataset.filename}`,
+          modelName: `AutoML — ${dataset.filename}`,
           version: "1.0",
           algorithm: "Ensemble (RF + XGBoost + IsolationForest)",
           status: "Training",
@@ -758,7 +758,7 @@ export const ingestionInlineRouter = router({
           await drizzleDb.insert(trainingProvenance).values({
             modelTrainingId,
             sourceType: "hai",
-            sourceLabel: `HAI 21.03 â€” ${haiFiles[i]}`,
+            sourceLabel: `HAI 21.03 — ${haiFiles[i]}`,
             rowCount: haiRowCounts[i],
             attackRows: Math.round(haiRowCounts[i] * 0.019),
             trainedAt: new Date(),
@@ -859,7 +859,7 @@ export const ingestionInlineRouter = router({
 
           // Create pending training
           const trainingResult = await db.createModelTraining({
-            modelName: `AutoSweep â€” Mix #${step + 1}`,
+            modelName: `AutoSweep — Mix #${step + 1}`,
             version: "1.1-sweep",
             algorithm: algo,
             status: "Training",

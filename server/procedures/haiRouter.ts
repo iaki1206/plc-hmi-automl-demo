@@ -108,7 +108,7 @@ export const haiInlineRouter = router({
         return { X_train: X, y_train: y, feature_names: featureNames };
       }),
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ Seed the database with simulated HAI sensor readings Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+    // ──── Seed the database with simulated HAI sensor readings ────────────────────────────────────
     // Fixes: "No test sensor readings found in database"
     // Used when the real icsdataset/hai CSVs cannot be downloaded (LFS budget exceeded).
     seedDatabase: protectedProcedure
@@ -207,7 +207,7 @@ export const haiInlineRouter = router({
           testWindows
         );
 
-        // 5. Helper: map HAI sample Ã¢â€ â€™ sensor reading row
+        // 5. Helper: map HAI sample → sensor reading row
         const toRow = (
           s: any,
           datasetId: number,
@@ -248,7 +248,7 @@ export const haiInlineRouter = router({
         const insertBatch = async (rows: any[][], batchSize = 500) => {
           for (let i = 0; i < rows.length; i += batchSize) {
             const batch = rows.slice(i, i + batchSize);
-            // Build VALUES clause inline â€” values are numbers/booleans/dates, safe to inline
+            // Build VALUES clause inline — values are numbers/booleans/dates, safe to inline
             const valuesClauses = batch
               .map(row => {
                 const escaped = row.map((v: any) => {

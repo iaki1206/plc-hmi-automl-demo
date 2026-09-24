@@ -198,7 +198,7 @@ export const auditInlineRouter = router({
           });
         }
 
-        // OTP consumed â€” delete it
+        // OTP consumed — delete it
         otpStore.delete(`audit_otp_${input.email}`);
         otpStore.delete(`audit_otp_ts_${input.email}`);
 

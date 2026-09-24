@@ -6,7 +6,7 @@
  * Canale disponibile:
  *   /ws/progress   — progres ingestie/parsare (per dataset)
  *   /api/ws        — dashboard (active threats count)
- *   /api/ws/plc    — LMF-TR telemetrie PLC în timp real
+ *   /api/ws/plc    — LMF-TR PLC telemetry — real-time
  */
 import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "http";
@@ -26,7 +26,7 @@ interface ProgressMessage {
 // Map of datasetId → Set of connected WebSocket clients
 const subscribers = new Map<number, Set<WebSocket>>();
 const dashboardSubscribers = new Set<WebSocket>();
-const plcSubscribers = new Set<WebSocket>(); // LMF-TR telemetrie PLC
+const plcSubscribers = new Set<WebSocket>(); // LMF-TR PLC telemetry
 
 let wss: WebSocketServer | null = null;
 
@@ -93,14 +93,14 @@ export function initWebSocketServer(httpServer: Server) {
         /* ignore */
       }
       ws.on("message", raw => {
-        // Canal bidirecțional: acceptă SafetyCommands de la frontend
+        // Bidirectional channel: accepts SafetyCommands from the frontend
         try {
           const msg = JSON.parse(toUtf8String(raw));
           if (
             msg?.type === "safety_command" &&
             typeof msg.plc_id === "string"
           ) {
-            // Import dinamic pentru a evita circular dependency
+            // Dynamic import to avoid circular dependency
             import("./plcS7Service")
               .then(({ executeSafetyCommand }) => {
                 const ok = executeSafetyCommand(msg.plc_id, msg.command);
@@ -281,7 +281,7 @@ setInterval(async () => {
 }, 1000);
 
 /**
- * Broadcastează un snapshot LMF-TR la toți clienții conectați pe /api/ws/plc.
+ * Broadcasts an LMF-TR snapshot to all clients connected on /api/ws/plc.
  */
 export function broadcastPlcTelemetry(snapshot: OtTelemetrySnapshot) {
   if (plcSubscribers.size === 0) return;
@@ -298,7 +298,7 @@ export function broadcastPlcTelemetry(snapshot: OtTelemetrySnapshot) {
 }
 
 /**
- * Returnează numărul de clienți conectați pe fiecare canal WS (pentru diagnostice).
+ * Returns the number of clients connected on each WS channel (for diagnostics).
  */
 export function getWsSubscriberCounts() {
   return {

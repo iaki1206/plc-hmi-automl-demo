@@ -1,15 +1,15 @@
 /**
- * OT Telemetry Service (fostă plcS7Service.ts)
+ * OT Telemetry Service (formerly plcS7Service.ts)
  * ---------------------------------------------------------------------------
- * Generare/citire telemetrie pentru orice echipament OT — vendor-agnostic.
- * Folosește otDeviceRegistry pentru fingerprinting și generează telemetrie
- * realistă calibrată per vendor și clasă de dispozitiv.
+ * Generate/read telemetry for any OT equipment — vendor-agnostic.
+ * Uses otDeviceRegistry for fingerprinting and generates telemetry
+ * realistically calibrated per vendor and device class.
  *
  * Compatibil cu: Siemens, Rockwell, Schneider, ABB, Honeywell, GE,
  *                Mitsubishi, Omron, Beckhoff, Phoenix Contact, Yokogawa, Emerson
  *
- * Când LIVE_DATA_ENABLED=1: se conectează via MQTT/OPC-UA (mqttAdapter.ts)
- * Când LIVE_DATA_ENABLED=0: generează telemetrie sintetică cu algoritm Welford
+ * When LIVE_DATA_ENABLED=1: connects via MQTT/OPC-UA (mqttAdapter.ts)
+ * When LIVE_DATA_ENABLED=0: generates synthetic telemetry using the Welford algorithm
  */
 
 import { logger } from "./logger";
@@ -22,7 +22,7 @@ import type {
 } from "./otDeviceRegistry";
 import { OT_DEVICE_REGISTRY } from "./otDeviceRegistry";
 
-// ─── Tipuri universale de telemetrie ─────────────────────────────────────────
+// ─── Universal telemetry types ─────────────────────────────────────────
 
 export interface OtMemoryRegion {
   region_id: string; // ex: "DB1", "MW100", "F0.0", "HR0"
@@ -36,7 +36,7 @@ export interface OtMemoryRegion {
     | "Coil";
   display_name: string; // ex: "Process Setpoints DB", "Safety Interlocks"
   memory_integrity_score: number; // 0.0 – 1.0
-  statistical_deviation: number; // σ față de baseline
+  statistical_deviation: number; // σ relative to baseline
   z_score: number;
   checksum_valid: boolean;
   checksum: number;
@@ -64,7 +64,7 @@ export interface OtTelemetrySnapshot {
   iec62443_level: SecurityLevel;
   firmware_eol: boolean;
 
-  // Telemetrie specifică dispozitivului
+  // Device-specific telemetry
   cycle_time_ms: number;
   cycle_time_max_ms: number;
   memory_regions: OtMemoryRegion[];
@@ -105,7 +105,7 @@ function fakeCrc32(seed: number, anomalous: boolean): number {
   return h;
 }
 
-// ─── State per dispozitiv ─────────────────────────────────────────────────────
+// ─── Per-device state ─────────────────────────────────────────────────────
 
 const CALIBRATION_CYCLES = 150;
 
@@ -146,7 +146,7 @@ function getOrCreate(
   return deviceStates.get(deviceId)!;
 }
 
-// ─── Template-uri de regiuni per vendor/clasă ─────────────────────────────────
+// ─── Region templates per vendor/device class ─────────────────────────────────
 
 type RegionTemplate = Omit<
   OtMemoryRegion,
@@ -356,7 +356,7 @@ function getRegionTemplates(vendor: OtVendor): RegionTemplate[] {
   return REGION_TEMPLATES[vendor] ?? REGION_TEMPLATES.DEFAULT;
 }
 
-// Timp de ciclu nominal per clasă de dispozitiv
+// Nominal cycle time per device class
 const NOMINAL_CYCLE_MS: Partial<Record<OtDeviceClass, number>> = {
   PLC: 10,
   Safety: 5,
@@ -366,7 +366,7 @@ const NOMINAL_CYCLE_MS: Partial<Record<OtDeviceClass, number>> = {
   Gateway: 50,
 };
 
-// ─── Generator telemetrie sintetică ──────────────────────────────────────────
+// ─── Synthetic telemetry generator ──────────────────────────────────────────
 
 const DEVICE_PROFILES: Record<string, string> = {};
 for (const p of OT_DEVICE_REGISTRY) {
@@ -387,7 +387,7 @@ export function generateOtSnapshot(opts: {
   const state = getOrCreate(opts.deviceId, opts.vendor, opts.deviceClass);
   const isCalibrating = state.calibrationCycles > 0;
 
-  // Probabilitate anomalie: 3% normal, mai mare pe echipamente EoL și SL0
+  // Anomaly probability: 3% normally, higher on EoL and SL0 equipment
   const anomalyBase = opts.firmwareEol
     ? 0.08
     : opts.iec62443Level === "SL0"
@@ -398,7 +398,7 @@ export function generateOtSnapshot(opts: {
   const isMinorDrift =
     !isCalibrating && !isAnomaly && anomalyRoll < anomalyBase * 3;
 
-  // Timp de ciclu
+  // Cycle time
   const nominalMs = NOMINAL_CYCLE_MS[opts.deviceClass] ?? 10;
   const rawCycle =
     nominalMs +
@@ -437,7 +437,7 @@ export function generateOtSnapshot(opts: {
     const checksumValid = currentChecksum === refChecksum;
     const changedWords = checksumValid ? 0 : Math.floor(Math.random() * 10) + 1;
 
-    // Actualizăm referința pentru regiunile normale
+    // Update the baseline reference for normal regions
     if (!anomalyOnRegion && !driftOnRegion && !isCalibrating) {
       state.referenceChecksums.set(tmpl.region_id, currentChecksum);
     }
@@ -565,7 +565,7 @@ export function executeSafetyCommand(
   }
 }
 
-// ─── Catalog de dispozitive configurate ──────────────────────────────────────
+// ─── Configured device catalogue ──────────────────────────────────────
 
 export interface OtDeviceConfig {
   deviceId: string;
@@ -579,7 +579,7 @@ export interface OtDeviceConfig {
 }
 
 /**
- * Returnează lista de dispozitive din env sau un set demo.
+ * Returns the list of devices from env or a demo set.
  * Format env: OT_DEVICES=S7-1500-01:192.168.1.10:Siemens:PLC,M340-01:192.168.1.11:Schneider:PLC
  */
 export function getConfiguredDevices(): OtDeviceConfig[] {
@@ -608,7 +608,7 @@ export function getConfiguredDevices(): OtDeviceConfig[] {
     if (parsed.length > 0) return parsed;
   }
 
-  // Catalog demo — 6 dispozitive, 5 vendori diferiți
+  // Demo catalogue — 6 devices, 5 different vendors
   return [
     {
       deviceId: "S7-1500-01",

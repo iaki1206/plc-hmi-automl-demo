@@ -82,14 +82,14 @@ const CompliancePage: React.FC = () => {
     null
   );
 
-  // Simularea websocket-ului în timp real de la modulul nativ PLC
+  // Simulated real-time PLC native module telemetry (interval-based)
   useEffect(() => {
     setTelemetry(generateMockTelemetry());
 
     const interval = setInterval(() => {
       setTelemetry(prev => {
         const next = generateMockTelemetry();
-        // Keep Deviație Detectată state stable for a bit to make it visible
+        // Keep Deviation Detected state stable for a bit to make it visible
         if (prev?.memoryBlockIntegrity.status === "Deviation Detected") {
           next.memoryBlockIntegrity.status = "Deviation Detected";
           next.memoryBlockIntegrity.hashMismatchCount =

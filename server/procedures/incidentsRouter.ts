@@ -177,7 +177,7 @@ export const incidentsInlineRouter = router({
               incidentId: id,
               timestamp: new Date(),
               logType: data.status === "Resolved" ? "success" : "info",
-              message: `Status changed: ${before.status} Ã¢â€ â€™ ${data.status}`,
+              message: `Status changed: ${before.status} → ${data.status}`,
               userId: ctx.user.id,
             });
           } catch {}

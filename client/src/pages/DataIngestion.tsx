@@ -317,7 +317,7 @@ export default function DataIngestion() {
 
           return prev + 1;
         });
-      }, 1000); // Emite 1 sample/sec conform cerinței
+      }, 1000); // Emits 1 sample/sec as per spec
     }
     return () => clearInterval(interval);
   }, [isStreaming, sourceData]);

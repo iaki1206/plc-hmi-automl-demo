@@ -27,7 +27,7 @@ class HermesStateAPI {
   }
 
   /**
-   * Inițializează modul de operare pe baza parametrului din URL.
+   * Initialises the operation mode based on the URL query parameter.
    */
   public initOperationMode() {
     if (typeof window !== "undefined") {
@@ -40,9 +40,9 @@ class HermesStateAPI {
   }
 
   /**
-   * Schimbă modul de operare (Live, HAI, SWaT).
-   * Actualizează automat tot state-ul derivat (assets, traffic, etc)
-   * și notifică agentul Hermes și URL-ul.
+   * Switches the operation mode (Live, HAI, SWaT).
+   * Automatically updates all derived state (assets, traffic, etc.)
+   * and notifies the Hermes agent and persists the URL parameter.
    */
   public setOperationMode(newMode: OperationModeID, updateUrl: boolean = true) {
     if (!OPERATION_MODES[newMode]) return;
@@ -61,10 +61,10 @@ class HermesStateAPI {
       window.history.pushState({}, "", url.toString());
     }
 
-    // Notificare Pub/Sub
+    // Pub/Sub notification
     this.notifyAll();
 
-    // Notificare Hermes Agent (mock logging pt demo)
+    // Hermes Agent notification (mock logging for demo)
     console.log(
       `[Hermes Agent] Operation mode switched to: ${newMode.toUpperCase()}`
     );
@@ -74,7 +74,7 @@ class HermesStateAPI {
   }
 
   /**
-   * Obține o proprietate din state.
+   * Retrieves a property from state.
    */
   public getState(key: string): any {
     const keys = key.split(".");
@@ -87,7 +87,7 @@ class HermesStateAPI {
   }
 
   /**
-   * Abonează-te la modificările unei chei (ex: 'assets', 'mode', 'traffic')
+   * Subscribes to changes on a state key (e.g. 'assets', 'mode', 'traffic').
    */
   public subscribe(key: string, callback: Listener): () => void {
     if (!this.listeners[key]) {
@@ -95,7 +95,7 @@ class HermesStateAPI {
     }
     this.listeners[key].push(callback);
 
-    // Întoarce funcția de unsubscribe
+    // Returns the unsubscribe function
     return () => {
       this.listeners[key] = this.listeners[key].filter(cb => cb !== callback);
     };
@@ -109,7 +109,7 @@ class HermesStateAPI {
   }
 
   /**
-   * Notifică toți ascultătorii atunci când se schimbă modul global.
+   * Notifies all listeners when the global mode changes.
    */
   private notifyAll() {
     this.notify("mode");
@@ -121,5 +121,5 @@ class HermesStateAPI {
   }
 }
 
-// Exportăm instanța unică globală
+// Export the global singleton instance
 export const Hermes = new HermesStateAPI();

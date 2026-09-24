@@ -75,7 +75,7 @@ export default function DataLibrary() {
   const { data: nodeData, isLoading } = trpc.system.checkLocalNode.useQuery(
     undefined,
     {
-      refetchInterval: 10000, // verificam din 10 in 10 secunde
+      refetchInterval: 10000, // poll every 10 seconds
     }
   );
 

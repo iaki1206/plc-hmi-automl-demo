@@ -50,12 +50,12 @@ import { startDemoMode, stopDemoMode, isDemoActive } from "../demoMode";
 import { otpStore, SERVER_START_TIME, emitActiveThreatsUpdate } from './shared';
 
 export const haiDatasetInlineRouter = router({
-    // Get HAI dataset metadata and overview â€” aggregated across all imported files
+    // Get HAI dataset metadata and overview — aggregated across all imported files
     overview: protectedProcedure.query(async () => {
       const drizzleDb = await db.getDb();
       if (!drizzleDb) return null;
       // Aggregate totals across all imported HAI datasets
-      // drizzle mysql2 execute() returns [rows, fields] tuple â€” rows are at index 0
+      // drizzle mysql2 execute() returns [rows, fields] tuple — rows are at index 0
       const aggResult = (await drizzleDb.execute(`
         SELECT
           COUNT(*) as fileCount,
@@ -171,13 +171,13 @@ export const haiDatasetInlineRouter = router({
       }
     }),
 
-    // Run detection on HAI data â€” queries real sensor readings from DB and runs ensemble classifier
+    // Run detection on HAI data — queries real sensor readings from DB and runs ensemble classifier
     runDetection: protectedProcedure.mutation(async () => {
       try {
         const drizzleDb = await db.getDb();
         if (!drizzleDb) throw new Error("Database not available");
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬ 1. Fetch all sensor readings from the test files (up to 30,000 rows) Ã¢â€â‚¬Ã¢â€â‚¬
+        // ──── 1. Fetch all sensor readings from the test files (up to 30,000 rows) ────
         const rawResult = (await drizzleDb.execute(`
           SELECT sr.timestamp, sr.p1Pressure, sr.p1Temperature, sr.p1FlowRate,
                  sr.p2Rpm, sr.p2Vibration, sr.p3Level, sr.p3Flow,
@@ -198,7 +198,7 @@ export const haiDatasetInlineRouter = router({
             "No test sensor readings found in database. Please ensure HAI data was imported."
           );
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬ 2. Sliding-window feature extraction (window=60 rows, step=30) Ã¢â€â‚¬Ã¢â€â‚¬
+        // ──── 2. Sliding-window feature extraction (window=60 rows, step=30) ────
         // For each window compute: mean, std, min, max, range for each of 9 numeric channels
         const CHANNELS = [
           "p1Pressure",
@@ -271,7 +271,7 @@ export const haiDatasetInlineRouter = router({
           return Math.min(1, outlierCount / CHANNELS.length);
         };
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬ 3. Slide the window and compute ensemble score Ã¢â€â‚¬Ã¢â€â‚¬
+        // ──── 3. Slide the window and compute ensemble score ────
         const detectionResults: any[] = [];
         const RF_THRESHOLD = 0.55;
         const IF_THRESHOLD = 0.25;
@@ -303,7 +303,7 @@ export const haiDatasetInlineRouter = router({
           });
         }
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬ 4. Compute confusion matrix metrics Ã¢â€â‚¬Ã¢â€â‚¬
+        // ──── 4. Compute confusion matrix metrics ────
         const totalWindows = detectionResults.length;
         const attackWindows = detectionResults.filter(
           r => r.groundTruth === 1
@@ -329,7 +329,7 @@ export const haiDatasetInlineRouter = router({
             : 0;
         const accuracy = totalWindows > 0 ? (tp + tn) / totalWindows : 0;
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬ 5. Feature importance (channel contribution to anomaly score) Ã¢â€â‚¬Ã¢â€â‚¬
+        // ──── 5. Feature importance (channel contribution to anomaly score) ────
         const featureImportance = CHANNELS.map(ch => {
           const zScores = detectionResults.map(r => {
             // Approximate per-channel contribution
@@ -410,7 +410,7 @@ export const haiDatasetInlineRouter = router({
             windows: totalWindows,
             windowSize: WINDOW,
             stepSize: STEP,
-            source: "HAI 21.03 â€” Real DB",
+            source: "HAI 21.03 — Real DB",
           },
           detectionResults: detectionResults.slice(0, 300),
           featureImportance,

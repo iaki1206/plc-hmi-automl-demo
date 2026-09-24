@@ -1,14 +1,14 @@
 /**
- * usePlcTelemetry — Hook React pentru streamul LMF-TR
+ * usePlcTelemetry — React hook for the LMF-TR WebSocket stream
  * ---------------------------------------------------------------------------
- * Se conectează la canalul WebSocket /api/ws/plc și primește telemetrie
- * în timp real de la modulul de securitate co-rezident LMF-TR.
+ * Connects to the /api/ws/plc WebSocket channel and receives telemetry
+ * in real time from the co-resident LMF-TR security module.
  *
  * Features:
- *   - Reconectare automată cu backoff exponențial (500ms → 30s)
- *   - Canal bidirecțional: suportă trimiterea de SafetyCommands
- *   - Stare de calibrare vizibilă în hook
- *   - Zero dependențe externe (vanilla WebSocket API)
+ *   - Automatic reconnection with exponential backoff (500 ms → 30 s)
+ *   - Bidirectional channel: supports sending SafetyCommands
+ *   - Calibration state exposed through the hook
+ *   - Zero external dependencies (vanilla WebSocket API)
  *
  * Utilizare:
  *   const { snapshots, latestByPlc, connected, sendSafetyCommand } = usePlcTelemetry();
@@ -16,13 +16,13 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 
-// ─── Tipuri (mirror din server/plcS7Service.ts) ──────────────────────────────
+// ─── Types (mirrored from server/plcS7Service.ts) ──────────────────────────────
 
 export interface PlcDbBlock {
   db_number: number;
   name: string;
   memory_integrity_score: number; // 0.0 – 1.0
-  statistical_deviation: number; // σ față de baseline
+  statistical_deviation: number; // σ relative to baseline
   z_score: number;
   checksum_valid: boolean;
   checksum_crc32: number;
@@ -63,14 +63,14 @@ export type SafetyCommandType =
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
-const MAX_HISTORY = 60; // Număr maxim de snapshot-uri păstrate per PLC
+const MAX_HISTORY = 60; // Maximum number of snapshots retained per PLC
 
 export function usePlcTelemetry() {
-  // Ultimul snapshot per PLC-ID
+  // Latest snapshot per PLC ID
   const [latestByPlc, setLatestByPlc] = useState<Record<string, PlcTelemetry>>(
     {}
   );
-  // Istoric snapshot-uri (toate PLC-urile, max MAX_HISTORY)
+  // Snapshot history (all PLCs, up to MAX_HISTORY entries)
   const [history, setHistory] = useState<PlcTelemetry[]>([]);
   const [connected, setConnected] = useState(false);
   const [lastCommandAck, setLastCommandAck] = useState<{
@@ -178,7 +178,7 @@ export function usePlcTelemetry() {
     };
   }, [connect]);
 
-  // Funcție pentru trimiterea de comenzi de siguranță la server
+  // Function for sending safety commands to the server
   const sendSafetyCommand = useCallback(
     (
       plcId: string,
@@ -207,7 +207,7 @@ export function usePlcTelemetry() {
     []
   );
 
-  // Calculează cel mai mare scor de integritate global (cel mai slab DB din toate PLC-urile)
+  // Compute the global minimum integrity score (weakest DB block across all PLCs)
   const globalMinIntegrity = Object.values(latestByPlc).reduce((min, snap) => {
     const lowestDb = Math.min(
       ...snap.db_blocks.map(db => db.memory_integrity_score)
@@ -215,24 +215,25 @@ export function usePlcTelemetry() {
     return Math.min(min, lowestDb);
   }, 1.0);
 
-  // Numără evenimentele critice active
+  // Count active critical security events
   const activeCriticalEvents = Object.values(latestByPlc).flatMap(snap =>
     snap.security_events.filter(e => e.level === "CRITICAL")
   );
 
-  // Starea generală de calibrare
+  // Overall calibration state
   const isCalibrating = Object.values(latestByPlc).some(
     snap => snap.self_diag.mode === "CALIBRATING"
   );
 
   return {
     latestByPlc, // { "S7-1500-01": PlcTelemetry, ... }
-    history, // Array cu ultimele MAX_HISTORY snapshot-uri
-    connected, // boolean — conexiune WS activă
-    globalMinIntegrity, // 0.0 – 1.0 — cel mai slab scor de integritate
-    activeCriticalEvents, // Array<PlcSecurityEvent> — alerte active
-    isCalibrating, // boolean — cel puțin un PLC în calibrare
-    lastCommandAck, // Ultimul răspuns la o comandă SafetyCmd
+    snapshots: history,
+    history, // Array of the latest MAX_HISTORY snapshots
+    connected, // boolean — active WS connection
+    globalMinIntegrity, // 0.0 – 1.0 — lowest integrity score
+    activeCriticalEvents, // Array<PlcSecurityEvent> — active alerts
+    isCalibrating, // boolean — at least one PLC is calibrating
+    lastCommandAck, // Latest acknowledgement for a SafetyCmd
     sendSafetyCommand, // (plcId, command, params?) => boolean
   };
 }

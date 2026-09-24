@@ -200,7 +200,7 @@ function normalizeFeature(value: number, mean: number, std: number): number {
 
 // ─── LSTM Detector ────────────────────────────────────────────────────────────
 // Proxy pentru modelul LSTM antrenat (94.5% acc / 93.7% F1 pe Cyber4OT).
-// În producție: apelează serviciul Python de inferență via HTTP sau shared memory.
+// In production: calls the Python inference service via HTTP or shared memory.
 // F1-ul antrenat este folosit ca factor de calibrare a scorului.
 function runLstmDetector(
   f: FeatureVec,
@@ -209,8 +209,8 @@ function runLstmDetector(
   const f1 = parseFloat(process.env.LSTM_F1_SCORE ?? "0.937");
   const acc = parseFloat(process.env.LSTM_ACCURACY ?? "0.945");
 
-  // Proxy LSTM: combinație ponderată de features temporale
-  // Replicăm comportamentul unui LSTM cu fereastră de 10 pași
+  // LSTM proxy: weighted combination of temporal features
+  // Replicates LSTM behaviour with a 10-step window
   const sequenceLength = recentScores.length;
   const hasSequence = sequenceLength >= 5;
 
@@ -230,7 +230,7 @@ function runLstmDetector(
       )
     : 0;
 
-  // Scor LSTM proxy: combinație temporală + protocol
+  // LSTM proxy score: temporal + protocol combination
   const protocolRisk = f.protocol.includes("S7")
     ? 0.15
     : f.protocol.includes("DNP3")
@@ -248,10 +248,10 @@ function runLstmDetector(
     Math.min(1, volatility * 5) * 0.1 +
     protocolRisk * 0.1;
 
-  // Calibrare cu F1: scorul mai mare → mai mare încredere în output
+  // F1 calibration: higher score → higher confidence in output
   const calibratedScore = Math.min(1, lstmRaw * (0.5 + f1 * 0.5));
 
-  // Confidence bazată pe F1 și dimensiunea secvenței
+  // Confidence based on F1 and sequence length
   const confidence = Math.min(0.97, f1 * 0.8 + (hasSequence ? 0.15 : 0));
 
   const reasons: string[] = [];
@@ -341,14 +341,14 @@ export function runEnsemble(
   let finalScore: number;
   if (method === "weighted") {
     const weights = [IF_W, TS_W, SIG_W, LSTM_W];
-    // Normalizăm în caz că sumă != 1
+    // Normalise in case weights do not sum to 1
     const weightSum = weights.reduce((a, b) => a + b, 0);
     finalScore = detectors.reduce(
       (acc, d, i) => acc + d.score * (weights[i] / weightSum),
       0
     );
   } else {
-    // Consensus: majority vote (3/4 sau 2/4 dacă unul e critic)
+    // Consensus: majority vote (3/4 or 2/4 if one model flags critical)
     const triggered = detectors.filter(d => d.triggered);
     const hasCriticalSignature = detectors[2].score > 0.85; // SIG
     const hasHighConfLstm =
@@ -474,9 +474,9 @@ export async function ensureEnsembleColumns(): Promise<void> {
 
 // ─── Bootstrap calibrare la startup ──────────────────────────────────────────
 /**
- * Apelat din index.ts după startPlcCollector().
- * Calibrează pragurile pentru toate dispozitivele OT configurate.
- * De asemenea, încarcă suprascrierile manuale (overrides) din DB.
+ * Called from index.ts after startPlcCollector().
+ * Calibrates thresholds for all configured OT devices.
+ * Also loads manual overrides from the DB.
  */
 export async function bootstrapEnsembleCalibration(): Promise<void> {
   try {
@@ -487,7 +487,7 @@ export async function bootstrapEnsembleCalibration(): Promise<void> {
         iec62443Level: d.iec62443Level,
         deviceClass: d.deviceClass,
         firmwareEol: d.firmwareEol,
-        observedStdDev: 0.02, // Valoare default până când Welford acumulează date
+        observedStdDev: 0.02, // Default value until Welford accumulates data
       }))
     );
 

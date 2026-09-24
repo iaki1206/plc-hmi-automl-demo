@@ -1,7 +1,7 @@
 /**
  * OT Device Registry — Vendor-Agnostic
  * ---------------------------------------------------------------------------
- * Registru complet al producătorilor majori de echipamente industriale:
+ * Complete registry of major industrial equipment manufacturers:
  * PLC, HMI, RTU, DCS, Safety Controllers.
  *
  * Acoperire:
@@ -9,7 +9,7 @@
  *   Mitsubishi · Omron · Beckhoff · Phoenix Contact · Yokogawa · Emerson
  *
  * Fingerprinting bazat pe:
- *   - OUI (primii 3 octeți ai adresei MAC)
+ *   - OUI (first 3 bytes of the MAC address)
  *   - Porturi OT deschise (Modbus 502, S7 102, EtherNet/IP 44818, DNP3 20000...)
  *   - Banner-uri de versiune (din nmap -sV)
  *   - Hostname patterns (DNS/NetBIOS)
@@ -81,13 +81,13 @@ export interface OtDeviceProfile {
   protocols: OtProtocol[];
   defaultPorts: number[]; // Porturi asociate tipic cu acest dispozitiv
   iec62443Level: SecurityLevel; // Nivel IEC 62443 tipic al familiei
-  firmwareEol?: boolean; // True dacă familia este EoL
+  firmwareEol?: boolean; // True if the product family is EoL
   notes?: string;
 }
 
 // ─── Mapare OUI → Vendor ───────────────────────────────────────────────────
 
-/** Primii 6 caractere hex (fără separatori) ai MAC-ului */
+/** First 6 hex characters (without separators) of the MAC address */
 export const OUI_TO_VENDOR: Record<string, OtVendor> = {
   // Siemens AG
   "001B1B": "Siemens",
@@ -241,7 +241,7 @@ export const OT_DEVICE_REGISTRY: OtDeviceProfile[] = [
     defaultPorts: [102],
     iec62443Level: "SL1",
     firmwareEol: true,
-    notes: "EoL — migrare S7-1500 recomandată",
+    notes: "EoL — migrate to S7-1500 recommended",
   },
   {
     vendor: "Siemens",
@@ -301,7 +301,7 @@ export const OT_DEVICE_REGISTRY: OtDeviceProfile[] = [
     defaultPorts: [44818, 502],
     iec62443Level: "SL0",
     firmwareEol: true,
-    notes: "EoL — migrare CompactLogix recomandată",
+    notes: "EoL — migrate to CompactLogix recommended",
   },
   {
     vendor: "Rockwell",
@@ -343,7 +343,7 @@ export const OT_DEVICE_REGISTRY: OtDeviceProfile[] = [
     defaultPorts: [502],
     iec62443Level: "SL0",
     firmwareEol: true,
-    notes: "EoL — vulnerabilitate critică CVE-2021-22763",
+    notes: "EoL — critical vulnerability CVE-2021-22763",
   },
   {
     vendor: "Schneider",
@@ -454,7 +454,7 @@ export const OT_DEVICE_REGISTRY: OtDeviceProfile[] = [
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // GE VERNOVA (fostă GE Digital / GE Automation)
+  // GE VERNOVA (formerly GE Digital / GE Automation)
   // ═══════════════════════════════════════════════════════════════════════════
   {
     vendor: "GE_Vernova",
@@ -680,8 +680,8 @@ export interface FingerprintResult {
 }
 
 /**
- * Fingerprinting principal: combină OUI, porturi și banner
- * pentru a identifica vendor-ul și modelul dispozitivului.
+ * Main fingerprinting: combines OUI, ports and banner
+ * to identify the vendor and device model.
  */
 export function fingerprintDevice(opts: {
   mac?: string | null;
@@ -704,7 +704,7 @@ export function fingerprintDevice(opts: {
     if (vendorFromOui) matchedBy.push(`OUI:${oui}`);
   }
 
-  // 2. Scorare candidați
+  // 2. Candidate scoring
   const scores: Array<{
     profile: OtDeviceProfile;
     score: number;
@@ -768,12 +768,12 @@ export function fingerprintDevice(opts: {
     if (score > 0) scores.push({ profile, score, matched });
   }
 
-  // Sortare descrescătoare
+  // Descending sort
   scores.sort((a, b) => b.score - a.score);
   const best = scores[0];
 
   if (!best || best.score < 15) {
-    // Fallback: detectăm cel puțin protocolul
+    // Fallback: detect at least the protocol
     const detectedProtocols: OtProtocol[] = [];
     for (const port of openPorts) {
       const protos = PORT_PROTOCOL_MAP[port] ?? [];
@@ -818,7 +818,7 @@ export function fingerprintDevice(opts: {
 }
 
 /**
- * Returnează lista completă de porturi OT ce trebuie scanate
+ * Returns the complete list of OT ports to be scanned
  * (pentru a genera profilul PORT_PROFILES.OT din nmapScanner.ts)
  */
 export function getAllOtPorts(): number[] {
@@ -831,14 +831,14 @@ export function getAllOtPorts(): number[] {
 }
 
 /**
- * Returnează toate profilele pentru un vendor dat.
+ * Returns all profiles for a given vendor.
  */
 export function getProfilesByVendor(vendor: OtVendor): OtDeviceProfile[] {
   return OT_DEVICE_REGISTRY.filter(p => p.vendor === vendor);
 }
 
 /**
- * Returnează toate profilele EoL — pentru audit de vulnerabilitate.
+ * Returns all EoL profiles — for vulnerability audit.
  */
 export function getEolProfiles(): OtDeviceProfile[] {
   return OT_DEVICE_REGISTRY.filter(p => p.firmwareEol);

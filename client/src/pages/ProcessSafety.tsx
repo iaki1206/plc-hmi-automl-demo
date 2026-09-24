@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { usePlcTelemetry } from "@/hooks/usePlcTelemetry";
 import { trpc } from "@/lib/trpc";
 import {
   Shield,
@@ -99,12 +100,7 @@ const INITIAL_HAZOP = [
 export default function ProcessSafety() {
   const [searchTerm, setSearchTerm] = useState("");
   const [telemetry, setTelemetry] = useState<OtTelemetrySnapshot | null>(null);
-  const [wsClient, setWsClient] = useState<WebSocket | null>(null);
-  const { data: serverHazopNodes, isLoading: isHazopLoading } = trpc.hazop.getNodes.useQuery();
-  const [hazopNodes, setHazopNodes] = useState<any[]>([]);
-  const [chartData, setChartData] = useState<
-    { time: string; cyberRisk: number; safetyRisk: number; combined: number }[]
-  >([]);
+  const { latestByPlc, connected, sendSafetyCommand } = usePlcTelemetry();
 
   useEffect(() => {
     // Initialize default chart data
@@ -115,75 +111,71 @@ export default function ProcessSafety() {
       combined: 15,
     }));
     setChartData(initialChart);
+  }, []);
 
-    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(
-      `${protocol}://${window.location.host}/api/ws/plc`
-    );
+  useEffect(() => {
+    const snap = Object.values(latestByPlc)[0];
+    if (!snap) return;
 
-    ws.onmessage = event => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.type === "plc_telemetry" && msg.data) {
-          const snap = msg.data as OtTelemetrySnapshot;
-          setTelemetry(snap);
-
-          // Calculate synthetic risks based on memory integrity
-          const minIntegrity = Math.min(
-            ...snap.memory_regions.map(r => r.memory_integrity_score)
-          );
-          const maxZ = Math.max(...snap.memory_regions.map(r => r.z_score), 0);
-
-          const cyberRisk = Math.max(0, (1 - minIntegrity) * 100);
-          const safetyRisk = Math.min(100, maxZ * 15);
-          const combined = Math.min(100, cyberRisk * 0.6 + safetyRisk * 0.4);
-
-          setChartData(prev => {
-            const next = [
-              ...prev.slice(1),
-              {
-                time: new Date().toLocaleTimeString([], { second: "2-digit" }),
-                cyberRisk,
-                safetyRisk,
-                combined,
-              },
-            ];
-            return next;
-          });
-
-          // Update HAZOP Nodes activity
-          if (serverHazopNodes) {
-            setHazopNodes(serverHazopNodes.map((node: any) => {
-              const region = snap.memory_regions.find(
-                r =>
-                  r.region_id === node.processVariable ||
-                  r.region_id === "DB1" ||
-                  r.region_id === "HR0"
-              );
-              const active = region
-                ? region.z_score > 2.0 || !region.checksum_valid
-                : false;
-              return { ...node, active };
-            }));
-          }
-        }
-      } catch (err) {
-        console.error("Failed to parse PLC telemetry", err);
-      }
+    const adaptedSnap: any = {
+      device_id: snap.plc_id,
+      vendor: snap.platform_id,
+      memory_regions: snap.db_blocks.map(db => ({
+        region_id: db.name,
+        display_name: db.name,
+        memory_integrity_score: db.memory_integrity_score,
+        z_score: db.z_score,
+        checksum_valid: db.checksum_valid,
+      })),
+      self_diag: snap.self_diag,
     };
+    setTelemetry(adaptedSnap);
 
-    setWsClient(ws);
-    return () => ws.close();
-  }, [serverHazopNodes]);
+    const minIntegrity = Math.min(
+      ...adaptedSnap.memory_regions.map((r: any) => r.memory_integrity_score)
+    );
+    const maxZ = Math.max(...adaptedSnap.memory_regions.map((r: any) => r.z_score), 0);
+
+    const cyberRisk = Math.max(0, (1 - minIntegrity) * 100);
+    const safetyRisk = Math.min(100, maxZ * 15);
+    const combined = Math.min(100, cyberRisk * 0.6 + safetyRisk * 0.4);
+
+    setChartData(prev => {
+      const next = [
+        ...prev.slice(1),
+        {
+          time: new Date().toLocaleTimeString([], { second: "2-digit" }),
+          cyberRisk,
+          safetyRisk,
+          combined,
+        },
+      ];
+      return next;
+    });
+
+    if (serverHazopNodes) {
+      setHazopNodes(serverHazopNodes.map((node: any) => {
+        const region = adaptedSnap.memory_regions.find(
+          (r: any) =>
+            r.region_id === node.processVariable ||
+            r.region_id === "DB1" ||
+            r.region_id === "HR0"
+        );
+        const active = region
+          ? region.z_score > 2.0 || !region.checksum_valid
+          : false;
+        return { ...node, active };
+      }));
+    }
+  }, [latestByPlc, serverHazopNodes]);
 
   const handleEmergencyHalt = () => {
-    if (!telemetry?.device_id || !wsClient) return;
-    wsClient.send(
-      JSON.stringify({
-        type: "safety_command",
-        plc_id: telemetry.device_id,
-        command: "FORCE_SAFE_MODE",
-      })
+    if (!telemetry?.device_id || !connected) return;
+    sendSafetyCommand(telemetry.device_id, "FORCE_SAFE_MODE");
+    toast.error("EMERGENCY HALT INITIATED", {
+      description: `Safety Instrumented System override sent to ${telemetry.device_id}.`,
+    });
+  };)
     );
     toast.error("EMERGENCY HALT INITIATED", {
       description: `Safety Instrumented System override sent to ${telemetry.device_id}.`,
@@ -191,13 +183,12 @@ export default function ProcessSafety() {
   };
 
   const handleResume = () => {
-    if (!telemetry?.device_id || !wsClient) return;
-    wsClient.send(
-      JSON.stringify({
-        type: "safety_command",
-        plc_id: telemetry.device_id,
-        command: "RESUME_NORMAL",
-      })
+    if (!telemetry?.device_id || !connected) return;
+    sendSafetyCommand(telemetry.device_id, "RESUME_NORMAL");
+    toast.success("Normal Operations Resumed", {
+      description: `Safe mode deactivated for ${telemetry.device_id}.`,
+    });
+  };)
     );
     toast.success("Normal Operations Resumed", {
       description: `Safe mode deactivated for ${telemetry.device_id}.`,

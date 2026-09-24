@@ -300,7 +300,7 @@ export const experimentsInlineRouter = router({
       if (!existing) {
         await db.createExperiment({
           experimentId,
-          title: "HAI 21.03 â€” Baseline",
+          title: "HAI 21.03 — Baseline",
           description: "Reference experiment using the HAI 21.03 ICS dataset",
           createdBy: ctx.user.id,
         });
@@ -316,7 +316,7 @@ export const experimentsInlineRouter = router({
         await db.addExperimentRun({
           experimentDbId: existing.id,
           sourceType: "hai",
-          runName: "HAI 21.03 â€” Random Forest",
+          runName: "HAI 21.03 — Random Forest",
           moduleType: "TRK25",
           algorithm: "Random Forest",
           datasetName: "HAI 21.03",

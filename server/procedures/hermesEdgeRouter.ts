@@ -73,7 +73,7 @@ export const hermesEdgeInlineRouter = router({
     testNotifier: protectedProcedure.mutation(async () => {
       const { sendToNeo } = await import("../hermesNotifier");
       const ok = await sendToNeo(
-        "Ã°Å¸â€â€ <b>Hermes Test Message</b>\n\nConnectivity confirmed. hermes is receiving alerts from Hermes."
+        "Ã°Å¸── <b>Hermes Test Message</b>\n\nConnectivity confirmed. hermes is receiving alerts from Hermes."
       );
       return { sent: ok };
     }),

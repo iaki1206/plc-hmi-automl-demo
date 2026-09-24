@@ -192,7 +192,7 @@ export const dpiInlineRouter = router({
           supported: false,
           semanticParse: false,
           actions: [],
-          parserUpdated: "â€”",
+          parserUpdated: "—",
           throughputMbps: 0,
           latencyUs: 0,
         },
@@ -271,12 +271,12 @@ export const dpiInlineRouter = router({
         },
         arch: {
           captureMode:
-            "Passive SPAN/Mirror Port â€” zero network impact, out-of-band",
+            "Passive SPAN/Mirror Port — zero network impact, out-of-band",
           kernel:
-            "eBPF (XDP) + libpcap fallback â€” kernel-bypass for <150ÃŽÂ¼s latency",
+            "eBPF (XDP) + libpcap fallback — kernel-bypass for <150μs latency",
           maxThroughput: "10 Gbps (DPDK mode) / 1 Gbps (standard eBPF)",
-          alertLatency: "<5ms (software) / <150ÃŽÂ¼s (XDP inline)",
-          blockLatency: "<500ÃŽÂ¼s (eBPF TC hook)",
+          alertLatency: "<5ms (software) / <150μs (XDP inline)",
+          blockLatency: "<500μs (eBPF TC hook)",
           hardwareMin: "4-core x86_64, 8 GB RAM, Intel I210/X540 NIC (DPDK)",
           hardwareRec: "8-core x86_64, 16 GB RAM, Intel X710/XXV710 NIC",
           packetLossTarget: "<0.001% at 1 Gbps line rate",

@@ -1,22 +1,22 @@
 /**
  * OT Live Network Scanner
  * ---------------------------------------------------------------------------
- * Scanare activă + pasivă a rețelei pentru descoperirea echipamentelor OT,
+ * Active + passive network scan for OT device discovery,
  * cu fingerprinting automat folosind otDeviceRegistry.
  *
- * Straturi de scanare:
- *   1. Pasiv  — ARP cache + DNS reverse (zero pachete OT, safe always)
- *   2. Activ  — ICMP ping sweep (OT-safe, cu delay configurabil)
- *   3. Profil — Scanare porturi OT via nmap (LIVE_SCAN_ENABLED=1)
- *   4. Finger — Fingerprinting automat (OUI + porturi + banner)
+ * Scan layers:
+ *   1. Passive  — ARP cache + DNS reverse (zero OT packets, always safe)
+ *   2. Active  — ICMP ping sweep (OT-safe, configurable delay)
+ *   3. Profile — OT port scan via nmap (LIVE_SCAN_ENABLED=1)
+ *   4. Finger  — Automatic fingerprinting (OUI + ports + banner)
  *
  * Emite rezultatele live prin WebSocket (/api/ws/plc canal extins)
- * și prin broadcastScanProgress() la fel ca DataIngestion.tsx.
+ * and via broadcastScanProgress() the same as DataIngestion.tsx.
  *
  * Env:
- *   LIVE_SCAN_ENABLED    — "1" activează scanarea de porturi via nmap
+ *   LIVE_SCAN_ENABLED    — "1" enables port scanning via nmap
  *   SCAN_SUBNET          — ex: "192.168.1.0/24" (default: detectat automat)
- *   SCAN_DELAY_MS        — Delay inter-pachete în ms (default: 200)
+ *   SCAN_DELAY_MS        — Inter-packet delay in ms (default: 200)
  *   SCAN_INTENSITY       — "minimal" | "low" | "medium" (default: "low")
  */
 
@@ -62,7 +62,7 @@ export interface DiscoveredOtDevice {
   matchedBy: string[];
   notes?: string;
 
-  // Porturi deschise (din nmap, dacă disponibil)
+  // Open ports (from nmap, if available)
   openPorts: number[];
   banner: string | null;
 
@@ -124,7 +124,7 @@ export function detectLocalSubnet(): string {
     if (!addrs) continue;
     for (const addr of addrs) {
       if (addr.family === "IPv4" && !addr.internal) {
-        // Convertim netmask în prefix
+        // Convert netmask to prefix length
         const parts = addr.netmask.split(".").map(Number);
         const prefix = parts.reduce(
           (sum, p) => sum + p.toString(2).split("0").join("").length,
@@ -152,7 +152,7 @@ function calculateRiskScore(device: Partial<DiscoveredOtDevice>): {
     factors.push("EoL firmware — no security patches");
   }
 
-  // Nivel IEC 62443 scăzut
+  // Low IEC 62443 level
   const levelScore: Record<SecurityLevel, number> = {
     SL0: 25,
     SL1: 10,
@@ -181,13 +181,13 @@ function calculateRiskScore(device: Partial<DiscoveredOtDevice>): {
     }
   }
 
-  // Confidence scăzut = dispozitiv necunoscut
+  // Low fingerprint confidence = unknown device
   if ((device.fingerprintConfidence ?? 0) < 0.3) {
     score += 10;
     factors.push("Unknown device — unidentified OT asset");
   }
 
-  // Dispozitiv Safety expus la rețea
+  // Safety device exposed on the network
   if (device.deviceClass === "Safety") {
     score += 10;
     factors.push("Safety controller — network exposure increases risk");
@@ -196,7 +196,7 @@ function calculateRiskScore(device: Partial<DiscoveredOtDevice>): {
   return { score: Math.min(100, score), factors };
 }
 
-// ─── Scanare completă ─────────────────────────────────────────────────────────
+// ─── Full scan ─────────────────────────────────────────────────────────────
 
 const DELAY_MS = Math.max(
   100,
@@ -234,7 +234,7 @@ export async function runOtNetworkScan(
   );
 
   try {
-    // ── FAZA 1: ARP cache (complet pasiv) ────────────────────────────────────
+    // ── PHASE 1: ARP cache (fully passive) ─────────────────────────────────
     emit({
       phase: "passive",
       current: 0,
@@ -283,7 +283,7 @@ export async function runOtNetworkScan(
       devices: Array.from(discovered.values()),
     });
 
-    // ── FAZA 2: Ping sweep ────────────────────────────────────────────────────
+    // ── PHASE 2: Ping sweep ──────────────────────────────────────────────────
     const targets = expandTargets(subnet);
     logger.info(`[OT Scanner] Ping sweep: ${targets.length} hosts`);
 
@@ -342,7 +342,7 @@ export async function runOtNetworkScan(
       if (i + MAX_CONCURRENT < targets.length) await sleep(DELAY_MS);
     }
 
-    // ── FAZA 3: Nmap (opțional, LIVE_SCAN_ENABLED=1) ─────────────────────────
+    // ── PHASE 3: Nmap (optional, LIVE_SCAN_ENABLED=1) ────────────────────────
     if (process.env.LIVE_SCAN_ENABLED === "1" && isNmapAvailable()) {
       const otPorts = getAllOtPorts().slice(0, 30).join(",");
       logger.info(
@@ -375,7 +375,7 @@ export async function runOtNetworkScan(
             dev.mac = dev.mac ?? nmapDev.macAddress;
             dev.method = "combined";
 
-            // Re-fingerprint cu mai multă informație
+            // Re-fingerprint with more information
             const fp = fingerprintDevice({
               mac: dev.mac,
               openPorts: dev.openPorts,
@@ -414,7 +414,7 @@ export async function runOtNetworkScan(
       );
     }
 
-    // ── FAZA 4: Fingerprint final ─────────────────────────────────────────────
+    // ── PHASE 4: Final fingerprint ───────────────────────────────────────────
     emit({
       phase: "fingerprint",
       current: 0,
@@ -426,7 +426,7 @@ export async function runOtNetworkScan(
 
     const results = Array.from(discovered.values());
 
-    // Sortare: risc descrescător
+    // Sort: descending risk score
     results.sort((a, b) => b.riskScore - a.riskScore);
 
     lastScanResult = results;
@@ -463,8 +463,8 @@ export async function runOtNetworkScan(
 }
 
 /**
- * Scanare rapidă — doar ARP cache + fingerprint.
- * Complet pasivă, safe pentru medii OT critice.
+ * Quick scan — ARP cache + fingerprint only.
+ * Fully passive, safe for critical OT environments.
  */
 export async function runPassiveScan(): Promise<DiscoveredOtDevice[]> {
   const arpEntries = await readArpTable();

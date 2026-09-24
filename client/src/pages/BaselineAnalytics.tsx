@@ -368,7 +368,7 @@ export default function BaselineAnalytics() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Deviatie</p>
+                    <p className="text-sm text-muted-foreground">Deviation</p>
                     <p
                       className={`text-2xl font-bold font-mono ${
                         Math.abs(cellDetail.deviation) > 30

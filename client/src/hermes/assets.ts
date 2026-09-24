@@ -18,7 +18,7 @@ export interface AssetsState {
   status: "standby" | "optimal" | "stable" | "degraded";
 }
 
-// Helper pentru calcularea automată a online/offline (92% online conform cerinței)
+// Helper that auto-calculates online/offline counts (92% online as per spec)
 const calculateAssets = (
   total: number,
   plcs: number,

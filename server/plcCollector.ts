@@ -1,8 +1,8 @@
 /**
  * OT Collector — Vendor-Agnostic
  * ---------------------------------------------------------------------------
- * Task periodic care interogează toate dispozitivele OT configurate
- * (PLC, HMI, RTU, DCS — orice vendor) și broadcastează telemetria
+ * Periodic task that polls all configured OT devices
+ * (PLC, HMI, RTU, DCS — any vendor) and broadcasts telemetry
  * prin WebSocket /api/ws/plc.
  *
  * Env:

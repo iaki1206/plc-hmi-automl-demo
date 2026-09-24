@@ -14,7 +14,7 @@ export const OPERATION_MODES: Record<OperationModeID, OperationModeDef> = {
   live: {
     id: "live",
     label: "LIVE MODE",
-    color: "#ef4444", // roșu
+    color: "#ef4444", // red
     description:
       "Direct connection to real industrial equipment. Awaiting live data.",
     hermesStatus: "standby",
@@ -24,7 +24,7 @@ export const OPERATION_MODES: Record<OperationModeID, OperationModeDef> = {
   hai: {
     id: "hai",
     label: "SIMULATION: HAI",
-    color: "#eab308", // galben
+    color: "#eab308", // yellow
     description:
       "Simulation using HAI 1.0 academic dataset. HIL-based analysis.",
     hermesStatus: "active",
@@ -34,7 +34,7 @@ export const OPERATION_MODES: Record<OperationModeID, OperationModeDef> = {
   swat: {
     id: "swat",
     label: "SIMULATION: SWaT",
-    color: "#22c55e", // verde
+    color: "#22c55e", // green
     description:
       "Simulation using SWaT-2015 dataset. Water treatment security.",
     hermesStatus: "active",

@@ -50,7 +50,7 @@ import { startDemoMode, stopDemoMode, isDemoActive } from "../demoMode";
 import { otpStore, SERVER_START_TIME, emitActiveThreatsUpdate } from './shared';
 
 export const demoInlineRouter = router({
-    // Load lab scenario â€” seed demo incidents and traffic for Reports/DataIngestion pages
+    // Load lab scenario — seed demo incidents and traffic for Reports/DataIngestion pages
     loadLabScenario: protectedProcedure.mutation(async ({ ctx }) => {
       // Seed a few demo incidents if none exist
       const existing = await db.getAllIncidents();
@@ -59,7 +59,7 @@ export const demoInlineRouter = router({
       
       const scenarios = [
         {
-          title: "Modbus Write Coil â€” Unauthorized Command",
+          title: "Modbus Write Coil — Unauthorized Command",
           type: "MITM Attack" as const,
           severity: "High" as const,
           sourceIp: "192.168.1.101",
@@ -67,7 +67,7 @@ export const demoInlineRouter = router({
           affectedProtocol: "Modbus TCP",
         },
         {
-          title: "DNP3 Replay Attack â€” Device Spoofing",
+          title: "DNP3 Replay Attack — Device Spoofing",
           type: "Unauthorized Access" as const,
           severity: "Critical" as const,
           sourceIp: "192.168.1.55",
@@ -75,7 +75,7 @@ export const demoInlineRouter = router({
           affectedProtocol: "DNP3",
         },
         {
-          title: "EtherNet/IP Scan â€” Port Sweep Detected",
+          title: "EtherNet/IP Scan — Port Sweep Detected",
           type: "Anomaly" as const,
           severity: "Medium" as const,
           sourceIp: "192.168.2.20",
@@ -110,7 +110,7 @@ export const demoInlineRouter = router({
       
       return {
         seeded,
-        message: `Lab scenario loaded â€” ${seeded} demo incident(s) created.`,
+        message: `Lab scenario loaded — ${seeded} demo incident(s) created.`,
       };
     }),
 

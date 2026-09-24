@@ -50,7 +50,7 @@ import { startDemoMode, stopDemoMode, isDemoActive } from "../demoMode";
 import { otpStore, SERVER_START_TIME, emitActiveThreatsUpdate } from './shared';
 
 export const reportsInlineRouter = router({
-    // Primary forensic PDF â€” compatible with new Reports.tsx frontend
+    // Primary forensic PDF — compatible with new Reports.tsx frontend
     generatePDF: protectedProcedure
       .input(
         z.object({

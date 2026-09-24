@@ -386,7 +386,7 @@ export const scannerRouter = router({
         });
       }
 
-      // Rulăm în background, UI va primi evenimente prin WebSocket
+      // Runs in background; UI will receive updates via WebSocket
       setImmediate(() => {
         runOtNetworkScan(input?.subnet).catch(err =>
           console.error("[OT Live Scanner] Error:", err)
