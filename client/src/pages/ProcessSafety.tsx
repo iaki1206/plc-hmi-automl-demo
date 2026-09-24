@@ -175,21 +175,11 @@ export default function ProcessSafety() {
     toast.error("EMERGENCY HALT INITIATED", {
       description: `Safety Instrumented System override sent to ${telemetry.device_id}.`,
     });
-  };)
-    );
-    toast.error("EMERGENCY HALT INITIATED", {
-      description: `Safety Instrumented System override sent to ${telemetry.device_id}.`,
-    });
   };
 
   const handleResume = () => {
     if (!telemetry?.device_id || !connected) return;
     sendSafetyCommand(telemetry.device_id, "RESUME_NORMAL");
-    toast.success("Normal Operations Resumed", {
-      description: `Safe mode deactivated for ${telemetry.device_id}.`,
-    });
-  };)
-    );
     toast.success("Normal Operations Resumed", {
       description: `Safe mode deactivated for ${telemetry.device_id}.`,
     });
