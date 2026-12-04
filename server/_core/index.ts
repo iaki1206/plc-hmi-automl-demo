@@ -21,6 +21,7 @@ import { registerIngestionRoutes } from "../ingestionRoutes";
 import { initWebSocketServer } from "../wsProgress";
 import { ENV } from "./env";
 import { hermesRouter } from "../hermesRoutes";
+import { sensorTelemetryRouter } from "../sensorTelemetry";
 import { visitorTrackingMiddleware } from "../hermesNotifier";
 import { startPlcCollector, stopPlcCollector } from "../plcCollector";
 import { bootstrapEnsembleCalibration } from "../adaptive/ensembleEngine";
@@ -300,6 +301,7 @@ async function startServer() {
   app.use("/api/oauth/callback", authLimiter);
   app.use("/api/oauth", apiLimiter);
   app.use("/api/hermes", apiLimiter);
+  app.use("/api/sensor", rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false, validate: { trustProxy: false } }));
   app.use("/health", publicLimiter);
   app.use("/metrics", publicLimiter);
 
@@ -315,6 +317,8 @@ async function startServer() {
   registerIngestionRoutes(app);
   // Hermes Bot Integration API
   app.use("/api/hermes", hermesRouter);
+  app.use("/api/sensor/v1", sensorTelemetryRouter);
+  logger.info("[Sensor] Passive traffic ingestion API mounted at /api/sensor/v1");
   logger.info("[Hermes] Bot integration API mounted at /api/hermes");
   // Visitor Tracking — alerteaza Hermes pe Telegram cand cineva acceseaza platforma
   app.use(visitorTrackingMiddleware);
