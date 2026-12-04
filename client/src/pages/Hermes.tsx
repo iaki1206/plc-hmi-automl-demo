@@ -66,12 +66,12 @@ export default function HermesPage() {
       role: "assistant",
       content:
         "Hello! I am **Hermes**, the AI Copilot of the Hermes platform. I monitor all alerts in the industrial network in real-time, generate reasoning traces for every detected anomaly, and propose response actions. How can I help you?",
-      timestamp: new Date().toLocaleTimeString([], {
+      timestamp: new Date().toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       }),
       reasoning:
-        "Agent initialization. Loading backend skills (IEC 62443, NIS2, NIST, ISO). Analyzing system state.",
+        "Agent initialisation. Loading backend skills (IEC 62443, NIS2, NIST, ISO). Analysing system state.",
     },
   ]);
   const [activeTab, setActiveTab] = useState<"chat" | "skills" | "state">(
@@ -99,7 +99,7 @@ export default function HermesPage() {
     const userMessage: Message = {
       role: "user",
       content: inputValue,
-      timestamp: new Date().toLocaleTimeString([], {
+      timestamp: new Date().toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       }),

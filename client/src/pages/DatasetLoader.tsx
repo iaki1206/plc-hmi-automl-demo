@@ -62,7 +62,7 @@ export default function DatasetLoader() {
     onSuccess: data => {
       setHaiStats(data.stats);
       toast.success("HAI 22.04 Dataset Loaded", {
-        description: `Generated ${data.stats.total.toLocaleString()} samples (${data.stats.normal.toLocaleString()} normal, ${data.stats.attack.toLocaleString()} attack)`,
+        description: `Generated ${data.stats.total.toLocaleString("en-GB")} samples (${data.stats.normal.toLocaleString("en-GB")} normal, ${data.stats.attack.toLocaleString("en-GB")} attack)`,
       });
     },
     onError: (err: any) => {
@@ -76,7 +76,7 @@ export default function DatasetLoader() {
       setCsvParseResult(data);
       setCsvParsing(false);
       toast.success("SWaT CSV Parsed Successfully", {
-        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`,
+        description: `${data.rowCount.toLocaleString("en-GB")} rows parsed, ${data.detectedFeatures.length} features detected`,
       });
     },
     onError: (err: any) => {
@@ -99,7 +99,7 @@ export default function DatasetLoader() {
       setCsvParseResult(data);
       setCsvParsing(false);
       toast.success("CSV Downloaded & Parsed Successfully", {
-        description: `${data.rowCount.toLocaleString()} rows parsed, ${data.detectedFeatures.length} features detected`,
+        description: `${data.rowCount.toLocaleString("en-GB")} rows parsed, ${data.detectedFeatures.length} features detected`,
       });
     },
     onError: (err: any) => {
@@ -120,7 +120,7 @@ export default function DatasetLoader() {
     onSuccess: data => {
       setGeneratedStats(data.stats);
       toast.success("SWaT Dataset Loaded", {
-        description: `Generated ${data.stats.total.toLocaleString()} samples (${data.stats.normal.toLocaleString()} normal, ${data.stats.attack.toLocaleString()} attack)`,
+        description: `Generated ${data.stats.total.toLocaleString("en-GB")} samples (${data.stats.normal.toLocaleString("en-GB")} normal, ${data.stats.attack.toLocaleString("en-GB")} attack)`,
       });
     },
     onError: (err: any) => {
@@ -288,7 +288,7 @@ export default function DatasetLoader() {
                   className="flex-1 accent-primary"
                 />
                 <span className="text-sm font-mono text-primary w-16 text-right">
-                  {sampleCount.toLocaleString()}
+                  {sampleCount.toLocaleString("en-GB")}
                 </span>
               </div>
             </div>
@@ -344,19 +344,19 @@ export default function DatasetLoader() {
                 <div>
                   <p className="text-muted-foreground">Total</p>
                   <p className="font-bold text-foreground">
-                    {generatedStats.total.toLocaleString()}
+                    {generatedStats.total.toLocaleString("en-GB")}
                   </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Normal</p>
                   <p className="font-bold text-emerald-400">
-                    {generatedStats.normal.toLocaleString()}
+                    {generatedStats.normal.toLocaleString("en-GB")}
                   </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Attack</p>
                   <p className="font-bold text-red-400">
-                    {generatedStats.attack.toLocaleString()}
+                    {generatedStats.attack.toLocaleString("en-GB")}
                   </p>
                 </div>
                 <div>
@@ -987,19 +987,19 @@ export default function DatasetLoader() {
                     <div>
                       <p className="text-muted-foreground">Total</p>
                       <p className="font-bold text-foreground">
-                        {haiStats.total.toLocaleString()}
+                        {haiStats.total.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Normal</p>
                       <p className="font-bold text-emerald-400">
-                        {haiStats.normal.toLocaleString()}
+                        {haiStats.normal.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Attack</p>
                       <p className="font-bold text-red-400">
-                        {haiStats.attack.toLocaleString()}
+                        {haiStats.attack.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div>
@@ -1153,7 +1153,7 @@ export default function DatasetLoader() {
               <p>
                 It contains IT network features. My TRK25 parser maps the
                 relevant network features (like protocol, flags, service,
-                payload sizes) to my standardized format. You can upload the
+                payload sizes) to my standardised format. You can upload the
                 NSL-KDD CSV files using the Upload tab.
               </p>
             </CardContent>
@@ -1232,7 +1232,7 @@ export default function DatasetLoader() {
                 contains benign and the most up-to-date common attacks, which
                 resembles the true real-world data (PCAPs). It also includes the
                 results of the network traffic analysis using CICFlowMeter with
-                labeled flows based on the time stamp, source, and destination
+                labelled flows based on the timestamp, source, and destination
                 IPs, source and destination ports, protocols and attack.
               </p>
               <p>
@@ -1392,19 +1392,19 @@ export default function DatasetLoader() {
                     <div>
                       <p className="text-muted-foreground">Rows Parsed</p>
                       <p className="font-bold text-foreground">
-                        {csvParseResult.rowCount?.toLocaleString()}
+                        {csvParseResult.rowCount?.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Normal</p>
                       <p className="font-bold text-emerald-400">
-                        {csvParseResult.normalCount?.toLocaleString()}
+                        {csvParseResult.normalCount?.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Attack</p>
                       <p className="font-bold text-red-400">
-                        {csvParseResult.attackCount?.toLocaleString()}
+                        {csvParseResult.attackCount?.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div>

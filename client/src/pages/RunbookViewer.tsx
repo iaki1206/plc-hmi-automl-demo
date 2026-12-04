@@ -224,7 +224,7 @@ const RUNBOOKS: Runbook[] = [
         critical: false,
         standard: "NIST",
         description:
-          "Identify all OT assets that were scanned. Prioritize PLCs and RTUs.",
+          "Identify all OT assets that were scanned. Prioritise PLCs and RTUs.",
       },
       {
         id: "s3",

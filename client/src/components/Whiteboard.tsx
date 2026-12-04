@@ -153,7 +153,7 @@ export function Whiteboard() {
                   <div className="flex items-center justify-between pt-2 border-t border-slate-800">
                     <div className="flex flex-col">
                       <span className="text-[10px] text-slate-500 font-mono">
-                        Added: {new Date(note.createdAt).toLocaleString()}
+                        Added: {new Date(note.createdAt).toLocaleString("en-GB")}
                       </span>
                       <span
                         className={`text-[10px] font-mono flex items-center gap-1 ${isNearExpiry ? "text-amber-400" : "text-emerald-400"}`}

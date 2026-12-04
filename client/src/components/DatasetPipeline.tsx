@@ -39,7 +39,7 @@ const PIE_DATA = [
 ];
 
 const TIMELINE_DATA = [
-  { time: "0h", name: "Stabilization", type: "Normal", mitigation: "Dropped" },
+  { time: "0h", name: "Stabilisation", type: "Normal", mitigation: "Dropped" },
   {
     time: "2h",
     name: "Modbus Write FC5",
@@ -87,7 +87,7 @@ export default function DatasetPipeline() {
       setIngestionState("processing");
       setProgress(25);
       setCurrentStep(
-        "Dropping first 2160 samples (Testbed stabilization period)..."
+        "Dropping the first 2,160 samples (testbed stabilisation period)..."
       );
 
       setTimeout(() => {
@@ -197,7 +197,7 @@ export default function DatasetPipeline() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-foreground">
-                    Stabilization Trimming
+                    Stabilisation Trimming
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Drop the first 2,160 rows. The SWaT testbed requires ~3.5

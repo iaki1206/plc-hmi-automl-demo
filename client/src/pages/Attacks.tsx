@@ -212,7 +212,7 @@ export default function Attacks() {
       baseline[0];
 
     setLogs([
-      `[${startTime.toLocaleTimeString()}] Initializing ${scenario.title} scenario...`,
+      `[${startTime.toLocaleTimeString("en-GB")}] Initialising ${scenario.title} scenario...`,
     ]);
     const reportLogs: {
       timestamp: string;
@@ -220,8 +220,8 @@ export default function Attacks() {
       type: "info" | "warning" | "error" | "success";
     }[] = [
       {
-        timestamp: startTime.toLocaleTimeString(),
-        message: `Initializing ${scenario.title} scenario...`,
+        timestamp: startTime.toLocaleTimeString("en-GB"),
+        message: `Initialising ${scenario.title} scenario...`,
         type: "info",
       },
     ];
@@ -230,7 +230,7 @@ export default function Attacks() {
     const interval = setInterval(() => {
       progress += 5;
       setSimulationProgress(progress);
-      const t = new Date().toLocaleTimeString();
+      const t = new Date().toLocaleTimeString("en-GB");
 
       if (progress === 10 && matchingPattern) {
         const msg = `[${t}] Loading pattern fingerprint: "${matchingPattern.patternName}" (${matchingPattern.count} samples from ${matchingPattern.datasetsCount} datasets)`;
@@ -321,7 +321,7 @@ export default function Attacks() {
 
         const newReport: Report = {
           id: Math.random().toString(36).substr(2, 9),
-          timestamp: new Date().toLocaleString(),
+          timestamp: new Date().toLocaleString("en-GB"),
           scenarioId: scenario.id,
           title: `Incident: ${scenario.title}`,
           description: scenario.description,
@@ -387,7 +387,7 @@ export default function Attacks() {
                 className="gap-1 text-destructive border-destructive/30"
               >
                 <AlertTriangle className="h-3 w-3" />
-                {attackData.totalAttacks.toLocaleString()} attacks
+                {attackData.totalAttacks.toLocaleString("en-GB")} attacks
               </Badge>
               <Badge variant="outline" className="gap-1">
                 <Activity className="h-3 w-3" />
@@ -505,7 +505,7 @@ export default function Attacks() {
             </div>
             <CardDescription>
               Real patterns extracted from{" "}
-              {attackData?.totalRecords.toLocaleString()} ingested records
+              {attackData?.totalRecords.toLocaleString("en-GB")} ingested records
               across {attackData?.datasets} datasets
             </CardDescription>
           </CardHeader>
@@ -562,7 +562,7 @@ export default function Attacks() {
                           </Badge>
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono">
-                          {p.count.toLocaleString()}
+                          {p.count.toLocaleString("en-GB")}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-destructive">
                           {p.avgScore.toFixed(3)}

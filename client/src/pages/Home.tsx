@@ -100,7 +100,7 @@ export default function Home() {
             (r: any) => r.z_score > 1.5 || !r.checksum_valid
           );
           if (hasViolation) {
-            setLastHazopMatch(new Date().toLocaleTimeString());
+            setLastHazopMatch(new Date().toLocaleTimeString("en-GB"));
           }
         }
       } catch (err) {
@@ -1914,7 +1914,7 @@ export default function Home() {
                             <span className="text-[10px] text-muted-foreground font-mono">
                               {new Date(
                                 incident.createdAt
-                              ).toLocaleTimeString()}
+                              ).toLocaleTimeString("en-GB")}
                             </span>
                           </div>
                         </div>
@@ -2167,7 +2167,7 @@ export default function Home() {
                     Packets (Last Hour)
                   </p>
                   <h3 className="text-xl font-bold font-display text-foreground mt-1">
-                    {trafficMetrics?.packetsLastHour?.toLocaleString()}
+                    {trafficMetrics?.packetsLastHour?.toLocaleString("en-GB")}
                   </h3>
                 </div>
                 <Network className="h-8 w-8 text-primary/50" />

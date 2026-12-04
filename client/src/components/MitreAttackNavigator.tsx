@@ -205,7 +205,7 @@ export default function MitreAttackNavigator() {
               <p className="text-sm text-slate-300 leading-relaxed">
                 Adversaries may use {selectedTechnique.name.toLowerCase()} to
                 achieve {selectedTechnique.tactic.toLowerCase()} in an ICS
-                environment. This technique is often utilized after initial
+                environment. This technique is often utilised after initial
                 compromise to manipulate process controls or gain further access
                 to the operational network.
               </p>

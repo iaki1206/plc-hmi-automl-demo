@@ -198,7 +198,7 @@ export const dashboardInlineRouter = router({
           }
 
           data.push({
-            time: hourStart.toLocaleTimeString("en-US", {
+            time: hourStart.toLocaleTimeString("en-GB", {
               hour: "2-digit",
               minute: "2-digit",
             }),

@@ -104,7 +104,7 @@ const mockOfflineModels: OfflineModelVersion[] = [
   },
   {
     versionId: "v3.1.0-beta",
-    algorithm: "XGBoost (8-bit Quantized)",
+    algorithm: "XGBoost (8-bit Quantised)",
     binarySizeKb: 28.5,
     testAccuracy: 0.968,
     confusionMatrix: { tp: 920, fp: 8, tn: 4510, fn: 15 },
@@ -536,7 +536,7 @@ export default function AutoMLPage() {
                 <Card className="bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border-emerald-500/30">
                   <CardContent className="p-4 text-center">
                     <p className="text-3xl font-bold text-emerald-300">
-                      {(ingestionStats?.totalRows ?? 0).toLocaleString()}
+                      {(ingestionStats?.totalRows ?? 0).toLocaleString("en-GB")}
                     </p>
                     <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">
                       Total Records
@@ -546,7 +546,7 @@ export default function AutoMLPage() {
                 <Card className="bg-gradient-to-br from-red-900/40 to-red-800/20 border-red-500/30">
                   <CardContent className="p-4 text-center">
                     <p className="text-3xl font-bold text-red-300">
-                      {(ingestionStats?.totalAttackRows ?? 0).toLocaleString()}
+                      {(ingestionStats?.totalAttackRows ?? 0).toLocaleString("en-GB")}
                     </p>
                     <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">
                       Attack Records
@@ -563,8 +563,7 @@ export default function AutoMLPage() {
                       Ingestion — ICS Datasets
                     </CardTitle>
                     <CardDescription>
-                      Seturi de date reale SWaT A12 &amp; BATADAL importate din
-                      Docker
+                      Real SWaT A12 and BATADAL datasets imported from Docker
                     </CardDescription>
                   </div>
                   <Button
@@ -605,7 +604,7 @@ export default function AutoMLPage() {
                         >
                           {ds.filename}{" "}
                           <span className="text-slate-500 ml-1">
-                            ({Number(ds.totalRows).toLocaleString()} rows)
+                            ({Number(ds.totalRows).toLocaleString("en-GB")} rows)
                           </span>
                         </button>
                       ))

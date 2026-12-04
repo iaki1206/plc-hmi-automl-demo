@@ -507,7 +507,7 @@ export default function ModelEvaluation() {
                     </p>
                     <p className="text-lg font-semibold text-foreground">
                       {"yTrue" in sampleData
-                        ? sampleData.yTrue.length.toLocaleString()
+                        ? sampleData.yTrue.length.toLocaleString("en-GB")
                         : 0}
                     </p>
                   </div>
@@ -1136,7 +1136,7 @@ export default function ModelEvaluation() {
                 {datasetType === "binary" ? "binary" : "multi-class"}{" "}
                 classification with{" "}
                 {sampleData && "yTrue" in sampleData
-                  ? sampleData.yTrue.length.toLocaleString()
+                  ? sampleData.yTrue.length.toLocaleString("en-GB")
                   : 0}{" "}
                 samples using 80/20 train-test split.
               </p>

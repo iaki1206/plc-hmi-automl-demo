@@ -61,7 +61,7 @@ const getPageContext = () => {
     pageDesc = "Process Digital Twin / SWaT simulator page.";
   else if (path.startsWith("/edge"))
     pageDesc =
-      "Edge Deployment page which exports optimised models (INT8 quantization) to edge probes.";
+      "Edge Deployment page which exports optimised models (INT8 quantisation) to edge probes.";
   else pageDesc = `the page at path '${path}'`;
 
   return `The user is currently viewing the ${pageDesc}.`;
@@ -72,7 +72,7 @@ export default function HermesChat() {
     {
       role: "assistant",
       content: "Hello, I'm Hermes Copilot. How can I assist you today?",
-      timestamp: new Date().toLocaleTimeString([], {
+      timestamp: new Date().toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       }),
@@ -106,7 +106,7 @@ export default function HermesChat() {
     const userMsg: Message = {
       role: "user",
       content: trimmed,
-      timestamp: new Date().toLocaleTimeString([], {
+      timestamp: new Date().toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       }),
@@ -139,7 +139,7 @@ export default function HermesChat() {
         const assistantMsg: Message = {
           role: "assistant",
           content: data.response,
-          timestamp: new Date().toLocaleTimeString([], {
+          timestamp: new Date().toLocaleTimeString("en-GB", {
             hour: "2-digit",
             minute: "2-digit",
           }),
@@ -166,7 +166,7 @@ export default function HermesChat() {
       const assistantMsg: Message = {
         role: "assistant",
         content: `(Local/demo response — Ollama server is not active)\n\n${randomResponse}`,
-        timestamp: new Date().toLocaleTimeString([], {
+        timestamp: new Date().toLocaleTimeString("en-GB", {
           hour: "2-digit",
           minute: "2-digit",
         }),
@@ -190,7 +190,7 @@ export default function HermesChat() {
         {
           role: "assistant",
           content: "Conversation history cleared. How can I help you?",
-          timestamp: new Date().toLocaleTimeString([], {
+          timestamp: new Date().toLocaleTimeString("en-GB", {
             hour: "2-digit",
             minute: "2-digit",
           }),

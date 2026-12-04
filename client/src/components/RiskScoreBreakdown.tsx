@@ -403,7 +403,7 @@ export default function RiskScoreBreakdown({
           )}
           {f.inCisaKev && (
             <p className="text-rose-300">
-              • In CISA Known Exploited Vulnerabilities catalog — CVSS escalated
+              • In the CISA Known Exploited Vulnerabilities catalogue — CVSS escalated
               +2.0
             </p>
           )}

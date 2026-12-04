@@ -183,7 +183,7 @@ async function sendTeams(alert: AlertPayload): Promise<AlertResult> {
     sections: [
       {
         activityTitle: `⚠️ ${alert.severity.toUpperCase()}: ${alert.title}`,
-        activitySubtitle: `Asset: ${alert.assetIp ?? alert.assetId ?? "Unknown"} | ${alert.timestamp.toLocaleString()}`,
+        activitySubtitle: `Asset: ${alert.assetIp ?? alert.assetId ?? "Unknown"} | ${alert.timestamp.toLocaleString("en-GB")}`,
         facts: [
           { name: "Attack Type", value: alert.attackType ?? "—" },
           {

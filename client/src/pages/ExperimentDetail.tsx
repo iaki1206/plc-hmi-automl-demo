@@ -489,7 +489,7 @@ export default function ExperimentDetail() {
                                   Total Samples
                                 </div>
                                 <div className="font-mono text-sm text-slate-300">
-                                  {(run.totalSamples || 0).toLocaleString()}
+                                  {(run.totalSamples || 0).toLocaleString("en-GB")}
                                 </div>
                               </div>
                               <div className="bg-slate-950/50 p-3 rounded-lg border border-slate-800/50">
@@ -497,7 +497,7 @@ export default function ExperimentDetail() {
                                   Anomalies
                                 </div>
                                 <div className="font-mono text-sm text-rose-400">
-                                  {(run.anomalySamples || 0).toLocaleString()}
+                                  {(run.anomalySamples || 0).toLocaleString("en-GB")}
                                 </div>
                               </div>
                             </div>
@@ -582,14 +582,14 @@ export default function ExperimentDetail() {
                                   {run.algorithm || "Random Forest"} ·{" "}
                                   {run.totalSamples
                                     ? (run.totalSamples * 0.8).toLocaleString(
-                                        undefined,
+                                        "en-GB",
                                         { maximumFractionDigits: 0 }
                                       )
                                     : "41,358"}{" "}
                                   train samples ·{" "}
                                   {run.totalSamples
                                     ? (run.totalSamples * 0.2).toLocaleString(
-                                        undefined,
+                                        "en-GB",
                                         { maximumFractionDigits: 0 }
                                       )
                                     : "6,222"}{" "}

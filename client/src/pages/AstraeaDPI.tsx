@@ -340,7 +340,7 @@ export default function AstraeaDPI() {
                           </td>
                           <td className="px-4 py-3 font-mono text-[11px] text-slate-300">
                             {p.throughputMbps > 0
-                              ? p.throughputMbps.toLocaleString()
+                              ? p.throughputMbps.toLocaleString("en-GB")
                               : "—"}
                           </td>
                           <td className="px-4 py-3 font-mono text-[11px] text-slate-300">
@@ -421,7 +421,7 @@ export default function AstraeaDPI() {
                   color="text-rose-400 border-rose-500/20"
                 />
                 <StatCard
-                  label="Buffer Utilization"
+                  label="Buffer utilisation"
                   value={perf.live.bufferUtil}
                   unit="%"
                   icon={HardDrive}
@@ -429,7 +429,7 @@ export default function AstraeaDPI() {
                 />
                 <StatCard
                   label="Packets (1h)"
-                  value={perf.live.totalPackets1h.toLocaleString()}
+                  value={perf.live.totalPackets1h.toLocaleString("en-GB")}
                   unit="total"
                   icon={Database}
                   color="text-purple-400 border-purple-500/20"

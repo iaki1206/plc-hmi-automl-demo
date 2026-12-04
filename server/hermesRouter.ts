@@ -71,7 +71,7 @@ export const hermesRouter = router({
         "You have access to real-time platform data. Use it when answering questions about the active state, alerts, or assets.",
         "Compliance frameworks you follow: IEC 62443, NIS2, NIST SP 800-82 Rev.3, ISO 27001.",
         "Keep responses concise, technically accurate, and use markdown where appropriate.",
-        "Language: Default to English. Reply in Romanian only if the user writes in Romanian.",
+        "Language: Always reply in English (UK), regardless of the language used in the user's message. Use British spelling, date formats, and number formatting.",
         liveCtx ? `\nLive Platform State: ${liveCtx}` : "",
         longTermCtx ? `\nRelevant Past Memories (Context from previous conversations):\n${longTermCtx}` : "",
         `\nInternal Sensor State: FIT101=${internalSystemState.sensors.FIT101}, LIT101=${internalSystemState.sensors.LIT101}, QuarantineMode=${internalSystemState.quarantineMode}, AgentStatus=${internalSystemState.agentStatus}.`,
@@ -144,7 +144,7 @@ export const hermesRouter = router({
       return {
         role: "assistant",
         content: responseText,
-        timestamp: new Date().toLocaleTimeString([], {
+        timestamp: new Date().toLocaleTimeString("en-GB", {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",

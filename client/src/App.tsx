@@ -98,7 +98,7 @@ function Router() {
             <div className="flex flex-col items-center gap-4">
               <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-emerald-500"></div>
               <p className="text-sm font-medium text-emerald-500/80 animate-pulse">
-                Initializing Module...
+                Initialising Module...
               </p>
             </div>
           </div>

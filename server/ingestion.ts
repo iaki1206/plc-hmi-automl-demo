@@ -1034,7 +1034,7 @@ export async function parseAndPersistIngestedDataset(params: {
       emit({
         datasetId,
         progress: Math.min(90, 60 + Math.round((recordsInserted / Math.max(1, recordsInserted + 1000)) * 30)),
-        message: `Inserting into database… ${recordsInserted.toLocaleString()} rows`,
+        message: `Inserting into database… ${recordsInserted.toLocaleString("en-GB")} rows`,
         rowsParsed: recordsInserted,
         totalRows: recordsInserted,
         status: "parsing",
@@ -1161,7 +1161,7 @@ export async function parseAndPersistIngestedDataset(params: {
       type: "complete",
       datasetId,
       progress: 100,
-      message: `Done! ${recordsInserted.toLocaleString()} records → ${syncResult.trafficSynced} traffic, ${syncResult.trk25Synced} TRK25, ${syncResult.incidentsSynced} incidents.`,
+      message: `Done! ${recordsInserted.toLocaleString("en-GB")} records → ${syncResult.trafficSynced} traffic, ${syncResult.trk25Synced} TRK25, ${syncResult.incidentsSynced} incidents.`,
       rowsParsed: recordsInserted,
       totalRows: recordsInserted,
       status: "ready",

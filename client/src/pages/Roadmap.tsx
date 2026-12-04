@@ -200,7 +200,7 @@ export default function Roadmap() {
             </CardHeader>
             <CardContent className="text-sm text-slate-300 space-y-2">
               <p>
-                <strong>Commercial Licenses.</strong> Aimed at factories and ICS
+                <strong>Commercial Licences.</strong> Aimed at factories and ICS
                 integrators. Includes hardware appliances (Edge IoT), SLA 24/7
                 support, and Custom Protocol Parsers.
               </p>

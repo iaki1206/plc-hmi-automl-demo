@@ -297,7 +297,7 @@ export function ResearchNotes() {
                       className="w-full text-xs gap-2 h-9 border-primary/20 hover:bg-primary/5 hover:border-primary/40 group/btn"
                       onClick={() => setSelectedNote(note)}
                     >
-                      Analyze Findings
+                      Analyse Findings
                       <ChevronRight className="h-3 w-3 group-hover/btn:translate-x-0.5 transition-transform" />
                     </Button>
                   </DialogTrigger>

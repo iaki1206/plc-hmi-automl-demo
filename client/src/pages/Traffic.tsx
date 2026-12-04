@@ -743,7 +743,7 @@ export default function Traffic() {
     const interval = setInterval(() => {
       tickRef.current += 1;
       const now = new Date();
-      const timeStr = now.toLocaleTimeString([], {
+      const timeStr = now.toLocaleTimeString("en-GB", {
         hour12: false,
         hour: "2-digit",
         minute: "2-digit",
@@ -1924,7 +1924,7 @@ export default function Traffic() {
                       {isCalculatingSHAP ? (
                         <>
                           <Brain className="h-4 w-4 animate-pulse" />
-                          Analyzing...
+                          Analysing...
                         </>
                       ) : (
                         <>

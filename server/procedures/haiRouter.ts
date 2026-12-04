@@ -340,7 +340,7 @@ export const haiInlineRouter = router({
           totalInserted,
           attackInserted,
           normalInserted: totalInserted - attackInserted,
-          message: `Seeded ${totalInserted.toLocaleString()} HAI sensor readings (${attackInserted} attack, ${totalInserted - attackInserted} normal) into database, plus ${attackEvents.length} attack events. Detection is now ready.`,
+          message: `Seeded ${totalInserted.toLocaleString("en-GB")} HAI sensor readings (${attackInserted} attack, ${totalInserted - attackInserted} normal) into database, plus ${attackEvents.length} attack events. Detection is now ready.`,
         };
       }),
 
