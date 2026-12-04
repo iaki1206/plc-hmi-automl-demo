@@ -89,7 +89,7 @@ export default function BlogPostIntentBasedTrafficAnalysis() {
           Intent Taxonomy for OT
         </h2>
         <p>
-          We formalize <strong>operational intent</strong> as the inferred purpose behind communications, considering protocol semantics, temporal patterns, asset roles, and metadata.
+          We formalise <strong>operational intent</strong> as the inferred purpose behind communications, considering protocol semantics, temporal patterns, asset roles, and metadata.
         </p>
 
         <div className="my-8 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -127,7 +127,7 @@ export default function BlogPostIntentBasedTrafficAnalysis() {
             <Network className="w-6 h-6 text-indigo-400 shrink-0" />
             <div>
               <span className="text-indigo-400 font-bold block mb-1">Layer 1 & 2: Ingestion & Aggregation</span>
-              Raw packets are captured via eBPF and normalized. Events are aggregated into flows (5-minute windows), extracting features like packet count, TRK25 anomaly score, and entropy.
+              Raw packets are captured via eBPF and normalised. Events are aggregated into flows (5-minute windows), extracting features like packet count, TRK25 anomaly score, and entropy.
             </div>
           </div>
           <div className="p-4 bg-white/5 rounded border border-white/10 flex gap-4">

@@ -1103,7 +1103,7 @@ export default function Settings() {
                   The alert fires automatically every 60 seconds when the
                   threshold is exceeded. Polled every 15 seconds.
                   {lastAlertFired &&
-                    ` Last fired: ${new Date(lastAlertFired).toLocaleTimeString()}.`}
+                    ` Last fired: ${new Date(lastAlertFired).toLocaleTimeString("en-GB")}.`}
                 </p>
               </div>
             </CardContent>
@@ -1573,7 +1573,7 @@ export default function Settings() {
                           </TableCell>
                           <TableCell className="text-slate-500 text-xs">
                             {u.lastSignedIn
-                              ? new Date(u.lastSignedIn).toLocaleString()
+                              ? new Date(u.lastSignedIn).toLocaleString("en-GB")
                               : "Never"}
                           </TableCell>
                         </TableRow>

@@ -100,7 +100,7 @@ function buildForensicCSV(incident: any, logs: any[]) {
   rows.push(
     `Incident Metadata,Report ID,FRPT-${incident.id.toString().padStart(6, "0")}`
   );
-  rows.push(`Incident Metadata,Generated At,${new Date().toLocaleString()}`);
+  rows.push(`Incident Metadata,Generated At,${new Date().toLocaleString("en-GB")}`);
   rows.push(
     `Incident Metadata,Incident Number,#${incident.id.toString().padStart(4, "0")}`
   );
@@ -109,11 +109,11 @@ function buildForensicCSV(incident: any, logs: any[]) {
   rows.push(`Incident Metadata,Severity,${incident.severity}`);
   rows.push(`Incident Metadata,Status,${incident.status}`);
   rows.push(
-    `Incident Metadata,Detected At,${new Date(incident.detectedAt).toLocaleString()}`
+    `Incident Metadata,Detected At,${new Date(incident.detectedAt).toLocaleString("en-GB")}`
   );
   if (incident.resolvedAt)
     rows.push(
-      `Incident Metadata,Resolved At,${new Date(incident.resolvedAt).toLocaleString()}`
+      `Incident Metadata,Resolved At,${new Date(incident.resolvedAt).toLocaleString("en-GB")}`
     );
   if (incident.researchNote)
     rows.push(
@@ -186,7 +186,7 @@ function buildForensicCSV(incident: any, logs: any[]) {
   if (logs.length > 0) {
     logs.forEach((log, i) => {
       rows.push(
-        `Timeline Event ${i + 1},Timestamp,${new Date(log.timestamp).toLocaleString()}`
+        `Timeline Event ${i + 1},Timestamp,${new Date(log.timestamp).toLocaleString("en-GB")}`
       );
       rows.push(`Timeline Event ${i + 1},Type,${log.logType.toUpperCase()}`);
       rows.push(
@@ -195,7 +195,7 @@ function buildForensicCSV(incident: any, logs: any[]) {
     });
   } else {
     rows.push(
-      `Timeline Event 1,Timestamp,${new Date(incident.detectedAt).toLocaleString()}`
+      `Timeline Event 1,Timestamp,${new Date(incident.detectedAt).toLocaleString("en-GB")}`
     );
     rows.push(`Timeline Event 1,Type,DETECTED`);
     rows.push(
@@ -316,7 +316,7 @@ export default function Reports() {
     if (!selectedIncident) return;
     const inc2 = selectedIncident;
     const reportId = `FRPT-${inc2.id.toString().padStart(6, "0")}`;
-    const generatedAt = new Date().toLocaleString();
+    const generatedAt = new Date().toLocaleString("en-GB");
     const incidentNum = `#${inc2.id.toString().padStart(4, "0")}`;
 
     // Build timeline rows
@@ -325,7 +325,7 @@ export default function Reports() {
         ? logs
             .map(
               log =>
-                `<tr><td>${new Date(log.timestamp).toLocaleTimeString()}</td><td style="text-transform:uppercase">${log.logType}</td><td>${log.message}</td></tr>`
+                `<tr><td>${new Date(log.timestamp).toLocaleTimeString("en-GB")}</td><td style="text-transform:uppercase">${log.logType}</td><td>${log.message}</td></tr>`
             )
             .join("")
         : [
@@ -367,7 +367,7 @@ export default function Reports() {
           ]
             .map(
               e =>
-                `<tr><td>${new Date(e.time).toLocaleTimeString()}</td><td>${e.type}</td><td>${e.msg}</td></tr>`
+                `<tr><td>${new Date(e.time).toLocaleTimeString("en-GB")}</td><td>${e.type}</td><td>${e.msg}</td></tr>`
             )
             .join("");
 
@@ -439,7 +439,7 @@ export default function Reports() {
     <div class="meta-item"><div class="label">Attack Type</div><div class="value">${inc2.type ?? "Unknown"}</div></div>
     <div class="meta-item"><div class="label">Severity</div><div class="value severity-${(inc2.severity ?? "medium").toLowerCase()}">${(inc2.severity ?? "MEDIUM").toUpperCase()}</div></div>
     <div class="meta-item"><div class="label">Status</div><div class="value">${(inc2.status ?? "Open").toUpperCase()}</div></div>
-    <div class="meta-item"><div class="label">Detected At</div><div class="value">${new Date(inc2.detectedAt).toLocaleString()}</div></div>
+    <div class="meta-item"><div class="label">Detected At</div><div class="value">${new Date(inc2.detectedAt).toLocaleString("en-GB")}</div></div>
     <div class="meta-item"><div class="label">Affected Protocol</div><div class="value">${inc2.affectedProtocol ?? "Modbus TCP"}</div></div>
   </div>
 
@@ -463,7 +463,7 @@ export default function Reports() {
       <tr><td>Confidence Score</td><td style="color:#15803d;font-weight:700">${confidence}%</td></tr>
       <tr><td>Anomaly Score</td><td style="color:#dc2626;font-weight:700">${anomalyScore}</td></tr>
       <tr><td>CPU Peak</td><td style="color:#ea580c">${cpuPeak}%</td></tr>
-      <tr><td>Packet Count</td><td>${packetCount.toLocaleString()}</td></tr>
+      <tr><td>Packet Count</td><td>${packetCount.toLocaleString("en-GB")}</td></tr>
       <tr><td>Peak Latency</td><td>${latencyMs} ms</td></tr>
     </tbody>
   </table>
@@ -567,7 +567,7 @@ export default function Reports() {
         i.type,
         i.severity,
         i.status,
-        new Date(i.detectedAt).toLocaleString(),
+        new Date(i.detectedAt).toLocaleString("en-GB"),
         `"${((i as any).researchNote ?? "").replace(/"/g, "'")}"`,
       ].join(",")
     );
@@ -622,7 +622,7 @@ export default function Reports() {
     if (!inc) return [];
     if (realTrafficLogs && realTrafficLogs.length > 0) {
       return realTrafficLogs.map((log: any) => ({
-        ts: new Date(log.timestamp).toLocaleTimeString(),
+        ts: new Date(log.timestamp).toLocaleTimeString("en-GB"),
         srcIp: log.sourceIp ?? inc.sourceIp ?? "Unknown",
         dstIp: log.destIp ?? inc.targetIp ?? "Unknown",
         proto: log.protocol ?? "Modbus TCP",
@@ -642,7 +642,7 @@ export default function Reports() {
       ts: new Date(
         new Date(inc.detectedAt).getTime() +
           i * seededRand(inc.id + i, 800, 4000)
-      ).toLocaleTimeString(),
+      ).toLocaleTimeString("en-GB"),
       srcIp:
         inc.sourceIp ??
         `192.168.${seededRand(inc.id + i, 1, 254)}.${seededRand(inc.id + i * 2, 1, 254)}`,
@@ -830,7 +830,7 @@ export default function Reports() {
                         </Badge>
                       </div>
                       <span className="text-xs text-muted-foreground font-mono">
-                        {new Date(incident.detectedAt).toLocaleTimeString()}
+                        {new Date(incident.detectedAt).toLocaleTimeString("en-GB")}
                       </span>
                     </div>
                     <h4 className="font-bold text-sm">{incident.title}</h4>
@@ -893,7 +893,7 @@ export default function Reports() {
                       <CardDescription className="font-mono text-xs mt-1">
                         FRPT-{selectedIncident.id.toString().padStart(6, "0")} ·
                         DETECTED:{" "}
-                        {new Date(selectedIncident.detectedAt).toLocaleString()}
+                        {new Date(selectedIncident.detectedAt).toLocaleString("en-GB")}
                       </CardDescription>
                     </div>
                   </div>
@@ -974,7 +974,7 @@ export default function Reports() {
                       },
                       {
                         label: "Packet Count",
-                        value: packetCount.toLocaleString(),
+                        value: packetCount.toLocaleString("en-GB"),
                         color: "text-orange-500",
                       },
                       {
@@ -1320,7 +1320,7 @@ export default function Reports() {
                           <div className="flex-1 pb-4">
                             <div className="flex justify-between items-start mb-1">
                               <p className="font-mono text-xs text-primary">
-                                {new Date(log.timestamp).toLocaleTimeString()}
+                                {new Date(log.timestamp).toLocaleTimeString("en-GB")}
                               </p>
                               <div className="flex items-center gap-1">
                                 {getLogIcon(log.logType)}
@@ -1397,7 +1397,7 @@ export default function Reports() {
                           <div className="flex-1 pb-4">
                             <div className="flex justify-between items-start mb-1">
                               <p className="font-mono text-xs text-primary">
-                                {new Date(entry.time).toLocaleTimeString()}
+                                {new Date(entry.time).toLocaleTimeString("en-GB")}
                               </p>
                               <div className="flex items-center gap-1">
                                 {getLogIcon(entry.type)}
@@ -1489,7 +1489,7 @@ export default function Reports() {
                         Generated At
                       </span>
                       <span className="text-foreground">
-                        {new Date().toLocaleString()}
+                        {new Date().toLocaleString("en-GB")}
                       </span>
                     </div>
                     <div className="flex justify-between">

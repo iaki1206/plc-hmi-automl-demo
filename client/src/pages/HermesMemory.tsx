@@ -354,7 +354,7 @@ export default function HermesMemoryPage() {
                         Occurrences
                       </p>
                       <p className="text-sm font-bold text-white font-mono">
-                        {pattern.occurrences.toLocaleString()}
+                        {pattern.occurrences.toLocaleString("en-GB")}
                       </p>
                     </div>
                     <div className="text-right">

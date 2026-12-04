@@ -196,7 +196,7 @@ export async function generateForensicReportPDF(input: {
       marginX,
       pageH - 5
     );
-    pdf.text(new Date().toLocaleString(), pageW - marginX, pageH - 5, {
+    pdf.text(new Date().toLocaleString("en-GB"), pageW - marginX, pageH - 5, {
       align: "right",
     });
     pdf.setTextColor(0, 0, 0);
@@ -288,13 +288,13 @@ export async function generateForensicReportPDF(input: {
     [
       "Detected At",
       incident.detectedAt
-        ? new Date(incident.detectedAt).toLocaleString()
+        ? new Date(incident.detectedAt).toLocaleString("en-GB")
         : "—",
     ],
     [
       "Resolved At",
       incident.resolvedAt
-        ? new Date(incident.resolvedAt).toLocaleString()
+        ? new Date(incident.resolvedAt).toLocaleString("en-GB")
         : "Not resolved",
     ],
     ["Source IP", String(incident.sourceIp ?? "Unknown")],
@@ -487,7 +487,7 @@ export async function generateForensicReportPDF(input: {
   const trafficRows =
     trafficLogs.length > 0
       ? trafficLogs.map((log: any) => ({
-          ts: new Date(log.timestamp).toLocaleTimeString(),
+          ts: new Date(log.timestamp).toLocaleTimeString("en-GB"),
           src: log.sourceIp ?? incident.sourceIp ?? "Unknown",
           dst: log.destIp ?? incident.targetIp ?? "Unknown",
           proto: log.protocol ?? "Modbus TCP",
@@ -504,7 +504,7 @@ export async function generateForensicReportPDF(input: {
       : Array.from({ length: 6 }, (_, i) => ({
           ts: new Date(
             new Date(incident.detectedAt).getTime() + i * 1000
-          ).toLocaleTimeString(),
+          ).toLocaleTimeString("en-GB"),
           src: incident.sourceIp ?? "192.168.1.10",
           dst: incident.targetIp ?? "10.0.0.5",
           proto: "Modbus TCP",
@@ -576,7 +576,7 @@ export async function generateForensicReportPDF(input: {
       pdf.setFontSize(7.5);
       pdf.setTextColor(...C.muted);
       pdf.text(
-        entry.timestamp ? new Date(entry.timestamp).toLocaleString() : "",
+        entry.timestamp ? new Date(entry.timestamp).toLocaleString("en-GB") : "",
         marginX + 6,
         y
       );
@@ -949,7 +949,7 @@ export async function generateExperimentReportPDF(input: {
   );
   y += 5;
   pdf.text(
-    `Version: v1.${String(experiment.version ?? 0)} · Generated At: ${new Date().toLocaleString()}`,
+    `Version: v1.${String(experiment.version ?? 0)} · Generated At: ${new Date().toLocaleString("en-GB")}`,
     marginX,
     y
   );

@@ -67,8 +67,8 @@ const PIPELINE_STEPS = [
   },
   {
     id: 5,
-    label: "Normalization",
-    desc: "Apply statistical normalization where necessary",
+    label: "Normalisation",
+    desc: "Apply statistical normalisation where necessary",
   },
   {
     id: 6,
@@ -173,7 +173,7 @@ export default function DataIngestion() {
 
       const formattedSamples = result.samples.map((r: any, i: number) => ({
         index: i,
-        timestamp: new Date(r.timestamp).toLocaleTimeString(),
+        timestamp: new Date(r.timestamp).toLocaleTimeString("en-GB"),
         fit101: Number(r.features["FIT101"] || 0),
         lit101: Number(r.features["LIT101"] || 0),
         label: r.label,
@@ -235,8 +235,8 @@ export default function DataIngestion() {
                 const formatted = recordsRes.data.rows.map((r: any, i: number) => ({
                   index: i,
                   timestamp: r.timestamp
-                    ? new Date(r.timestamp).toLocaleTimeString()
-                    : new Date().toLocaleTimeString(),
+                    ? new Date(r.timestamp).toLocaleTimeString("en-GB")
+                    : new Date().toLocaleTimeString("en-GB"),
                   fit101: r.payloadEntropy || 0,
                   lit101: r.packetRate || 0,
                   label: r.isAttack ? 1 : 0,
@@ -466,7 +466,7 @@ export default function DataIngestion() {
                       Total Samples
                     </p>
                     <p className="text-xl font-bold font-display text-white">
-                      {datasetStats.total.toLocaleString()}
+                      {datasetStats.total.toLocaleString("en-GB")}
                     </p>
                   </div>
                   <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
@@ -478,7 +478,7 @@ export default function DataIngestion() {
                   <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
                     <p className="text-xs text-slate-400 uppercase">Normal</p>
                     <p className="text-xl font-bold font-display text-emerald-400">
-                      {datasetStats.normal.toLocaleString()}
+                      {datasetStats.normal.toLocaleString("en-GB")}
                     </p>
                   </div>
                   <div className="bg-slate-800/50 p-3 rounded-lg border border-white/5">
@@ -486,7 +486,7 @@ export default function DataIngestion() {
                       Anomalies
                     </p>
                     <p className="text-xl font-bold font-display text-rose-400">
-                      {datasetStats.attack.toLocaleString()}
+                      {datasetStats.attack.toLocaleString("en-GB")}
                     </p>
                   </div>
                 </div>

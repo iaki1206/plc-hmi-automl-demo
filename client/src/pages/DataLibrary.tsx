@@ -314,7 +314,7 @@ export default function DataLibrary() {
                   <>
                     <p>{`> [Agent] Generating Python script for ${trainingDataset}...`}</p>
                     <p>{`> Connecting to Tailscale (100.103.7.46:8080) for data streaming...`}</p>
-                    <p>{`> Initializing IsolationForest ensemble...`}</p>
+                    <p>{`> Initialising IsolationForest ensemble...`}</p>
                     <p className="animate-pulse">{`> Compiling..._`}</p>
                   </>
                 ) : (

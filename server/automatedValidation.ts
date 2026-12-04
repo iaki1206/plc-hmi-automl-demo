@@ -160,9 +160,9 @@ export function generateValidationSummary(results: ValidationResults): string {
 
 ## Dataset Loading
 ✅ **Status:** ${results.dataset_loaded ? "Success" : "Failed"}
-- **Total Samples:** ${results.dataset_stats.total_samples.toLocaleString()}
-- **Normal Samples:** ${results.dataset_stats.normal_count.toLocaleString()}
-- **Attack Samples:** ${results.dataset_stats.attack_count.toLocaleString()}
+- **Total Samples:** ${results.dataset_stats.total_samples.toLocaleString("en-GB")}
+- **Normal Samples:** ${results.dataset_stats.normal_count.toLocaleString("en-GB")}
+- **Attack Samples:** ${results.dataset_stats.attack_count.toLocaleString("en-GB")}
 - **Attack Percentage:** ${((results.dataset_stats.attack_count / results.dataset_stats.total_samples) * 100).toFixed(2)}%
 
 ## Adversarial Training Results

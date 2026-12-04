@@ -550,7 +550,7 @@ const AuditTrail: React.FC = () => {
           },
           {
             label: "Total Entries",
-            value: data?.total?.toLocaleString() || "...",
+            value: data?.total?.toLocaleString("en-GB") || "...",
             icon: Database,
             color: "text-indigo-400",
           },
@@ -723,7 +723,7 @@ const AuditTrail: React.FC = () => {
           </h4>
           <p className="text-sm text-slate-400 leading-relaxed">
             These logs are stored on a separate, high-integrity partition and
-            synchronized with the Hermes sovereign chain. Any attempt to modify
+            synchronised with the Hermes sovereign chain. Any attempt to modify
             these logs will break the cryptographic hash chain and trigger an
             immediate <strong>System Integrity Alarm</strong>. Compliant with
             IEC 62443-4-2 technical incident reporting requirements.

@@ -654,7 +654,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <OperationModeToggle />
               <span className="mx-2 text-border">|</span>
               <span className="text-primary font-mono">
-                {currentTime.toLocaleTimeString()}
+                {currentTime.toLocaleTimeString("en-GB")}
               </span>
             </div>
           </div>

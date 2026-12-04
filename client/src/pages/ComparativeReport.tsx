@@ -341,7 +341,7 @@ export default function ComparativeReport() {
                     </p>
                     <p className="text-sm text-muted-foreground">
                       The model successfully identifies 95.8% of all attacks in
-                      the dataset, prioritizing detection over false positives.
+                      the dataset, prioritising detection over false positives.
                     </p>
                   </div>
                 </div>

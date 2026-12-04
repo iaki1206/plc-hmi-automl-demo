@@ -29,7 +29,7 @@ interface AttackVisualizationProps {
 // Mock data generator for physics simulation
 const generatePhysicsData = (attackType: string | null, tick: number) => {
   const now = new Date();
-  const baseTime = now.toLocaleTimeString([], {
+  const baseTime = now.toLocaleTimeString("en-GB", {
     hour12: false,
     minute: "2-digit",
     second: "2-digit",

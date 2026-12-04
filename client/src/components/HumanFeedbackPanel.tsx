@@ -87,7 +87,7 @@ export default function HumanFeedbackPanel({
         color: "#f59e0b",
         bg: "rgba(245,158,11,0.1)",
       },
-    }[label] ?? { label: "Labeled", color: "#6b7280", bg: "rgba(0,0,0,0.2)" };
+    }[label] ?? { label: "Labelled", color: "#6b7280", bg: "rgba(0,0,0,0.2)" };
 
     return (
       <div

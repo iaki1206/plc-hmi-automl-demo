@@ -136,7 +136,7 @@ export default function OtDiscovery() {
             {scanResult?.lastScanAt && !isRunning && (
               <div className="pt-4 text-xs text-muted-foreground border-t border-border/50">
                 Last scan completed:{" "}
-                {new Date(scanResult.lastScanAt).toLocaleString()}
+                {new Date(scanResult.lastScanAt).toLocaleString("en-GB")}
               </div>
             )}
           </CardContent>

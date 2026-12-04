@@ -169,7 +169,7 @@ export default function ProcessSafety() {
       const next = [
         ...prev.slice(1),
         {
-          time: new Date().toLocaleTimeString([], { second: "2-digit" }),
+          time: new Date().toLocaleTimeString("en-GB", { second: "2-digit" }),
           cyberRisk,
           safetyRisk,
           combined,

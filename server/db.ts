@@ -956,7 +956,7 @@ export async function getDashboardAnomalyTrend() {
       const baseScore = Math.sin(i * 0.5) * 1.5 + 2.5;
       const noise = Math.random() * 1.5;
       data.push({
-        time: hour.toLocaleTimeString("en-US", {
+        time: hour.toLocaleTimeString("en-GB", {
           hour: "2-digit",
           minute: "2-digit",
         }),
@@ -1012,7 +1012,7 @@ export async function getDashboardAnomalyTrend() {
     const avgScore = b && b.scoreCount > 0 ? (b.scoreSum / b.scoreCount) * 100 : 0;
     
     data.push({
-      time: d.toLocaleTimeString("en-US", {
+      time: d.toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       }),

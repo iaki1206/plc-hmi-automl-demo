@@ -104,7 +104,7 @@ export default function BaselineAnalytics() {
       c.maxValue.toFixed(4),
       c.stdDev.toFixed(4),
       String(c.sampleCount),
-      c.calculatedAt ? new Date(c.calculatedAt).toLocaleString() : "N/A",
+      c.calculatedAt ? new Date(c.calculatedAt).toLocaleString("en-GB") : "N/A",
       c.hasData ? "Yes" : "No",
     ]);
     const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
@@ -342,7 +342,7 @@ export default function BaselineAnalytics() {
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <p className="text-sm text-muted-foreground">Baseline Avg (7 zile)</p>
+                    <p className="text-sm text-muted-foreground">Baseline average (7 days)</p>
                     <p className="text-2xl font-bold font-mono">
                       {cellDetail.baselineAvg === 0 ? (
                         <span className="text-muted-foreground text-base">N/A</span>
@@ -354,7 +354,7 @@ export default function BaselineAnalytics() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Valoare Curenta (1h)</p>
+                    <p className="text-sm text-muted-foreground">Current value (1 hour)</p>
                     <p className="text-2xl font-bold font-mono">
                       {cellDetail.sampleCount === 0 ? (
                         <span className="text-muted-foreground text-base italic">No recent traffic</span>
@@ -387,13 +387,13 @@ export default function BaselineAnalytics() {
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-border">
                   <div>
-                    <p className="text-sm text-muted-foreground">Min (7 zile)</p>
+                    <p className="text-sm text-muted-foreground">Minimum (7 days)</p>
                     <p className="text-sm font-medium font-mono">
                       {(cellDetail.minValue ?? 0).toFixed(4)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Max (7 zile)</p>
+                    <p className="text-sm text-muted-foreground">Maximum (7 days)</p>
                     <p className="text-sm font-medium font-mono">
                       {(cellDetail.maxValue ?? 0).toFixed(4)}
                     </p>
@@ -407,14 +407,14 @@ export default function BaselineAnalytics() {
                   <div>
                     <p className="text-sm text-muted-foreground">Samples (1h)</p>
                     <p className="text-sm font-medium">
-                      {cellDetail.sampleCount.toLocaleString()} records
+                      {cellDetail.sampleCount.toLocaleString("en-GB")} records
                     </p>
                   </div>
                   <div className="col-span-2">
                     <p className="text-sm text-muted-foreground">Baseline calculated at</p>
                     <p className="text-sm font-medium">
                       {cellDetail.calculatedAt
-                        ? new Date(cellDetail.calculatedAt).toLocaleString("ro-RO")
+                        ? new Date(cellDetail.calculatedAt).toLocaleString("en-GB")
                         : "Never"}
                     </p>
                   </div>
@@ -426,13 +426,13 @@ export default function BaselineAnalytics() {
                           {cellDetail.dataSource.includes("training") ? "Training data (ingested_records)" : "Captured traffic (trk25_features / traffic_logs)"}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground italic">Necunoscut</span>
+                        <span className="text-muted-foreground italic">Unknown</span>
                       )}
                     </p>
                   </div>
                   <div className="col-span-2">
-                    <p className="text-sm text-muted-foreground">Perioada rolling</p>
-                    <p className="text-sm font-medium">7 zile</p>
+                    <p className="text-sm text-muted-foreground">Rolling period</p>
+                    <p className="text-sm font-medium">7 days</p>
                   </div>
                 </div>
               </>

@@ -199,7 +199,7 @@ export default function Experiments() {
     });
     setAttackStartTime(Date.now());
     setIsRunning(true);
-    toast.info("Experiment Initialized", {
+    toast.info("Experiment initialised", {
       description: "Injecting perturbations into the isolated testbed.",
     });
   };

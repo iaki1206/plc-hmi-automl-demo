@@ -795,7 +795,7 @@ async function getLiveApplicationContext(): Promise<string> {
       const experimentsList = await getAllExperiments();
       if (experimentsList && experimentsList.length > 0) {
         const latest = experimentsList[0];
-        latestExperimentInfo = `Latest Run: "${latest.title}" (ID: ${latest.experimentId}, Created: ${new Date(latest.createdAt).toLocaleString()})`;
+        latestExperimentInfo = `Latest Run: "${latest.title}" (ID: ${latest.experimentId}, Created: ${new Date(latest.createdAt).toLocaleString("en-GB")})`;
       }
     } catch (expErr: any) {
       logger.warn(
@@ -893,14 +893,20 @@ hermesRouter.post("/ask", async (req: Request, res: Response) => {
     "Specifically, you possess deep expertise in protocols like Modbus, DNP3, PROFINET, EtherNet/IP, OPC-UA, IEC 60870, and BACnet.",
     "You have real-time monitoring capabilities. When answering questions about the active state, alerts, assets, or AutoML experiments of the Hermes application, use the live system state details provided below.",
     "If the user asks how to create a new research project, how to start, or asks for the step-by-step research process, explain this workflow in extreme detail, mentioning ALL facilities provided by Hermes: 1) Data Ingestion: The system supports uploading PCAP (raw traffic), CSV/JSON (structured logs), and PDF (documentation). Use 'Data Ingestion Pipeline' for multi-file bulk uploads and port association. 2) Dataset Loader & Preparation: Pre-process and label data, align timestamps, and merge attack traffic (e.g., HAI datasets). 3) AutoML Experiments: Train Soft-Voting Ensembles (Random Forest, XGBoost, Isolation Forest) using TRK25 features. Evaluate performance via confusion matrices, ROC/AUC, F1, Precision, Recall, and feature importance graphs (SHAP). 4) OT Discovery & Attack Simulation: Run OT-Safe active scans (without breaking PLCs) to build the Asset Topology Map. Use Attack Simulation to inject anomalies (e.g., Modbus coils overwrite) and gather new attack datasets. 5) Observe Results: Use the main Dashboard to monitor live traffic/throughput and anomaly rates in real-time. View 'Security Incidents' for generated alerts. Use the 'Whiteboard' for collaboration and operator handovers (saving observations with 48h TTL). 6) Export & Edge: Export your findings using the 'Digital Twin / Edge Deployment' module to deploy INT8 quantized models to edge probes (e.g., Raspberry Pi). Generate comprehensive PDF Research Reports compliant with IEC 62443.",
-    "Language rules: Always default to English for all your responses. Only reply in Romanian if the user explicitly asks a question or writes a prompt in Romanian. Keep your tone technical, concise, and helpful.",
+    "Language rules: Always reply in English (UK), regardless of the language used in the user's prompt. Use British spelling, date formats, and number formatting. Keep your tone technical, concise, and helpful.",
     "Keep responses concise and technically accurate. Use markdown formatting and bullet points where appropriate.",
     context ? `\n\nUser Navigation Context:\n${context}` : "",
     `\n\nLive Application State Context:\n${liveCtx}`,
   ].join("\n");
 
   const messages = [
-    { role: "system", content: systemPrompt ?? defaultSystem },
+    {
+      role: "system",
+      content: [
+        systemPrompt ?? defaultSystem,
+        "Always respond in English (UK), regardless of the language of the user's message. Use British spelling, date formats, and number formatting.",
+      ].join("\n"),
+    },
     { role: "user", content: prompt },
   ];
 
@@ -1296,7 +1302,7 @@ hermesRouter.post("/automl-insight", async (req: Request, res: Response) => {
     ``,
     `Algorithm: ${algorithm ?? "Unknown"}`,
     `Hyperparameters: ${hyp}`,
-    `Dataset size: ${datasetSize ? datasetSize.toLocaleString() + " samples" : "unknown"}`,
+    `Dataset size: ${datasetSize ? datasetSize.toLocaleString("en-GB") + " samples" : "unknown"}`,
     `Training time: ${trainingDurationMs ? (trainingDurationMs / 1000).toFixed(1) + "s" : "unknown"}`,
     ``,
     `Metrics:`,

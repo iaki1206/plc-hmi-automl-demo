@@ -137,7 +137,7 @@ export default function HaiDatasetExplorer() {
         experimentDescription:
           "HAI 21.03 evaluation run (row-level, window-aggregated).",
         sourceType: "hai",
-        runName: `HAI Detection · ${new Date().toLocaleString()}`,
+        runName: `HAI Detection · ${new Date().toLocaleString("en-GB")}`,
         algorithm: "Ensemble (RF + IF)",
         datasetName: "HAI 21.03 (test)",
         datasetHash: "hai:21.03:test",
@@ -304,7 +304,7 @@ export default function HaiDatasetExplorer() {
           <p className="text-muted-foreground mt-1">
             Real-world ICS security dataset —{" "}
             {overview
-              ? `${overview.totalRows?.toLocaleString()} sampled readings from ${overview.fileCount} files (2 train + 5 test)`
+              ? `${overview.totalRows?.toLocaleString("en-GB")} sampled readings from ${overview.fileCount} files (2 train + 5 test)`
               : "Loading real data from database…"}
           </p>
         </div>
@@ -331,19 +331,19 @@ export default function HaiDatasetExplorer() {
           {[
             {
               label: "Total Readings",
-              value: overview.totalRows?.toLocaleString(),
+              value: overview.totalRows?.toLocaleString("en-GB"),
               icon: Database,
               color: "text-primary",
             },
             {
               label: "Normal Readings",
-              value: overview.normalRows?.toLocaleString(),
+              value: overview.normalRows?.toLocaleString("en-GB"),
               icon: ShieldAlert,
               color: "text-emerald-400",
             },
             {
               label: "Attack Readings",
-              value: overview.attackRows?.toLocaleString(),
+              value: overview.attackRows?.toLocaleString("en-GB"),
               icon: AlertTriangle,
               color: "text-red-400",
             },
@@ -409,7 +409,7 @@ export default function HaiDatasetExplorer() {
                 <span className="text-muted-foreground">Start:</span>{" "}
                 <span className="text-foreground font-mono text-xs">
                   {overview.startTime
-                    ? new Date(overview.startTime).toLocaleString()
+                    ? new Date(overview.startTime).toLocaleString("en-GB")
                     : "—"}
                 </span>
               </div>
@@ -417,7 +417,7 @@ export default function HaiDatasetExplorer() {
                 <span className="text-muted-foreground">End:</span>{" "}
                 <span className="text-foreground font-mono text-xs">
                   {overview.endTime
-                    ? new Date(overview.endTime).toLocaleString()
+                    ? new Date(overview.endTime).toLocaleString("en-GB")
                     : "—"}
                 </span>
               </div>

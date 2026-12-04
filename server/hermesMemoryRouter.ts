@@ -73,7 +73,7 @@ ${msg}
         return {
           role: "assistant",
           content: response,
-          timestamp: new Date().toLocaleTimeString([], {
+          timestamp: new Date().toLocaleTimeString("en-GB", {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
@@ -86,7 +86,7 @@ ${msg}
         return {
           role: "assistant",
           content: "A critical error occurred while accessing Memory OS.",
-          timestamp: new Date().toLocaleTimeString([], {
+          timestamp: new Date().toLocaleTimeString("en-GB", {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",

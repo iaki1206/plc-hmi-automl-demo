@@ -311,7 +311,7 @@ export default function ComplianceDashboard() {
                   marginLeft: "auto",
                 }}
               >
-                Last assessed: {new Date(report.generatedAt).toLocaleString()}
+                Last assessed: {new Date(report.generatedAt).toLocaleString("en-GB")}
               </span>
             </div>
           )}

@@ -79,7 +79,7 @@ export default function AutonomousHardening() {
     setIsScanning(true);
     toast.info("Initiating Autonomous Hardening Scan...", {
       description:
-        "Analyzing network topology and DPI logs for vulnerabilities.",
+        "Analysing network topology and DPI logs for vulnerabilities.",
     });
 
     setTimeout(() => {
@@ -95,12 +95,12 @@ export default function AutonomousHardening() {
     setIsSyncing(true);
     toast.info("Connecting to CMMS (SAP PM)...", {
       description:
-        "Synchronizing physical maintenance schedules with virtual patches.",
+        "Synchronising physical maintenance schedules with virtual patches.",
     });
 
     setTimeout(() => {
       setIsSyncing(false);
-      toast.success("CMMS Synchronization Complete", {
+      toast.success("CMMS Synchronisation complete", {
         description: "Updated 5 pending physical patching tasks.",
       });
     }, 2000);

@@ -159,13 +159,13 @@ function calcRoi(input: RoiInput): {
   payback: number;
   roi: number;
 } {
-  const licenseCost = 35000; // Annual Hermes license
+  const licenceCost = 35000; // Annual Hermes licence
   const implementCost = 5000;
   const incidentSavings = input.incidentsPerYear * input.costPerIncident * 0.85; // 85% reduction with NeoFlame
   const fteSavings = input.fteSaved * input.analystSalary * 0.6; // 60% efficiency gain with XAI
-  const annual = incidentSavings + fteSavings - licenseCost;
+  const annual = incidentSavings + fteSavings - licenceCost;
   const threeYear = annual * 3 - implementCost;
-  const totalInvestment = licenseCost + implementCost;
+  const totalInvestment = licenceCost + implementCost;
   const payback = totalInvestment / Math.max(1, (annual + implementCost) / 12);
   return {
     annual: Math.round(annual),
@@ -176,7 +176,7 @@ function calcRoi(input: RoiInput): {
 }
 
 const fmt = (n: number, unit = "£") =>
-  unit === "£" ? `£${n.toLocaleString()}` : `${n}${unit}`;
+  unit === "£" ? `£${n.toLocaleString("en-GB")}` : `${n}${unit}`;
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function PerformanceBar({
@@ -283,7 +283,7 @@ export default function Whitepaper() {
               </h2>
               <p className="text-sm leading-relaxed text-slate-400">
                 To mitigate the high false-positive rates typical of anomaly
-                inference, Hermes utilizes the <strong>NeoFlame Ensemble</strong>
+                inference, Hermes utilises the <strong>NeoFlame Ensemble</strong>
                 architecture combined with the <strong>HAZOP Safety Physics Engine</strong>.
                 This architecture combines three distinct mathematical
                 approaches to validate every network packet:
@@ -553,7 +553,7 @@ export default function Whitepaper() {
                   </span>
                   <span style={{ color: "#fff", fontWeight: 700 }}>
                     {prefix}
-                    {(roi as any)[key].toLocaleString()}
+                    {(roi as any)[key].toLocaleString("en-GB")}
                   </span>
                 </div>
                 <input
@@ -581,7 +581,7 @@ export default function Whitepaper() {
                   label: "Annual Net Savings",
                   value: fmt(roiResult.annual),
                   color: roiResult.annual > 0 ? "#10b981" : "#ef4444",
-                  note: "After license cost",
+                  note: "After licence cost",
                 },
                 {
                   label: "3-Year Net Value",

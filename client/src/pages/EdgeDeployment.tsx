@@ -210,7 +210,7 @@ export default function EdgeDeployment() {
   const handleQuantizeReal = async () => {
     try {
       const result = await quantizeMutation.mutateAsync({});
-      toast.success("Real INT8 Quantization Complete", {
+      toast.success("Real INT8 quantisation complete", {
         description: `Model: ${result.model} | Reduction: ${result.memory_footprint_reduction}`,
       });
 
@@ -234,7 +234,7 @@ export default function EdgeDeployment() {
         return next;
       });
     } catch (err: any) {
-      toast.error("Quantization Failed", { description: err.message });
+      toast.error("Quantisation failed", { description: err.message });
     }
   };
 
@@ -400,8 +400,8 @@ export default function EdgeDeployment() {
               <Zap className="h-4 w-4" />
             )}
             {quantizeMutation.isPending
-              ? "Quantizing..."
-              : "Quantize Latest Model"}
+              ? "Quantising..."
+              : "Quantise latest model"}
           </Button>
           <Button
             variant="outline"

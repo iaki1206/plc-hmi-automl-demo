@@ -361,8 +361,8 @@ export default function Metrics() {
             </CardTitle>
             <CardDescription>
               {bestSession
-                ? `Confusion matrix for ${bestSession.algorithm} (${bestSession.totalSamples?.toLocaleString() ?? "600"} samples)`
-                : "Confusion Matrix Visualization (Total Samples: 600)"}
+                ? `Confusion matrix for ${bestSession.algorithm} (${bestSession.totalSamples?.toLocaleString("en-GB") ?? "600"} samples)`
+                : "Confusion matrix visualisation (total samples: 600)"}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -614,7 +614,7 @@ export default function Metrics() {
                             {s.f1Score != null ? s.f1Score.toFixed(3) : "—"}
                           </td>
                           <td className="p-3 font-mono text-xs">
-                            {s.totalSamples?.toLocaleString() ?? "—"}
+                            {s.totalSamples?.toLocaleString("en-GB") ?? "—"}
                           </td>
                           <td className="p-3 text-xs text-muted-foreground">
                             {dur}

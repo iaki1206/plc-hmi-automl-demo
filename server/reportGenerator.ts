@@ -93,7 +93,7 @@ export function generateMarkdownReport(data: ReportData): string {
 
 **Generated:** ${timestamp}  
 **Dataset:** ${data.dataset_info.name}  
-**Total Samples:** ${data.dataset_info.total_samples.toLocaleString()}
+**Total Samples:** ${data.dataset_info.total_samples.toLocaleString("en-GB")}
 
 ---
 
