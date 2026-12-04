@@ -39,6 +39,9 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import type { HazopNode } from "../../../server/hazopEngine";
+
+type ActiveHazopNode = HazopNode & { active: boolean };
 
 // Basic Types based on backend telemetry
 interface OtMemoryRegion {
@@ -100,7 +103,29 @@ const INITIAL_HAZOP = [
 export default function ProcessSafety() {
   const [searchTerm, setSearchTerm] = useState("");
   const [telemetry, setTelemetry] = useState<OtTelemetrySnapshot | null>(null);
+  const [chartData, setChartData] = useState<
+    Array<{
+      time: string;
+      cyberRisk: number;
+      safetyRisk: number;
+      combined: number;
+    }>
+  >([]);
+  const [hazopNodes, setHazopNodes] = useState<ActiveHazopNode[]>([]);
+  const { data: serverHazopNodes, isLoading: isHazopLoading } =
+    trpc.hazop.getNodes.useQuery();
   const { latestByPlc, connected, sendSafetyCommand } = usePlcTelemetry();
+
+  useEffect(() => {
+    if (!serverHazopNodes) return;
+    setHazopNodes(current => {
+      const activeById = new Map(current.map(node => [node.id, node.active]));
+      return serverHazopNodes.map(node => ({
+        ...node,
+        active: activeById.get(node.id) ?? false,
+      }));
+    });
+  }, [serverHazopNodes]);
 
   useEffect(() => {
     // Initialize default chart data
