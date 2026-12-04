@@ -687,6 +687,13 @@ export default function Home() {
                     {criticalIncidents}
                   </span>
                 </div>
+                <Link
+                  href="/incidents"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                  aria-label="View incident details"
+                >
+                  View incident details <ArrowRight className="h-3 w-3" />
+                </Link>
                 <p className="text-[10px] text-muted-foreground mt-1 italic">
                   {isLiveAndEmpty
                     ? "Awaiting telemetry data"

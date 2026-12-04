@@ -934,7 +934,10 @@ export default function Traffic() {
             Live Traffic Analysis
           </h1>
           <p className="text-muted-foreground mt-1">
-            Real-time packet inspection and protocol analysis.
+            Interactive traffic simulation using synthetic sample packets. This page does not capture traffic from your network; live capture requires a configured sensor.
+          </p>
+          <p className="mt-2 inline-flex rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-300">
+            SIMULATION — packets are generated in this browser; no network packets are captured.
           </p>
         </div>
         <div className="flex gap-2">
@@ -974,7 +977,7 @@ export default function Traffic() {
             ) : (
               <Play className="h-4 w-4 fill-current" />
             )}
-            {isSimulating ? "Stop Capture" : "Start Capture"}
+            {isSimulating ? "Stop Simulation" : "Start Traffic Simulation"}
           </Button>
         </div>
       </div>

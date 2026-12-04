@@ -38,7 +38,7 @@ export default function Product() {
         <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-lg mb-6 flex items-center gap-3">
           <CheckCircle className="w-5 h-5 text-emerald-400" />
           <p className="m-0 text-emerald-400 font-bold text-sm">
-            NeoFlame research prototype — interactive features vary by data source
+            Research prototype — interactive pages may use synthetic or replayed data; a green check does not mean production-ready or independently validated.
           </p>
         </div>
 
@@ -301,7 +301,7 @@ export default function Product() {
             </CardHeader>
             <CardContent className="flex-1 flex flex-col">
               <ul className="text-slate-300 text-sm space-y-3 mb-8 text-left flex-1">
-                <li>✅ Early access to new parsers</li>
+                <li>✅ Early access to protocol parsers: software that turns protocol messages into readable fields, such as OPC-UA tags</li>
                 <li>✅ Direct deployment support</li>
                 <li>✅ Co-development of playbooks</li>
                 <li>✅ Requires 3-month commitment</li>
@@ -344,8 +344,7 @@ export default function Product() {
           <CardContent className="p-6 md:p-8">
             <p className="text-slate-300 mb-6">
               I am actively looking for{" "}
-              <span className="text-emerald-400">industrial partners</span> to pilot the Hermes
-              framework in live, non-critical production environments to gather
+              <span className="text-emerald-400">industrial research partners</span> to evaluate the NeoFlame prototype in non-critical environments, subject to an agreed pilot scope, to gather
               real-world telemetry and harden the platform.
             </p>
 
