@@ -231,6 +231,7 @@ export const trafficLogs = mysqlTable(
     sourcePort: int("sourcePort"),
     destinationPort: int("destinationPort"),
     protocol: varchar("protocol", { length: 50 }).notNull(),
+    source: varchar("source", { length: 20 }).default("unknown").notNull(),
     functionCode: varchar("functionCode", { length: 100 }), // ICS function code name
     registerAddress: int("registerAddress"),
     packetSize: int("packetSize"),
