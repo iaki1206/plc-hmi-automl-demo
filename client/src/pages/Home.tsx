@@ -1,5 +1,4 @@
-µ¨¥zºè¯
-â¶)à²Ö§uªÝ¢ëiºÐk¢G§¦*^import { useAuth } from "@/_core/hooks/useAuth";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
   Card,
@@ -303,8 +302,7 @@ export default function Home() {
       if (reconnectTimer != null) return;
       const base = 500;
       const max = 15000;
-      const deµ¨¥zºè¯
-â¶)à²Ö§uªÝ¢ëiºÐk¢G§¦*^lay = Math.min(max, base * 2 ** Math.min(attempt, 6));
+      const delay = Math.min(max, base * 2 ** Math.min(attempt, 6));
       const jitter = Math.floor(Math.random() * 250);
       reconnectTimer = window.setTimeout(() => {
         reconnectTimer = null;
@@ -530,8 +528,7 @@ export default function Home() {
                   About the Author
                 </Link>
                 <div className="h-3 w-px bg-slate-700" />
-                <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest"µ¨¥zºè¯
-â¶)à²Ö§uªÝ¢ëiºÐk¢G§¦*^>
+                <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
                   Benchmark:{" "}
                   <span className="text-emerald-400 font-bold">
                     99.48% Accuracy (HAI 21.03)
@@ -713,8 +710,7 @@ export default function Home() {
                       {displayThroughput}
                     </h3>
                     <span className="text-xs text-muted-foreground font-medium">
-                     µ¨¥zºè¯
-â¶)à²Ö§uªÝ¢ëiºÐk¢G§¦*^ Mbps
+                      Mbps
                     </span>
                   </div>
                 </div>
@@ -884,8 +880,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-                  <span className="text-xs text-indigo-400 font-bold group-hover:underline flex itemsµ¨¥zºè¯
-â¶)à²Ö§uªÝ¢ëiºÐk¢G§¦*^-center gap-1">
+                  <span className="text-xs text-indigo-400 font-bold group-hover:underline flex items-center gap-1">
                     [Open Sandbox]
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 text-indigo-400 transform group-hover:translate-x-1 transition-transform" />
