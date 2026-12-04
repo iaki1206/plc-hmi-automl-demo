@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("Cyber-Physical Protection Centre navigation flow E2E test", async ({
+test("NeoFlame dashboard navigation flow E2E test", async ({
   page,
 }) => {
   // Auto-login programmatically
@@ -29,7 +29,7 @@ test("Cyber-Physical Protection Centre navigation flow E2E test", async ({
 
   // Verify dashboard header is present
   const header = page.locator("h1");
-  await expect(header).toContainText("Cyber-Physical Protection Centre");
+  await expect(header).toContainText("NeoFlame Dashboard");
 
   // 2. Click the Digital Twin Card to Navigate to /digital-twin
   // Find Card 1: Digital Twin
