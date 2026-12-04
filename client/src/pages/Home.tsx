@@ -117,6 +117,7 @@ export default function Home() {
   // Fetch new dashboard metrics
   const { data: trafficMetrics } =
     trpc.dashboard.trafficMetrics.useQuery(undefined);
+  const { data: sensorStatus } = trpc.traffic.sensorStatus.useQuery(undefined, { refetchInterval: 5000 });
   const { data: anomalyTrend } = trpc.dashboard.anomalyTrend.useQuery();
   const { data: protocolDist } = trpc.dashboard.protocolDistribution.useQuery();
   const { data: trk25Metrics } =
@@ -448,12 +449,9 @@ export default function Home() {
   } else {
     // Live mode - favor exact WS stats if available
     displayPPS = Math.max(0.1, basePPS).toFixed(1);
-    displayLatency =
-      trafficMetrics?.avgLatency?.toString() === "0.00"
-        ? "2.40"
-        : (trafficMetrics?.avgLatency?.toString() ?? "2.40");
+    displayLatency = trafficMetrics?.source === "sensor" ? "—" : trafficMetrics?.avgLatency?.toString() === "0.00" ? "2.40" : (trafficMetrics?.avgLatency?.toString() ?? "2.40");
     displayThroughput =
-      stats?.throughput !== undefined
+      trafficMetrics?.source === "sensor" ? Number(trafficMetrics.currentThroughput).toFixed(2) : stats?.throughput !== undefined
         ? stats.throughput.toString()
         : trafficMetrics?.currentThroughput === 0 ||
             trafficMetrics?.currentThroughput == null
@@ -546,7 +544,7 @@ export default function Home() {
             </h1>
             <div className="flex items-center gap-3 mt-1">
               <p className="text-muted-foreground">
-                Research dashboard for industrial control system (ICS) security. Choose a data source below: live capture requires a configured sensor; demo modes replay sample data.
+                Research dashboard for industrial control system (ICS) security. Demo modes replay sample data. Real traffic requires a passive probe connected to an authorised SPAN/TAP feed. {sensorStatus?.connected ? "A sensor is connected; traffic metrics use its recent packets." : "No real traffic sensor is connected."}
               </p>
               <div className="h-1 w-1 bg-slate-700 rounded-full" />
               <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
