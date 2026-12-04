@@ -100,6 +100,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     null
   );
   const activeThreats = activeThreatsLive ?? stats?.activeIncidents ?? 0;
+  const criticalIncidents = stats?.criticalIncidents ?? 0;
+  const overviewStatus = !stats
+    ? "CONNECTING TO TELEMETRY"
+    : criticalIncidents > 0
+      ? "CRITICAL INCIDENTS DETECTED"
+      : activeThreats > 0
+        ? "ACTIVE INCIDENTS DETECTED"
+        : stats.totalAssets > 0
+          ? "NO ACTIVE INCIDENTS"
+          : "AWAITING TELEMETRY";
+  const overviewStatusTone =
+    criticalIncidents > 0 || activeThreats > 0
+      ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
+      : stats?.totalAssets
+        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+        : "border-slate-500/30 bg-slate-500/10 text-slate-300";
 
   const [researchBannerDismissed, setResearchBannerDismissed] = useState(false);
   const [bellRead, setBellRead] = useState(false);
@@ -418,9 +434,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="px-4 py-3 border-b border-border">
-          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-300">
-              ALL SYSTEMS OPERATIONAL
+          <div className={cn("rounded-md border px-3 py-2", overviewStatusTone)}>
+            <div className="text-[10px] font-mono uppercase tracking-widest">
+              {overviewStatus}
             </div>
           </div>
         </div>
@@ -648,7 +664,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 title="Hermes Agent (Ollama LLM) connection status"
               >
                 <Brain className="w-3.5 h-3.5" />
-                <span>HERMES: {hermesStatus?.isOllamaActive ? 'ACTIVE' : 'INACTIVE'}</span>
+                <span>HERMES AI COPILOT: {hermesStatus?.isOllamaActive ? 'ACTIVE' : 'INACTIVE'}</span>
               </div>
               <span className="mx-2 text-border">|</span>
               <OperationModeToggle />
@@ -868,7 +884,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
               <div className="mt-12 pt-6 border-t border-white/5 text-center text-xs text-slate-500">
                 <p>
-                  © 2026 Hermes — Research Project by Cristian Iacob |
+                  © 2026 NeoFlame — Research Project by Cristian Iacob |
                   <Link href="/research" className="hover:text-slate-300 ml-2">
                     Research
                   </Link>{" "}
