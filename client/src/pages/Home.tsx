@@ -249,7 +249,7 @@ export default function Home() {
   const startDemoMutation = trpc.demo.startDemoMode.useMutation({
     onSuccess: () => {
       toast.success(
-        "Demo Mode started! Simulating eBPF traffic (1Hz replay) and running TRK25 inference."
+        "Demo replay started: sample telemetry is being replayed at 1 sample/sec and TRK25 inference is running. No live network packets are captured."
       );
       void refetchDemoMode();
       utils.dashboard.stats.invalidate();
@@ -266,18 +266,6 @@ export default function Home() {
   });
 
   const { data: vulnerabilities } = trpc.assets.vulnerabilities.useQuery();
-
-  // Auto-trigger Start Demo Mode if the dashboard/database is empty
-  useEffect(() => {
-    if (statsLoading || demoModeActive === undefined) return;
-    if (
-      !demoModeActive &&
-      stats &&
-      (!stats.totalAssets || stats.totalAssets === 0)
-    ) {
-      startDemoMutation.mutate();
-    }
-  }, [statsLoading, demoModeActive, stats]);
 
   const { data: offlineContext } =
     trpc.dashboard.offlineAssetContext.useQuery();
@@ -410,10 +398,10 @@ export default function Home() {
   // Calculate system health using rigorous mathematical weighted formula from backend
   const assetHealthPercent =
     totalAssets > 0 ? Math.round((onlineAssets / totalAssets) * 100) : 0;
-  const threatImpact = Math.min(activeThreats * 5, 30); // Max 30% impact
+  const threatImpact = Math.min(activeThreats * 10 + criticalIncidents * 20, 90); // Reflect active and critical incidents in the demo score
   const systemHealth =
     mode === "live"
-      ? (stats?.systemIntegrityScore ?? 0)
+      ? Math.max((stats?.systemIntegrityScore ?? assetHealthPercent) - threatImpact, 0)
       : Math.max(assetHealthPercent - threatImpact, 0);
 
   const [uptimeStr, setUptimeStr] = useState("00d 00h 00m 00s");
@@ -469,9 +457,9 @@ export default function Home() {
         ? stats.throughput.toString()
         : trafficMetrics?.currentThroughput === 0 ||
             trafficMetrics?.currentThroughput == null
-          ? "45.20"
+          ? "0.00"
           : trafficMetrics.currentThroughput.toString();
-    if (displayPPS === "0.1") displayPPS = "1250.0"; // Fallback realistic PPS
+    if (displayPPS === "0.1") displayPPS = "0.0"; // Show zero when no packets have been captured
   }
 
   // Simulated live values for Digital Twin preview
@@ -515,22 +503,18 @@ export default function Home() {
                 </Badge>
               </div>
               <p className="text-sm md:text-md text-slate-300 leading-relaxed max-w-4xl">
-                Traditional OT security vendors treat network telemetry in
-                isolation, often resulting in excessive false positives.
-                <span className="font-bold text-white"> Hermes </span>{" "}
-                transforms detection by fusing
+                <span className="font-bold text-white">NeoFlame</span> is a
+                Master's research project exploring process-aware security for
+                industrial control systems. Its prototype combines{" "}
                 <span className="text-indigo-400 font-semibold underline decoration-indigo-500/30 decoration-2 underline-offset-4">
-                  {" "}
-                  ML-based anomaly detection{" "}
+                  ML-based anomaly detection
                 </span>{" "}
-                with
+                with{" "}
                 <span className="text-rose-400 font-semibold underline decoration-rose-500/30 decoration-2 underline-offset-4">
-                  {" "}
-                  HAZOP/LOPA safety correlations
+                  HAZOP/LOPA process-safety rules
                 </span>
-                . I alert only when a network anomaly threatens the physical
-                process safety bounds — eliminating "white noise" and focusing
-                SOC response on real cyber-physical consequences.
+                . It is not a commercially validated or production-ready
+                security product. Hermes is the AI copilot module within NeoFlame.
               </p>
               <div className="flex items-center gap-4 pt-1">
                 <Link
@@ -539,6 +523,9 @@ export default function Home() {
                 >
                   <FlaskConical className="w-3.5 h-3.5" /> Read the Paper{" "}
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                </Link>
+                <Link href="/about" className="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors uppercase tracking-wider">
+                  About the Author
                 </Link>
                 <div className="h-3 w-px bg-slate-700" />
                 <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
@@ -555,12 +542,11 @@ export default function Home() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl font-display font-bold text-white tracking-tight">
-              Cyber-Physical Protection Centre
+              NeoFlame Dashboard
             </h1>
             <div className="flex items-center gap-3 mt-1">
               <p className="text-muted-foreground">
-                Active monitoring and response orchestration for industrial
-                assets.
+                Research dashboard for industrial control system (ICS) security. Choose a data source below: live capture requires a configured sensor; demo modes replay sample data.
               </p>
               <div className="h-1 w-1 bg-slate-700 rounded-full" />
               <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
@@ -705,8 +691,8 @@ export default function Home() {
                   {isLiveAndEmpty
                     ? "Awaiting telemetry data"
                     : activeThreats === 0
-                      ? "Network integrity verified"
-                      : "Immediate intervention required"}
+                      ? "No active incidents in the selected data source"
+                      : "Active incidents detected in the selected data source"}
                 </p>
               </div>
             </CardContent>

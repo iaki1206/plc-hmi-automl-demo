@@ -26,10 +26,10 @@ export default function Product() {
       <header className="text-center space-y-4 mb-8">
         <h1 className="text-4xl font-display font-bold tracking-tight text-white flex justify-center items-center gap-3">
           <Zap className="w-8 h-8 text-rose-500" />
-          Product Offerings
+          NeoFlame Research Preview
         </h1>
         <p className="text-xl text-muted-foreground">
-          From academic research to production-ready enterprise protection.
+          NeoFlame is a research prototype exploring process-aware detection for industrial control systems. Features shown here have different maturity levels and are not a commercial production offering.
         </p>
       </header>
 
@@ -38,12 +38,12 @@ export default function Product() {
         <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-lg mb-6 flex items-center gap-3">
           <CheckCircle className="w-5 h-5 text-emerald-400" />
           <p className="m-0 text-emerald-400 font-bold text-sm">
-            Hermes Engine v1.0 — Research Preview (Available Now)
+            NeoFlame research prototype — interactive features vary by data source
           </p>
         </div>
 
         <h2 className="text-2xl font-bold text-white mb-6 border-b border-rose-500/30 pb-2">
-          Available Features
+          Prototype capabilities
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card className="bg-slate-900/60 border-white/10">
@@ -208,7 +208,7 @@ export default function Product() {
       {/* Roadmap */}
       <section id="roadmap">
         <h2 className="text-2xl font-bold text-white mb-6 border-b border-rose-500/30 pb-2">
-          🗓️ Roadmap 2026-2027
+          🗓️ Research roadmap (indicative)
         </h2>
 
         <div className="relative pl-8 space-y-8">
@@ -233,7 +233,7 @@ export default function Product() {
             </h4>
             <p className="text-slate-300 text-sm">
               ✅ AutoML training pipeline | ✅ Data Ingestion Engine | ✅ DNP3
-              protocol support | ✅ OPC-UA parser | ✅ Process Safety HAZOP
+              protocol support | ✅ OPC-UA parser (protocol-specific software that decodes OPC-UA messages into usable fields) | ✅ Process Safety HAZOP
               engine | ✅ Zero-Trust conduit controls
             </p>
           </div>

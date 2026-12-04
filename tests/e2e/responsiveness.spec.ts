@@ -35,7 +35,7 @@ test.describe("Responsive Layout & Touch Targets E2E tests", () => {
     // Check dashboard header
     console.log("iPad Test Current URL:", page.url());
     const header = page.locator("h1");
-    await expect(header).toContainText("Cyber-Physical Protection Centre");
+    await expect(header).toContainText("NeoFlame Dashboard");
 
     // Take screenshot for thesis appendix
     await page.screenshot({ path: "./docs/screenshots/tablet_landscape.png" });
