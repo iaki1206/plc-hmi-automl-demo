@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+const port = new URL(baseURL).port || "3000";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
@@ -11,7 +14,7 @@ export default defineConfig({
   },
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -23,9 +26,10 @@ export default defineConfig({
   ],
   webServer: {
     command: "npx tsx server/_core/index.ts",
-    url: "http://localhost:3000/health",
+    url: `${baseURL}/health`,
     env: {
       NODE_ENV: "development",
+      PORT: port,
       SKIP_VITE_MIDDLEWARE: "0",
       ALLOW_INSECURE_NOAUTH: "1",
     },
