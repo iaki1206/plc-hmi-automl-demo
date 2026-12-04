@@ -249,7 +249,7 @@ export default function Home() {
   const startDemoMutation = trpc.demo.startDemoMode.useMutation({
     onSuccess: () => {
       toast.success(
-        "Demo Mode started! Simulating eBPF traffic (1Hz replay) and running TRK25 inference."
+        "Demo replay started: sample telemetry is being replayed at 1 sample/sec and TRK25 inference is running. No live network packets are captured."
       );
       void refetchDemoMode();
       utils.dashboard.stats.invalidate();
@@ -525,6 +525,9 @@ export default function Home() {
                 >
                   <FlaskConical className="w-3.5 h-3.5" /> Read the Paper{" "}
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                </Link>
+                <Link href="/about" className="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors uppercase tracking-wider">
+                  About the Author
                 </Link>
                 <div className="h-3 w-px bg-slate-700" />
                 <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
