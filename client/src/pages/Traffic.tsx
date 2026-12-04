@@ -145,6 +145,8 @@ export default function Traffic() {
 
   const calculateShap = trpc.shap.calculateValues.useMutation();
   const explainLime = trpc.lime.explainLocal.useMutation();
+  const { data: sensorStatus } = trpc.traffic.sensorStatus.useQuery(undefined, { refetchInterval: 5000 });
+  const { data: sensorPackets } = trpc.traffic.sensorRecent.useQuery({ limit: 50 }, { refetchInterval: 2000 });
 
   const clipToResearchMutation = trpc.research.create.useMutation({
     onSuccess: () => {
@@ -982,6 +984,8 @@ export default function Traffic() {
         </div>
       </div>
 
+      <Card><CardHeader><CardTitle>Passive sensor connection</CardTitle><CardDescription>{sensorStatus?.connected ? `${sensorStatus.packetsLastMinute} real packet metadata records in the last minute.` : sensorStatus?.configured ? "The server is ready for the passive Linux probe." : "Sensor ingestion is disabled until NEOFLAME_SENSOR_API_KEY is configured."} <a href="https://github.com/iaki1206/plc-hmi-automl-demo/blob/main/docs/passive-sensor.md" target="_blank" rel="noreferrer">Setup guide</a></CardDescription></CardHeader></Card>
+      <Card><CardHeader><CardTitle>REAL SENSOR PACKETS — METADATA ONLY</CardTitle><CardDescription>Payloads are not sent and packets are not yet processed by TRK25.</CardDescription></CardHeader><CardContent className="overflow-x-auto"><table className="w-full text-xs"><thead><tr><th>TIME</th><th>SOURCE</th><th>DESTINATION</th><th>PROTOCOL</th><th>LENGTH</th></tr></thead><tbody>{(sensorPackets??[]).slice(0,20).map(p=><tr key={p.id}><td>{new Date(p.timestamp).toLocaleTimeString("en-GB")}</td><td>{p.sourceIp}:{p.sourcePort}</td><td>{p.destinationIp}:{p.destinationPort}</td><td>{p.protocol}</td><td>{p.packetSize} B</td></tr>)}{!sensorPackets?.length&&<tr><td colSpan={5}>No real sensor packets received.</td></tr>}</tbody></table></CardContent></Card>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Traffic Controls - Enterprise Grade */}
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20 h-fit">
