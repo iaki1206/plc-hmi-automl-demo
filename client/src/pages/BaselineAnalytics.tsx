@@ -133,7 +133,7 @@ export default function BaselineAnalytics() {
             Baseline Analytics
           </h1>
           <p className="text-muted-foreground mt-1">
-            Matrice 49 baseline (7 metrici x 7 protocoale) — date reale din traficul scanat
+            Baseline matrix (7 metrics × 7 protocols). Values are calculated from available captured or ingested data; empty cells mean no data is available.
           </p>
         </div>
         <div className="flex gap-2">
@@ -157,7 +157,7 @@ export default function BaselineAnalytics() {
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
         <CardHeader>
           <CardTitle>Filter Options</CardTitle>
-          <CardDescription>Filtreaza matricea dupa metric sau protocol</CardDescription>
+          <CardDescription>Filter the matrix by metric or protocol</CardDescription>
         </CardHeader>
         <CardContent className="flex gap-4">
           <div className="flex-1">
@@ -211,11 +211,9 @@ export default function BaselineAnalytics() {
           <CardContent className="flex items-center gap-3 py-6">
             <AlertCircle className="h-5 w-5 text-yellow-400 shrink-0" />
             <div>
-              <p className="font-medium text-yellow-300">Nu exista date de baseline</p>
+              <p className="font-medium text-yellow-300">No baseline data available</p>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Baseline-urile se calculeaza automat la pornire si zilnic la miezul noptii
-                din datele din trk25_features si traffic_logs.
-                Asigura-te ca aplicatia a scanat trafic in ultimele 7 zile.
+                Baselines are calculated from available records in trk25_features and traffic_logs. Start a demo replay or connect a configured sensor and ingest traffic to populate this view.
               </p>
             </div>
           </CardContent>
@@ -228,7 +226,7 @@ export default function BaselineAnalytics() {
           <CardHeader>
             <CardTitle>Baseline Matrix Heatmap</CardTitle>
             <CardDescription>
-              Valori medii pe 7 zile din date reale — click pe o celula pentru detalii
+              Seven-day averages from available records. Select a populated cell to view details.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -272,7 +270,7 @@ export default function BaselineAnalytics() {
                             title={
                               hasData
                                 ? `Avg: ${avg.toFixed(4)} | StdDev: ${stdDev.toFixed(4)} | n=${cell?.sampleCount}`
-                                : "Fara date"
+                                : "No data"
                             }
                           >
                             {hasData ? (
@@ -310,11 +308,11 @@ export default function BaselineAnalytics() {
             {/* Legend */}
             <div className="mt-6 flex flex-wrap items-center gap-6 justify-center">
               {[
-                { bg: "bg-green-900/50", label: "<5% CV (Stabil)" },
-                { bg: "bg-yellow-900/50", label: "5-15% CV (Usor)" },
-                { bg: "bg-orange-900/50", label: "15-30% CV (Moderat)" },
-                { bg: "bg-red-900/50", label: ">30% CV (Ridicat)" },
-                { bg: "bg-gray-800/60", label: "Fara date" },
+                { bg: "bg-green-900/50", label: "<5% CV (Stable)" },
+                { bg: "bg-yellow-900/50", label: "5-15% CV (Low)" },
+                { bg: "bg-orange-900/50", label: "15-30% CV (Moderate)" },
+                { bg: "bg-red-900/50", label: ">30% CV (High)" },
+                { bg: "bg-gray-800/60", label: "No data" },
               ].map(({ bg, label }) => (
                 <div key={label} className="flex items-center gap-2">
                   <div className={`w-4 h-4 ${bg} border border-border`} />
@@ -331,10 +329,10 @@ export default function BaselineAnalytics() {
         <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
           <CardHeader>
             <CardTitle>
-              Detaliu: {selectedMetric} &mdash; {selectedProtocol}
+              Details: {selectedMetric} &mdash; {selectedProtocol}
             </CardTitle>
             <CardDescription>
-              Valoarea curenta (ultima ora) vs. baseline stocat (rolling 7 zile)
+              Current value (last hour) compared with the stored rolling seven-day baseline
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -359,7 +357,7 @@ export default function BaselineAnalytics() {
                     <p className="text-sm text-muted-foreground">Valoare Curenta (1h)</p>
                     <p className="text-2xl font-bold font-mono">
                       {cellDetail.sampleCount === 0 ? (
-                        <span className="text-muted-foreground text-base italic">Fara trafic recent</span>
+                        <span className="text-muted-foreground text-base italic">No recent traffic</span>
                       ) : cellDetail.currentValue < 1 ? (
                         cellDetail.currentValue.toFixed(6)
                       ) : (
@@ -407,25 +405,25 @@ export default function BaselineAnalytics() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Esantioane (1h)</p>
+                    <p className="text-sm text-muted-foreground">Samples (1h)</p>
                     <p className="text-sm font-medium">
-                      {cellDetail.sampleCount.toLocaleString()} pachete
+                      {cellDetail.sampleCount.toLocaleString()} records
                     </p>
                   </div>
                   <div className="col-span-2">
-                    <p className="text-sm text-muted-foreground">Baseline calculat la</p>
+                    <p className="text-sm text-muted-foreground">Baseline calculated at</p>
                     <p className="text-sm font-medium">
                       {cellDetail.calculatedAt
                         ? new Date(cellDetail.calculatedAt).toLocaleString("ro-RO")
-                        : "Niciodata"}
+                        : "Never"}
                     </p>
                   </div>
                   <div className="col-span-2">
-                    <p className="text-sm text-muted-foreground">Sursa date</p>
+                    <p className="text-sm text-muted-foreground">Data source</p>
                     <p className="text-sm font-medium">
                       {cellDetail.dataSource ? (
                         <span className={cellDetail.dataSource.includes("training") ? "text-amber-400" : "text-green-400"}>
-                          {cellDetail.dataSource.includes("training") ? "Date antrenament (ingested_records)" : "Trafic live (trk25_features / traffic_logs)"}
+                          {cellDetail.dataSource.includes("training") ? "Training data (ingested_records)" : "Captured traffic (trk25_features / traffic_logs)"}
                         </span>
                       ) : (
                         <span className="text-muted-foreground italic">Necunoscut</span>
@@ -441,7 +439,7 @@ export default function BaselineAnalytics() {
             ) : (
               <div className="flex items-center gap-2 text-muted-foreground">
                 <AlertCircle className="h-4 w-4" />
-                <span className="text-sm">Nu exista date pentru aceasta celula.</span>
+                <span className="text-sm">No data is available for this cell.</span>
               </div>
             )}
           </CardContent>
