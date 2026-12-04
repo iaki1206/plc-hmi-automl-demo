@@ -267,7 +267,7 @@ export default function Home() {
 
   const { data: vulnerabilities } = trpc.assets.vulnerabilities.useQuery();
 
-    const { data: offlineContext } =
+  const { data: offlineContext } =
     trpc.dashboard.offlineAssetContext.useQuery();
   const { data: correlationData } = trpc.dashboard.otIcsCorrelation.useQuery();
 
@@ -401,7 +401,7 @@ export default function Home() {
   const threatImpact = Math.min(activeThreats * 10 + criticalIncidents * 20, 90); // Reflect active and critical incidents in the demo score
   const systemHealth =
     mode === "live"
-      ? (stats?.systemIntegrityScore ?? 0)
+      ? Math.max((stats?.systemIntegrityScore ?? assetHealthPercent) - threatImpact, 0)
       : Math.max(assetHealthPercent - threatImpact, 0);
 
   const [uptimeStr, setUptimeStr] = useState("00d 00h 00m 00s");
@@ -503,20 +503,18 @@ export default function Home() {
                 </Badge>
               </div>
               <p className="text-sm md:text-md text-slate-300 leading-relaxed max-w-4xl">
-                Traditional OT security vendors treat network telemetry in
-                isolation, often resulting in excessive false positives.
-                <span className="font-bold text-white"> NeoFlame </span>{" "}
-                is a Master's research project exploring detection by combining
+                <span className="font-bold text-white">NeoFlame</span> is a
+                Master's research project exploring process-aware security for
+                industrial control systems. Its prototype combines{" "}
                 <span className="text-indigo-400 font-semibold underline decoration-indigo-500/30 decoration-2 underline-offset-4">
-                  {" "}
-                  ML-based anomaly detection{" "}
+                  ML-based anomaly detection
                 </span>{" "}
-                with
+                with{" "}
                 <span className="text-rose-400 font-semibold underline decoration-rose-500/30 decoration-2 underline-offset-4">
-                  {" "}
-                  HAZOP/LOPA safety correlations
+                  HAZOP/LOPA process-safety rules
                 </span>
-                . The research prototype combines machine-learning anomaly detection with process-safety rules. It is not a commercially validated or production-ready security product. Hermes is the AI copilot module within NeoFlame.
+                . It is not a commercially validated or production-ready
+                security product. Hermes is the AI copilot module within NeoFlame.
               </p>
               <div className="flex items-center gap-4 pt-1">
                 <Link
