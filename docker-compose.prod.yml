@@ -33,6 +33,7 @@ services:
       - OLLAMA_MODEL=qwen2.5-coder:1.5b
       - HERMES_MODEL=qwen2.5-coder:1.5b
       - HERMES_EMBED_MODEL=nomic-embed-text
+      - NEOFLAME_SENSOR_API_KEY=${NEOFLAME_SENSOR_API_KEY:-}
       # Memory-OS (Qdrant — serviciu intern Docker)
       - QDRANT_URL=http://qdrant:6333
       # Cache / Queue (Redis — serviciu intern Docker)

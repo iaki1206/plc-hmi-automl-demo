@@ -10,6 +10,7 @@ import {
   router,
 } from "../_core/trpc";
 import { z } from "zod";
+import { getSensorConnectionStatus } from "../sensorTelemetry";
 import * as db from "../db";
 import * as correlation from "../correlationAnalysis";
 import * as evaluation from "../evaluationMetrics";
@@ -50,6 +51,10 @@ import { startDemoMode, stopDemoMode, isDemoActive } from "../demoMode";
 import { otpStore, SERVER_START_TIME, emitActiveThreatsUpdate } from './shared';
 
 export const trafficInlineRouter = router({
+    sensorStatus: publicProcedure.query(() => getSensorConnectionStatus()),
+    sensorRecent: protectedProcedure
+      .input(z.object({ limit: z.number().int().min(1).max(200).default(50) }))
+      .query(async ({ input }) => db.getRecentSensorTrafficLogs(input.limit)),
     recent: protectedProcedure
       .input(z.object({ limit: z.number().optional() }))
       .query(async ({ input }) => {

@@ -520,6 +520,19 @@ export async function getRecentTrafficLogs(limit: number = 100) {
     .limit(limit);
 }
 
+export async function getRecentSensorTrafficLogs(limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(trafficLogs).where(eq(trafficLogs.source, "sensor")).orderBy(desc(trafficLogs.timestamp)).limit(Math.min(Math.max(limit, 1), 200));
+}
+
+export async function createTrafficLogsBatch(logs: InsertTrafficLog[]) {
+  if (!logs.length) return;
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(trafficLogs).values(logs);
+}
+
 export async function getAnomalousTraffic(limit: number = 50) {
   const db = await getDb();
   if (!db) return [];
@@ -753,6 +766,12 @@ export async function getDashboardTrafficMetrics() {
   const lastMinute = new Date(now - 60_000);
   const lastHour = new Date(now - 60 * 60_000);
   const lastDay = new Date(now - 24 * 60 * 60_000);
+  const [recentSensorPackets] = await drizzleDb
+    .select({ count: sql<number>`count(*)` })
+    .from(trafficLogs)
+    .where(and(eq(trafficLogs.source, "sensor"), gte(trafficLogs.timestamp, lastMinute)));
+  const sensorIsActive = Number(recentSensorPackets?.count ?? 0) > 0;
+  const sourceFilter = sensorIsActive ? eq(trafficLogs.source, "sensor") : undefined;
 
   const [
     [lastDayTotal],
@@ -764,17 +783,18 @@ export async function getDashboardTrafficMetrics() {
     drizzleDb
       .select({ count: sql<number>`count(*)` })
       .from(trafficLogs)
-      .where(gte(trafficLogs.timestamp, lastDay)),
+      .where(and(gte(trafficLogs.timestamp, lastDay), sourceFilter)),
     drizzleDb
       .select({ count: sql<number>`count(*)` })
       .from(trafficLogs)
-      .where(gte(trafficLogs.timestamp, lastHour)),
+      .where(and(gte(trafficLogs.timestamp, lastHour), sourceFilter)),
     drizzleDb
       .select({ count: sql<number>`count(*)` })
       .from(trafficLogs)
       .where(
         and(
           gte(trafficLogs.timestamp, lastHour),
+          sourceFilter,
           eq(trafficLogs.isAnomaly, true)
         )
       ),
@@ -783,7 +803,7 @@ export async function getDashboardTrafficMetrics() {
         bytes: sql<number>`COALESCE(SUM(${trafficLogs.packetSize}), 0)`,
       })
       .from(trafficLogs)
-      .where(gte(trafficLogs.timestamp, lastMinute)),
+      .where(and(gte(trafficLogs.timestamp, lastMinute), sourceFilter)),
     drizzleDb
       .select({ avg: sql<number>`AVG(${trk25Features.interArrivalTime})` })
       .from(trk25Features)
@@ -814,14 +834,14 @@ export async function getDashboardTrafficMetrics() {
       ? (Number(lastHourAnomalies?.count || 0) / totalHour) * 100
       : 0;
   const avgLatencyStr = (
-    avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0
+    !sensorIsActive && avgIat?.avg != null ? Number(avgIat.avg) * 1000 : 0
   ).toFixed(2);
 
   // Formula: current_throughput / max_capacity (assuming 1000 Mbps Gigabit link)
   const capacityUsage = ((Number(currentThroughput) / 1000) * 100).toFixed(2);
 
   return {
-    source: "live" as const,
+    source: sensorIsActive ? ("sensor" as const) : ("live" as const),
     currentThroughput: Number(currentThroughput),
     capacityUsage,
     packetsLastHour: totalHour,
