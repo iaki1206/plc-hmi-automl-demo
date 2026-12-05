@@ -361,6 +361,12 @@ Guidelines for pre-defence preparation:
 
 ---
 
+## On-premise Beacon scanner
+
+NeoFlame can queue a bounded, single-IP OT discovery job for an enrolled Linux Beacon. The Beacon initiates outbound HTTPS to NeoFlame, runs Nmap locally on the plant-side host, and returns open-port metadata. It is not a general-purpose remote network scanner and does not install on PLCs or HMIs. The initial profile checks a fixed list of TCP ports and does not run OS detection, version probes, NSE scripts, writes, or protocol commands.
+
+See [Linux Beacon installation and operation](docs-neoflame-beacon.md) for prerequisites, firewall/routing requirements, enrolment, scan steps, and limitations. Remote sites need an approved VPN or access route to the Beacon host; the Beacon itself requires outbound HTTPS to NeoFlame.
+
 ## ✉️ Contact
 
 - **Website:** [https://neoflame.tech](https://neoflame.tech)

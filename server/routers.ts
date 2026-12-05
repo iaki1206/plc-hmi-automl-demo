@@ -35,6 +35,7 @@ import * as audit from "./auditTrail";
 import { sdk } from "./_core/sdk";
 import { logEmailToCsv } from "./csvLogger";
 import { scannerRouter } from "./scannerRouter";
+import { beaconRouter } from "./beaconRouter";
 import { experimentsRouter } from "./experimentsRouter";
 import { provenanceRouter } from "./provenanceRouter";
 import { settingsRouter } from "./settingsRouter";
@@ -87,6 +88,7 @@ import { hazopRouter } from "./procedures/hazopRouter";
 export const appRouter = router({
   system: systemRouter,
   scanner: scannerRouter,
+  beacon: beaconRouter,
   mlExperiments: experimentsRouter,
   mlProvenance: provenanceRouter,
   otSettings: settingsRouter,

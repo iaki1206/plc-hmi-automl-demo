@@ -1264,3 +1264,60 @@ export const intentCorrelations = mysqlTable(
 
 export type IntentCorrelationRow = typeof intentCorrelations.$inferSelect;
 export type InsertIntentCorrelationRow = typeof intentCorrelations.$inferInsert;
+
+/** On-premise NeoFlame Beacons that execute explicitly requested OT scans. */
+export const beaconAgents = mysqlTable(
+  "beacon_agents",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    name: varchar("name", { length: 128 }).notNull(),
+    site: varchar("site", { length: 128 }).notNull(),
+    status: mysqlEnum("status", ["pending", "active", "revoked"])
+      .default("pending")
+      .notNull(),
+    enrollmentTokenHash: varchar("enrollmentTokenHash", { length: 64 }),
+    enrollmentExpiresAt: timestamp("enrollmentExpiresAt"),
+    tokenHash: varchar("tokenHash", { length: 64 }),
+    hostname: varchar("hostname", { length: 255 }),
+    platform: varchar("platform", { length: 64 }),
+    version: varchar("version", { length: 32 }),
+    nmapAvailable: boolean("nmapAvailable").default(false).notNull(),
+    lastSeenAt: timestamp("lastSeenAt"),
+    createdBy: int("createdBy").references(() => users.id),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  t => ({
+    idx_beacon_status: index("beacon_agents_status_idx").on(t.status),
+    idx_beacon_seen: index("beacon_agents_last_seen_idx").on(t.lastSeenAt),
+  })
+);
+
+export type BeaconAgent = typeof beaconAgents.$inferSelect;
+
+/** Durable scan queue and results, scoped to one registered Beacon. */
+export const beaconScanJobs = mysqlTable(
+  "beacon_scan_jobs",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    beaconId: varchar("beaconId", { length: 36 })
+      .notNull()
+      .references(() => beaconAgents.id),
+    targetIp: varchar("targetIp", { length: 45 }).notNull(),
+    profile: varchar("profile", { length: 32 }).default("ot-basic").notNull(),
+    status: mysqlEnum("status", ["queued", "running", "completed", "failed", "cancelled"])
+      .default("queued")
+      .notNull(),
+    resultJson: text("resultJson"),
+    errorMessage: text("errorMessage"),
+    requestedBy: int("requestedBy").references(() => users.id),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    startedAt: timestamp("startedAt"),
+    finishedAt: timestamp("finishedAt"),
+  },
+  t => ({
+    idx_beacon_job_queue: index("beacon_scan_jobs_queue_idx").on(t.beaconId, t.status, t.createdAt),
+  })
+);
+
+export type BeaconScanJob = typeof beaconScanJobs.$inferSelect;
