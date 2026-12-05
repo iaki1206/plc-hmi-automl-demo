@@ -100,6 +100,7 @@ def send_batch(endpoint: str, api_key: str, probe_id: str, packets: list[dict[st
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "Origin": "https://neoflame.tech",
             "User-Agent": "NeoFlame-Passive-Probe/1.0",
         },
         method="POST",
@@ -118,6 +119,7 @@ def send_heartbeat(endpoint: str, api_key: str, probe_id: str) -> None:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "Origin": "https://neoflame.tech",
             "User-Agent": "NeoFlame-Passive-Probe/1.0",
         },
         method="POST",
