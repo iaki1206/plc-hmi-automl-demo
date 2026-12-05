@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import PurdueTopologyCanvas from "../components/PurdueTopologyCanvas";
+import BeaconScannerPanel from "../components/BeaconScannerPanel";
 
 const HERMES_KEY = "hermes-hermes-secret-key-2026";
 const API = "/api/hermes";
@@ -158,7 +159,7 @@ export default function OtTopology() {
   const [search, setSearch] = useState("");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<
-    "topology" | "canvas" | "scan" | "agent" | "nmap" | "safe"
+    "topology" | "canvas" | "scan" | "agent" | "nmap" | "safe" | "beacon"
   >("canvas");
 
   // ── nmap Scan state (from OT Scanner) ──
@@ -600,6 +601,20 @@ export default function OtTopology() {
             Requires install
           </span>
         </button>
+        <button
+          onClick={() => setActiveTab("beacon")}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-t-md transition-colors ${
+            activeTab === "beacon"
+              ? "bg-primary/10 text-primary border border-b-transparent border-border/40"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Radio className="h-4 w-4" />
+          Beacon Scan
+          <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30">
+            On-prem
+          </span>
+        </button>
       </div>
 
       {/* ── Visual Canvas Tab ──────────────────────────────────────────── */}
@@ -775,6 +790,8 @@ export default function OtTopology() {
       )}
 
       {/* ── Agentless Scan Tab ──────────────────────────────────────────── */}
+      {activeTab === "beacon" && <BeaconScannerPanel />}
+
       {activeTab === "scan" && (
         <Card>
           <CardHeader>

@@ -22,6 +22,7 @@ import { initWebSocketServer } from "../wsProgress";
 import { ENV } from "./env";
 import { hermesRouter } from "../hermesRoutes";
 import { sensorTelemetryRouter } from "../sensorTelemetry";
+import { beaconApiRouter } from "../beaconApi";
 import { visitorTrackingMiddleware } from "../hermesNotifier";
 import { startPlcCollector, stopPlcCollector } from "../plcCollector";
 import { bootstrapEnsembleCalibration } from "../adaptive/ensembleEngine";
@@ -105,8 +106,46 @@ async function startServer() {
           \`updatedBy\` int
         );
       `);
+      await drizzleDb.execute(sql`
+        CREATE TABLE IF NOT EXISTS beacon_agents (
+          id varchar(36) NOT NULL PRIMARY KEY,
+          name varchar(128) NOT NULL,
+          site varchar(128) NOT NULL,
+          status enum('pending','active','revoked') NOT NULL DEFAULT 'pending',
+          enrollmentTokenHash varchar(64) NULL,
+          enrollmentExpiresAt timestamp NULL,
+          tokenHash varchar(64) NULL,
+          hostname varchar(255) NULL,
+          platform varchar(64) NULL,
+          version varchar(32) NULL,
+          nmapAvailable boolean NOT NULL DEFAULT false,
+          lastSeenAt timestamp NULL,
+          createdBy int NULL,
+          createdAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updatedAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          INDEX beacon_agents_status_idx (status),
+          INDEX beacon_agents_last_seen_idx (lastSeenAt)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+      `);
+      await drizzleDb.execute(sql`
+        CREATE TABLE IF NOT EXISTS beacon_scan_jobs (
+          id varchar(36) NOT NULL PRIMARY KEY,
+          beaconId varchar(36) NOT NULL,
+          targetIp varchar(45) NOT NULL,
+          profile varchar(32) NOT NULL DEFAULT 'ot-basic',
+          status enum('queued','running','completed','failed','cancelled') NOT NULL DEFAULT 'queued',
+          resultJson text NULL,
+          errorMessage text NULL,
+          requestedBy int NULL,
+          createdAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          startedAt timestamp NULL,
+          finishedAt timestamp NULL,
+          INDEX beacon_scan_jobs_queue_idx (beaconId, status, createdAt),
+          CONSTRAINT beacon_scan_jobs_agent_fk FOREIGN KEY (beaconId) REFERENCES beacon_agents (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+      `);
       logger.info(
-        "[DB] Checked/Created device_threshold_overrides table successfully."
+        "[DB] Checked/Created application support tables successfully."
       );
     }
   } catch (err) {
@@ -302,6 +341,7 @@ async function startServer() {
   app.use("/api/oauth", apiLimiter);
   app.use("/api/hermes", apiLimiter);
   app.use("/api/sensor", rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false, validate: { trustProxy: false } }));
+  app.use("/api/beacon", rateLimit({ windowMs: 60 * 1000, limit: 600, standardHeaders: "draft-7", legacyHeaders: false, validate: { trustProxy: false } }));
   app.use("/health", publicLimiter);
   app.use("/metrics", publicLimiter);
 
@@ -318,6 +358,8 @@ async function startServer() {
   // Hermes Bot Integration API
   app.use("/api/hermes", hermesRouter);
   app.use("/api/sensor/v1", sensorTelemetryRouter);
+  app.use("/api/beacon/v1", beaconApiRouter);
+  logger.info("[Beacon] Edge scanner API mounted at /api/beacon/v1");
   logger.info("[Sensor] Passive traffic ingestion API mounted at /api/sensor/v1");
   logger.info("[Hermes] Bot integration API mounted at /api/hermes");
   // Visitor Tracking — alerteaza Hermes pe Telegram cand cineva acceseaza platforma
