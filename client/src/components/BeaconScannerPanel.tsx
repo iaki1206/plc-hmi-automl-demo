@@ -51,6 +51,9 @@ export default function BeaconScannerPanel() {
     await navigator.clipboard.writeText(value);
     toast.success(`${label} copied`);
   };
+  const installCommand = enrolment
+    ? `curl -fsSLo /tmp/neoflame-beacon-install.sh https://raw.githubusercontent.com/iaki1206/plc-hmi-automl-demo/main/scripts/install_neoflame_beacon.sh && sudo bash /tmp/neoflame-beacon-install.sh --server https://neoflame.tech --beacon-id ${enrolment.beaconId}`
+    : "";
 
   return (
     <div className="space-y-4">
@@ -129,7 +132,12 @@ export default function BeaconScannerPanel() {
           </> : <div className="space-y-3 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-4">
             <p className="text-sm font-medium">Install code — copy it now; it will not be shown again.</p>
             <div className="flex items-center gap-2"><code className="min-w-0 flex-1 break-all rounded bg-background p-2 text-xs">{enrolment.enrollmentToken}</code><Button size="sm" variant="outline" onClick={() => copy(enrolment.enrollmentToken, "Enrollment code")}><Copy className="h-4 w-4" /></Button></div>
-            <p className="text-xs text-muted-foreground">Beacon ID: <code>{enrolment.beaconId}</code> · Expires in 15 minutes. Follow the <a className="text-primary underline" href="https://github.com/iaki1206/plc-hmi-automl-demo/blob/main/docs-neoflame-beacon.md" target="_blank" rel="noreferrer">Linux Beacon setup guide</a>. Enter this code when the Beacon prompts; do not put it in a saved shell command.</p>
+            <p className="text-xs text-muted-foreground">Beacon ID: <code>{enrolment.beaconId}</code> · Expires in 15 minutes. On an Ubuntu/Debian monitoring host, run this command. The installer sets up and starts the service, then asks for the code below without displaying it:</p>
+            <div className="flex items-start gap-2 rounded-md bg-background p-2">
+              <code className="min-w-0 flex-1 break-all text-xs">{installCommand}</code>
+              <Button size="sm" variant="outline" onClick={() => copy(installCommand, "Install command")}><Copy className="h-4 w-4" /></Button>
+            </div>
+            <p className="text-xs text-muted-foreground">The code is one-use: copy it now, paste it only at the installer's hidden prompt, and never include it in the shell command. See the <a className="text-primary underline" href="https://github.com/iaki1206/plc-hmi-automl-demo/blob/main/docs-neoflame-beacon.md" target="_blank" rel="noreferrer">full Linux guide</a>.</p>
             <Button size="sm" variant="ghost" onClick={() => setEnrolment(null)}>Done</Button>
           </div>}
         </CardContent>

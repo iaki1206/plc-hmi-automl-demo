@@ -96,7 +96,10 @@ def load_config(path: Path) -> dict[str, str] | None:
 
 
 def enroll(args: argparse.Namespace, path: Path) -> dict[str, str]:
-    token = args.enrollment_token or getpass.getpass("One-time NeoFlame enrollment code (input hidden): ")
+    if args.enrollment_token_stdin:
+        token = sys.stdin.readline().strip()
+    else:
+        token = args.enrollment_token or getpass.getpass("One-time NeoFlame enrollment code (input hidden): ")
     if not token:
         raise ValueError("An enrollment code is required")
     response = request_json(args.server, "enroll", {
@@ -177,6 +180,7 @@ def run() -> int:
     parser.add_argument("--server", default="https://neoflame.tech")
     parser.add_argument("--beacon-id", required=True)
     parser.add_argument("--enrollment-token", help=argparse.SUPPRESS)
+    parser.add_argument("--enrollment-token-stdin", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--poll-seconds", type=int, default=POLL_SECONDS)
     parser.add_argument("--nmap", default=None)
     args = parser.parse_args()

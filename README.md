@@ -36,7 +36,7 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 | **Hermes Copilot**     | `/hermes`             | AI Agent interface with dynamic Skill Registry and the **Hermes State Inspector** for JSON system state diffs. |
 | **AutoML Engine**      | `/automl`             | Train and optimise detection models using automated machine learning workflows.                                |
 | **Experiments**        | `/experiments`        | Execute controlled cyber-physical perturbations and evaluate model inference overhead.                         |
-| **OT Topology**        | `/ot-topology`        | Interactive Purdue Model visualization with live asset risks and switch port mapping.                          |
+| **OT Topology**        | `/ot-topology`        | Purdue Model visualisation, asset risks, switch port mapping, and the on-premise Beacon scanner.                |
 | **Process Safety**     | `/process-safety`     | Industrial-grade HAZOP/LOPA Physics Engine mapping cyber anomalies to strict physical constraints.           |
 | **System Audit Trail** | `/audit`              | Comprehensive tracking of system events, configuration changes, and compliance checks.                         |
 
@@ -44,31 +44,13 @@ To ensure industrial-grade security, the production and staging VPS instances ar
 
 ## OT Asset Discovery and Scan Execution
 
-### What runs today
+The **OT Network Topology → Beacon Scan** tab queues a scan for an enrolled Linux Beacon inside the OT network. The Beacon connects to NeoFlame over outbound HTTPS, runs the bounded Nmap profile locally, and returns open-port metadata. This is the option to use when the hosted application server cannot route to the factory network.
 
-The browser can request scans from the OT Topology and OT Discovery pages, but the packets are sent by a scanner process, not by the browser itself. The scan only reaches networks routable from the machine running that scanner.
+The adjacent legacy **nmap Scan** tab still runs its existing scanner from the application server and has different reachability and scan behaviour. It does not use the Beacon. Use **Beacon Scan** when a scan must originate from a selected on-premise network location.
 
-- The OT Topology tab labelled **nmap Scan** currently calls `/api/hermes/scan`, which starts `neoagent/ot_scanner.py`. That script uses Python TCP `connect()` checks; despite the UI label, this route does **not** invoke the Nmap binary. The current script also reduces a CIDR target to its first IP address, so it does not scan the entire subnet.
-- A separate Nmap wrapper exists in `server/nmapScanner.ts`. It runs the Nmap binary on the application server. Nmap must be installed there, and that server must have network routes to the target. With the hosted NeoFlame instance, this means the Hostinger server's reachable networks, not a laptop's OT network. Do not expose an OT subnet to the public server simply to make scans work.
-- The Edge Agent shown in the UI is installed manually on a selected on-premise host and reports monitoring/topology data. It does not currently accept a scan job from the web application, install Nmap remotely, or provide an on-demand Nmap relay. The passive sensor in [docs/passive-sensor.md](docs/passive-sensor.md) sends packet metadata and is not an active scanner.
+Beacon installation is designed to be one command on Ubuntu/Debian: the installer provisions Nmap and a restricted `systemd` service, then prompts for a one-time code without placing it in shell history. See [NeoFlame Beacon installation and scan instructions](docs-neoflame-beacon.md).
 
-Therefore, **scan requests can be launched from the application UI today, but all scanning does not yet execute from a sensor in the selected OT segment**. The UI should not be treated as proof that a Nmap scan ran or that an entire range was assessed.
-
-### Recommended architecture for scans launched in the application
-
-1. An authorised operator selects a pre-registered **Edge Scanner** in the target OT zone and an approved asset or exact subnet. The web app is the control plane; an on-premise scanner performs the network work.
-2. The Edge Scanner is installed through a deliberate, authorised deployment process (for example, the site's endpoint-management tooling or an administrator following the installation guide). “Agentless” discovery cannot install software on a remote device by itself; remote installation requires an existing management channel and credentials.
-3. The application creates an audited scan job with a strict target allowlist, approved port/protocol profile, rate limit, timeout, maintenance window and cancellation state. The Edge Scanner polls or receives signed jobs over an outbound authenticated connection, runs only permitted checks locally, and returns structured results over TLS.
-4. Start with passive inventory and low-impact discovery. Use Nmap for bounded host/port/service discovery only after the OT owner approves the scope and method. Add vendor- and protocol-specific **read-only** enrichment as separate, opt-in checks, with per-device support and safety review.
-5. Store the method, scanner identity and location, exact scope, timestamps, raw evidence, confidence and limitations beside each asset result. Keep simulated, passive and active observations clearly labelled.
-
-### What scan results can and cannot tell you
-
-Nmap can report responsive hosts, reachable ports, service/version fingerprints and (when conditions permit) probabilistic OS fingerprints. A fingerprint is not a verified inventory record, and port/service banners do not reliably reveal every device model or firmware version. No generic scanner can safely read “all details” from every PLC, HMI, RTU or safety controller. Deeper inventory depends on what each manufacturer exposes through documented interfaces, such as authorised SNMP, OPC UA discovery or vendor-specific identification requests; these are still network interactions and need device-owner approval.
-
-NIST advises OT owners to exercise extreme caution with active scanning because device sensitivity can make it affect stability, process state, safety or integrity. Nmap itself uses active probes for host discovery and port scanning. Use passive monitoring first, then a validated, low-rate and narrowly scoped active profile during an approved window. Do not enable broad port sweeps, aggressive timing, OS/service scripts or exploit-oriented NSE scripts against live OT without vendor and site approval.
-
-References: [NIST SP 800-82 Rev. 3, OT active scanning guidance](https://csrc.nist.gov/pubs/sp/800/82/r3/final); [Nmap host discovery](https://nmap.org/book/man-host-discovery.html); [Nmap port scanning techniques](https://nmap.org/book/man-port-scanning-techniques.html).
+The first profile accepts one exact IP at a time and probes a fixed list of common OT TCP ports at a controlled rate. It does not perform OS detection, version probes, NSE scripts, UDP scans, writes, or industrial protocol commands. It is not a complete device inventory and does not prove that a target is offline when no ports respond. Active scans require site-owner and OT/network-team approval; no software is installed on the target PLC or HMI.
 
 ## 🛠️ Technology Stack
 
